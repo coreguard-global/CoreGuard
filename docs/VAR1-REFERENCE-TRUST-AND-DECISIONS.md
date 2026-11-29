@@ -162,23 +162,68 @@ wants third-party disputes to be replayable should therefore be able to say
 annex; it is additive and opt-in, and a receipt that omits it stays verifiable.
 
 - `verification.stack` SHOULD name the algorithm, the canonicalization rule and
-the verifier implementation **with its version** (`{name, version}`), because a
-name without a version does not identify a path.
-- `verification.corpus` MAY carry the identifier and SHA-256 of the fixed-vector
-corpus the verifier was checked against, so a third party can replay the same
-path instead of trusting a prose claim.
-- A profile MUST state the vocabulary for a check: `PASS`, `FAIL`,
-  `DIVERGENT` (two pinned paths disagree on the same bytes), `NOT_CHECKED`
-  (no path pinned or no corpus available). `DIVERGENT` is a finding about the
-  ecosystem, not a named failure of either party.
+  the verifier implementation **with its version and its edge-semantics
+  configuration** (`{name, version, config?, runtime?}`). A name without a
+  version does not identify a path, and a version without its configuration does
+  not either: the same `@noble/curves 2.4.0` accepts a small-order vector set by
+  default and rejects all of it under `zip215:false`. `runtime` pins the crypto
+  backend for the same reason.
+- `verification.corpus` MAY carry the identifier, the head and the SHA-256 of the
+  data files the verifier was checked against (manifest, vectors, rows), so a
+  third party can replay the same path instead of trusting a prose claim.
+- A profile MUST state the vocabulary for a check: `PASS`, `FAIL`, `ABSENT`
+  (no record exists to check), `NOT_CHECKED` (a path is pinned or a corpus is
+  available but not run), and `DIVERGENT` (two pinned paths disagree on the same
+  bytes). The first four map onto AER-1's outcomes one for one — `PASS` to
+  `verified`, `FAIL` to `verification failed`, `ABSENT` to `absent`, and
+  `NOT_CHECKED` to `not checked`. AER-1's `rejected: unresolvable record` — a
+  record that exists but cannot be resolved into a checkable object — is left
+  **unmapped on purpose**, because the annex vocabulary holds no term for it and
+  folding it into `ABSENT` would merge two facts that the decision layer is
+  built to keep apart. `DIVERGENT` is a finding about the ecosystem, not a named
+  failure of either party.
 - Pinning MUST NOT be read as semantic validity: a signed, verified receipt says
   the approval→execution binding is intact under that path, not that the order
   was lawful, correctly priced or honestly executed. `VERIFIED ≠ SAFE`.
 
+### What a corpus head move does to a pin
+
+A corpus moves for reasons that have nothing to do with its vectors: a README
+paragraph, a CI file, a tag. If every head move invalidated a pin, the pin would
+be a fact about a hosting provider rather than about bytes. So the pin is
+addressed by its data, not by its head: `pinDigest` covers the manifest, vector
+and row digests and deliberately excludes `head`. Two observations of the same
+bytes at different heads therefore produce the same pin digest, and the refresh
+is an annotation rather than a new pin.
+
+The rule is `CG-CORPUS-PIN/1` (`packages/agent-commerce/corpus-pin.mjs`), and it
+has four answers, not two:
+
+| Relation | What moved | Action | Replay |
+|---|---|---|---|
+| `unchanged` | nothing | none | no |
+| `head-moved-data-identical` | head only; every pinned data digest identical | the pin stands; the new head is appended as a refresh | no |
+| `data-changed` | at least one pinned data digest, named | a new pin version and fresh replay evidence; the previous pin is retained | yes |
+| `incomparable` | a digest is missing or malformed | a pin must be established; this is never a pass | no |
+
+The same rule is a command (`scripts/corpus-pin.mjs`, with `--pinned` and
+`--observed` taking either corpus record) whose exit code is the verdict: 0 for
+a standing pin, 1 when the data moved, 2 when the two records cannot be compared.
+A missing digest exits 2 rather than passing, because "I could not read the pin"
+and "the pin did not move" are different facts.
+
+Stated limit: this reads bytes, not history. It can say the data is identical;
+it cannot say the observed head descends from the pinned one, and it fetches
+neither. A rewind and a fast-forward compare alike here, which is the honest
+reading of an offline check — the ancestry question belongs to whoever holds the
+history, not to the verifier.
+
 That is the whole annex surface we would argue for. A corpus contribution is
 useful only if it keeps the same discipline: fixed bytes, manifest-locked,
 replayable with one command, negatives included, and a version pin, so a
-divergence is reproducible rather than anecdotal.
+divergence is reproducible rather than anecdotal. A refresh rule is useful in
+the same way only if it can be run: the table above is a module with tests, not
+a paragraph a reviewer has to interpret.
 
 ## Boundary
 
