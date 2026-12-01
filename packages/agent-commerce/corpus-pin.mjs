@@ -22,6 +22,8 @@
  * relation (`anchor-matches`, `anchor-stale`, `anchor-unresolvable`) because a
  * stale anchor moves no byte and must not read as a repin. The caller resolves
  * the DOI; this module never fetches, so the anchor is compared as values.
+ * A failed resolution is a verdict about the attempt, not the anchor: it is
+ * named `anchor-check-failed` and never replaces an unresolvable pin.
  *
  * Five relations, and the failure they exist to prevent:
  *
@@ -82,11 +84,12 @@ export const CORPUS_PIN_RELATIONS = Object.freeze([
   "release-changed",
   "data-changed",
   "incomparable",
-  // Only the release gate can produce these two: at publishing time a stale or
-  // unresolvable anchor is a failure, while a compare reports it and stands.
-  "release-anchor-stale",
-  "release-anchor-unresolvable",
-  "release-anchor-check-failed",
+  // The release gate can produce these three. The names are the states, not
+  // the consequences: at publishing time they fail with an exit and an action,
+  // while a compare reports the same anchor states and stands.
+  "anchor-stale",
+  "anchor-unresolvable",
+  "anchor-check-failed",
 ]);
 
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -403,8 +406,11 @@ export function compareCorpusAnchor(pinnedInput, resolvedInput) {
  * `anchorCheckFailed` is the caller's third fact: the resolution call itself
  * failed. It blocks at release exactly like the other two, but for a different
  * reason — the check never ran, which is not the same fact as "there is no
- * anchor" and must not be written down as one. It never fabricates an anchor
- * relation: without a readable anchor to resolve, it falls through.
+ * anchor" and must not be written down as one. The state keeps one name in
+ * both contexts (`anchor-check-failed`); the gate is what gives it a cost,
+ * through its exit code and the `retry-check` action. It never fabricates an
+ * anchor relation: without a readable anchor to resolve, it falls through to
+ * `anchor-unresolvable`, because there was nothing to attempt.
  */
 export function compareCorpusPin(
   pinnedInput,
@@ -492,10 +498,10 @@ export function compareCorpusPin(
     anchorGate && exitCode === 0 && (checkFailed || anchorVerdict.relation !== "anchor-matches");
   if (anchorBlocked) {
     if (checkFailed) {
-      relation = "release-anchor-check-failed";
+      relation = "anchor-check-failed";
       action = "retry-check";
     } else {
-      relation = anchorVerdict.relation === "anchor-stale" ? "release-anchor-stale" : "release-anchor-unresolvable";
+      relation = anchorVerdict.relation === "anchor-stale" ? "anchor-stale" : "anchor-unresolvable";
       action = anchorVerdict.relation === "anchor-stale" ? "refresh-anchor" : "pin-required";
     }
     exitCode = anchorVerdict.relation === "anchor-stale" && !checkFailed ? 1 : 2;

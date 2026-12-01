@@ -297,14 +297,22 @@ still stands at exit 0 — no byte moved, so nothing was repinned. At release th
 pin is about to be published, and a stale anchor would ship a citation naming a
 version it no longer means even with every digest identical; an unresolvable
 anchor would ship a claim nobody observed. There the gate fails the pin:
-the stale relation exits 1 with `refresh-anchor`, and the unresolvable one
-exits 2 with `pin-required`. Neither demands a
-replay, because the fix is the citation, not the bytes. A failed resolution
-call is a third, distinct fact: at release it blocks as
-`release-anchor-check-failed` (exit 2, `retry-check`), so the record says the
-check never completed instead of blaming the citation for the resolver's
-outage. The gate only applies to a pin that otherwise stands: a moved digest
-stays `data-changed` and is never relabelled as an anchor problem.
+the stale state exits 1 with `refresh-anchor`, and the unresolvable one
+exits 2 with `pin-required`. Neither stale nor unresolvable demands a replay,
+because the fix is the citation, not the bytes.
+
+The states keep one name in both contexts — `anchor-stale`,
+`anchor-unresolvable`, `anchor-check-failed` — because the state is the same
+fact whether it is reported at compare time or enforced by the gate; what
+changes at release is the consequence, carried by the exit code and the
+action, not by a second name. A failed resolution call is a third, distinct
+fact: at release it blocks as `anchor-check-failed` (exit 2, `retry-check`),
+so the record says the check never completed instead of blaming the citation
+for the resolver's outage. If there is no readable pinned anchor to resolve,
+the failed check falls through to `anchor-unresolvable`: there was nothing to
+attempt, and the fix is the pin. The gate only applies to a pin that otherwise
+stands: a moved digest stays `data-changed` and is never relabelled as an
+anchor problem.
 
 Stated limit: this reads bytes and declarations, not history. It can say the
 data is identical; it cannot say the observed head descends from the pinned one,

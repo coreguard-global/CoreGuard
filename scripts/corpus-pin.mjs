@@ -63,7 +63,7 @@ function usage(code = 2) {
       "  --release-anchor  release gate: a stale or unresolvable anchor fails the pin",
       "              (off for a compare, where a stale anchor is reported and stands)",
       "  --anchor-check-failed  the resolution call itself failed: blocks at release as",
-      "              release-anchor-check-failed (retry), never as an unresolvable anchor",
+      "              anchor-check-failed (exit 2, retry-check), never as an unresolvable anchor",
       "  --release   stamp the observed record with a release identity:",
       "              tag:v1.2.3, tag:v1.2.3:signed, or doi:10.5281/zenodo.1234567",
       "  --citation  the citation to identify: a JSON file, or the JSON itself",
