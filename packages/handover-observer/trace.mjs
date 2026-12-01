@@ -253,9 +253,26 @@ export function checkDeclaredPolicy(declared, trace, verdict) {
     return declared === "carry" ? DECLARED_POLICY_RESULTS.mismatch : DECLARED_POLICY_RESULTS.noMismatch;
   }
 
-  // A commitment hold is compatible with either declaration: "carry" governs
-  // steps, not commitments, and a "hold" receiver is allowed to hold here.
-  if (mover.kind === "commitment") return DECLARED_POLICY_RESULTS.noMismatch;
+  // A commitment hold is compatible with either declaration ONLY when the
+  // verdict carries an in-scope `notChecked` entry for THIS receiver's own
+  // hold. Matching is by scope, not by reason prose; `decide()` skips only
+  // `outside_scope`, and we skip only that reason too. Nothing here requires
+  // `reason === "not_checked"`. "carry" governs steps, not commitments, but a
+  // "carry" receiver still cannot call a commitment hold "no mismatch" with
+  // nothing in scope to point at. An `outside_scope` entry for another
+  // receiver, or no matching entry, is "can't tell", not "no mismatch".
+  if (mover.kind === "commitment") {
+    const list = Array.isArray(verdict?.notChecked) ? verdict.notChecked : null;
+    if (list === null) return DECLARED_POLICY_RESULTS.cantTell;
+    const scope = typeof mover.scope === "string" ? mover.scope : null;
+    const matching = list.filter(
+      (e) => e && typeof e === "object"
+        && (scope === null || e.scope === scope)
+        && e.reason !== "outside_scope",
+    );
+    if (matching.length > 0) return DECLARED_POLICY_RESULTS.noMismatch;
+    return declared === "carry" ? DECLARED_POLICY_RESULTS.cantTell : DECLARED_POLICY_RESULTS.noMismatch;
+  }
 
   return DECLARED_POLICY_RESULTS.cantTell;
 }

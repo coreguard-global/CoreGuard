@@ -360,6 +360,34 @@ test("declared policy: carry, held on an unchecked commitment, is no mismatch", 
   assert.equal(checkDeclaredPolicy("carry", trace, synthetic), "no mismatch");
 });
 
+// Replacement fixtures for a proposed single-row variant that conflated two
+// cases. Synthetic, in the shipped trace shape; nothing in the shipped observer
+// pushes a `steps_digest` notChecked entry or `reason === "not_checked"` today,
+// and `not_checked` is not required. Matching is by scope; only `outside_scope`
+// is skipped. `carry` is about steps, not commitments. These were added instead
+// of the single bad row; the earlier cases above are untouched.
+
+test("declared policy: in-scope not_attempted entry that caused the hold is no mismatch (scope matching, not prose)", () => {
+  const verdict = {
+    steps: [{ index: 1, outcome: "verified" }],
+    notChecked: [{ scope: "steps_digest", reason: "not_attempted", detail: "commitment hold" }],
+  };
+  const trace = { decision_after: { decision: "hold" }, mover: { kind: "commitment", scope: "steps_digest", index: null, receipt_id: null, outcome: null, status: null, reason: "steps_digest check failed" } };
+  assert.equal(checkDeclaredPolicy("carry", trace, verdict), "no mismatch");
+  assert.equal(checkDeclaredPolicy("hold", trace, verdict), "no mismatch");
+});
+
+test("declared policy: outside_scope entry for another receiver stays can't tell (skip only outside_scope)", () => {
+  const verdict = {
+    steps: [{ index: 1, outcome: "verified" }],
+    notChecked: [{ scope: "steps_digest", reason: "outside_scope", detail: "another receiver's hold trace" }],
+  };
+  const trace = { decision_after: { decision: "hold" }, mover: { kind: "commitment", scope: "steps_digest", index: null, receipt_id: null, outcome: null, status: null, reason: "steps_digest check failed" } };
+  // `outside_scope` is skipped, so no in-scope evidence for THIS receiver's own
+  // rule remains; a receiver whose own rule does not hold on it cannot tell.
+  assert.equal(checkDeclaredPolicy("carry", trace, verdict), "can't tell");
+});
+
 test("declared policy: no declaration is 'not declared', never inferred from behaviour", () => {
   assert.equal(checkDeclaredPolicy(null, zambaTrace, zambaVerdict), "not declared");
   assert.equal(checkDeclaredPolicy(undefined, zambaTrace, zambaVerdict), "not declared");
