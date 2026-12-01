@@ -1,0 +1,31 @@
+{
+  "name": "commitment-no-match-carry",
+  "input": {
+    "declared": "carry",
+    "trace": {
+      "decision_after": {
+        "decision": "hold"
+      },
+      "mover": {
+        "kind": "commitment",
+        "scope": "steps_digest",
+        "index": null,
+        "receipt_id": null,
+        "outcome": null,
+        "status": null,
+        "reason": "steps_digest check failed"
+      }
+    },
+    "verdict": {
+      "steps": [
+        {
+          "outcome": "verified"
+        }
+      ],
+      "notChecked": []
+    }
+  },
+  "expect": {
+    "result": "can't tell"
+  }
+}

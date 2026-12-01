@@ -1,0 +1,23 @@
+{
+  "name": "not-declared",
+  "input": {
+    "declared": null,
+    "trace": {
+      "decision_after": {
+        "decision": "proceed"
+      },
+      "mover": null
+    },
+    "verdict": {
+      "steps": [
+        {
+          "outcome": "verified"
+        }
+      ],
+      "notChecked": []
+    }
+  },
+  "expect": {
+    "result": "not declared"
+  }
+}

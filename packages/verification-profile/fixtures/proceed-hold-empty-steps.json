@@ -1,0 +1,19 @@
+{
+  "name": "proceed-hold-empty-steps",
+  "input": {
+    "declared": "hold",
+    "trace": {
+      "decision_after": {
+        "decision": "proceed"
+      },
+      "mover": null
+    },
+    "verdict": {
+      "steps": [],
+      "notChecked": []
+    }
+  },
+  "expect": {
+    "result": "can't tell"
+  }
+}

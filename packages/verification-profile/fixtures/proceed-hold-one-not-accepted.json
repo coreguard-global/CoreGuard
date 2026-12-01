@@ -1,0 +1,26 @@
+{
+  "name": "proceed-hold-one-not-accepted",
+  "input": {
+    "declared": "hold",
+    "trace": {
+      "decision_after": {
+        "decision": "proceed"
+      },
+      "mover": null
+    },
+    "verdict": {
+      "steps": [
+        {
+          "outcome": "not_checked"
+        },
+        {
+          "outcome": "verified"
+        }
+      ],
+      "notChecked": []
+    }
+  },
+  "expect": {
+    "result": "mismatch"
+  }
+}

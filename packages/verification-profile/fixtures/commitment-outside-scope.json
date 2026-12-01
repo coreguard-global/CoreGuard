@@ -1,0 +1,36 @@
+{
+  "name": "commitment-outside-scope",
+  "input": {
+    "declared": "carry",
+    "trace": {
+      "decision_after": {
+        "decision": "hold"
+      },
+      "mover": {
+        "kind": "commitment",
+        "scope": "steps_digest",
+        "index": null,
+        "receipt_id": null,
+        "outcome": null,
+        "status": null,
+        "reason": "steps_digest check failed"
+      }
+    },
+    "verdict": {
+      "steps": [
+        {
+          "outcome": "verified"
+        }
+      ],
+      "notChecked": [
+        {
+          "scope": "steps_digest",
+          "reason": "outside_scope"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "can't tell"
+  }
+}

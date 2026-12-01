@@ -1,0 +1,23 @@
+{
+  "name": "step-carry",
+  "input": {
+    "declared": "carry",
+    "trace": {
+      "decision_after": {
+        "decision": "hold"
+      },
+      "mover": {
+        "kind": "step",
+        "index": 18,
+        "receipt_id": "d36b7021",
+        "outcome": "not_checked",
+        "status": null,
+        "reason": "step 18 did not complete"
+      }
+    },
+    "verdict": {}
+  },
+  "expect": {
+    "result": "mismatch"
+  }
+}

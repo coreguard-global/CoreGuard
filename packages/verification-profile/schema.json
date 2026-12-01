@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coreguard.dev/schema/coreguard-verification/1.json",
+  "title": "CoreGuard Verification Profile",
+  "description": "Portable, independently re-checkable verdict. CONFORMANCE != VERIFIED; VERIFIED != SAFE. Nothing here is an endorsement, partnership, funding, merge, compensation, or customer claim.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["profile"],
+  "properties": {
+    "profile": { "const": "coreguard-verification/1" },
+    "observer": { "type": "string" },
+    "readAt": { "type": "string" },
+    "source": { "type": "string" },
+    "outcome": { "enum": ["verified", "not_checked", "verification_failed", "absent", "unknown"] },
+    "notChecked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scope", "reason"],
+        "additionalProperties": true,
+        "properties": {
+          "scope": { "type": "string" },
+          "reason": { "enum": ["not_checked", "not_attempted", "outside_scope", "verification_failed", "absent", "unknown"] },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "mover": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "kind": { "enum": ["step", "commitment", "verdict", "unknown"] },
+        "scope": { "type": ["string", "null"] },
+        "index": { "type": ["integer", "null"] },
+        "receipt_id": { "type": ["string", "null"] },
+        "outcome": { "type": ["string", "null"] },
+        "status": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "receiver_policy": { "enum": ["hold", "carry", null] },
+    "receiverPolicyResult": { "enum": ["not declared", "no mismatch", "mismatch", "can't tell"] }
+  }
+}
