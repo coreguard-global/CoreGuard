@@ -1,0 +1,49 @@
+{
+  "schema": "CG-X402-FIXTURE-CROSSCHECK/1",
+  "recordedAt": "2026-12-01",
+  "recordedBy": "EslaM-X",
+  "thread": "https://github.com/x402-foundation/x402/issues/4198",
+  "theirRepro": {
+    "repository": "https://github.com/gobeyondfj-cmd/boundra-guard",
+    "head": "b4e9856425f5e7af77660cb2e2892e0298ae4b44",
+    "entryPoint": "python3 repro/repro_4198.py",
+    "fetch": "codeload tarball at the pinned head; no network call made by the repro itself",
+    "exitCode": 0,
+    "outcome": "all ten cases reported pass; hash chain and Ed25519 signature audit passed over 101 registry records (genesis included)",
+    "classification": {
+      "attemptRecords": 54,
+      "missingTupleFields": 0,
+      "closed": 8,
+      "violation": 0,
+      "absent": 8
+    }
+  },
+  "ourSide": {
+    "implementation": "packages/x402/idempotency.mjs, CG-X402-IDEM/1",
+    "atCommit": "3a69ba46",
+    "method": "each of the ten scenarios mapped onto our public reserve/attachArtifact/markSettled API with an injected clock and store; no signer, no network, no settlement",
+    "measured": {
+      "case1_sharedOwnerDuplicate": ["RESERVED", "PENDING"],
+      "case2_sameIdDifferentOwners": ["RESERVED", "RESERVED"],
+      "case3_sameQuoteDifferentPurchaseIds": ["RESERVED", "RESERVED"],
+      "case4_quoteSwappedUnderSameId": ["RESERVED", "INTENT_MISMATCH"],
+      "case5_32ThreadsOneKey": { "RESERVED": 1, "PENDING": 31, "other": 0 },
+      "case6_nonOwnerSettle": "NOT_RESERVED",
+      "case7_settledThenDuplicate": { "settled": "SETTLED", "duplicate": "RECEIPT_REPLAY", "originalReceiptReturned": true },
+      "case8_budgetWindow": "NOT_IMPLEMENTED: no budget-window layer in this module",
+      "case9_stateLossNonceSurvival": "NOT_CHECKED: no nonce derivation, no chain, no signed registry",
+      "case10_retryTrap": { "code": "RECEIPT_REPLAY", "originalReceiptReturned": true, "replay": true }
+    }
+  },
+  "comparison": {
+    "sameEffect": ["case1", "case2", "case3", "case6", "case7", "case10"],
+    "sameEffectDifferentCode": ["case4 (INTENT_MISMATCH vs CONFLICT)", "case5 (PENDING vs REPLAY)", "case6 (opaque NOT_RESERVED vs OWNER_MISMATCH)"],
+    "notCoveredHere": ["case8 (their policy/budget layer)", "case9 (their nonce/chain layer)", "records-only registry classifier (their evidence layer)"]
+  },
+  "limits": [
+    "We did not run their gateway against our semantics, and we did not run their battery against our gate as a drop-in replacement; we ran their pinned repro offline on this machine and separately mapped their ten scenarios onto our own state machine.",
+    "The in-process reference store is atomic within one event loop only. The 1+31 result is not a cross-process atomicity claim.",
+    "No claim of interoperability, integration, compatibility, adoption, endorsement, customer relationship or funding follows from this comparison.",
+    "VERIFIED != SAFE: both matrices constrain pre-sign decision boundaries; neither establishes settlement, safety or value."
+  ]
+}
