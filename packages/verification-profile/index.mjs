@@ -27,13 +27,26 @@ export function adapt(input = {}) {
   const trace = input.trace ?? null;
   const declared = input.declared ?? verdict.receiver_policy ?? null; // null => not declared
   const receiverPolicyResult = trace ? checkDeclaredPolicy(declared ?? null, trace, verdict) : "can't tell";
+  // Fail-closed (item 1): nothing is inferred; a MISSING field is not an empty
+  // field and not "no issue". Anything not_checked / invalid / unknown /
+  // can't tell / not declared stays a non-claim. notCheckedKnown/outcomeKnown
+  // disambiguate "empty list" from "we don't know"; failClosed is always true.
+  const notCheckedKnown = Array.isArray(verdict.notChecked);
+  const outcomeKnown = typeof verdict.outcome === "string";
+  const notCheckedClean = notCheckedKnown
+    ? verdict.notChecked.every((e) => e && typeof e === "object" && typeof e.scope === "string" && typeof e.reason === "string")
+    : false;
   return {
     profile: PROFILE_VERSION,
     observer: typeof verdict.observer === "string" ? verdict.observer : undefined,
     readAt: typeof verdict.readAt === "string" ? verdict.readAt : undefined,
     source: typeof input.source === "string" ? input.source : undefined,
     outcome: typeof verdict.outcome === "string" ? verdict.outcome : "unknown",
-    notChecked: Array.isArray(verdict.notChecked) ? verdict.notChecked : [],
+    notChecked: notCheckedKnown ? verdict.notChecked : [],
+    notCheckedKnown,                 // false = we don't know, NOT "no issues"
+    notCheckedWellFormed: notCheckedClean,
+    outcomeKnown,                    // false = outcome missing, NOT verified
+    failClosed: true,                // anything missing/invalid/unknown/not checked => no claim
     mover: trace && trace.mover && typeof trace.mover === "object" ? trace.mover : null,
     receiver_policy: declared === "hold" || declared === "carry" ? declared : null,
     receiverPolicyResult,
