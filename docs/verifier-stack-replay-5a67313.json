@@ -1,0 +1,47 @@
+{
+  "schema": "CG-VERIFIER-STACK-REPLAY/1",
+  "recordedAt": "2026-12-01",
+  "recordedBy": "EslaM-X",
+  "corpus": {
+    "id": "verifier-divergence-corpus",
+    "purpose": "Ed25519 small-order zero-key forgery / cross-verifier verdict divergence",
+    "tree": "https://github.com/DSHCorrectover/verifier-divergence-corpus/tree/5a6731390a484396ad52e3aa5030ad4b46765dba",
+    "head": "5a6731390a484396ad52e3aa5030ad4b46765dba",
+    "doi": "10.5281/zenodo.24618874",
+    "vectors_sha256": "0c5174620a193e172937fe278ea84cbc14d89129d1d58c2503020c6cb9600a04",
+    "rows_sha256": "c1de781c39e86fef0b44ef7772ab134a4f55cfbb67b45fe724757b7083255691",
+    "manifest_sha256": "36e80c1c42249e8af99433acf4bb38572d8a8e814b75487d96d4b79fbb3ac853",
+    "vectorCount": 11,
+    "verifierConfigurationsInRows": 6
+  },
+  "replay": {
+    "entryPoint": "node verify.mjs",
+    "sourceAtTree": "verify.mjs (MIT, unmodified)",
+    "fetch": "codeload tarball at head 5a6731390a484396ad52e3aa5030ad4b46765dba; no network call made by the harness itself",
+    "result": "hard checks all pass; harness exit 0",
+    "hardChecks": { "pass": 64, "fail": 0 },
+    "softDivergences": 4,
+    "softDivergenceClasses": [
+      "order1 / 010000000000…",
+      "order4 / 000000000000…",
+      "order1-noncanon / eeffffffffff…",
+      "order4-noncanon / edffffffffff…"
+    ],
+    "softDivergenceMeaning": "node:crypto accepted four small-order encodings on this runtime, while rows.json records rejection under OpenSSL 3.5.8. The harness reports this as a divergence datum, not a failure."
+  },
+  "environment": {
+    "node": "v22.23.2",
+    "openssl": "3.5.7",
+    "@noble/curves": "2.4.0",
+    "tweetnacl": "1.0.3",
+    "python": "3.12.3 (no pyca column claimed)",
+    "platform": "Linux x86_64 (gVisor sandbox)"
+  },
+  "scopeLimits": [
+    "This is a first-hand replay of the pinned Ed25519 verifier-divergence corpus at head 5a67313 (11 vectors), not the 143-vector AER-1 receipt corpus and not the 146 AER-1 kit checks.",
+    "No AER-1 outcome column is claimed here. The AER-1 discussion #7 row for the 143-vector corpus remains not_checked with reason not_yet_materialized until that corpus is replayed.",
+    "The four node:crypto divergences are a statement about this runtime's OpenSSL, not about any verifier's correctness or any product's safety.",
+    "Pinned hashes were recomputed from the fetched bytes; the identity of the tree is established by those bytes, not by the DOI string alone.",
+    "verified is a claim about the checks replayed here, not a conformance result, certification, endorsement or safety claim. VERIFIED != SAFE."
+  ]
+}
