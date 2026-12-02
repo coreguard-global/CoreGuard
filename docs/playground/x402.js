@@ -380,6 +380,6 @@ function main() {
 export {
   RECON_SPEC, RECON_BOUNDARY, RECON_OUTCOMES, RECON_STATES, RECON_CODES,
   reconciliationKeyOf, createMemoryReconStore, createSqliteReconStore, createReconciliationGate,
-} from "./reconciliation.mjs";
+} from "./reconciliation.js";
 
 if (typeof process !== "undefined" && process.argv[1] && process.argv[1].endsWith("index.mjs")) main();

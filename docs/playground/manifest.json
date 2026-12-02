@@ -7,6 +7,7 @@
     "ledger.js": "packages/budget/ledger.mjs",
     "acceptance.js": "packages/acceptance/index.mjs",
     "x402.js": "packages/x402/index.mjs",
+    "reconciliation.js": "packages/x402/reconciliation.mjs",
     "job-integration.js": "packages/job-integration/index.mjs",
     "crypto-shim.js": "packages/crypto-shim-playground.js"
   },

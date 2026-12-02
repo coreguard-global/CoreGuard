@@ -50,6 +50,7 @@ const MODULES = [
   ["packages/budget/ledger.mjs", "ledger.js"],
   ["packages/acceptance/index.mjs", "acceptance.js"],
   ["packages/x402/index.mjs", "x402.js"],
+  ["packages/x402/reconciliation.mjs", "reconciliation.js"],
   ["packages/job-integration/index.mjs", "job-integration.js"],
 ];
 
@@ -70,6 +71,9 @@ function rewriteImports(src) {
       (_m, q, pkg) => `${q}${pkgToSibling(pkg)}${q}`)
     .replace(/(["'])\.\/(index|uint)(\.js)?(["'])/g,
       (_m, _q, base) => base === "uint" ? `"./uint-shim.js"` : `"./canonical.js"`)
+    // a package may grow sibling modules (x402/reconciliation.mjs); flatten them too
+    .replace(/(["'])\.\/reconciliation\.mjs(["'])/g,
+      (_m, _q, _q2) => `"./reconciliation.js"`)
     // the packages' CLI tails run only when a file is executed directly; in a
     // browser module `process` does not exist, and a top-level ReferenceError
     // would abort the whole page's import — guard the entry, keep the tail
