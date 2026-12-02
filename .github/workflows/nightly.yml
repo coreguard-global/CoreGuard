@@ -1,0 +1,48 @@
+name: Nightly Deep Sweep
+
+# The discovery lane: a full suite on the newest supported runtime, the 10k
+# benchmark, the mutation lab and a production-dependency audit. It is not a
+# required check; a red run is evidence to triage, not a merge blocker.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-deep
+  cancel-in-progress: false
+
+jobs:
+  deep:
+    name: Deep sweep (node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
+        with:
+          node-version: 24
+          python: "true"
+          require-python: "true"
+          require-ipv6: "true"
+          install: "true"
+      - name: Full suite (snapshot-pinned)
+        run: npm test
+      - name: 10k benchmark
+        run: npm run benchmark:10k
+      - name: Mutation lab
+        run: npm run mutation
+      - name: Production dependency audit (high and above)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Nightly deep sweep" >> "$GITHUB_STEP_SUMMARY"
+          echo "- full suite · 10k benchmark · mutation lab · production audit" >> "$GITHUB_STEP_SUMMARY"

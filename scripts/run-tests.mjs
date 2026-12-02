@@ -6,7 +6,7 @@
  * suite runs identically on every supported Node version and OS.
  */
 
-import { readdirSync, readFileSync } from "fs";
+import { readdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { spawnSync } from "child_process";
 
@@ -24,7 +24,34 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-const result = spawnSync(process.execPath, ["--test", ...concurrencyArgs(), ...files], {
+// Deterministic order so a shard is a stable subset across machines and runs.
+files.sort();
+
+const args = process.argv.slice(2);
+const shardArg = args.includes("--shard") ? args[args.indexOf("--shard") + 1] : null;
+const jsonArg = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
+let selected = files.slice();
+if (shardArg) {
+  const m = /^(\d+)\/(\d+)$/.exec(shardArg);
+  if (!m) {
+    console.error(`RUN-TESTS: --shard expects k/n, got "${shardArg}"`);
+    process.exit(2);
+  }
+  const k = Number(m[1]);
+  const n = Number(m[2]);
+  if (k < 1 || k > n) {
+    console.error(`RUN-TESTS: shard ${k}/${n} is out of range`);
+    process.exit(2);
+  }
+  selected = files.filter((_, i) => i % n === k - 1);
+  console.log(`RUN-TESTS: shard ${k}/${n} — ${selected.length}/${files.length} files`);
+}
+if (selected.length === 0) {
+  console.error("No test files found in this shard");
+  process.exit(1);
+}
+
+const result = spawnSync(process.execPath, ["--test", ...concurrencyArgs(), ...selected], {
   encoding: "utf8",
   maxBuffer: 128 * 1024 * 1024,
 });
@@ -42,28 +69,48 @@ if (result.stderr) process.stderr.write(result.stderr);
 // (spec — the piped default from Node 24). One format only would silently
 // no-op the pin on the other engine leg.
 let exitCode = result.status ?? 1;
+const pass = Number((result.stdout.match(/^(?:ℹ|#) pass (\d+)$/m) || [])[1] ?? NaN);
+const total = Number((result.stdout.match(/^(?:ℹ|#) tests (\d+)$/m) || [])[1] ?? NaN);
+// Named environment skips (verifier-c on a <3.14 host, IPv6-less e2e) are
+// still part of the suite's denominator: the snapshot pins the tests that
+// RUN, so the binding is pass + skipped, not pass alone.
+const skipped = Number((result.stdout.match(/^(?:ℹ|#) skipped (\d+)$/m) || [])[1] ?? 0);
+const durationMs = Number((result.stdout.match(/^(?:ℹ|#) duration_ms ([\d.]+)$/m) || [])[1] ?? NaN);
+const fail = Number((result.stdout.match(/^(?:ℹ|#) fail (\d+)$/m) || [])[1] ?? NaN);
 if (exitCode === 0) {
-  const pass = Number((result.stdout.match(/^(?:ℹ|#) pass (\d+)$/m) || [])[1] ?? NaN);
-  const total = Number((result.stdout.match(/^(?:ℹ|#) tests (\d+)$/m) || [])[1] ?? NaN);
-  // Named environment skips (verifier-c on a <3.14 host, IPv6-less e2e) are
-  // still part of the suite's denominator: the snapshot pins the tests that
-  // RUN, so the binding is pass + skipped, not pass alone.
-  const skipped = Number((result.stdout.match(/^(?:ℹ|#) skipped (\d+)$/m) || [])[1] ?? 0);
-  const snapshotPath = join(process.cwd(), "docs", "state-snapshot.json");
-  try {
-    const expected = JSON.parse(readFileSync(snapshotPath, "utf8")).testsTotal;
-    if (Number.isFinite(pass) && Number.isFinite(expected) && pass + skipped !== expected) {
-      console.error(`\nRUN-TESTS: DRIFT  suite passed ${pass} + skipped ${skipped} = ${pass + skipped} tests but docs/state-snapshot.json pins testsTotal=${expected}.`);
-      console.error(`RUN-TESTS:        run: node scripts/current-state.mjs --write --tests ${pass + skipped}`);
-      console.error(`RUN-TESTS:        then refresh every doc that cites the count, then re-run npm test.`);
-      exitCode = 1;
-    } else if (Number.isFinite(total) && Number.isFinite(pass) && pass + skipped !== total) {
-      console.error(`\nRUN-TESTS: AGGREGATE MISMATCH  TAP reported tests ${total} but pass+skipped ${pass + skipped}.`);
-      exitCode = 1;
-    }
-  } catch {
-    // no committed snapshot yet — nothing to enforce (first snapshot run).
+  if (Number.isFinite(total) && Number.isFinite(pass) && pass + skipped !== total) {
+    console.error(`\nRUN-TESTS: AGGREGATE MISMATCH  runner reported tests ${total} but pass+skipped ${pass + skipped}.`);
+    exitCode = 1;
   }
+  // A shard is a subset: the snapshot total is enforced by the combine job
+  // (sum of pass+skipped across shards), never by one shard alone.
+  if (!shardArg) {
+    const snapshotPath = join(process.cwd(), "docs", "state-snapshot.json");
+    try {
+      const expected = JSON.parse(readFileSync(snapshotPath, "utf8")).testsTotal;
+      if (Number.isFinite(pass) && Number.isFinite(expected) && pass + skipped !== expected) {
+        console.error(`\nRUN-TESTS: DRIFT  suite passed ${pass} + skipped ${skipped} = ${pass + skipped} tests but docs/state-snapshot.json pins testsTotal=${expected}.`);
+        console.error(`RUN-TESTS:        run: node scripts/current-state.mjs --write --tests ${pass + skipped}`);
+        console.error(`RUN-TESTS:        then refresh every doc that cites the count, then re-run npm test.`);
+        exitCode = 1;
+      }
+    } catch {
+      // no committed snapshot yet — nothing to enforce (first snapshot run).
+    }
+  }
+}
+
+if (jsonArg) {
+  writeFileSync(jsonArg, JSON.stringify({
+    shard: shardArg,
+    files: selected.length,
+    tests: Number.isFinite(total) ? total : null,
+    pass: Number.isFinite(pass) ? pass : null,
+    fail: Number.isFinite(fail) ? fail : null,
+    skipped: Number.isFinite(skipped) ? skipped : null,
+    durationMs: Number.isFinite(durationMs) ? durationMs : null,
+    exitCode: result.status ?? 1,
+  }, null, 2) + "\n", "utf8");
 }
 
 // [C14] NEVER process.exit() after large piped stdout writes: stdout to a pipe

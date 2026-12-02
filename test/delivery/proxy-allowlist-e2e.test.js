@@ -10,7 +10,7 @@ const REPO = join(HERE, "..", "..");
 /** The topology needs a real `::1` peer. CI has one and must fail closed; a
  *  host without IPv6 gets a named skip instead of a misleading socket error. */
 const hasIPv6Loopback = Object.values(networkInterfaces()).flat().some((i) => i && i.address === "::1");
-const ipv6Skip = hasIPv6Loopback || process.env.CI
+const ipv6Skip = hasIPv6Loopback || process.env.CI || process.env.CG_REQUIRE_IPV6 === "1"
   ? false
   : "requires an IPv6 loopback (::1); this host has none — CI enforces it";
 

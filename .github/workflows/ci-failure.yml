@@ -1,0 +1,48 @@
+name: CI Failure Issue
+
+# One issue, not a stream: a failed main-branch run opens or updates a single
+# `ci-red` issue with the run URL, the workflow and the commit. It never
+# auto-closes — closing is a human statement that the cause is fixed.
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+      - DDE Evidence Cycle
+      - Intake Pipeline
+      - Scaffold Runs
+      - Docs Wire Contract
+    types: [completed]
+
+permissions:
+  issues: write
+  actions: read
+  contents: read
+
+concurrency:
+  group: ci-red-issue
+  cancel-in-progress: false
+
+jobs:
+  file:
+    name: File or update the ci-red issue
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open or update the single ci-red issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          BODY=$(printf '**%s** failed on `main`.\n\n- run: %s\n- commit: `%s`\n\nThis issue is maintained by the CI Failure Issue workflow; it is never auto-closed.\n' "$WORKFLOW" "$RUN_URL" "$SHA")
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --label ci-red --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh label create ci-red --repo "$GITHUB_REPOSITORY" --color B60205 --description "A main-branch CI run failed" 2>/dev/null || true
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "ci-red: main is failing" --label ci-red --body "$BODY"
+          fi

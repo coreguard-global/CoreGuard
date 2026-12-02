@@ -1,48 +1,64 @@
 name: npm release (gated)
 
+# Two entry points, one gate: a v* tag (the normal release) or a manual
+# dispatch that still requires typing RELEASE. The gates are identical; a tag
+# never bypasses them.
+
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type RELEASE to confirm publishing all 14 @coreguard packages'
+        description: 'Type RELEASE to confirm publishing all @coreguard packages'
         required: true
         default: ''
+
+permissions:
+  contents: write   # GitHub Release + tag verification
+  id-token: write   # npm provenance + MCP registry GitHub OIDC
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     environment: npm-release
-    permissions:
-      contents: read
-      id-token: write   # npm provenance + MCP registry GitHub OIDC (no MCP registry secret needed)
+    timeout-minutes: 30
     env:
       MCP_PUBLISHER_VERSION: v1.8.1
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/ci-guards
         with:
           node-version: 22
+          install: "true"
+          ignore-scripts: "true"
           registry-url: https://registry.npmjs.org
 
       - name: Confirm input + credential
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ "${{ github.event.inputs.confirm }}" != "RELEASE" ]; then
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.confirm }}" != "RELEASE" ]; then
             echo "refusing to run: type RELEASE in the confirm input to publish"; exit 1
           fi
           if [ -z "${NPM_TOKEN:-}" ]; then
             echo "refusing to run: NPM_TOKEN secret is not configured"; exit 1
           fi
 
-      - name: Install (workspace)
-        run: npm ci --ignore-scripts
-
       - name: Credential diagnostics (no secret values)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          set -euo pipefail
           npm --version
           echo "registry: $(npm config get registry)"
           echo -n "authenticated as: "
@@ -52,22 +68,30 @@ jobs:
       - name: Gate — generated MCP surface is current
         run: npm run docs:mcprush:check
 
+      - name: Gate — numbers, state and Trust Center are single-sourced
+        run: |
+          set -euo pipefail
+          npm run docs:numbers:check
+          npm run state:check
+          npm run trust:check
+
+      - name: Gate — publish parity (packed tarballs)
+        run: npm run publish:check
+
+      - name: Gate — production dependency audit (high and above)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: SBOM — deterministic CycloneDX from the lockfile
+        run: node scripts/sbom.mjs --write
+
       - name: Gate — release-please (publish-check + plan + publish)
         env:
-          # setup-node writes .npmrc with `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}`;
-          # passing only NPM_TOKEN left the publish step unauthenticated and the registry
-          # answered 404 on PUT (run 45028993970). Both names carry the same secret.
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: node scripts/release-please.mjs
 
       - name: Publish MCP registry (OIDC preferred; fallback secret MCP_REGISTRY_GITHUB_TOKEN)
         env:
-          # Exact secret name for MCP registry publishing:
-          # - Preferred: NONE when GitHub OIDC can publish the namespace in server.json.
-          # - Fallback: MCP_REGISTRY_GITHUB_TOKEN (GitHub PAT with permission to publish
-          #   the server namespace) when OIDC cannot publish that namespace.
-          # The only always-required repository/environment secret in this workflow is NPM_TOKEN.
           MCP_PUBLISHER_VERSION: ${{ env.MCP_PUBLISHER_VERSION }}
           MCP_REGISTRY_GITHUB_TOKEN: ${{ secrets.MCP_REGISTRY_GITHUB_TOKEN }}
         run: |
@@ -82,11 +106,11 @@ jobs:
           fi
           echo "verifying @coreguard/agent-commerce@$PKG_VERSION is available on npm"
           npm view "@coreguard/agent-commerce@$PKG_VERSION" version
-          curl -LfsS "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" -o /tmp/mcp-publisher.tar.gz
-          curl -LfsS "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz.sigstore.json" -o /tmp/mcp-publisher.tar.gz.sigstore.json
+          curl -LfsS --retry 3 --retry-delay 2 --retry-connrefused "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" -o /tmp/mcp-publisher.tar.gz
+          curl -LfsS --retry 3 --retry-delay 2 --retry-connrefused "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz.sigstore.json" -o /tmp/mcp-publisher.tar.gz.sigstore.json
           if ! command -v cosign >/dev/null 2>&1; then
             COSIGN_VERSION="v2.5.3"
-            curl -LfsS "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64" -o /tmp/cosign
+            curl -LfsS --retry 3 --retry-delay 2 --retry-connrefused "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64" -o /tmp/cosign
             sudo install -m 0755 /tmp/cosign /usr/local/bin/cosign
           fi
           cosign verify-blob \
@@ -106,3 +130,18 @@ jobs:
           fi
           /tmp/mcp-publisher publish
           echo "MCP registry publish completed for @coreguard/agent-commerce@$PKG_VERSION ($SERVER_NAME)"
+
+      - name: GitHub Release (tag pushes only) with SBOM
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NOTES="docs/releases/${VERSION}.md"
+          if [ ! -f "$NOTES" ]; then NOTES="docs/releases/${GITHUB_REF_NAME}.md"; fi
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "CoreGuard $GITHUB_REF_NAME" \
+            --notes-file "$NOTES" \
+            --attach docs/sbom/coreguard-*.cdx.json

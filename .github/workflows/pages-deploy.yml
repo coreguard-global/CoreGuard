@@ -1,0 +1,53 @@
+name: Pages Deploy
+
+# Controlled deployment of docs/ through GitHub Pages. Ship this
+# workflow_dispatch-only first; after the owner switches Settings → Pages →
+# Source to "GitHub Actions", add the push: main trigger. The branch-source
+# build remains the fallback until then, and the post-deploy smoke proves the
+# live URL before the run is called green.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy
+        required: false
+        default: main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy docs/ and smoke the live URL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Post-deploy smoke (live URL)
+        run: node scripts/smoke-pages.mjs "${{ steps.deployment.outputs.page_url }}"
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Pages deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "- URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- smoke: live pages fetched and asserted" >> "$GITHUB_STEP_SUMMARY"

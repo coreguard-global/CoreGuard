@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CoreGuard — خريطة خط الأنابيب</title>
+<style>
+:root{--ink:#0d1b2a;--muted:#5b6b7c;--line:#dbe3ec;--accent:#0b6e4f;--bg:#f7fafc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+header{padding:3rem 1.5rem 2rem;background:linear-gradient(135deg,#0d1b2a,#123b5e);color:#fff}
+header h1{margin:0 0 .5rem;font-size:clamp(1.6rem,4vw,2.6rem)}header p{margin:0;max-width:70ch;color:#cfe3f5}
+main{max-width:1100px;margin:0 auto;padding:1.5rem}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;margin:1rem 0;box-shadow:0 1px 2px rgba(13,27,42,.05)}
+h2{margin:.2rem 0 .4rem;font-size:1.15rem}h2 small{font-weight:400;color:var(--muted)}
+p{margin:.3rem 0 .8rem;color:var(--muted);font-size:.92rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+code{background:#eef4f9;padding:.1rem .3rem;border-radius:5px;font-size:.85em}
+footer{max-width:1100px;margin:0 auto;padding:1rem 1.5rem 3rem;color:var(--muted);font-size:.85rem}
+</style></head>
+<body><header><h1>CoreGuard — خريطة خط الأنابيب</h1><p>هذه الخريطة مولّدة من ملفات سير العمل الملتزمة. كل صف هو وظيفة حقيقية: المشغّل، المهلة، عدد الخطوات، الحراس، والقطع الأثرية.</p></header><main><section><h2>CI Failure Issue <small><code>ci-failure.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>workflow_run</code> · <strong>الصلاحيات:</strong> <code>issues, actions, contents</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>File or update the ci-red issue</td><td><code>ubuntu-latest</code></td><td>5</td><td>1</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>CI Fast <small><code>ci-fast.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>pull_request</code> · <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>contents</code> · <strong>التزامن:</strong> cancel PR</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Fast PR gate</td><td><code>ubuntu-latest</code></td><td>15</td><td>6</td><td>1</td><td>0</td><td>1</td></tr></tbody></table></section>
+<section><h2>CI <small><code>ci.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>pull_request</code> · <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>contents</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Lint workflows (actionlint)</td><td><code>ubuntu-latest</code></td><td>10</td><td>2</td><td>0</td><td>0</td><td>0</td></tr><tr><td>Engine (node) (${{ matrix.node-version }})</td><td><code>ubuntu-latest</code></td><td>25</td><td>12</td><td>2</td><td>0</td><td>1</td></tr><tr><td>Tests (node ${{ matrix.node-version }} · shard ${{ matrix.shard }}/4)</td><td><code>ubuntu-latest</code></td><td>25</td><td>5</td><td>0</td><td>1</td><td>1</td></tr><tr><td>Tests combine (snapshot total)</td><td><code>ubuntu-latest</code></td><td>10</td><td>5</td><td>0</td><td>0</td><td>1</td></tr><tr><td>Contracts (foundry)</td><td><code>ubuntu-latest</code></td><td>15</td><td>7</td><td>0</td><td>0</td><td>0</td></tr><tr><td>Demos</td><td><code>ubuntu-latest</code></td><td>10</td><td>8</td><td>0</td><td>0</td><td>0</td></tr><tr><td>Soroban contract (Rust tests)</td><td><code>ubuntu-latest</code></td><td>25</td><td>8</td><td>0</td><td>1</td><td>0</td></tr></tbody></table></section>
+<section><h2>CodeQL <small><code>codeql.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>pull_request</code> · <code>schedule</code> · <strong>الصلاحيات:</strong> <code>security-events, contents, actions</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Analyze (${{ matrix.language }})</td><td><code>ubuntu-latest</code></td><td>20</td><td>3</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>DDE Evidence Cycle <small><code>dde.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>pull_request</code> · <code>schedule</code> · <strong>الصلاحيات:</strong> <code>contents, pages</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>DDE evidence cycle (deterministic · replayed · adversarial)</td><td><code>ubuntu-latest</code></td><td>20</td><td>19</td><td>0</td><td>1</td><td>0</td></tr></tbody></table></section>
+<section><h2>Dependency Review <small><code>dependency-review.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>pull_request</code> · <strong>الصلاحيات:</strong> <code>contents, pull-requests</code> · <strong>التزامن:</strong> cancel PR</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Dependency review (high and above)</td><td><code>ubuntu-latest</code></td><td>10</td><td>2</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>Docs Wire Contract <small><code>docs-contract.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>pull_request</code> · <strong>الصلاحيات:</strong> <code>contents</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>INTEGRATION.md fences vs live endpoint</td><td><code>ubuntu-latest</code></td><td>10</td><td>3</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>Intake Pipeline <small><code>intake.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>pull_request</code> · <strong>الصلاحيات:</strong> <code>contents</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>intake pipeline (build → gate → convert → verify)</td><td><code>ubuntu-latest</code></td><td>10</td><td>8</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>Nightly Deep Sweep <small><code>nightly.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>schedule</code> · <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>contents</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Deep sweep (node 24)</td><td><code>ubuntu-latest</code></td><td>45</td><td>7</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></section>
+<section><h2>Pages Deploy <small><code>pages-deploy.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>contents, pages, id-token</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Deploy docs/ and smoke the live URL</td><td><code>ubuntu-latest</code></td><td>10</td><td>6</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></section>
+<section><h2>npm release (gated) <small><code>release.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>contents, id-token</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>publish</td><td><code>ubuntu-latest</code></td><td>30</td><td>12</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>Scaffold Runs <small><code>scaffold.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>pull_request</code> · <strong>الصلاحيات:</strong> <code>contents</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>both templates generate and pass their own tests (clean env)</td><td><code>ubuntu-latest</code></td><td>15</td><td>4</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>OpenSSF Scorecard <small><code>scorecard.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>schedule</code> · <code>branch_protection_rule</code> · <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>security-events, id-token, contents, actions</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>Scorecard analysis</td><td><code>ubuntu-latest</code></td><td>10</td><td>3</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section>
+<section><h2>State Anchor <small><code>state-anchor.yml</code></small></h2>
+<p><strong>المشغلات:</strong> <code>push</code> · <code>workflow_dispatch</code> · <strong>الصلاحيات:</strong> <code>contents, pull-requests</code> · <strong>التزامن:</strong> no cancel</p>
+<table><thead><tr><th>الوظيفة</th><th>المنفّذ</th><th>المهلة (دقيقة)</th><th>الخطوات</th><th>الحراس</th><th>القطع الأثرية</th><th>ملخصات</th></tr></thead><tbody><tr><td>repin</td><td><code>ubuntu-latest</code></td><td>15</td><td>4</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></section></main><footer>الخريطة تُفحص بـ npm run ci:map:check — أي انحراف بينها وبين ملفات سير العمل يفشل البناء.</footer></body></html>

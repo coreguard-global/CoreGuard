@@ -33,21 +33,27 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   scaffold-runs:
     name: both templates generate and pass their own tests (clean env)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Guard - lockfile present + workspace sync (before setup-node)
-        run: node scripts/check-lock-sync.mjs
-      - uses: actions/setup-node@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
         with:
           node-version: 22
-          cache: npm
-      - name: Guard - workflow YAML (zero-jobs trap)
-        run: node scripts/check-workflows.mjs
-      - run: npm ci
+          install: "true"
       - name: Default scaffold — generate + its internal tests (clean dir)
         run: |
           set -euo pipefail

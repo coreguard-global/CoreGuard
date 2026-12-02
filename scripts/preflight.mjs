@@ -19,6 +19,8 @@ import { networkInterfaces } from "node:os";
 const strict = process.argv.includes("--strict");
 const json = process.argv.includes("--json");
 const onCI = Boolean(process.env.CI);
+const requirePython = process.env.CG_REQUIRE_VERIFIER_C === "1";
+const requireIpv6 = process.env.CG_REQUIRE_IPV6 === "1";
 
 const checks = [];
 function add(name, status, detail) {
@@ -55,15 +57,15 @@ function pythonVersion() {
 }
 const py = pythonVersion();
 const pyOk = Boolean(py && (py.major > 3 || (py.major === 3 && py.minor >= 14)));
-add("python", pyOk ? "OK" : onCI ? "FAIL" : "WARN",
+add("python", pyOk ? "OK" : requirePython ? "FAIL" : "WARN",
   py
-    ? `${py.text} (${py.bin})${pyOk ? "" : " — verifier-c needs ^3.14; its tests skip locally and CI enforces the pin"}`
-    : `not found — verifier-c tests skip locally and CI enforces the pin`);
+    ? `${py.text} (${py.bin})${pyOk ? "" : " — verifier-c needs ^3.14; its tests skip locally and CI enforces the pin (CG_REQUIRE_VERIFIER_C=1)"}`
+    : `not found — verifier-c tests skip locally and CI enforces the pin (CG_REQUIRE_VERIFIER_C=1)`);
 
 // IPv6 loopback for the proxy-topology e2e.
 const hasV6 = Object.values(networkInterfaces()).flat().some((i) => i && i.address === "::1");
-add("ipv6-loopback", hasV6 ? "OK" : onCI ? "FAIL" : "WARN",
-  hasV6 ? "::1 present" : "no ::1 — the proxy-allowlist e2e skips locally and CI enforces it");
+add("ipv6-loopback", hasV6 ? "OK" : requireIpv6 ? "FAIL" : "WARN",
+  hasV6 ? "::1 present" : "no ::1 — the proxy-allowlist e2e skips locally and CI enforces it (CG_REQUIRE_IPV6=1)");
 
 const fails = checks.filter((c) => c.status === "FAIL");
 const warns = checks.filter((c) => c.status === "WARN");
@@ -73,7 +75,7 @@ if (json) {
   for (const c of checks) console.log(`${c.status === "OK" ? "✔" : c.status === "WARN" ? "·" : "✗"} ${c.name.padEnd(14)} ${c.status.padEnd(4)} ${c.detail}`);
   console.log("─".repeat(72));
   console.log(fails.length
-    ? `preflight: FAIL (${fails.length} required check(s) missing)${onCI ? " — CI must fail closed" : ""}`
+    ? `preflight: FAIL (${fails.length} required check(s) missing)${requirePython || requireIpv6 ? " — a required check is missing" : ""}`
     : `preflight: PASS${warns.length ? ` (${warns.length} advisory warning(s); named skips keep the suite honest)` : ""}`);
 }
 process.exit(fails.length || (strict && warns.length) ? 1 : 0);

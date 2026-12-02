@@ -1,66 +1,74 @@
 name: CI
 
+# The full gate: heavy evidence gates on both supported LTS runtimes, the
+# suite split into deterministic shards, contracts, demos and Rust. The fast
+# PR signal lives in ci-fast.yml; this file stays unconditional on PRs because
+# its nine job names are the branch-protection required checks.
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  engine:
-    name: Engine (node)
+  lint:
+    name: Lint workflows (actionlint)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2
+        with:
+          fail-on-error: true
+          shellcheck: true
+
+  engine:
+    name: Engine (node) (${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
+      fail-fast: false
       matrix:
-        # Supported-LTS runtimes only (owner decision, 2026-11-04): Node 18
-        # (EOL 2025-04) and Node 20 (EOL 2026-04) are retired. Node 18 kept
-        # failing CI with a silent mid-suite child abort (run 41871078359:
-        # buffered TAP ends mid-line at "# Subtest: perf", no `not ok`, no
-        # summary, exit 1) while the same suite CLONE passes to completion on
-        # the same node:18 image in a local container — plus a long history of
-        # node18-specific CI lies (AGENTS.md C20/C28/C31: SIGTERM with no
-        # output, ESM/CJS detection, import.meta.dirname). A security product
-        # does not certify an unsupported runtime it cannot reproduce.
+        # Supported-LTS runtimes only (owner decision, 2026-11-04). The suite
+        # itself runs in the `tests` shards below; this job owns the heavy
+        # evidence gates so a shard failure is never masked by them.
         node-version: [22, 24]
     steps:
       # fetch-depth: 0 is load-bearing: the commit-anchored freeze verifier
-      # (validate-freeze.mjs, exercised by test/verifier-c) hashes pinned files
-      # from its gitCommit anchor via git show. A shallow clone cannot resolve
-      # that historical commit, so the verifier fails closed and the suite goes
-      # red on every push. Full history also lets CI reproduce the clean-clone
-      # verification the freeze record promises.
+      # hashes pinned files from its gitCommit anchor via git show.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # The lockfile guard MUST run before actions/setup-node: with `cache: npm`,
-      # setup-node fails opaque ("Dependencies lock file is not found") the
-      # moment package-lock.json is absent. Red run 34440426922 (commit 41ed0b4)
-      # died there — the post-setup-node guard could never fire first.
-      - name: Guard - lockfile present + workspace sync (before setup-node)
-        run: node scripts/check-lock-sync.mjs
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
         with:
           node-version: ${{ matrix.node-version }}
-          cache: npm
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-      - name: Guard - workflow YAML (zero-jobs trap)
-        run: node scripts/check-workflows.mjs
+          install: "true"
       - name: Typecheck - Agent Commerce declaration surface (tsc)
-        run: npx --yes --package typescript@5.9 tsc --noEmit --project packages/agent-commerce
-      - run: npm ci
-      - name: Release gate self-audit (no test run — the gate auditing its own source)
+        run: npx --no-install tsc --noEmit --project packages/agent-commerce
+      - name: Release gate self-audit (no test run)
         run: npm run release:gate:independence
-      - run: npm test
       - run: npm run corpus
       - run: npm run benchmark
       - run: npm run benchmark:10k
       - run: npm run mutation
-      - name: Publish gate — 13 @coreguard packages install-verified from packed tarballs
+      - name: Publish gate - 13 @coreguard packages install-verified from packed tarballs
         run: npm run publish:check
       - name: Offline commitment recompute matches fixture (pristine checkout)
         run: |
+          set -euo pipefail
           node scripts/compute-commitment.mjs --receipt examples/transfer/receipt-valid.json | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const p=JSON.parse(d);if(p.receiptId!=='0xd4ddd02204f55662ef7db62b7a720c7e8dbff8d92a1cc621df22cf1b5dc22627'){console.error('receiptId mismatch: '+p.receiptId);process.exit(1)}console.log('offline recompute OK: '+p.commitment)})"
       - name: CoreGuard receipt verification via composite action
         uses: ./.github/actions/coreguard-verify
@@ -70,15 +78,92 @@ jobs:
           policy: examples/transfer/policy.json
           trace: examples/transfer/trace.json
           chainId: "1114"
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Engine (node) ${{ matrix.node-version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- guard order: lockfile → setup-node → workflows → preflight → npm ci" >> "$GITHUB_STEP_SUMMARY"
+          echo "- gates: tsc · release-gate · corpus · benchmark · 10k · mutation · publish-check · recompute · verify" >> "$GITHUB_STEP_SUMMARY"
+
+  tests:
+    name: Tests (node ${{ matrix.node-version }} · shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
+        with:
+          node-version: ${{ matrix.node-version }}
+          python: "true"
+          require-python: "true"
+          require-ipv6: "true"
+          install: "true"
+      - name: Run shard ${{ matrix.shard }}/4
+        run: node scripts/run-tests.mjs --shard ${{ matrix.shard }}/4 --json shard-${{ matrix.node-version }}-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-shard-${{ matrix.node-version }}-${{ matrix.shard }}
+          path: shard-${{ matrix.node-version }}-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Tests node ${{ matrix.node-version }} · shard ${{ matrix.shard }}/4" >> "$GITHUB_STEP_SUMMARY"
+          node -e "const s=require('./shard-${{ matrix.node-version }}-${{ matrix.shard }}.json'); console.log('- files '+s.files+' · tests '+s.tests+' · pass '+s.pass+' · skip '+s.skipped+' · fail '+s.fail)" >> "$GITHUB_STEP_SUMMARY" || true
+
+  tests-combine:
+    name: Tests combine (snapshot total)
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
+        with:
+          node-version: 22
+          install: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-shard-*
+          path: shards
+      - name: Combine shards and enforce docs/state-snapshot.json#testsTotal
+        run: node scripts/combine-test-shards.mjs shards docs/state-snapshot.json 8
+      - name: Summary
+        if: always()
+        run: echo "- shards combined against docs/state-snapshot.json#testsTotal" >> "$GITHUB_STEP_SUMMARY"
 
   contracts:
     name: Contracts (foundry)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
         with:
           version: stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.foundry/cache
+            contracts/out
+            contracts/cache
+          key: foundry-${{ hashFiles('contracts/foundry.toml', 'package-lock.json') }}
       - run: forge --version
       - run: forge build
       - name: EvidenceRegistryV2 (forge test)
@@ -89,15 +174,16 @@ jobs:
   demos:
     name: Demos
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Guard - lockfile present + workspace sync (before setup-node)
-        run: node scripts/check-lock-sync.mjs
-      - uses: actions/setup-node@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+          install: "true"
       - run: node examples/transfer/run-demo.js
       - run: node examples/swap/run-demo.js
       - run: node examples/multistep/run-demo.js
@@ -106,31 +192,25 @@ jobs:
       - name: Reference Vault ladder (attack) — six attacks BLOCKED
         run: node examples/vault/vault-demo.mjs --attack
       - name: Offline verifier sanity (no RPC)
-        run: node packages/cli/src/index.js verify --receipt examples/transfer/receipt-valid.json --intent examples/transfer/intent.json --policy examples/transfer/policy.json --trace examples/transfer/trace.json  # The DDE evidence cycle moved to its own badge-visible workflow:
+        run: node packages/cli/src/index.js verify --receipt examples/transfer/receipt-valid.json --intent examples/transfer/intent.json --policy examples/transfer/policy.json --trace examples/transfer/trace.json
 
   soroban-rust:
     name: Soroban contract (Rust tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
       - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Cache cargo build for cg-commitment-anchor
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: soroban/commitment-anchor
-      # The authorized lane + the cross-language known-answer vector: the
-      # Rust half runs here on every push (the primary dev box cannot
-      # execute freshly-built binaries — Application Control, os error 4551).
       - name: cargo test (authorized lane + known-answer vector), --locked
         run: cargo test --manifest-path soroban/commitment-anchor/Cargo.toml --locked
-      # OWNER-AUTHORIZED DEPLOY MATERIAL (docs/OWNER-DECISIONS-2026-11-08.md):
-      # the wasm deployed to mainnet MUST be built from THIS head's committed
-      # source — the in-tree artifact predates the authorized lane (a80d8f9)
-      # and the dev box cannot run cargo ([C39]), so CI is the only honest
-      # source of deploy bytes. The artifact carries the run's own SHA, and the
-      # deploy runner refuses any material whose recorded headSha is not an
-      # ancestor of HEAD (fail-closed provenance, not an assumption).
       - name: Install wasm32-unknown-unknown target
         run: rustup target add wasm32-unknown-unknown
       - name: cargo build (wasm deploy material), --locked
@@ -144,8 +224,3 @@ jobs:
           path: soroban/commitment-anchor/target/wasm32-unknown-unknown/release/cg_commitment_anchor.wasm
           if-no-files-found: error
           retention-days: 30
-
-  # .github/workflows/dde.yml (same steps verbatim + the fuzz mode).
-  # Workflow files themselves are gated by test/ci/workflow-yaml-contract.test.js
-  # (real-YAML parse + Actions schema walk): an unparseable or schema-deviant
-  # file fails the push locally before GitHub ever builds the run.

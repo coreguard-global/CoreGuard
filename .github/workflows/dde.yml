@@ -32,27 +32,27 @@ permissions:
   contents: write
   pages: read
 
+concurrency:
+  group: dde-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   dde:
     name: DDE evidence cycle (deterministic · replayed · adversarial)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       # Deterministic regeneration + byte-diff proves the evidence factory is
       # reproducible; the replay re-derives the fail-closed gate; the tamper
       # path proves detection fires. Together: the delivery/dispute boundary
       # is under continuous evidence surveillance, not a one-time capture.
       - uses: actions/checkout@v7
-      # Lockfile guard BEFORE setup-node (class-H): setup-node's `cache: npm`
-      # fails opaque when package-lock.json is absent (red run 34440426922).
-      - name: Guard - lockfile present + workspace sync (before setup-node)
-        run: node scripts/check-lock-sync.mjs
-      - uses: actions/setup-node@v7
+        with:
+          fetch-depth: 1
+      - uses: ./.github/actions/ci-guards
         with:
           node-version: 22
-          cache: npm
-      - name: Guard - workflow YAML (zero-jobs trap)
-        run: node scripts/check-workflows.mjs
-      - run: npm ci
+          install: "true"
       - name: Deterministic regeneration produces byte-identical records
         run: |
           node examples/delivery-fixture/make-fixture.mjs > /dev/null

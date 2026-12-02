@@ -59,7 +59,7 @@ try {
 export const cSkipReason = (() => {
   if (!loadError) return null;
   const msg = String(loadError.message || loadError);
-  if (/python version pin violation/i.test(msg) && !process.env.CI) {
+  if (/python version pin violation/i.test(msg) && !process.env.CI && process.env.CG_REQUIRE_VERIFIER_C !== "1") {
     return `requires Python ${PYTHON_PIN}; local interpreter is ${probePythonVersion() || "not found"} — CI pins 3.14 and enforces this fail-closed`;
   }
   throw loadError;

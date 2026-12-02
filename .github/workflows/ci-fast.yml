@@ -1,0 +1,50 @@
+name: CI Fast
+
+# The fast PR signal: guards, numbers/state/trust, the CI contract suite and
+# the docs-node contract. It is additive to ci.yml (whose job names are the
+# required checks); a docs-only PR gets a verdict here in minutes while the
+# full gate still runs.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-fast-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: Fast PR gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
+        with:
+          node-version: 22
+          install: "true"
+      - name: Numbers, state and Trust Center are single-sourced
+        run: |
+          set -euo pipefail
+          npm run docs:numbers:check
+          npm run state:check
+          npm run trust:check
+      - name: CI contracts (workflow shape, guards, action pins, map, security)
+        run: node --test --test-concurrency=1 test/ci/workflow-yaml-contract.test.js test/ci/ci-contract.test.js test/ci/action-pins.test.js test/ci/ci-map.test.js test/ci/dependabot-contract.test.js test/ci/security-workflows-contract.test.js
+      - name: Docs-node contract (every documented command)
+        run: node --test test/ci/docs-node-contract.test.js
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Fast PR gate" >> "$GITHUB_STEP_SUMMARY"
+          echo "- numbers/state/trust single-sourced" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CI contracts + action pins + CI map + security wiring" >> "$GITHUB_STEP_SUMMARY"
+          echo "- docs-node contract executed" >> "$GITHUB_STEP_SUMMARY"

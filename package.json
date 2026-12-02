@@ -120,7 +120,11 @@
     "preflight": "node scripts/preflight.mjs",
     "trust:build": "node scripts/build-trust-center.mjs --write",
     "trust:check": "node scripts/build-trust-center.mjs --check",
-    "issues:triage": "node scripts/triage-issues.mjs"
+    "issues:triage": "node scripts/triage-issues.mjs",
+    "sbom:write": "node scripts/sbom.mjs --write",
+    "sbom:check": "node scripts/sbom.mjs --check",
+    "ci:map:write": "node scripts/ci-map.mjs --write",
+    "ci:map:check": "node scripts/ci-map.mjs --check"
   },
   "engines": {
     "node": ">=18"
@@ -141,6 +145,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "typescript": "^5.9.3",
     "yaml": "^2.9.1"
   },
   "dependencies": {

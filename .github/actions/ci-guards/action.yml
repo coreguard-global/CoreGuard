@@ -1,0 +1,78 @@
+name: CoreGuard CI guards
+description: >
+  The one ordered guard preamble every workflow must use. The lockfile guard
+  runs BEFORE actions/setup-node (cache: npm fails opaque without a lockfile),
+  the workflow-YAML guard runs before any job can build zero jobs, preflight
+  names the host's Python/IPv6 posture, and only then does npm ci run.
+
+inputs:
+  node-version:
+    description: Node version for setup-node
+    required: false
+    default: "22"
+  python:
+    description: Install Python 3.14 (verifier-c)
+    required: false
+    default: "false"
+  require-python:
+    description: Fail preflight when Python 3.14 is absent
+    required: false
+    default: "false"
+  require-ipv6:
+    description: Fail preflight when the IPv6 loopback ::1 is absent
+    required: false
+    default: "false"
+  install:
+    description: Run npm ci after the guards
+    required: false
+    default: "true"
+  ignore-scripts:
+    description: Pass --ignore-scripts to npm ci
+    required: false
+    default: "false"
+  registry-url:
+    description: Optional npm registry URL for setup-node
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Guard - lockfile present + workspace sync (before setup-node)
+      shell: bash
+      run: node scripts/check-lock-sync.mjs
+
+    - name: Setup Node ${{ inputs.node-version }}
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        registry-url: ${{ inputs.registry-url }}
+
+    - name: Setup Python 3.14
+      if: ${{ inputs.python == 'true' }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+
+    - name: Guard - workflow YAML (zero-jobs trap)
+      shell: bash
+      run: node scripts/check-workflows.mjs
+
+    - name: Preflight - host capabilities
+      shell: bash
+      env:
+        CG_REQUIRE_VERIFIER_C: ${{ inputs.require-python == 'true' && '1' || '' }}
+        CG_REQUIRE_IPV6: ${{ inputs.require-ipv6 == 'true' && '1' || '' }}
+      run: node scripts/preflight.mjs
+
+    - name: Install dependencies
+      if: ${{ inputs.install == 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${{ inputs.ignore-scripts }}" = "true" ]; then
+          npm ci --no-audit --no-fund --ignore-scripts
+        else
+          npm ci --no-audit --no-fund
+        fi
