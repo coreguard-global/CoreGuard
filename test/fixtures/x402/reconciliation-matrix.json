@@ -1,0 +1,33 @@
+{
+  "spec": "CG-X402-RECON/0",
+  "boundary": "VERIFIED != SAFE — draft reconciliation contract only; no signing, no network, no settlement, no finality claim; caller-supplied evidence only",
+  "note": "Neutral fixture matrix for x402 #4253 discussion. Not a claim of full settlement/reconciliation coverage. Outcomes are named and fail-closed: unknown != failure, duplicates replay/reconcile, never re-sign on unknown/in-flight/terminal replay.",
+  "cases": [
+    {
+      "name": "worker-race-same-key",
+      "description": "Two workers/processes race with the same idempotency scope+intent. One reserves; other observes PENDING/in-flight and must not re-sign.",
+      "expect": ["RESERVED", "PENDING"]
+    },
+    {
+      "name": "unknown-timeout-then-reconcile",
+      "description": "Submit happened, receipt/response lost. Record unknown with observed refs; any retry must reconcile, not re-sign.",
+      "expect": ["RESERVED", "OUTCOME_RECORDED", "UNKNOWN_RECONCILE_REQUIRED", "UNKNOWN_RECONCILE_REQUIRED"]
+    },
+    {
+      "name": "process-restart-after-settled",
+      "description": "After restart, durable store lookup by key returns settled replay before any new signing/settlement step.",
+      "expect": ["REPLAY_SETTLED"],
+      "requires": "durable atomic store; in-memory reference is not sufficient"
+    },
+    {
+      "name": "intent-mismatch-same-scope",
+      "description": "Same scope, different intent digest is an explicit mismatch. Reconcile required; no re-sign.",
+      "expect": ["RESERVED", "INTENT_MISMATCH"]
+    },
+    {
+      "name": "terminal-conflict-fail-closed",
+      "description": "A settled record cannot be silently overwritten by not_settled/unknown.",
+      "expect": ["RECORD_CONFLICT"]
+    }
+  ]
+}
