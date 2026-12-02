@@ -58,6 +58,13 @@ function rowFor(label) {
 /** Every value a row must state, each read live from the committed artifact. */
 const PINNED = [
   {
+    label: "Test suite",
+    values: () => {
+      const total = readJson("docs/state-snapshot.json").testsTotal;
+      return [`${total} / ${total} pass`];
+    },
+  },
+  {
     label: "Boundary audit",
     values: () => {
       const b = readJson("docs/state-snapshot.json").boundaryAudit;

@@ -72,7 +72,17 @@ test("no U+FFFD replacement characters in tracked text", () => {
   assert.deepEqual(offenders, []);
 });
 
-test("no double-encoded (mojibake) sequences in tracked text", () => {
-  const offenders = TRACKED.filter(({ text }) => hasMojibake(text)).map(({ rel }) => rel);
+// A run of three or more question marks in prose is the signature of a lossy
+// ASCII re-encode (each UTF-8 byte of an em-dash / arrow / section sign became
+// "?"), not of a question. docs/STATUS.md carried 112 such lines for weeks.
+// Code files are excluded: `??` is a JavaScript operator and `???` may appear
+// in a regex or a CLI usage string.
+const LOSSY_RUN = /\?{3,}/;
+const PROSE_FILE = /\.(md|html|json|txt)$/;
+
+test("no double-encoded (mojibake) or lossy ASCII sequences in tracked text", () => {
+  const offenders = TRACKED.filter(
+    ({ rel, text }) => hasMojibake(text) || (PROSE_FILE.test(rel) && LOSSY_RUN.test(text))
+  ).map(({ rel }) => rel);
   assert.deepEqual(offenders, []);
 });
