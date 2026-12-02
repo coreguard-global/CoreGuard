@@ -228,6 +228,56 @@ test("A6 — argv/env-style echoing and process warnings are detected", () => {
   assert.equal(scanForWitnessLeak(payload, SENTINELS).ok, false, "an echoed witness slipped past the leak scan");
 });
 
+test("A8 — zero-width/invisible separators do not bypass sentinel detection", () => {
+  const payload = {
+    split: `SENTINEL\u200bSPEND_AMOUNT_918273`,
+    nested: { v: `SENTINEL_COUNTERPARTY_QA-\u200c7741` },
+  };
+  // actual zero-width chars inserted in values
+  const real = {
+    split: "SENTINEL​SPEND_AMOUNT_918273",
+    nested: { v: "SENTINEL_COUNTERPARTY_QA-‌7741" },
+  };
+  assert.equal(scanForWitnessLeak(real, SENTINELS).ok, false, "zero-width separator bypassed sentinel scan");
+});
+
+test("B4 — public witness commitment hash must not be brute-force enumerable in practice (small-space guardrail)", () => {
+  // Not a privacy proof: demonstrates why raw hash is unsafe for low-entropy values and that CG-ZK/1 requires blinded commitments.
+  const witness = 123456;
+  const raw = `sha256:${Buffer.from(String(witness), "utf8").toString("hex").padEnd(64, "0").slice(0,64)}`;
+  // Raw hash of a small space is enumerable by attacker model; our envelope must not expose such raw witness hash as a witness-class field.
+  assert.throws(
+    () => sealEnvelope({
+      proofFamily: "PRIVATE_SPENDING_LIMITS",
+      privacyMode: "SELECTIVE_PRIVACY",
+      proofSystemId: "GROTH16",
+      domain: domain(),
+      publicInputs: {
+        claim: "spend-within-policy-limit",
+        claimPredicate: "spend-within-policy-limit",
+        receiptCommitment: SHA("receipt"),
+        amountCommitment: raw, // raw low-entropy hash shape is refused by hygiene
+      },
+    }),
+    (err) => err.code === VERIFICATION_CODES.PUBLIC_INPUTS_LEAK,
+  );
+  const blinded = publicWitnessCommitment(commitWitness(witness));
+  const env = sealEnvelope({
+    proofFamily: "PRIVATE_SPENDING_LIMITS",
+    privacyMode: "SELECTIVE_PRIVACY",
+    proofSystemId: "GROTH16",
+    domain: domain(),
+    publicInputs: {
+      claim: "spend-within-policy-limit",
+      claimPredicate: "spend-within-policy-limit",
+      receiptCommitment: SHA("receipt"),
+      amountCommitment: blinded,
+    },
+  });
+  assert.equal("blinding" in env.publicInputs.amountCommitment, false);
+  assert.equal(scanForWitnessLeak(env, [String(witness)]).ok, true);
+});
+
 
 test("A7 — ENVELOPE_INVALID must not echo unrecognized family/mode/proof-system IDs", () => {
   const sentinelFamily = "EVIL_FAMILY_SENTINEL_7f3c";

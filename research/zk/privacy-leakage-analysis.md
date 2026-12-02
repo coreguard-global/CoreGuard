@@ -86,15 +86,18 @@ Two proofs about two operations can be linked if they share any of: the same bli
 
 ## 6. Review checklist for a future prover/verifier service
 
+Status below is explicit: **tested in current binding layer** != deployed service guarantee. No prover/verifier service exists; `TIMING` remains `NOT_MEASURED`.
+
 ```text
-[ ] no witness in any log line at any level
-[ ] no witness in error payloads, crash reports or traces
-[ ] no value-derived metric labels
-[ ] blinding factors fresh per envelope, never reused
-[ ] no cross-request cache keyed by witness material
-[ ] timing harness with jitter budget documented before any timing claim (§3a; still `NOT_MEASURED`)
-[ ] retention policy: what is stored, for how long, by whom
-[ ] deletion path that a customer can exercise
+[x] no witness in public-input / envelope / refusal surfaces covered by tests (binding layer; not a service-wide guarantee)
+[x] no witness in error payloads/refusal metadata on covered paths; sentinel scan includes encoding/split/invisible-separator cases
+[ ] no witness in any log line at any level (service not built)
+[ ] no value-derived metric labels (service not built)
+[x] witness commitments require CG-ZK/1/BLIND-128 and fresh blinding is tested; blinding never published
+[ ] no cross-request cache keyed by witness material (service not built)
+[~] timing harness design documented before any timing claim (§3a); status remains `NOT_MEASURED` — no fabricated measurement
+[ ] retention policy: what is stored, for how long, by whom (service not built)
+[ ] deletion path that a customer can exercise (service not built)
 ```
 
 Until that list is executed, the correct public statement is: **the binding layer is tested for leakage; the privacy claim is not delivered, because there is no prover.**
