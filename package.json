@@ -58,6 +58,7 @@
     "zk:measure": "node scripts/zk-measure-harness.mjs --template",
     "zk:gaps": "node scripts/zk-known-gaps.mjs --check",
     "zk:api": "node scripts/zk-api-stub.mjs --self-check",
+    "zk:leakage-service": "node scripts/zk-leakage-service.mjs",
     "integration:states": "node scripts/ladder/integration-states.mjs --self-check",
     "partner:sandbox": "node scripts/partner-sandbox.mjs",
     "attack-lab": "node scripts/attack-lab.mjs",
