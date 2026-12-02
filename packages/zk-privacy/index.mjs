@@ -40,6 +40,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { inspect } from "node:util";
 import { getProofSystem, proofSystemConformance, PROOF_SYSTEM_IDS } from "./proof-systems.mjs";
 
 /* ------------------------------------------------------------------ canon */
@@ -66,7 +67,7 @@ export function canonicalJson(value) {
     return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
   }
   if (typeof value === "object") {
-    const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+    const keys = Object.keys(value).filter((k) => value[k] !== undefined && typeof value[k] !== "function").sort();
     return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
   }
   throw new TypeError(`canonicalJson: unsupported type ${typeof value}`);
@@ -547,18 +548,101 @@ export function verifyEnvelope(envelope, expectation = {}) {
  */
 export function scanForWitnessLeak(payload, sentinels = []) {
   const needles = (Array.isArray(sentinels) ? sentinels : [])
-    .filter((s) => typeof s === "string" && s.length > 0)
-    .map((s) => s.toLowerCase());
+    .filter((s) => typeof s === "string" && s.length > 0);
+
+  const normalize = (text) => String(text)
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+
+  const representations = (needle) => {
+    const out = new Set([normalize(needle)]);
+    const bytes = Buffer.from(needle, "utf8");
+    out.add(normalize(bytes.toString("hex")));
+    out.add(normalize(`0x${bytes.toString("hex")}`));
+    out.add(normalize(bytes.toString("base64")));
+    out.add(normalize(bytes.toString("base64url")));
+    out.add(normalize(encodeURIComponent(needle)));
+    out.add(normalize(encodeURIComponent(needle).toUpperCase()));
+    return [...out].filter((s) => s.length > 0);
+  };
+
+  const numbers = needles
+    .map((n) => n.replace(/[\s,_]/g, ""))
+    .filter((n) => /^\d+$/.test(n))
+    .map((n) => Number(n));
+
+  const strings = [];
+  const values = [];
+  const seen = new WeakSet();
+  const collect = (value) => {
+    if (typeof value === "string") {
+      strings.push(value);
+      values.push(value);
+      return;
+    }
+    if (value === null || typeof value !== "object") return;
+    if (seen.has(value)) return;
+    seen.add(value);
+
+    if (value instanceof Error || (typeof value.message === "string" && typeof value.stack === "string")) {
+      strings.push(value.message, value.stack);
+      if (value.cause !== undefined) collect(value.cause);
+    }
+    if (typeof value.toJSON === "function") {
+      try {
+        const serialized = value.toJSON();
+        strings.push(canonicalJson(serialized));
+        collect(serialized);
+      } catch {
+        strings.push("[toJSON failed]");
+      }
+    }
+    if (Array.isArray(value)) {
+      value.forEach(collect);
+      return;
+    }
+    for (const [key, val] of Object.entries(value)) {
+      strings.push(key);
+      collect(val);
+    }
+  };
+  collect(payload);
+
+  let canonical = "";
+  let inspected = "";
+  try { canonical = canonicalJson(payload); } catch { canonical = "[unserializable]"; }
+  try { inspected = inspect(payload, { depth: null, breakLength: Infinity, customInspect: true }); } catch { inspected = "[uninspectable]"; }
+
+  const haystacks = [canonical, inspected, strings.join(""), values.join("")].map(normalize);
   const hits = [];
-  const text = typeof payload === "string" ? payload : canonicalJson(payload);
-  const haystack = text.toLowerCase();
-  for (const needle of needles) {
-    let from = 0;
-    for (;;) {
-      const at = haystack.indexOf(needle, from);
-      if (at === -1) break;
-      hits.push({ sentinel: needle, at });
-      from = at + needle.length;
+  const seenSentinels = new Set();
+  const addHit = (sentinel, at, surface) => {
+    if (seenSentinels.has(sentinel)) return;
+    seenSentinels.add(sentinel);
+    hits.push({ sentinel, at, surface });
+  };
+  for (const [surface, haystack] of haystacks.entries()) {
+    for (const needle of needles) {
+      for (const form of representations(needle)) {
+        let from = 0;
+        for (;;) {
+          const at = haystack.indexOf(form, from);
+          if (at === -1) break;
+          addHit(needle, at, surface);
+          from = at + form.length;
+        }
+      }
+    }
+    if (numbers.length > 0) {
+      const numberRe = /\d[\d,._\s]*(?:e[+-]?\d+)?/gi;
+      for (const match of haystack.matchAll(numberRe)) {
+        const value = Number(match[0].replace(/[\s,_]/g, ""));
+        if (numbers.includes(value)) {
+          addHit(String(value), match.index, surface);
+        }
+      }
     }
   }
   return { ok: hits.length === 0, hits };
