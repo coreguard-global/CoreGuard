@@ -1,0 +1,68 @@
+name: State Anchor
+
+# Keeps docs/state-snapshot.json and every derived surface pinned to main.
+# A squash merge orphans the snapshot's gitCommit; this workflow detects the
+# drift, re-measures on main, and opens a PR with the re-pin (never pushes to
+# main directly — branch protection stays intact).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: state-anchor-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          npm ci
+
+      - name: Detect state drift
+        id: drift
+        run: |
+          if node scripts/state-repin.mjs --check; then
+            echo "drift=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "drift=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Re-pin and open a PR
+        if: steps.drift.outputs.drift == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          node scripts/state-repin.mjs --write
+          if git diff --quiet; then
+            echo "no diff after re-pin"
+            exit 0
+          fi
+          branch="chore/state-repin-${GITHUB_SHA::7}"
+          git config user.name "coreguard-state-bot"
+          git config user.email "noreply@coreguard.local"
+          git checkout -b "$branch"
+          git add -A
+          git commit -m "chore(state): re-pin the snapshot and derived surfaces"
+          git push origin "$branch"
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "chore(state): re-pin the snapshot and derived surfaces" \
+            --body "This PR was created by an AI agent (OpenHands) on behalf of EslaM-X. The State Anchor workflow detected that docs/state-snapshot.json no longer matches main (a squash merge orphaned its gitCommit), re-measured the tree, and regenerated every derived surface. Review the diff and merge."

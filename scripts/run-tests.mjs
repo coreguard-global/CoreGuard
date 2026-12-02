@@ -45,16 +45,20 @@ let exitCode = result.status ?? 1;
 if (exitCode === 0) {
   const pass = Number((result.stdout.match(/^(?:ℹ|#) pass (\d+)$/m) || [])[1] ?? NaN);
   const total = Number((result.stdout.match(/^(?:ℹ|#) tests (\d+)$/m) || [])[1] ?? NaN);
+  // Named environment skips (verifier-c on a <3.14 host, IPv6-less e2e) are
+  // still part of the suite's denominator: the snapshot pins the tests that
+  // RUN, so the binding is pass + skipped, not pass alone.
+  const skipped = Number((result.stdout.match(/^(?:ℹ|#) skipped (\d+)$/m) || [])[1] ?? 0);
   const snapshotPath = join(process.cwd(), "docs", "state-snapshot.json");
   try {
     const expected = JSON.parse(readFileSync(snapshotPath, "utf8")).testsTotal;
-    if (Number.isFinite(pass) && Number.isFinite(expected) && pass !== expected) {
-      console.error(`\nRUN-TESTS: DRIFT  suite passed ${pass} tests but docs/state-snapshot.json pins testsTotal=${expected}.`);
-      console.error(`RUN-TESTS:        run: node scripts/current-state.mjs --write --tests ${pass}`);
+    if (Number.isFinite(pass) && Number.isFinite(expected) && pass + skipped !== expected) {
+      console.error(`\nRUN-TESTS: DRIFT  suite passed ${pass} + skipped ${skipped} = ${pass + skipped} tests but docs/state-snapshot.json pins testsTotal=${expected}.`);
+      console.error(`RUN-TESTS:        run: node scripts/current-state.mjs --write --tests ${pass + skipped}`);
       console.error(`RUN-TESTS:        then refresh every doc that cites the count, then re-run npm test.`);
       exitCode = 1;
-    } else if (Number.isFinite(total) && Number.isFinite(pass) && pass !== total) {
-      console.error(`\nRUN-TESTS: AGGREGATE MISMATCH  TAP reported tests ${total} but pass ${pass}.`);
+    } else if (Number.isFinite(total) && Number.isFinite(pass) && pass + skipped !== total) {
+      console.error(`\nRUN-TESTS: AGGREGATE MISMATCH  TAP reported tests ${total} but pass+skipped ${pass + skipped}.`);
       exitCode = 1;
     }
   } catch {

@@ -177,6 +177,16 @@ if (offline) {
   }
 }
 
+// ---- [C32] docs-numbers: every public number equals the committed snapshot ---
+{
+  const r = spawnSync(process.execPath, [join(repo, "scripts", "sync-doc-numbers.mjs"), "--check"], { encoding: "utf8", cwd: repo });
+  const line = (r.stdout || "").split("\n").find((l) => l.startsWith("SYNC-DOC-NUMBERS:"));
+  record("docs-numbers", r.status === 0 ? "PASS" : "FAIL",
+    r.status === 0
+      ? (line || "all public numbers match the snapshot").trim()
+      : `stale claim(s) — run \`npm run docs:numbers:write\` (${(r.stderr || "").split("\n").find((l) => l.includes("DRIFT")) || "drift"})`);
+}
+
 // ---- summary ---------------------------------------------------------------------
 const fails = checks.filter((c) => c.status === "FAIL").slice(0, 3);
 if (json) console.log(JSON.stringify({ ok: fails.length === 0, repo, checks }, null, 2));

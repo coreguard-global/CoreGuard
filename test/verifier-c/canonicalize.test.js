@@ -3,14 +3,14 @@
  * same values and must emit byte-identical canonical text.
  */
 
-import { test, after } from "node:test";
+import { after } from "node:test";
 import assert from "node:assert/strict";
 
 import { canonicalize as refCanonicalize } from "../../packages/canonical/index.js";
-import { ivInstance, cInstance, eoaArgs } from "./helpers.js";
+import { ivInstance, cInstance, eoaArgs, testC } from "./helpers.js";
 
 after(async () => {
-  await cInstance.close();
+  if (cInstance) await cInstance.close();
 });
 
 const refCanon = (o) => refCanonicalize(o);
@@ -34,7 +34,7 @@ const corpus = [
 ];
 
 for (const { label, value } of corpus) {
-  test(`canon parity: ${label}`, async () => {
+  testC(`canon parity: ${label}`, async () => {
     const ref = refCanon(value);
     const b = await ivInstance.canonRaw(value);
     const c = await cInstance.canonRaw(value);
@@ -45,7 +45,7 @@ for (const { label, value } of corpus) {
   });
 }
 
-test("canon parity: full signed EOA envelope leaves", async () => {
+testC("canon parity: full signed EOA envelope leaves", async () => {
   const args = await eoaArgs();
   for (const leaf of ["intent", "declaration"]) {
     const ref = refCanon(args[leaf]);
@@ -58,7 +58,7 @@ test("canon parity: full signed EOA envelope leaves", async () => {
   }
 });
 
-test("canon parity: binding record", async () => {
+testC("canon parity: binding record", async () => {
   const args = await eoaArgs();
   const binding = args.frozenRecord.binding;
   const ref = refCanon(binding);
@@ -68,7 +68,7 @@ test("canon parity: binding record", async () => {
   assert.deepStrictEqual(c.value, ref, "C binding canon bytes");
 });
 
-test("canon refusal parity: unsafe JS number (unsafe integers are refused)", async () => {
+testC("canon refusal parity: unsafe JS number (unsafe integers are refused)", async () => {
   const bad = { a: 9007199254740992 };
   const b = await ivInstance.canonRaw(bad);
   const c = await cInstance.canonRaw(bad);

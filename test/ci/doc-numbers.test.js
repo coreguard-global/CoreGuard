@@ -42,103 +42,12 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
+import { ALLOWED, SHAPES, normalizeForScan, scanContent, listScannerFiles, scanDocFacts, rewriteContent, boundaryClaims, docsNodeClaims } from "../../scripts/lib/doc-numbers.mjs";
 
 const snapshot = JSON.parse(readFileSync(join(repo, "docs", "state-snapshot.json"), "utf8"));
 const TOTAL = Number(snapshot.testsTotal);
 
 /** Dated/posted instrument docs + chronicles: verbatim historical claims. */
-const ALLOWED = new Set([
-  "AGENTS.md",
-  "docs/FINAL-REPORT-2026-09-19.md",
-  "docs/FINAL-REPORT-2026-11-07-ar.md", // hardening-batch final report, 2026-11-07 (SHA-pinned to ea7e154)
-  "docs/FINAL-REPORT-2026-11-07.md", // hardening-batch final report, 2026-11-07 (SHA-pinned to ea7e154)
-  "docs/FINAL-REPORT-2026-11-09-ar.md", // authorized-lane delivery final report: the 2026-11-09 rehearsal + refusal facts, and the 2026-11-10 decode addendum (dated instrument; this push)
-  "docs/FINAL-REPORT-2026-11-09.md", // authorized-lane delivery final report, EN mirror (dated instrument; this push)
-  "docs/OWNER-DECISIONS-2026-09-19.md",
-  "docs/OWNER-DECISIONS-2026-11-08.md", // owner-authorized mainnet deploy decision, 2026-11-08 (the recorded instrument; the runner reads it, not the scanner)
-  "docs/adoption/README.md",
-  "docs/campaign-ops-outreach-kit-2026-09-25.md",
-  "docs/current-state-audit-2026-09-25.md",
-  "docs/elizaos-thread-replies-record-2026-09-23.md",
-  "docs/funding-one-pager-2026-09.md",
-  "docs/growth-execution-2026-11-11.md", // dated instrument: funding map + Wave/SCF timing verified 2026-11-11 (this push)
-  "docs/growth-execution-2026-11-12.md", // dated instrument: funding-growth instrument authored 2026-11-12 (landed c5ccb66; allowlist corrected this push - it records its own day's measured state)
-  "docs/sep-receipt-semantics-draft-2026-11-11.md", // dated instrument: SEP draft authored under owner delegation 2026-11-11 (this push)
-  "docs/ceo-decisions-2026-11-11.md", // dated instrument: CEO delegated decisions - Wave/x402 price/submission policy (this push)
-  "docs/owner-click-runbook-2026-11-11.md", // dated instrument: owner click-runbook - possession steps (Wave/SCF/Freighter/npm-release/visibility/deploy) (this push)
-  "docs/master-launch-adoption-plan-v2-2026-09-25.md",
-  "docs/owner-decisions-and-claimable-facts-2026-09.md",
-  "docs/phase-a-people-court-followup-draft-2026-09-25.md",
-  "docs/plan-90d-repo.md",
-  "docs/SCF-46-INTEREST-FORM-READY-2026-11-06.md", // dated instrument: answers prepared 2026-11-06 for the 2026-11-09 deadline; the total it cites was the measured one at its own date
-  "docs/scf-evidence-packet-2026-10.md",
-  "docs/scf-evidence-packet-ar-2026-10.md",
-  "docs/AGENT-COMMERCE-EVIDENCE-SHOWCASE-2026-11-16.md", // dated instrument: CI-pinned measured state at its own date (2026-11-16)
-  "docs/AGENT-COMMERCE-OUTREACH-PACK-2026-11-16.md", // dated instrument: outreach/evidence pack authored and measured 2026-11-16 (this push)
-  "docs/AGENT-COMMERCE-PARTNER-FUNDING-ONE-PAGER-2026-11-16.md", // dated instrument: partner-funding one-pager measured 2026-11-16 (this push)
-  "docs/RELEASE-NOTES-v1.2.0-DRAFT-2026-11-12.md", // dated instrument: pre-publish release-notes draft (2026-11-12), published 2026-11-13 as v1.2.0
-  "docs/RELEASE-NOTES-v1.2.0.md", // dated instrument: release notes published 2026-11-13 (tag 33e5606; suite state as measured at publish)
-  "docs/SCF-46-RFP2-XDR-AUDIT-SUBMISSION-2026-11-13.md", // dated SCF RFP2 XDR audit submission, 2026-11-13 (verbatim historical suite claim)
-  "docs/SCF-INTEREST-FORM-2026-11-16.md", // dated SCF interest form, 2026-11-16 (verbatim historical suite claim)
-  "docs/releases/0.4.0.md", // published 0.4.0 release notes, 2026-11-25 (verbatim suite state at publish)
-  "docs/releases/0.5.0.md", // published 0.5.0 release notes, 2026-11-26 (verbatim suite state at publish)
-  "docs/owner-execution/NPM-PUBLISH-READINESS-AND-STEPS.md", // 0.4.0 owner publish readiness instrument, 2026-11-25 (historical measured state)
-]);
-
-/** The claim shapes the repo actually writes (shapes are pinned by controls below). */
-const SHAPES = [
-  /(\d{3,4})\s*\/\s*(\d{3,4})\s+(?:unit\/integration\s+|engine\s+|suite\s+|adversarial\s+|repo\s+)*tests/gi,
-  /\b(\d{3,4})\s+(?:unit\/integration\s+|engine\s+|suite\s+|adversarial\s+|repo\s+)*tests\b/g,
-  /\btests?\s*[:=]\s*(\d{3,4})\b/gi,
-  /(\d{3,4})\s*\/\s*(\d{3,4})\s+(?:pass|passing)\b/gi,
-  /ℹ\s+tests\s+(\d{3,4})/g,
-];
-
-/** #[C19] the scanned surface list comes from the COMMITTED tree, not the disk. */
-function listScannerFiles() {
-  const out = execSync('git ls-files "*.md" "*.html"', { cwd: repo, encoding: "utf8" })
-    .split("\n").map((s) => s.trim()).filter(Boolean);
-  const md = out.filter((f) =>
-    f === "README.md" ||
-    (f.startsWith("docs/") && f.endsWith(".md") && f !== "docs/STATUS.md")
-  );
-  // index.html is a reviewer-facing surface that carried a stale suite count
-  // (1405) for weeks while the snapshot moved — the same defect class the
-  // scanner was built for, hiding in the one non-markdown landing page. It is
-  // scanned explicitly (the glob MUST include "*.html" or this filter reads an
-  // empty list and "scans" nothing — a guard green on zero hits): its
-  // "N tests passing" claim must equal the snapshot.
-  return md.concat(out.filter((f) => f === "index.html"));
-}
-
-/**
- * Markdown decoration is not part of a number. A claim wrapped in backticks or
- * emphasis — `` `1405/1405` `` passing — is still a claim, and the first version
- * of this scanner missed exactly that form: ONE-PAGER.md carried a stale 1405
- * inside backticks while every assertion stayed green. Normalizing decoration
- * before matching closes the blind spot; the control below proves it bites.
- */
-export function normalizeForScan(line) {
-  return String(line).replace(/[`*_~]/g, "").replace(/\u00a0/g, " ");
-}
-
-/** The claim-scanner, exported for the mutation controls (C32/C35 discipline). */
-export function scanContent(relPath, content) {
-  const offenders = [];
-  const lines = String(content).split(/\r?\n/);
-  lines.forEach((line, i) => {
-    const scannable = normalizeForScan(line);
-    for (const shape of SHAPES) {
-      const rx = new RegExp(shape.source, shape.flags);
-      let m;
-      while ((m = rx.exec(scannable)) !== null) {
-        offenders.push({ file: relPath, line: i + 1, claim: m[0].trim().replace(/\s+/g, " "), numbers: m.slice(1).filter(Boolean).map(Number) });
-      }
-    }
-  });
-  return offenders;
-}
-
 test("the testsTotal the guard bonds to is real, measured and non-trivial", () => {
   assert.equal(typeof TOTAL, "number");
   assert.ok(Number.isInteger(TOTAL));
@@ -249,4 +158,83 @@ test("[controls] a claim in a live doc with a deliberately stale number fails by
   const flagged = scanContent(path, "the suite is 1405 tests today\n");
   assert.equal(flagged.length, 1);
   assert.equal(flagged[0].claim, "1405 tests");
+});
+
+// ---- Boundary + docs-node facts: the same bond, two more measured fields ----
+
+test("every boundary-audit claim in a live doc equals the measured snapshot", () => {
+  const files = Number(snapshot.boundaryAudit.filesScanned);
+  const offenders = [];
+  for (const f of listScannerFiles()) {
+    if (ALLOWED.has(f)) continue;
+    const content = readFileSync(join(repo, f), "utf8");
+    offenders.push(...boundaryClaims(f, content, files));
+  }
+  assert.deepEqual(offenders, [],
+    `stale boundary-file claims found — run \`npm run docs:numbers:write\` (snapshot filesScanned = ${files})`);
+});
+
+test("every docs-node claim in a live doc equals the measured snapshot", () => {
+  const docsNode = snapshot.docsNode;
+  const offenders = [];
+  for (const f of listScannerFiles()) {
+    if (ALLOWED.has(f)) continue;
+    const content = readFileSync(join(repo, f), "utf8");
+    offenders.push(...docsNodeClaims(f, content, docsNode));
+  }
+  assert.deepEqual(offenders, [],
+    `stale docs-node claims found — run \`npm run docs:numbers:write\` (snapshot ${docsNode.executed}/${docsNode.skipListed}/${docsNode.docsCovered})`);
+});
+
+test("[controls] the npm-qualified shape bites (the COREDAO blind spot)", () => {
+  // Measured defect: "2168 / 2168 npm tests" escaped the older shapes because
+  // `npm` was not a recognised qualifier; the file sat stale while the guard
+  // stayed green. It must bite now, on both the test and boundary facts.
+  const stale = "2168 / 2168 npm tests, 1665 files / 0 violations";
+  const hits = scanContent("docs/CONTROL-NPM.md", stale);
+  assert.ok(hits.some((h) => h.numbers.some((n) => n !== TOTAL)),
+    "npm-qualified test claim escaped the scanner");
+  const boundary = boundaryClaims("docs/CONTROL-NPM.md", stale, Number(snapshot.boundaryAudit.filesScanned));
+  assert.ok(boundary.length >= 1, "stale boundary claim escaped the scanner");
+});
+
+test("[controls] the fixer rewrites every fact back to the snapshot (guard and fixer cannot drift)", () => {
+  const files = snapshot.boundaryAudit.filesScanned;
+  const d = snapshot.docsNode;
+  const stale = "2168 / 2168 npm tests · 1665 files / 0 violations · docs-node 140/90/34";
+  const fixed = rewriteContent("docs/CONTROL-FIX.md", stale, snapshot);
+  assert.ok(fixed.includes(`${TOTAL} / ${TOTAL} npm tests`), fixed);
+  assert.ok(fixed.includes(`${files} files`), fixed);
+  assert.ok(fixed.includes(`docs-node ${d.executed}/${d.skipListed}/${d.docsCovered}`), fixed);
+  assert.equal(scanContent("docs/CONTROL-FIX.md", fixed).filter((h) => h.numbers.some((n) => n !== TOTAL)).length, 0);
+  assert.equal(boundaryClaims("docs/CONTROL-FIX.md", fixed, files).length, 0);
+  assert.equal(docsNodeClaims("docs/CONTROL-FIX.md", fixed, d).length, 0);
+});
+
+test("[C30] the live scan has a non-zero denominator (no green on zero claims)", () => {
+  const offenders = scanDocFacts(repo);
+  // The live tree must be clean, and the guard must have actually enumerated
+  // claims (the separate enumeration test above pins the test-total half; this
+  // one proves the boundary/docs-node halves see the live surface).
+  assert.deepEqual(offenders, [], "live doc facts drifted from the snapshot");
+  let boundaryHits = 0;
+  let docsHits = 0;
+  for (const f of listScannerFiles()) {
+    if (ALLOWED.has(f)) continue;
+    const content = readFileSync(join(repo, f), "utf8");
+    boundaryHits += boundaryClaims(f, content, Number(snapshot.boundaryAudit.filesScanned)).length;
+    docsHits += docsNodeClaims(f, content, snapshot.docsNode).length;
+  }
+  // Both are ZERO on a clean tree by definition; the denominator is the number
+  // of CLAIM-SHAPED lines the scanner recognises, so prove it bites on the
+  // exact shapes README uses (a first-occurrence replace can land elsewhere).
+  const files = Number(snapshot.boundaryAudit.filesScanned);
+  const d = snapshot.docsNode;
+  assert.equal(boundaryClaims("README.md", `**${files} files scanned / 0 violations**`, files).length, 0);
+  assert.ok(boundaryClaims("README.md", `**${files + 1} files scanned / 0 violations**`, files).length >= 1,
+    "boundary scanner did not bite on the README shape");
+  assert.equal(docsNodeClaims("README.md", `docs-node ${d.executed} executed · ${d.skipListed} skip-listed · ${d.docsCovered} docs covered`, d).length, 0);
+  assert.ok(docsNodeClaims("README.md", `docs-node ${d.executed} executed · ${d.skipListed + 1} skip-listed · ${d.docsCovered} docs covered`, d).length >= 1,
+    "docs-node scanner did not bite on the README shape");
+  assert.equal(boundaryHits + docsHits, 0, "clean tree must have zero boundary/docs-node offenders");
 });

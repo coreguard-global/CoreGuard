@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="262" height="20" role="img" aria-label="docs-node: 140 executed · 91 skipped">
+  <title>docs-node: 140 executed · 91 skipped</title>
+  <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+  <rect width="262" height="20" rx="3" fill="#555"/>
+  <rect x="75" width="187" height="20" rx="3" fill="#7c5cff"/>
+  <rect width="262" height="20" rx="3" fill="url(#s)"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="37.5" y="14">docs-node</text>
+    <text x="168.5" y="14">140 executed · 91 skipped</text>
+  </g>
+</svg>

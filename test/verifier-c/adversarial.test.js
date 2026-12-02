@@ -6,38 +6,38 @@
  * A (reference), B (Rust/WASM) and C (stdlib-only Python) — never a silent OK.
  */
 
-import { test, after } from "node:test";
+import { after } from "node:test";
 import assert from "node:assert/strict";
 
-import { seedKey, eoaArgs, contractArgs, cInstance, ivInstance } from "./helpers.js";
+import { seedKey, eoaArgs, contractArgs, cInstance, ivInstance, testC } from "./helpers.js";
 import { verifyRef, verifyWasm, verifyC, assertEnvelopeEqual3 } from "./helpers.js";
 
 after(async () => {
-  await cInstance.close();
+  if (cInstance) await cInstance.close();
 });
 
-test("mutate intent chainId → NOT_PROVEN / DECLARATION_NOT_BOUND", async () => {
+testC("mutate intent chainId → NOT_PROVEN / DECLARATION_NOT_BOUND", async () => {
   const args = await eoaArgs();
   args.intent = { ...args.intent, chainId: "WRONG" };
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "mutate-chainId");
 });
 
-test("mutate declaration version → NOT_PROVEN / DECLARATION_INVALID", async () => {
+testC("mutate declaration version → NOT_PROVEN / DECLARATION_INVALID", async () => {
   const args = await eoaArgs();
   args.declaration = { ...args.declaration, version: "FAKE" };
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "mutate-decl-version");
 });
 
-test("mutate declaration kind → NOT_PROVEN", async () => {
+testC("mutate declaration kind → NOT_PROVEN", async () => {
   const args = await eoaArgs();
   args.declaration = { ...args.declaration, kind: "NOT_A_DECLARATION" };
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "mutate-decl-kind");
 });
 
-test("mutate signerBinding.address → NOT_PROVEN / SIGNER_MISMATCH", async () => {
+testC("mutate signerBinding.address → NOT_PROVEN / SIGNER_MISMATCH", async () => {
   const args = await eoaArgs();
   args.declaration = {
     ...args.declaration,
@@ -50,7 +50,7 @@ test("mutate signerBinding.address → NOT_PROVEN / SIGNER_MISMATCH", async () =
   assert.strictEqual(ref.label, c.label);
 });
 
-test("mutate signature.s → SIG_MALFORMED", async () => {
+testC("mutate signature.s → SIG_MALFORMED", async () => {
   const args = await eoaArgs();
   args.declaration = {
     ...args.declaration,
@@ -60,14 +60,14 @@ test("mutate signature.s → SIG_MALFORMED", async () => {
   assertEnvelopeEqual3(ref, wasm, c, "mutate-sig-s");
 });
 
-test("mutate manifestId → NOT_PROVEN / DECLARATION_NOT_BOUND", async () => {
+testC("mutate manifestId → NOT_PROVEN / DECLARATION_NOT_BOUND", async () => {
   const args = await eoaArgs();
   args.declaration = { ...args.declaration, manifestId: "0x" + "ff".repeat(32) };
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "mutate-manifestid");
 });
 
-test("mutate frozenRecord executionScope → SCOPE_MISMATCH", async () => {
+testC("mutate frozenRecord executionScope → SCOPE_MISMATCH", async () => {
   const args = await eoaArgs();
   args.frozenRecord = {
     ...args.frozenRecord,
@@ -77,28 +77,28 @@ test("mutate frozenRecord executionScope → SCOPE_MISMATCH", async () => {
   assertEnvelopeEqual3(ref, wasm, c, "mutate-scope");
 });
 
-test("mutate authorityAtState (non-decimal) → NO_AUTHORITY_STATE for EIP-1271", async () => {
+testC("mutate authorityAtState (non-decimal) → NO_AUTHORITY_STATE for EIP-1271", async () => {
   const args = await contractArgs();
   args.authorityAtState = "latest";
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "mutate-state-string");
 });
 
-test("remove intent entirely → NOT_RUN / INTENT_MISSING", async () => {
+testC("remove intent entirely → NOT_RUN / INTENT_MISSING", async () => {
   const args = await eoaArgs();
   delete args.intent;
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "no-intent");
 });
 
-test("remove declaration entirely → NOT_RUN / DECLARATION_MISSING", async () => {
+testC("remove declaration entirely → NOT_RUN / DECLARATION_MISSING", async () => {
   const args = await eoaArgs();
   delete args.declaration;
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assertEnvelopeEqual3(ref, wasm, c, "no-declaration");
 });
 
-test("post-execution evidence refused (txHash) — B and C verifyRaw", async () => {
+testC("post-execution evidence refused (txHash) — B and C verifyRaw", async () => {
   const args = await eoaArgs();
   args.txHash = "0x" + "ab".repeat(32);
   const b = ivInstance.verifyRaw(args);
@@ -107,7 +107,7 @@ test("post-execution evidence refused (txHash) — B and C verifyRaw", async () 
   assert.deepStrictEqual(c.mode, "refused");
 });
 
-test("wrong witness request on getCode → refuses", async () => {
+testC("wrong witness request on getCode → refuses", async () => {
   const args = await contractArgs();
   const base = {
     intent: args.intent,
@@ -138,7 +138,7 @@ test("wrong witness request on getCode → refuses", async () => {
   assert.deepStrictEqual(c.mode, "refused");
 });
 
-test("wrong witness request on ethCall → refuses", async () => {
+testC("wrong witness request on ethCall → refuses", async () => {
   const args = await contractArgs();
   const base = {
     intent: args.intent,
@@ -169,14 +169,14 @@ test("wrong witness request on ethCall → refuses", async () => {
   assert.deepStrictEqual(c.mode, "refused");
 });
 
-test("reclaim never silently accepts (nonce mismatch)", async () => {
+testC("reclaim never silently accepts (nonce mismatch)", async () => {
   const args = await eoaArgs();
   args.declaration = { ...args.declaration, nonce: "WRONG" };
   const [ref, wasm, c] = await Promise.all([verifyRef(args), verifyWasm(args), verifyC(args)]);
   assert.notDeepStrictEqual(c.status, "OK");
 });
 
-test("run() guardSeam rejects post-execution evidence for A, B, C", async () => {
+testC("run() guardSeam rejects post-execution evidence for A, B, C", async () => {
   const args = await eoaArgs();
   args.txHash = "0x" + "ab".repeat(32);
   let refThrew = false;
@@ -202,7 +202,7 @@ test("run() guardSeam rejects post-execution evidence for A, B, C", async () => 
   assert.strictEqual(cThrew, true, "C must throw at seam");
 });
 
-test("hasEnvelope — C verifyRaw returns refused on embedded evidence", async () => {
+testC("hasEnvelope — C verifyRaw returns refused on embedded evidence", async () => {
   const args = await eoaArgs();
   args.receipt = { status: 1 };
   const c = await cInstance.verifyRaw(args);

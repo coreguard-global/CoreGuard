@@ -1,10 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { networkInterfaces } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
+
+/** The topology needs a real `::1` peer. CI has one and must fail closed; a
+ *  host without IPv6 gets a named skip instead of a misleading socket error. */
+const hasIPv6Loopback = Object.values(networkInterfaces()).flat().some((i) => i && i.address === "::1");
+const ipv6Skip = hasIPv6Loopback || process.env.CI
+  ? false
+  : "requires an IPv6 loopback (::1); this host has none — CI enforces it";
 
 /**
  * E2E: an allowlisted endpoint behind a reverse-proxy peer.
@@ -23,7 +31,7 @@ const REPO = join(HERE, "..", "..");
  * outside: 403 fires before the rate limiter, its probes never touch the
  * proxy's budget, and /health is withheld from it too.
  */
-test("e2e: allowlisted endpoint behind a proxy peer — forwarded headers never open the gate", async () => {
+test("e2e: allowlisted endpoint behind a proxy peer — forwarded headers never open the gate", { skip: ipv6Skip }, async () => {
   const { startDeliveryEndpoint } = await import(pathToFileURL(join(REPO, "packages", "delivery", "http.js")).href);
   const { loadFixtureFromDir } = await import(pathToFileURL(join(REPO, "packages", "delivery", "sdk.js")).href);
 

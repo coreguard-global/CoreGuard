@@ -1,0 +1,22 @@
+#!/bin/sh
+# Re-anchor the canonical snapshot after a merge that orphaned its commit.
+#
+# A squash merge (the repo's merge style) rewrites history, so the snapshot's
+# `gitCommit` is no longer an ancestor of HEAD and test/ci/current-state.test.js
+# fails on the next run. Re-pin automatically when that happens; leave the
+# working tree dirty and let the operator commit the result (never auto-commit).
+set -u
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$root" || exit 0
+[ -f docs/state-snapshot.json ] || exit 0
+sha=$(node --input-type=module -e "import fs from 'node:fs';try{console.log(JSON.parse(fs.readFileSync('docs/state-snapshot.json','utf8')).gitCommit||'')}catch{}" 2>/dev/null)
+[ -n "$sha" ] || exit 0
+if ! git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then
+  echo "state-repin: snapshot anchor ${sha%????????????????????????????????} is not on HEAD (squash merge?)"
+  echo "state-repin: re-measuring and re-pinning (this runs the docs contract; ~2 min)..."
+  node scripts/state-repin.mjs --write || {
+    echo "state-repin: automatic re-pin failed — run 'npm run state:repin' manually"
+    exit 0
+  }
+fi
+exit 0

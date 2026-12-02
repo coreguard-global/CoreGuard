@@ -357,6 +357,48 @@ function expectFor(cmd) {
   return { exit: [0] };
 }
 
+/**
+ * STATIC GUARD — a documented long-running service must say how it terminates.
+ *
+ * The executor's 120 s timeout catches a service only AFTER it has hung CI for
+ * two minutes, and its failure names the timeout rather than the missing flag.
+ * This guard is the cheap, pre-execution half: a service-shaped command must
+ * carry --once / --self-check / --check / --dry-run (or be skip-listed with a
+ * named reason). Negative controls below prove both directions.
+ */
+const SERVICE_SHAPE = /(?:--port|--listen|--host)\b|(?:^|\s)(?:serve|server|daemon)(?:\s|$)|zk-leakage-service|startDeliveryEndpoint/;
+const SERVICE_TERMINATOR = /(?:^|\s)(?:--once|--self-check|--check|--dry-run|--help|--version)(?:\s|=|$)/;
+function isSkipListed(cmd) { return SKIP.some((s) => s.re.test(cmd)); }
+function isUnterminatedService(cmd) { return SERVICE_SHAPE.test(cmd) && !SERVICE_TERMINATOR.test(cmd); }
+
+test("a documented service-shaped command must carry a terminating flag or be skip-listed", () => {
+  const offenders = [];
+  for (const abs of listMarkdown(REPO)) {
+    const rel = relative(REPO, abs);
+    const md = readFileSync(abs, "utf8").replace(/\r\n/g, "\n");
+    for (const fence of extractBashFences(md)) {
+      for (const raw of logicalCommands(fence)) {
+        const t = raw.replace(/\s+$/, "");
+        const m = t.replace(/\s+#.*$/, "").match(/^npm run ([\w:@-]+)(?:\s+--\s+(.*))?$/);
+        const effective = m && PKG_SCRIPTS[m[1]] ? PKG_SCRIPTS[m[1]] + (m[2] ? " " + m[2] : "") : t;
+        if (isSkipListed(t) || isSkipListed(effective)) continue;
+        if (isUnterminatedService(effective)) offenders.push(`${rel}: ${t.slice(0, 120)}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [],
+    "service-shaped documented command(s) without --once/--self-check/--check/--dry-run — add the flag or a SKIP entry with a reason");
+});
+
+test("[controls] the service guard bites on an unterminated server and passes a terminated one", () => {
+  assert.equal(isUnterminatedService("node scripts/zk-leakage-service.mjs"), true);
+  assert.equal(isUnterminatedService("node scripts/zk-leakage-service.mjs --once"), false);
+  assert.equal(isUnterminatedService("node server.mjs --port 8787"), true);
+  assert.equal(isUnterminatedService("node server.mjs --port 8787 --self-check"), false);
+  assert.equal(isUnterminatedService("node scripts/current-state.mjs --check"), false);
+  assert.equal(isUnterminatedService("node packages/cli/src/index.js verify --json"), false);
+});
+
 test("every documented node/npm command in the repo runs, is skip-listed with a reason, or fails the contract", () => {
   const tmp = mkdtempSync(join(tmpdir(), "docs-node-"));
   let executedCount = 0;
@@ -587,6 +629,13 @@ test("every documented node/npm command in the repo runs, is skip-listed with a 
           // the write-isolation contract holds.
           const runCwd = /node packages\/cli\/src\/index\.js/.test(cmd) ? REPO : cwd;
           const r = spawnSync(BASH, ["-c", cmd], { cwd: runCwd, ...SPAWN_OPTS, timeout: 120_000 });
+          if (r.status === null && (r.signal === "SIGTERM" || r.signal === "SIGKILL")) {
+            assert.fail(
+              `${rel}: documented command TIMED OUT after 120s — a long-running service must carry --once/--self-check/--check/--dry-run or be skip-listed with a named reason\n` +
+              `  doc line : ${t}\n` +
+              `  ran      : ${cmd}`
+            );
+          }
           const okExit = expect.exit.includes(r.status);
           if (!okExit || (expect.match && !expect.match.test(r.stdout)) || (expect.json && !isJson(r.stdout))) {
             assert.fail(

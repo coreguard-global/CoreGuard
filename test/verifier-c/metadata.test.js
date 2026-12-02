@@ -6,24 +6,24 @@
  * a cryptographic attestation of the interpreter/runtime itself.
  */
 
-import { test, after } from "node:test";
+import { after } from "node:test";
 import assert from "node:assert/strict";
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { cInstance } from "./helpers.js";
+import { cInstance, testC } from "./helpers.js";
 import { PACKAGE_ROOT } from "./helpers.js";
 
 after(async () => {
-  await cInstance.close();
+  if (cInstance) await cInstance.close();
 });
 
-test("bridge pins python ^3.14 (reproducibility metadata)", () => {
+testC("bridge pins python ^3.14 (reproducibility metadata)", () => {
   assert.match(cInstance.metadata.python, /^3\.14\./, "python version pin ^3.14");
 });
 
-test("METADATA.json checksums match live bridge sources", async () => {
+testC("METADATA.json checksums match live bridge sources", async () => {
   const metadata = JSON.parse(readFileSync(join(PACKAGE_ROOT, "METADATA.json"), "utf8"));
   const expected = metadata.sources || {};
   assert.ok(Object.keys(expected).length >= 7, "all C source modules pinned");
@@ -36,7 +36,7 @@ test("METADATA.json checksums match live bridge sources", async () => {
   }
 });
 
-test("bridge artifact kind + source set", () => {
+testC("bridge artifact kind + source set", () => {
   assert.deepStrictEqual(cInstance.artifact.kind, "python-bridge");
   const names = Object.keys(cInstance.metadata.sources).sort();
   assert.deepStrictEqual(names, [

@@ -155,23 +155,32 @@ export async function loadVerifierC({ pythonPath = resolvePythonPath() } = {}) {
     return rep;
   };
 
-  const hello = await callOp("hello");
+  let hello;
+  try {
+    hello = await callOp("hello");
 
-  if (!/^3\.14\./.test(hello.python)) {
-    throw new Error(
-      `verifier-c: python version pin violation (Dec-C-9): got ${hello.python}, expected ^3.14`
-    );
-  }
-  if (metadata) {
-    const expected = metadata.sources || {};
-    const got = hello.sources || {};
-    for (const file of Object.keys(expected)) {
-      if (got[file] !== expected[file]) {
-        throw new Error(
-          `verifier-c: source checksum mismatch (Dec-C-9) for ${file}: got ${got[file]}, expected ${expected[file]}`
-        );
+    if (!/^3\.14\./.test(hello.python)) {
+      throw new Error(
+        `verifier-c: python version pin violation (Dec-C-9): got ${hello.python}, expected ^3.14`
+      );
+    }
+    if (metadata) {
+      const expected = metadata.sources || {};
+      const got = hello.sources || {};
+      for (const file of Object.keys(expected)) {
+        if (got[file] !== expected[file]) {
+          throw new Error(
+            `verifier-c: source checksum mismatch (Dec-C-9) for ${file}: got ${got[file]}, expected ${expected[file]}`
+          );
+        }
       }
     }
+  } catch (e) {
+    // A refused bridge must not outlive the refusal: the persistent child
+    // keeps the event loop alive, turning a clean version-pin error into a
+    // hanging test process. Kill it before rethrowing.
+    try { child.kill("SIGKILL"); } catch { /* already gone */ }
+    throw e;
   }
 
   const withInput = async (op, input) => {

@@ -2,13 +2,13 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-02T19:40:57Z",
-  "measuredOnCommit": "f2dbc645022afa93dc373b120080a0001f9c2571",
+  "measuredAtUtc": "2026-12-02T20:35:01Z",
+  "measuredOnCommit": "287f27b7ce2c32cf5583502b45dedd587ceb6aa1",
   "metrics": [
     {
       "id": "tests",
       "label": "Tests (full suite, machine-pinned)",
-      "value": 2453,
+      "value": 2470,
       "unit": "tests",
       "source": "docs/state-snapshot.json#testsTotal",
       "note": "Pass count of the last green `npm test`; the suite asserts this number."
@@ -16,7 +16,7 @@
     {
       "id": "boundary-files",
       "label": "Boundary audit — files scanned",
-      "value": 1864,
+      "value": 1888,
       "unit": "files",
       "source": "docs/state-snapshot.json#boundaryAudit.filesScanned",
       "note": "Tracked files from `git ls-files` (ignored trees such as var/ are not counted)."
@@ -52,14 +52,6 @@
       "unit": "docs",
       "source": "docs/state-snapshot.json#docsNode.docsCovered",
       "note": "Documents that contributed at least one executed command."
-    },
-    {
-      "id": "commits-ahead",
-      "label": "Commits ahead of v0.6.0",
-      "value": 759,
-      "unit": "commits",
-      "source": "docs/state-snapshot.json#commitsAheadOfV060",
-      "note": "History depth, not a quality signal."
     }
   ],
   "statuses": [

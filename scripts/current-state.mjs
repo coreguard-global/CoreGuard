@@ -10,7 +10,8 @@
  *   - boundary audit                 (files scanned, violations — re-measured here)
  *   - peoples-court harness          (PEOPLES_COURT_HARNESS_READY)
  *   - docs-node contract counts      (executed / skip-listed / docs covered)
- *   - git commit + commits ahead of  v0.6.0
+ *   - git commit (commitsAheadOfV060 is INTERNAL history metadata —
+ *     never cite it in a public doc or page; a squash merge changes it)
  *
  * Usage:
  *   node scripts/current-state.mjs                 # print measured block (no write)
@@ -121,6 +122,7 @@ function measure(knownTests) {
 
 /** Fields that are TREE-CONTENT measurements — the only ones --check enforces.
  *  gitCommit / measuredAtUtc / commitsAheadOfV060 are HEAD-dependent metadata
+ *  (commitsAheadOfV060 is internal only — public pages must not cite it)
  *  (they change on every commit/rebase, so equality would be pure thrash);
  *  testsTotal is enforced LIVE by scripts/run-tests.mjs after every green run. */
 function checkFields(s) {

@@ -74,8 +74,6 @@ function build(snapshot) {
         "Each skip has a named, still-true reason; unclassified commands fail the contract."),
       metric(snapshot, "docs-covered", "Docs contract — docs covered", docsNode.docsCovered ?? null, "docs", "docsNode.docsCovered",
         "Documents that contributed at least one executed command."),
-      metric(snapshot, "commits-ahead", "Commits ahead of v0.6.0", snapshot.commitsAheadOfV060 ?? null, "commits", "commitsAheadOfV060",
-        "History depth, not a quality signal."),
     ],
     statuses: [
       { id: "peoples-court", label: "Peoples Court harness", value: snapshot.peoplesCourtHarness ?? null, source: `${SNAPSHOT_REL}#peoplesCourtHarness` },
