@@ -26,6 +26,8 @@ import {
   verifyEnvelope,
   scanForWitnessLeak,
   publicInputsHygiene,
+  commitWitness,
+  publicWitnessCommitment,
 } from "../../packages/zk-privacy/index.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -60,7 +62,7 @@ const envelope = () => sealEnvelope({
     receiptCommitment: RECEIPT,
     policyHash: POLICY,
     circuitVersion: CIRCUIT,
-    limitCommitment: SHA("limit"),
+    limitCommitment: publicWitnessCommitment(commitWitness(1000)),
   },
 });
 

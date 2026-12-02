@@ -25,6 +25,8 @@ import {
   sealEnvelope,
   verifyEnvelope,
   scanForWitnessLeak,
+  commitWitness,
+  publicWitnessCommitment,
   ZkEnvelopeError,
   VERIFICATION_CODES,
 } from "../../packages/zk-privacy/index.mjs";
@@ -238,9 +240,11 @@ test("negative 10: witness-class fields in public inputs are refused at seal tim
       `${key} must be refused as a public input`,
     );
   }
-  // Commitment/hash forms are allowed — that is the only legal shape.
-  const ok = publicInputsHygiene({ amountCommitment: "sha256:aa", counterpartyHash: "sha256:bb" });
+  // Blinded commitment forms are the only legal witness-class shape.
+  const blinded = publicWitnessCommitment(commitWitness(918273));
+  const ok = publicInputsHygiene({ amountCommitment: blinded, counterpartyHash: blinded });
   assert.equal(ok.ok, true);
+  assert.equal(publicInputsHygiene({ amountCommitment: sha(String(918273)) }).ok, false, "an unblinded hash of a six-digit witness must be refused");
   // A hand-built envelope that bypasses seal() is still caught by the gate.
   const handMade = clone(seal());
   handMade.publicInputs = { claim: "x", spendAmount: 918273 };

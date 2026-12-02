@@ -39,7 +39,7 @@
  *   - pure + deterministic: same bytes in, same digest out, no clock, no I/O.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { inspect } from "node:util";
 import { getProofSystem, proofSystemConformance, PROOF_SYSTEM_IDS } from "./proof-systems.mjs";
 
@@ -83,7 +83,11 @@ export const DIGEST_TAGS = Object.freeze({
   envelope: "CG-ZK/1/envelope",
   domain: "CG-ZK/1/domain",
   publicInputs: "CG-ZK/1/public-inputs",
+  witnessCommitment: "CG-ZK/1/witness-commitment",
 });
+
+export const WITNESS_COMMITMENT_SCHEME = "CG-ZK/1/BLIND-128";
+const BLINDING_HEX_RE = /^[0-9a-f]{32}$/;
 
 /** Accept both spellings, store one. Anything else is not a hash. */
 export function normalizeHash(value) {
@@ -92,6 +96,49 @@ export function normalizeHash(value) {
   if (HASH_RE.test(t)) return t;
   if (HEX64_RE.test(t)) return `sha256:${t}`;
   return null;
+}
+
+/**
+ * Commit to a low-entropy witness with a fresh 128-bit blinding factor. The
+ * blinding is secret: publishing it would make a six-digit witness brute-force
+ * recoverable again. `publicWitnessCommitment()` strips it for envelope use.
+ */
+export function commitWitness(value, blinding = randomBytes(16).toString("hex")) {
+  if (typeof blinding !== "string" || !BLINDING_HEX_RE.test(blinding)) {
+    throw new ZkEnvelopeError(
+      "BLINDING_ENTROPY_TOO_LOW",
+      "witness commitment requires a 128-bit (32 hex character) blinding factor",
+    );
+  }
+  const digest = taggedDigest(DIGEST_TAGS.witnessCommitment, {
+    scheme: WITNESS_COMMITMENT_SCHEME,
+    value: canonicalJson(value),
+    blinding,
+  });
+  return Object.freeze({
+    scheme: WITNESS_COMMITMENT_SCHEME,
+    blindingBits: 128,
+    digest,
+    blinding,
+  });
+}
+
+export function verifyWitnessCommitment(commitment, value, blinding) {
+  if (!commitment || commitment.scheme !== WITNESS_COMMITMENT_SCHEME || commitment.blindingBits !== 128) {
+    return false;
+  }
+  const expected = commitWitness(value, blinding).digest;
+  return normalizeHash(commitment.digest) === expected;
+}
+
+export function publicWitnessCommitment(commitment) {
+  if (!commitment || commitment.scheme !== WITNESS_COMMITMENT_SCHEME || commitment.blindingBits !== 128) {
+    throw new ZkEnvelopeError("WITNESS_COMMITMENT_INVALID", "not a CG-ZK/1 blinded witness commitment");
+  }
+  if (normalizeHash(commitment.digest) === null) {
+    throw new ZkEnvelopeError("WITNESS_COMMITMENT_INVALID", "witness commitment digest is malformed");
+  }
+  return Object.freeze({ scheme: WITNESS_COMMITMENT_SCHEME, blindingBits: 128, digest: normalizeHash(commitment.digest) });
 }
 
 /* ---------------------------------------------------------------- protocol */
@@ -163,7 +210,7 @@ export const DOMAIN_FIELDS = Object.freeze([
 ]);
 
 /** Fields that must never appear in public inputs unless suffix-qualified. */
-const WITNESS_KEY_RE = /(amount|value|recipient|beneficiary|counterparty|balance|secret|witness|salt|memo|address|identity|principal|agent)/i;
+const WITNESS_COMMITMENT_KEY_RE = /(amount|value|recipient|beneficiary|counterparty|balance|secret|witness|salt|memo|address|identity|principal|agent|limit|spend|budget)/i;
 const HASH_SUFFIX_RE = /(Hash|Commitment|Digest|Root|Id|Ids|RootHash)$/;
 
 /* ------------------------------------------------------------------ domain */
@@ -230,8 +277,16 @@ export function publicInputsHygiene(publicInputs) {
     }
     for (const [key, v] of Object.entries(value)) {
       const here = path ? `${path}.${key}` : key;
-      if (WITNESS_KEY_RE.test(key) && !HASH_SUFFIX_RE.test(key)) {
-        violations.push({ path: here, reason: "witness-class field in public inputs without a commitment/hash suffix" });
+      if (WITNESS_COMMITMENT_KEY_RE.test(key)) {
+        if (!HASH_SUFFIX_RE.test(key)) {
+          violations.push({ path: here, reason: "witness-class field in public inputs without a commitment/hash suffix" });
+        } else if (v && typeof v === "object" && "blinding" in v) {
+          violations.push({ path: `${here}.blinding`, reason: "witness blinding must never be published in public inputs" });
+        } else if (v && typeof v === "object" && v.scheme === WITNESS_COMMITMENT_SCHEME && v.blindingBits === 128 && normalizeHash(v.digest)) {
+          // A blinded commitment is the one legal witness-class shape.
+        } else {
+          violations.push({ path: here, reason: "witness-class commitment must use CG-ZK/1/BLIND-128 (128-bit secret blinding)" });
+        }
       }
       walk(v, here);
     }
