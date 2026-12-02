@@ -26,6 +26,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  PROOF_FAMILIES,
   PROOF_FAMILY_IDS,
   PRIVACY_MODE_IDS,
   ZK_PROTOCOL_ID,
@@ -70,7 +71,7 @@ const seal = (family, mode, systemId, chain, publicInputs, extra = {}) =>
     privacyMode: mode,
     proofSystemId: systemId,
     domain: domainOf(chain, extra.domain),
-    publicInputs,
+    publicInputs: { claimPredicate: PROOF_FAMILIES.find((f) => f.id === family).publicClaim, ...publicInputs },
     ...("disclosures" in extra ? { disclosures: extra.disclosures } : {}),
   });
 

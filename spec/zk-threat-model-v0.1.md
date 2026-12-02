@@ -134,7 +134,7 @@ Each threat carries the control that must exist **before** the corresponding cla
 | CLI stdout / stderr | sentinel scan over full report | tested |
 | Receipts | commitments only | design rule, enforced by existing receipt semantics |
 | Prover service logs / metrics | sentinel scan + redaction policy | NOT IMPLEMENTED (no service) |
-| Timing | fixed harness + jitter budget | TIMING: NOT_MEASURED |
+| Timing | fixed harness + jitter budget | TIMING: NOT_MEASURED (no fabricated measurement) |
 
 ---
 

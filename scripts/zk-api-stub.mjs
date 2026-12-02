@@ -23,7 +23,7 @@
 
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { PROOF_FAMILY_IDS, PRIVACY_MODE_IDS, sealEnvelope, verifyEnvelope } from "../packages/zk-privacy/index.mjs";
+import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS, sealEnvelope, verifyEnvelope } from "../packages/zk-privacy/index.mjs";
 import { PROOF_SYSTEM_IDS } from "../packages/zk-privacy/proof-systems.mjs";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -182,7 +182,7 @@ if (isMain && args.includes("--self-check")) {
     privacyMode: PRIVACY_MODE_IDS[0],
     proofSystemId: PROOF_SYSTEM_IDS[0],
     domain,
-    publicInputs: { claim: "api/self-check" },
+    publicInputs: { claim: "api/self-check", claimPredicate: PROOF_FAMILIES[0].publicClaim },
   });
   expect("seal 201", sealed.status, 201);
   expect("seal has envelope", typeof sealed.body.envelope, "object");
