@@ -10,7 +10,7 @@
  *
  * Usage: node scripts/combine-test-shards.mjs <dir> <snapshot> <expected-shards>
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export function combine(shards, expected, testsTotal) {
@@ -38,10 +38,10 @@ export function combine(shards, expected, testsTotal) {
 
 function collect(dir) {
   const out = [];
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry);
-    if (statSync(p).isDirectory()) out.push(...collect(p));
-    else if (entry.endsWith(".json")) out.push(JSON.parse(readFileSync(p, "utf8")));
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collect(p));
+    else if (entry.name.endsWith(".json")) out.push(JSON.parse(readFileSync(p, "utf8")));
   }
   return out;
 }

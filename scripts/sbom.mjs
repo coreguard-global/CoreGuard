@@ -18,7 +18,8 @@ import { createHash } from "node:crypto";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function purl(name, version) {
-  return `pkg:npm/${name.startsWith("@") ? name.replace("@", "%40") : name}@${version}`;
+  const scoped = name.startsWith("@") ? `%40${name.slice(1)}` : name;
+  return `pkg:npm/${scoped}@${version}`;
 }
 
 export function buildSbom(root = ROOT) {
