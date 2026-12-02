@@ -7,6 +7,14 @@ name: Pages Deploy
 # live URL before the run is called green.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'packages/**'
+      - 'scripts/**'
+      - 'examples/**'
+      - '.github/workflows/pages-deploy.yml'
   workflow_dispatch:
     inputs:
       ref:

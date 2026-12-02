@@ -43,7 +43,7 @@ footer{max-width:1100px;margin:0 auto;padding:1rem 1.5rem 3rem;color:var(--muted
 <p><strong>Triggers:</strong> <code>schedule</code> · <code>workflow_dispatch</code> · <strong>Permissions:</strong> <code>contents</code> · <strong>Concurrency:</strong> no cancel</p>
 <table><thead><tr><th>Job</th><th>Runner</th><th>Timeout (min)</th><th>Steps</th><th>Guards</th><th>Artifacts</th><th>Summaries</th></tr></thead><tbody><tr><td>Deep sweep (node 24)</td><td><code>ubuntu-latest</code></td><td>45</td><td>7</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></section>
 <section><h2>Pages Deploy <small><code>pages-deploy.yml</code></small></h2>
-<p><strong>Triggers:</strong> <code>workflow_dispatch</code> · <strong>Permissions:</strong> <code>contents, pages, id-token</code> · <strong>Concurrency:</strong> no cancel</p>
+<p><strong>Triggers:</strong> <code>push</code> · <code>workflow_dispatch</code> · <strong>Permissions:</strong> <code>contents, pages, id-token</code> · <strong>Concurrency:</strong> no cancel</p>
 <table><thead><tr><th>Job</th><th>Runner</th><th>Timeout (min)</th><th>Steps</th><th>Guards</th><th>Artifacts</th><th>Summaries</th></tr></thead><tbody><tr><td>Deploy docs/ and smoke the live URL</td><td><code>ubuntu-latest</code></td><td>10</td><td>6</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></section>
 <section><h2>npm release (gated) <small><code>release.yml</code></small></h2>
 <p><strong>Triggers:</strong> <code>push</code> · <code>workflow_dispatch</code> · <strong>Permissions:</strong> <code>contents, id-token</code> · <strong>Concurrency:</strong> no cancel</p>
