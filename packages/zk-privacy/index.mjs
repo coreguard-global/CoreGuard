@@ -39,7 +39,8 @@
  *   - pure + deterministic: same bytes in, same digest out, no clock, no I/O.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { inspect } from "node:util";
 import { getProofSystem, proofSystemConformance, PROOF_SYSTEM_IDS } from "./proof-systems.mjs";
 
 /* ------------------------------------------------------------------ canon */
@@ -66,7 +67,7 @@ export function canonicalJson(value) {
     return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
   }
   if (typeof value === "object") {
-    const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+    const keys = Object.keys(value).filter((k) => value[k] !== undefined && typeof value[k] !== "function").sort();
     return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
   }
   throw new TypeError(`canonicalJson: unsupported type ${typeof value}`);
@@ -82,7 +83,12 @@ export const DIGEST_TAGS = Object.freeze({
   envelope: "CG-ZK/1/envelope",
   domain: "CG-ZK/1/domain",
   publicInputs: "CG-ZK/1/public-inputs",
+  witnessCommitment: "CG-ZK/1/witness-commitment",
+  disclosures: "CG-ZK/1/disclosures",
 });
+
+export const WITNESS_COMMITMENT_SCHEME = "CG-ZK/1/BLIND-128";
+const BLINDING_HEX_RE = /^[0-9a-f]{32}$/;
 
 /** Accept both spellings, store one. Anything else is not a hash. */
 export function normalizeHash(value) {
@@ -91,6 +97,49 @@ export function normalizeHash(value) {
   if (HASH_RE.test(t)) return t;
   if (HEX64_RE.test(t)) return `sha256:${t}`;
   return null;
+}
+
+/**
+ * Commit to a low-entropy witness with a fresh 128-bit blinding factor. The
+ * blinding is secret: publishing it would make a six-digit witness brute-force
+ * recoverable again. `publicWitnessCommitment()` strips it for envelope use.
+ */
+export function commitWitness(value, blinding = randomBytes(16).toString("hex")) {
+  if (typeof blinding !== "string" || !BLINDING_HEX_RE.test(blinding)) {
+    throw new ZkEnvelopeError(
+      "BLINDING_ENTROPY_TOO_LOW",
+      "witness commitment requires a 128-bit (32 hex character) blinding factor",
+    );
+  }
+  const digest = taggedDigest(DIGEST_TAGS.witnessCommitment, {
+    scheme: WITNESS_COMMITMENT_SCHEME,
+    value: canonicalJson(value),
+    blinding,
+  });
+  return Object.freeze({
+    scheme: WITNESS_COMMITMENT_SCHEME,
+    blindingBits: 128,
+    digest,
+    blinding,
+  });
+}
+
+export function verifyWitnessCommitment(commitment, value, blinding) {
+  if (!commitment || commitment.scheme !== WITNESS_COMMITMENT_SCHEME || commitment.blindingBits !== 128) {
+    return false;
+  }
+  const expected = commitWitness(value, blinding).digest;
+  return normalizeHash(commitment.digest) === expected;
+}
+
+export function publicWitnessCommitment(commitment) {
+  if (!commitment || commitment.scheme !== WITNESS_COMMITMENT_SCHEME || commitment.blindingBits !== 128) {
+    throw new ZkEnvelopeError("WITNESS_COMMITMENT_INVALID", "not a CG-ZK/1 blinded witness commitment");
+  }
+  if (normalizeHash(commitment.digest) === null) {
+    throw new ZkEnvelopeError("WITNESS_COMMITMENT_INVALID", "witness commitment digest is malformed");
+  }
+  return Object.freeze({ scheme: WITNESS_COMMITMENT_SCHEME, blindingBits: 128, digest: normalizeHash(commitment.digest) });
 }
 
 /* ---------------------------------------------------------------- protocol */
@@ -162,7 +211,7 @@ export const DOMAIN_FIELDS = Object.freeze([
 ]);
 
 /** Fields that must never appear in public inputs unless suffix-qualified. */
-const WITNESS_KEY_RE = /(amount|value|recipient|beneficiary|counterparty|balance|secret|witness|salt|memo|address|identity|principal|agent)/i;
+const WITNESS_COMMITMENT_KEY_RE = /(amount|value|recipient|beneficiary|counterparty|balance|secret|witness|salt|memo|address|identity|principal|agent|limit|spend|budget)/i;
 const HASH_SUFFIX_RE = /(Hash|Commitment|Digest|Root|Id|Ids|RootHash)$/;
 
 /* ------------------------------------------------------------------ domain */
@@ -229,8 +278,16 @@ export function publicInputsHygiene(publicInputs) {
     }
     for (const [key, v] of Object.entries(value)) {
       const here = path ? `${path}.${key}` : key;
-      if (WITNESS_KEY_RE.test(key) && !HASH_SUFFIX_RE.test(key)) {
-        violations.push({ path: here, reason: "witness-class field in public inputs without a commitment/hash suffix" });
+      if (WITNESS_COMMITMENT_KEY_RE.test(key)) {
+        if (!HASH_SUFFIX_RE.test(key)) {
+          violations.push({ path: here, reason: "witness-class field in public inputs without a commitment/hash suffix" });
+        } else if (v && typeof v === "object" && "blinding" in v) {
+          violations.push({ path: `${here}.blinding`, reason: "witness blinding must never be published in public inputs" });
+        } else if (v && typeof v === "object" && v.scheme === WITNESS_COMMITMENT_SCHEME && v.blindingBits === 128 && normalizeHash(v.digest)) {
+          // A blinded commitment is the one legal witness-class shape.
+        } else {
+          violations.push({ path: here, reason: "witness-class commitment must use CG-ZK/1/BLIND-128 (128-bit secret blinding)" });
+        }
       }
       walk(v, here);
     }
@@ -240,6 +297,81 @@ export function publicInputsHygiene(publicInputs) {
   }
   walk(publicInputs, "");
   return { ok: violations.length === 0, violations };
+}
+
+export const GRANULARITY_LEVELS = Object.freeze({
+  RAW: "RAW",
+  PRED: "PRED",
+  COMMIT: "COMMIT",
+  HIDE: "HIDE",
+  PER_ROLE: "PER_ROLE",
+});
+
+const FULL_PRIVATE_HIDDEN = Object.freeze([
+  ["limitCommitment", (k) => /^limitCommitment$/i.test(k)],
+  ["spend amount", (k) => /^(spendAmount|spend|amount|value)$/i.test(k)],
+  ["counterparty", (k) => /^counterparty/i.test(k) && !/(Commitment|Hash|Predicate)$/i.test(k)],
+  ["identity", (k) => /^(identity|principalIdentity|agentIdentity)$/i.test(k)],
+  ["execution evidence root", (k) => /^(evidenceRoot|executionEvidenceRoot)$/i.test(k)],
+  ["delegation depth", (k) => /^delegationDepth$/i.test(k)],
+]);
+
+const SELECTIVE_HIDDEN = Object.freeze([
+  ["identity", (k) => /^(identity|principalIdentity|agentIdentity)$/i.test(k)],
+]);
+
+const DISCLOSURE_FORMS = new Set(["RAW", "PREDICATE", "COMMITMENT", "RANGE", "ABSENT"]);
+const DISCLOSURE_ROLES = new Set(["OWNER", "COUNTERPARTY", "ACCOUNTANT", "AUDITOR", "AUDITOR_REVIEWER", "NETWORK", "CORE_GUARD", "REGULATOR"]);
+
+export function validateGranularity(proofFamily, privacyMode, publicInputs, disclosures = []) {
+  const family = getProofFamily(proofFamily);
+  if (!family) return { ok: false, code: "FAMILY_UNKNOWN", reason: "proofFamily is not registered" };
+  if (!getPrivacyMode(privacyMode)) return { ok: false, code: "PRIVACY_MODE_UNKNOWN", reason: "privacyMode is not registered" };
+  if (!publicInputs || typeof publicInputs !== "object" || Array.isArray(publicInputs)) {
+    return { ok: false, code: "GRANULARITY_INVALID", reason: "public inputs must be an object" };
+  }
+  if (publicInputs.claimPredicate !== family.publicClaim) {
+    return { ok: false, code: "GRANULARITY_INVALID", reason: `claimPredicate must be exactly ${JSON.stringify(family.publicClaim)}` };
+  }
+
+  const hiddenFields = privacyMode === "FULL_PRIVATE_EXECUTION"
+    ? FULL_PRIVATE_HIDDEN
+    : privacyMode === "SELECTIVE_PRIVACY"
+      ? SELECTIVE_HIDDEN
+      : [];
+  for (const key of Object.keys(publicInputs)) {
+    for (const [label, matches] of hiddenFields) {
+      if (matches(key)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: `${label} must be HIDE in ${privacyMode}` };
+      }
+    }
+  }
+
+  const disclosuresDigest = taggedDigest(DIGEST_TAGS.disclosures, Array.isArray(disclosures) ? disclosures : []);
+  if (privacyMode === "ADAPTIVE_PRIVACY") {
+    if (!Array.isArray(disclosures) || disclosures.length === 0) {
+      return { ok: false, code: "GRANULARITY_INVALID", reason: "adaptive privacy requires a resolved disclosure set; default is DENY" };
+    }
+    for (const entry of disclosures) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: "each disclosure must be an object" };
+      }
+      if (!DISCLOSURE_ROLES.has(String(entry.role).toUpperCase())) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: `unknown disclosure role: ${entry.role}` };
+      }
+      if (typeof entry.field !== "string" || entry.field.length === 0) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: "each disclosure must name a field" };
+      }
+      if (!DISCLOSURE_FORMS.has(entry.form)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: `unknown disclosure form: ${entry.form}` };
+      }
+      if (entry.form === "PREDICATE" && (typeof entry.predicate !== "string" || entry.predicate.length === 0)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: "PREDICATE disclosures must carry an exact predicate string" };
+      }
+    }
+  }
+
+  return { ok: true, code: null, reason: null, disclosuresDigest };
 }
 
 export function publicInputsDigestOf(publicInputs) {
@@ -259,6 +391,7 @@ const ENVELOPE_TOP_FIELDS = Object.freeze([
   "publicInputs",
   "publicInputsDigest",
   "disclosures",
+  "disclosuresDigest",
   "proof",
 ]);
 
@@ -305,6 +438,8 @@ export function sealEnvelope({
   if (!d.ok) throw new ZkEnvelopeError("DOMAIN_INVALID", d.reason);
   const hygiene = publicInputsHygiene(publicInputs);
   if (!hygiene.ok) throw new ZkEnvelopeError("PUBLIC_INPUTS_LEAK", "public inputs carry witness-class fields; refuse to seal");
+  const granularity = validateGranularity(proofFamily, privacyMode, publicInputs, disclosures);
+  if (!granularity.ok) throw new ZkEnvelopeError(granularity.code, granularity.reason);
 
   const envelope = {
     protocol: ZK_PROTOCOL_ID,
@@ -317,6 +452,7 @@ export function sealEnvelope({
     publicInputs,
     publicInputsDigest: publicInputsDigestOf(publicInputs),
     disclosures: Array.isArray(disclosures) ? [...disclosures] : [],
+    disclosuresDigest: granularity.disclosuresDigest,
     proof: null,
   };
   envelope.envelopeDigest = envelopeDigestOf(envelope);
@@ -339,6 +475,8 @@ export const VERIFICATION_CODES = Object.freeze({
   PROTOCOL_VERSION_MISMATCH: "PROTOCOL_VERSION_MISMATCH",
   PUBLIC_INPUTS_MISMATCH: "PUBLIC_INPUTS_MISMATCH",
   PUBLIC_INPUTS_LEAK: "PUBLIC_INPUTS_LEAK",
+  GRANULARITY_INVALID: "GRANULARITY_INVALID",
+  DISCLOSURE_DIGEST_MISMATCH: "DISCLOSURE_DIGEST_MISMATCH",
   PROOF_BACKEND_ABSENT: "PROOF_BACKEND_ABSENT",
   LEVEL_UNAVAILABLE: "LEVEL_UNAVAILABLE",
 });
@@ -372,6 +510,8 @@ export function verifyEnvelope(envelope, expectation = {}) {
     protocolVersionPinned: false,
     publicInputsBound: false,
     publicInputsClean: false,
+    granularityValid: false,
+    disclosureDigestBound: false,
     proofBackendPresent: false,
   };
 
@@ -456,6 +596,16 @@ export function verifyEnvelope(envelope, expectation = {}) {
   checks.publicInputsBound = publicInputsDigestOf(envelope.publicInputs) === normalizeHash(envelope.publicInputsDigest);
   if (!checks.publicInputsBound) {
     return fail(VERIFICATION_CODES.PUBLIC_INPUTS_MISMATCH, "publicInputsDigest does not recompute");
+  }
+
+  const granularity = validateGranularity(envelope.proofFamily, envelope.privacyMode, envelope.publicInputs, envelope.disclosures);
+  checks.granularityValid = granularity.ok;
+  if (!granularity.ok) {
+    return fail(granularity.code, granularity.reason);
+  }
+  checks.disclosureDigestBound = normalizeHash(envelope.disclosuresDigest) === granularity.disclosuresDigest;
+  if (!checks.disclosureDigestBound) {
+    return fail(VERIFICATION_CODES.DISCLOSURE_DIGEST_MISMATCH, "disclosuresDigest does not recompute; resolved disclosure set was widened after sealing");
   }
 
   // Cross-chain / cross-context replay protection: any supplied expectation is
@@ -547,18 +697,101 @@ export function verifyEnvelope(envelope, expectation = {}) {
  */
 export function scanForWitnessLeak(payload, sentinels = []) {
   const needles = (Array.isArray(sentinels) ? sentinels : [])
-    .filter((s) => typeof s === "string" && s.length > 0)
-    .map((s) => s.toLowerCase());
+    .filter((s) => typeof s === "string" && s.length > 0);
+
+  const normalize = (text) => String(text)
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+
+  const representations = (needle) => {
+    const out = new Set([normalize(needle)]);
+    const bytes = Buffer.from(needle, "utf8");
+    out.add(normalize(bytes.toString("hex")));
+    out.add(normalize(`0x${bytes.toString("hex")}`));
+    out.add(normalize(bytes.toString("base64")));
+    out.add(normalize(bytes.toString("base64url")));
+    out.add(normalize(encodeURIComponent(needle)));
+    out.add(normalize(encodeURIComponent(needle).toUpperCase()));
+    return [...out].filter((s) => s.length > 0);
+  };
+
+  const numbers = needles
+    .map((n) => n.replace(/[\s,_]/g, ""))
+    .filter((n) => /^\d+$/.test(n))
+    .map((n) => Number(n));
+
+  const strings = [];
+  const values = [];
+  const seen = new WeakSet();
+  const collect = (value) => {
+    if (typeof value === "string") {
+      strings.push(value);
+      values.push(value);
+      return;
+    }
+    if (value === null || typeof value !== "object") return;
+    if (seen.has(value)) return;
+    seen.add(value);
+
+    if (value instanceof Error || (typeof value.message === "string" && typeof value.stack === "string")) {
+      strings.push(value.message, value.stack);
+      if (value.cause !== undefined) collect(value.cause);
+    }
+    if (typeof value.toJSON === "function") {
+      try {
+        const serialized = value.toJSON();
+        strings.push(canonicalJson(serialized));
+        collect(serialized);
+      } catch {
+        strings.push("[toJSON failed]");
+      }
+    }
+    if (Array.isArray(value)) {
+      value.forEach(collect);
+      return;
+    }
+    for (const [key, val] of Object.entries(value)) {
+      strings.push(key);
+      collect(val);
+    }
+  };
+  collect(payload);
+
+  let canonical = "";
+  let inspected = "";
+  try { canonical = canonicalJson(payload); } catch { canonical = "[unserializable]"; }
+  try { inspected = inspect(payload, { depth: null, breakLength: Infinity, customInspect: true }); } catch { inspected = "[uninspectable]"; }
+
+  const haystacks = [canonical, inspected, strings.join(""), values.join("")].map(normalize);
   const hits = [];
-  const text = typeof payload === "string" ? payload : canonicalJson(payload);
-  const haystack = text.toLowerCase();
-  for (const needle of needles) {
-    let from = 0;
-    for (;;) {
-      const at = haystack.indexOf(needle, from);
-      if (at === -1) break;
-      hits.push({ sentinel: needle, at });
-      from = at + needle.length;
+  const seenSentinels = new Set();
+  const addHit = (sentinel, at, surface) => {
+    if (seenSentinels.has(sentinel)) return;
+    seenSentinels.add(sentinel);
+    hits.push({ sentinel, at, surface });
+  };
+  for (const [surface, haystack] of haystacks.entries()) {
+    for (const needle of needles) {
+      for (const form of representations(needle)) {
+        let from = 0;
+        for (;;) {
+          const at = haystack.indexOf(form, from);
+          if (at === -1) break;
+          addHit(needle, at, surface);
+          from = at + form.length;
+        }
+      }
+    }
+    if (numbers.length > 0) {
+      const numberRe = /\d[\d,._\s]*(?:e[+-]?\d+)?/gi;
+      for (const match of haystack.matchAll(numberRe)) {
+        const value = Number(match[0].replace(/[\s,_]/g, ""));
+        if (numbers.includes(value)) {
+          addHit(String(value), match.index, surface);
+        }
+      }
     }
   }
   return { ok: hits.length === 0, hits };

@@ -25,6 +25,8 @@ import {
   sealEnvelope,
   verifyEnvelope,
   scanForWitnessLeak,
+  commitWitness,
+  publicWitnessCommitment,
   ZkEnvelopeError,
   VERIFICATION_CODES,
 } from "../../packages/zk-privacy/index.mjs";
@@ -53,6 +55,7 @@ const domain = (over = {}) => ({
 
 const publicInputs = (family = "PRIVATE_EXECUTION_VERIFICATION") => ({
   claim: PROOF_FAMILIES.find((f) => f.id === family).publicClaim,
+  claimPredicate: PROOF_FAMILIES.find((f) => f.id === family).publicClaim,
   receiptCommitment: RECEIPT,
   policyHash: POLICY,
   circuitVersion: CIRCUIT,
@@ -133,7 +136,11 @@ test("positive: a sealed envelope binds, and still proves nothing about ZK", () 
 test("positive: all three families bind under all three privacy modes", () => {
   for (const family of PROOF_FAMILY_IDS) {
     for (const mode of PRIVACY_MODE_IDS) {
-      const envelope = seal({ proofFamily: family, privacyMode: mode, publicInputs: publicInputs(family) });
+      const predicate = PROOF_FAMILIES.find((f) => f.id === family).publicClaim;
+      const disclosures = mode === "ADAPTIVE_PRIVACY"
+        ? [{ role: "AUDITOR", field: "claimPredicate", form: "PREDICATE", predicate }]
+        : [];
+      const envelope = seal({ proofFamily: family, privacyMode: mode, publicInputs: publicInputs(family), disclosures });
       const r = verifyEnvelope(envelope, { receiptCommitment: RECEIPT });
       assert.equal(r.bindingVerdict, "VERIFIED", `${family}/${mode} must bind`);
       assert.equal(r.verdict, "NOT_PROVEN", `${family}/${mode} must never claim proof`);
@@ -233,14 +240,16 @@ test("negative 9: an L4 claim without a backend stays INCONCLUSIVE/LEVEL_UNAVAIL
 test("negative 10: witness-class fields in public inputs are refused at seal time", () => {
   for (const key of ["amount", "recipient", "counterparty", "balance", "witnessSalt", "memo"]) {
     assert.throws(
-      () => seal({ publicInputs: { claim: "spend-within-policy-limit", [key]: "918273" } }),
+      () => seal({ publicInputs: { claim: "spend-within-policy-limit", claimPredicate: "spend-within-policy-limit", [key]: "918273" } }),
       (e) => e instanceof ZkEnvelopeError && e.code === "PUBLIC_INPUTS_LEAK",
       `${key} must be refused as a public input`,
     );
   }
-  // Commitment/hash forms are allowed — that is the only legal shape.
-  const ok = publicInputsHygiene({ amountCommitment: "sha256:aa", counterpartyHash: "sha256:bb" });
+  // Blinded commitment forms are the only legal witness-class shape.
+  const blinded = publicWitnessCommitment(commitWitness(918273));
+  const ok = publicInputsHygiene({ amountCommitment: blinded, counterpartyHash: blinded });
   assert.equal(ok.ok, true);
+  assert.equal(publicInputsHygiene({ amountCommitment: sha(String(918273)) }).ok, false, "an unblinded hash of a six-digit witness must be refused");
   // A hand-built envelope that bypasses seal() is still caught by the gate.
   const handMade = clone(seal());
   handMade.publicInputs = { claim: "x", spendAmount: 918273 };

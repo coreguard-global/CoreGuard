@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { startZkApi } from "../../scripts/zk-api-stub.mjs";
-import { PROOF_FAMILY_IDS, PRIVACY_MODE_IDS } from "../../packages/zk-privacy/index.mjs";
+import { PROOF_FAMILIES, PROOF_FAMILY_IDS, PRIVACY_MODE_IDS } from "../../packages/zk-privacy/index.mjs";
 import { PROOF_SYSTEM_IDS } from "../../packages/zk-privacy/proof-systems.mjs";
 
 const DOMAIN = Object.freeze({
@@ -28,7 +28,7 @@ const sealBody = (overrides = {}) => ({
   privacyMode: PRIVACY_MODE_IDS[0],
   proofSystemId: PROOF_SYSTEM_IDS[0],
   domain: DOMAIN,
-  publicInputs: { claim: "http/test" },
+  publicInputs: { claim: "http/test", claimPredicate: PROOF_FAMILIES[0].publicClaim },
   ...overrides,
 });
 
