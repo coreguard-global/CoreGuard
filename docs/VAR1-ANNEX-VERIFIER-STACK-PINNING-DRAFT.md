@@ -3,7 +3,7 @@
 Author: Guigui Wang (Correctover, AI Reliability) · github.com/DSHCorrectover
 Base: `docs/VAR1-REFERENCE-TRUST-AND-DECISIONS.md`, section "Verifier stack pinning" (blob `f651991cb93e26cc4142ac9c329cb6092d2b1771`).
 Status: additive and opt-in as specified — a receipt that omits it stays verifiable.
-Reconciled against: Brennan Zambo's independent run of the pinned corpus (2026-11-29) — six correction points applied and re-verified against `DSHCorrectover/verifier-divergence-corpus` @ `cf47361bd79d1bdb54d4c4d2627c71992442aee0`. FAIL/ABSENT mapping rows and two wording items corrected per his line-by-line PR #175 review (2026-11-29).
+Reconciled against: Brennan Zambo's independent run of the pinned corpus (2026-11-29) — six correction points applied and re-verified against `DSHCorrectover/verifier-divergence-corpus` @ `5a6731390a484396ad52e3aa5030ad4b46765dba`. FAIL/ABSENT mapping rows and two wording items corrected per his line-by-line PR #175 review (2026-11-29).
 
 ## 1. `verification.stack` (SHOULD)
 
@@ -17,7 +17,7 @@ Reconciled against: Brennan Zambo's independent run of the pinned corpus (2026-1
 ```
 id:            verifier-divergence-corpus
 doi:           10.5281/zenodo.24618874
-head:          cf47361bd79d1bdb54d4c4d2627c71992442aee0
+head:          5a6731390a484396ad52e3aa5030ad4b46765dba
 manifest_sha256: b5e3f61ba91b72182fdd73587e6c039f5b2a7efc5e19f8bccd961e6d7237eb64
 vectors_sha256:  0c5174620a193e172937fe278ea84cbc14d89129d1d58c2503020c6cb9600a04
 rows_sha256:     c1de781c39e86fef0b44ef7772ab134a4f55cfbb67b45fe724757b7083255691
@@ -61,5 +61,5 @@ Both verdicts sit side-by-side in `rows.json` (`pyca-44.0.3` vs `noble-2.4.0:zip
 ## Measurement notes
 
 - Pinned stacks: Node 24.21.0 / OpenSSL 3.5.8; python-cryptography 44.0.3; @noble/curves 2.4.0 (default / zip215:false / zip215:true recorded per row); tweetnacl; node-crypto; openssl-cli 3.5.7.
-- Corpus provenance: GitHub `DSHCorrectover/verifier-divergence-corpus` (HEAD at packaging `cf47361`), Zenodo DOI 10.5281/zenodo.24618874; manifest lock covers all data files; generator reconstructs canonical vectors from spec constants only.
+- Corpus provenance: GitHub `DSHCorrectover/verifier-divergence-corpus` (HEAD `5a673139`, committed 2026-11-29), Zenodo DOI 10.5281/zenodo.24618874; manifest lock covers all data files; generator reconstructs canonical vectors from spec constants only.
 - The `ten-vendors-latest.json` file in the repo is a separate 13-row agent-framework tool-approval assertion set (2026-11-20) — it is **not** a recheck of these vectors and is not cited as one.
