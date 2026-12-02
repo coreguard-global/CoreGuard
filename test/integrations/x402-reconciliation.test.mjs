@@ -226,3 +226,27 @@ test("sqlite insertIfAbsent is atomic under concurrent reserve (same process asy
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+
+test("markSubmitted after reservation expiry is fail-closed (no lapsed submission)", () => {
+  const { g, tick } = gate({ reservationTtlSeconds: 10, artifactRetentionSeconds: 20 });
+  const k = key("p-lapsed-submit");
+  assert.equal(g.reserve({ ctx, key: k }).code, "RESERVED");
+  tick(11);
+  const lapsed = g.markSubmitted({ ctx, key: k, submissionRef: "tx-late" });
+  assert.equal(lapsed.code, "RESERVATION_LAPSED");
+  assert.equal(lapsed.resignPermitted, false);
+});
+
+test("recordOutcome after retention expiry is EXPIRED (no late silent terminalization)", () => {
+  const { g, tick } = gate({ reservationTtlSeconds: 10, artifactRetentionSeconds: 20 });
+  const k = key("p-late-outcome");
+  assert.equal(g.reserve({ ctx, key: k }).code, "RESERVED");
+  g.markSubmitted({ ctx, key: k, submissionRef: "tx1" });
+  assert.equal(g.recordOutcome({ ctx, key: k, outcome: "unknown", observedRefs: { txHash: "0xunk" } }).code, "UNKNOWN_RECONCILE_REQUIRED");
+  tick(21);
+  const expired = g.recordOutcome({ ctx, key: k, outcome: "settled", observedRefs: { txHash: "0xlate" } });
+  assert.equal(expired.code, "EXPIRED");
+  assert.equal(expired.resignPermitted, false);
+  assert.equal(expired.reconcileRequired, true);
+});

@@ -234,10 +234,12 @@ export function createReconciliationGate({
 
   function markSubmitted({ ctx, key, submissionRef = null } = {}) {
     const n = normalizeInput({ ctx, key }); if (n.err) return n.err;
-    const { owner, k } = n;
+    const { owner, k, now } = n;
     const row = store.get(`${owner}\u0000${k.digest}`);
     if (!row || row.owner !== owner) return fail("NOT_RESERVED", "no reservation for authenticated owner+key");
     if (row.intentDigest !== k.intentDigest) return fail("RECORD_CONFLICT", "intent digest mismatch");
+    if (now >= row.retainedUntil) return view(row, "EXPIRED", { reconcileRequired: true, resignPermitted: false, detail: "retention ended; reconcile externally" });
+    if (now >= row.expiresAt) return view(row, "RESERVATION_LAPSED", { replay: false, reconcileRequired: true, resignPermitted: false, detail: "reservation window closed; no submission from lapsed reservation" });
     if (row.state !== "RESERVED") return view(row, row.state === "UNKNOWN" ? "UNKNOWN_RECONCILE_REQUIRED" : "RECORD_CONFLICT", { detail: "submission only valid from RESERVED" });
     row.state = "SUBMITTED";
     row.observedRefs = Object.freeze({ ...(row.observedRefs || {}), submissionRef: cleanStr(submissionRef) });
@@ -251,6 +253,7 @@ export function createReconciliationGate({
     const row = store.get(`${owner}\u0000${k.digest}`);
     if (!row || row.owner !== owner) return fail("NOT_RESERVED", "no reservation for authenticated owner+key");
     if (row.intentDigest !== k.intentDigest) return fail("RECORD_CONFLICT", "intent digest mismatch");
+    if (now >= row.retainedUntil) return view(row, "EXPIRED", { reconcileRequired: true, resignPermitted: false, detail: "retention ended; no new outcome record after expiry" });
     if (!RECON_OUTCOMES.includes(outcome)) return fail("INVALID_INPUT", "outcome must be settled|not_settled|unknown");
     if (row.state === "SETTLED" || row.state === "NOT_SETTLED") {
       if (row.outcome === outcome) return view(row, row.outcome === "settled" ? "REPLAY_SETTLED" : "REPLAY_NOT_SETTLED", { detail: "idempotent outcome replay" });
