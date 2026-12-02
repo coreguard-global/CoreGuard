@@ -52,7 +52,7 @@ test("CI contract: ci.yml shards the suite and combines it against the snapshot"
   assert.ok(tests, "ci.yml must define a tests job");
   assert.deepEqual(tests.strategy.matrix.shard, [1, 2, 3, 4]);
   assert.ok(doc.jobs["tests-combine"], "ci.yml must define tests-combine");
-  assert.deepEqual(doc.jobs["tests-combine"].needs, "tests");
+  assert.deepEqual(doc.jobs["tests-combine"].needs, ["tests", "tests-node24"]);
 });
 
 test("CI contract: negative controls — each rule bites", () => {
