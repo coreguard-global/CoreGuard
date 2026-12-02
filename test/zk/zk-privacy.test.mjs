@@ -55,6 +55,7 @@ const domain = (over = {}) => ({
 
 const publicInputs = (family = "PRIVATE_EXECUTION_VERIFICATION") => ({
   claim: PROOF_FAMILIES.find((f) => f.id === family).publicClaim,
+  claimPredicate: PROOF_FAMILIES.find((f) => f.id === family).publicClaim,
   receiptCommitment: RECEIPT,
   policyHash: POLICY,
   circuitVersion: CIRCUIT,
@@ -135,7 +136,11 @@ test("positive: a sealed envelope binds, and still proves nothing about ZK", () 
 test("positive: all three families bind under all three privacy modes", () => {
   for (const family of PROOF_FAMILY_IDS) {
     for (const mode of PRIVACY_MODE_IDS) {
-      const envelope = seal({ proofFamily: family, privacyMode: mode, publicInputs: publicInputs(family) });
+      const predicate = PROOF_FAMILIES.find((f) => f.id === family).publicClaim;
+      const disclosures = mode === "ADAPTIVE_PRIVACY"
+        ? [{ role: "AUDITOR", field: "claimPredicate", form: "PREDICATE", predicate }]
+        : [];
+      const envelope = seal({ proofFamily: family, privacyMode: mode, publicInputs: publicInputs(family), disclosures });
       const r = verifyEnvelope(envelope, { receiptCommitment: RECEIPT });
       assert.equal(r.bindingVerdict, "VERIFIED", `${family}/${mode} must bind`);
       assert.equal(r.verdict, "NOT_PROVEN", `${family}/${mode} must never claim proof`);
@@ -235,7 +240,7 @@ test("negative 9: an L4 claim without a backend stays INCONCLUSIVE/LEVEL_UNAVAIL
 test("negative 10: witness-class fields in public inputs are refused at seal time", () => {
   for (const key of ["amount", "recipient", "counterparty", "balance", "witnessSalt", "memo"]) {
     assert.throws(
-      () => seal({ publicInputs: { claim: "spend-within-policy-limit", [key]: "918273" } }),
+      () => seal({ publicInputs: { claim: "spend-within-policy-limit", claimPredicate: "spend-within-policy-limit", [key]: "918273" } }),
       (e) => e instanceof ZkEnvelopeError && e.code === "PUBLIC_INPUTS_LEAK",
       `${key} must be refused as a public input`,
     );

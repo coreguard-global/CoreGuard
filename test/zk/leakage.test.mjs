@@ -59,11 +59,13 @@ const envelope = () => sealEnvelope({
   domain: domain(),
   publicInputs: {
     claim: "spend-within-policy-limit",
-    receiptCommitment: RECEIPT,
-    policyHash: POLICY,
-    circuitVersion: CIRCUIT,
+    claimPredicate: "spend-within-policy-limit",
+    receiptCommitment: SHA("receipt"),
+    policyHash: SHA("policy"),
+    circuitVersion: "cgzk1/execution/0.0.0-unimplemented",
     limitCommitment: publicWitnessCommitment(commitWitness(1000)),
   },
+
 });
 
 test("surface 1 — the envelope itself carries no witness value", () => {

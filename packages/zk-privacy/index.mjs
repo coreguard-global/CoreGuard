@@ -84,6 +84,7 @@ export const DIGEST_TAGS = Object.freeze({
   domain: "CG-ZK/1/domain",
   publicInputs: "CG-ZK/1/public-inputs",
   witnessCommitment: "CG-ZK/1/witness-commitment",
+  disclosures: "CG-ZK/1/disclosures",
 });
 
 export const WITNESS_COMMITMENT_SCHEME = "CG-ZK/1/BLIND-128";
@@ -298,6 +299,81 @@ export function publicInputsHygiene(publicInputs) {
   return { ok: violations.length === 0, violations };
 }
 
+export const GRANULARITY_LEVELS = Object.freeze({
+  RAW: "RAW",
+  PRED: "PRED",
+  COMMIT: "COMMIT",
+  HIDE: "HIDE",
+  PER_ROLE: "PER_ROLE",
+});
+
+const FULL_PRIVATE_HIDDEN = Object.freeze([
+  ["limitCommitment", (k) => /^limitCommitment$/i.test(k)],
+  ["spend amount", (k) => /^(spendAmount|spend|amount|value)$/i.test(k)],
+  ["counterparty", (k) => /^counterparty/i.test(k) && !/(Commitment|Hash|Predicate)$/i.test(k)],
+  ["identity", (k) => /^(identity|principalIdentity|agentIdentity)$/i.test(k)],
+  ["execution evidence root", (k) => /^(evidenceRoot|executionEvidenceRoot)$/i.test(k)],
+  ["delegation depth", (k) => /^delegationDepth$/i.test(k)],
+]);
+
+const SELECTIVE_HIDDEN = Object.freeze([
+  ["identity", (k) => /^(identity|principalIdentity|agentIdentity)$/i.test(k)],
+]);
+
+const DISCLOSURE_FORMS = new Set(["RAW", "PREDICATE", "COMMITMENT", "RANGE", "ABSENT"]);
+const DISCLOSURE_ROLES = new Set(["OWNER", "COUNTERPARTY", "ACCOUNTANT", "AUDITOR", "AUDITOR_REVIEWER", "NETWORK", "CORE_GUARD", "REGULATOR"]);
+
+export function validateGranularity(proofFamily, privacyMode, publicInputs, disclosures = []) {
+  const family = getProofFamily(proofFamily);
+  if (!family) return { ok: false, code: "FAMILY_UNKNOWN", reason: "proofFamily is not registered" };
+  if (!getPrivacyMode(privacyMode)) return { ok: false, code: "PRIVACY_MODE_UNKNOWN", reason: "privacyMode is not registered" };
+  if (!publicInputs || typeof publicInputs !== "object" || Array.isArray(publicInputs)) {
+    return { ok: false, code: "GRANULARITY_INVALID", reason: "public inputs must be an object" };
+  }
+  if (publicInputs.claimPredicate !== family.publicClaim) {
+    return { ok: false, code: "GRANULARITY_INVALID", reason: `claimPredicate must be exactly ${JSON.stringify(family.publicClaim)}` };
+  }
+
+  const hiddenFields = privacyMode === "FULL_PRIVATE_EXECUTION"
+    ? FULL_PRIVATE_HIDDEN
+    : privacyMode === "SELECTIVE_PRIVACY"
+      ? SELECTIVE_HIDDEN
+      : [];
+  for (const key of Object.keys(publicInputs)) {
+    for (const [label, matches] of hiddenFields) {
+      if (matches(key)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: `${label} must be HIDE in ${privacyMode}` };
+      }
+    }
+  }
+
+  const disclosuresDigest = taggedDigest(DIGEST_TAGS.disclosures, Array.isArray(disclosures) ? disclosures : []);
+  if (privacyMode === "ADAPTIVE_PRIVACY") {
+    if (!Array.isArray(disclosures) || disclosures.length === 0) {
+      return { ok: false, code: "GRANULARITY_INVALID", reason: "adaptive privacy requires a resolved disclosure set; default is DENY" };
+    }
+    for (const entry of disclosures) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: "each disclosure must be an object" };
+      }
+      if (!DISCLOSURE_ROLES.has(String(entry.role).toUpperCase())) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: `unknown disclosure role: ${entry.role}` };
+      }
+      if (typeof entry.field !== "string" || entry.field.length === 0) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: "each disclosure must name a field" };
+      }
+      if (!DISCLOSURE_FORMS.has(entry.form)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: `unknown disclosure form: ${entry.form}` };
+      }
+      if (entry.form === "PREDICATE" && (typeof entry.predicate !== "string" || entry.predicate.length === 0)) {
+        return { ok: false, code: "GRANULARITY_INVALID", reason: "PREDICATE disclosures must carry an exact predicate string" };
+      }
+    }
+  }
+
+  return { ok: true, code: null, reason: null, disclosuresDigest };
+}
+
 export function publicInputsDigestOf(publicInputs) {
   return taggedDigest(DIGEST_TAGS.publicInputs, publicInputs);
 }
@@ -315,6 +391,7 @@ const ENVELOPE_TOP_FIELDS = Object.freeze([
   "publicInputs",
   "publicInputsDigest",
   "disclosures",
+  "disclosuresDigest",
   "proof",
 ]);
 
@@ -361,6 +438,8 @@ export function sealEnvelope({
   if (!d.ok) throw new ZkEnvelopeError("DOMAIN_INVALID", d.reason);
   const hygiene = publicInputsHygiene(publicInputs);
   if (!hygiene.ok) throw new ZkEnvelopeError("PUBLIC_INPUTS_LEAK", "public inputs carry witness-class fields; refuse to seal");
+  const granularity = validateGranularity(proofFamily, privacyMode, publicInputs, disclosures);
+  if (!granularity.ok) throw new ZkEnvelopeError(granularity.code, granularity.reason);
 
   const envelope = {
     protocol: ZK_PROTOCOL_ID,
@@ -373,6 +452,7 @@ export function sealEnvelope({
     publicInputs,
     publicInputsDigest: publicInputsDigestOf(publicInputs),
     disclosures: Array.isArray(disclosures) ? [...disclosures] : [],
+    disclosuresDigest: granularity.disclosuresDigest,
     proof: null,
   };
   envelope.envelopeDigest = envelopeDigestOf(envelope);
@@ -395,6 +475,8 @@ export const VERIFICATION_CODES = Object.freeze({
   PROTOCOL_VERSION_MISMATCH: "PROTOCOL_VERSION_MISMATCH",
   PUBLIC_INPUTS_MISMATCH: "PUBLIC_INPUTS_MISMATCH",
   PUBLIC_INPUTS_LEAK: "PUBLIC_INPUTS_LEAK",
+  GRANULARITY_INVALID: "GRANULARITY_INVALID",
+  DISCLOSURE_DIGEST_MISMATCH: "DISCLOSURE_DIGEST_MISMATCH",
   PROOF_BACKEND_ABSENT: "PROOF_BACKEND_ABSENT",
   LEVEL_UNAVAILABLE: "LEVEL_UNAVAILABLE",
 });
@@ -428,6 +510,8 @@ export function verifyEnvelope(envelope, expectation = {}) {
     protocolVersionPinned: false,
     publicInputsBound: false,
     publicInputsClean: false,
+    granularityValid: false,
+    disclosureDigestBound: false,
     proofBackendPresent: false,
   };
 
@@ -512,6 +596,16 @@ export function verifyEnvelope(envelope, expectation = {}) {
   checks.publicInputsBound = publicInputsDigestOf(envelope.publicInputs) === normalizeHash(envelope.publicInputsDigest);
   if (!checks.publicInputsBound) {
     return fail(VERIFICATION_CODES.PUBLIC_INPUTS_MISMATCH, "publicInputsDigest does not recompute");
+  }
+
+  const granularity = validateGranularity(envelope.proofFamily, envelope.privacyMode, envelope.publicInputs, envelope.disclosures);
+  checks.granularityValid = granularity.ok;
+  if (!granularity.ok) {
+    return fail(granularity.code, granularity.reason);
+  }
+  checks.disclosureDigestBound = normalizeHash(envelope.disclosuresDigest) === granularity.disclosuresDigest;
+  if (!checks.disclosureDigestBound) {
+    return fail(VERIFICATION_CODES.DISCLOSURE_DIGEST_MISMATCH, "disclosuresDigest does not recompute; resolved disclosure set was widened after sealing");
   }
 
   // Cross-chain / cross-context replay protection: any supplied expectation is

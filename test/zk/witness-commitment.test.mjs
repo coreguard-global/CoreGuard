@@ -32,7 +32,12 @@ const sealWith = (publicInputs) => sealEnvelope({
     receiptCommitment: RECEIPT,
     circuitVersion: CIRCUIT,
   },
-  publicInputs: { claim: "spend-within-policy-limit", receiptCommitment: RECEIPT, ...publicInputs },
+  publicInputs: {
+    claim: "spend-within-policy-limit",
+    claimPredicate: "spend-within-policy-limit",
+    receiptCommitment: RECEIPT,
+    ...publicInputs,
+  },
 });
 
 function collectDigests(value, out = new Set()) {

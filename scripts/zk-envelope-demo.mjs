@@ -48,6 +48,7 @@ const expect = (label, actual, wanted) => {
 
 const baseFor = (familyId) => ({
   claim: PROOF_FAMILIES.find((f) => f.id === familyId).publicClaim,
+  claimPredicate: PROOF_FAMILIES.find((f) => f.id === familyId).publicClaim,
   receiptCommitment: RECEIPT,
   policyHash: POLICY,
   circuitVersion: CIRCUIT,
@@ -137,6 +138,7 @@ for (const family of PROOF_FAMILIES) {
     proofSystemId: PROOF_SYSTEM_IDS[0],
     domain: domainFor(DOMAINS[2]),
     publicInputs: baseFor("PRIVATE_AGENT_AUTHORIZATION"),
+    disclosures: [{ role: "AUDITOR", field: "claimPredicate", form: "PREDICATE", predicate: baseFor("PRIVATE_AGENT_AUTHORIZATION").claimPredicate }],
   });
   const tampered = JSON.parse(JSON.stringify(envelope));
   tampered.publicInputs.claim = "execution-matches-authorization";
