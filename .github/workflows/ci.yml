@@ -81,9 +81,11 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Engine (node) ${{ matrix.node-version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- guard order: lockfile → setup-node → workflows → preflight → npm ci" >> "$GITHUB_STEP_SUMMARY"
-          echo "- gates: tsc · release-gate · corpus · benchmark · 10k · mutation · publish-check · recompute · verify" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Engine (node) ${{ matrix.node-version }}"
+            echo "- guard order: lockfile → setup-node → workflows → preflight → npm ci"
+            echo "- gates: tsc · release-gate · corpus · benchmark · 10k · mutation · publish-check · recompute · verify"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   tests:
     name: Tests (node 22 · shard ${{ matrix.shard }}/4)
@@ -117,8 +119,10 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Tests node 22 · shard ${{ matrix.shard }}/4" >> "$GITHUB_STEP_SUMMARY"
-          node -e "const s=require('./shard-22-${{ matrix.shard }}.json'); console.log('- files '+s.files+' · tests '+s.tests+' · pass '+s.pass+' · skip '+s.skipped+' · fail '+s.fail)" >> "$GITHUB_STEP_SUMMARY" || true
+          {
+            echo "## Tests node 22 · shard ${{ matrix.shard }}/4"
+            node -e "const s=require('./shard-22-${{ matrix.shard }}.json'); console.log('- files '+s.files+' · tests '+s.tests+' · pass '+s.pass+' · skip '+s.skipped+' · fail '+s.fail)"
+          } >> "$GITHUB_STEP_SUMMARY" || true
 
   tests-node24:
     name: Tests (node 24 · full)

@@ -1,5 +1,10 @@
 name: Dependency Review
 
+# GitHub's dependency review needs the repository dependency graph. When the
+# graph is not enabled, the action refuses to run; this workflow names that
+# state instead of failing every PR with an opaque "not supported". The owner
+# enables it in Settings → Code security and the action starts gating.
+
 on:
   pull_request:
     branches: [main]
@@ -22,7 +27,22 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
-      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+      - name: Check dependency graph availability
+        id: graph
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          STATUS=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.security_and_analysis.dependency_graph.status // "absent"' 2>/dev/null || echo absent)
+          if [ "$STATUS" = "enabled" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Dependency graph is $STATUS — dependency review is advisory until the owner enables Settings → Code security → Dependency graph."
+          fi
+      - name: Dependency review (high and above)
+        if: steps.graph.outputs.enabled == 'true'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
         with:
           fail-on-severity: high
           comment-summary-in-pr: always

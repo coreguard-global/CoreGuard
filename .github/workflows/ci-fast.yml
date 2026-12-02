@@ -44,7 +44,9 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Fast PR gate" >> "$GITHUB_STEP_SUMMARY"
-          echo "- numbers/state/trust single-sourced" >> "$GITHUB_STEP_SUMMARY"
-          echo "- CI contracts + action pins + CI map + security wiring" >> "$GITHUB_STEP_SUMMARY"
-          echo "- docs-node contract executed" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Fast PR gate"
+            echo "- numbers/state/trust single-sourced"
+            echo "- CI contracts + action pins + CI map + security wiring"
+            echo "- docs-node contract executed"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -48,6 +48,8 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Pages deploy" >> "$GITHUB_STEP_SUMMARY"
-          echo "- URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- smoke: live pages fetched and asserted" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Pages deploy"
+            echo "- URL: ${{ steps.deployment.outputs.page_url }}"
+            echo "- smoke: live pages fetched and asserted"
+          } >> "$GITHUB_STEP_SUMMARY"

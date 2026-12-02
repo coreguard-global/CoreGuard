@@ -184,6 +184,7 @@ jobs:
               # and re-opens the race (AGENTS.md [C27]: identity, verified
               # from the actual ref state, not from an assumption).
               CONTENT_SHA="$(git rev-parse HEAD)"
+              # shellcheck disable=SC2015
               PAGES_SETTLE_SHA="$CONTENT_SHA" PAGES_SETTLE_SITE_REQUIRED=1 node scripts/pages-settle.mjs && git push || \
                 { echo "::warning::Content build for $(git rev-parse --short HEAD) not settled — deferring the median commit (self-heals on the next push)"; git reset --hard HEAD; }
             else

@@ -56,6 +56,7 @@ test("security workflows: negative controls bite", () => {
   d = clone(scorecard); delete d.permissions["id-token"];
   assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /id-token/.test(e)));
   d = clone(dependencyReview);
-  d.jobs.review.steps[1].uses = "actions/dependency-review-action@v4";
+  const actionStep = d.jobs.review.steps.find((st) => String(st.uses || "").startsWith("actions/dependency-review-action"));
+  actionStep.uses = "actions/dependency-review-action@v4";
   assert.ok(validateSecurity({ codeql, dependencyReview: d, scorecard }).some((e) => /commit-pinned/.test(e)));
 });

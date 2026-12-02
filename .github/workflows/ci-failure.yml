@@ -38,6 +38,7 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+          # shellcheck disable=SC2016
           BODY=$(printf '**%s** failed on `main`.\n\n- run: %s\n- commit: `%s`\n\nThis issue is maintained by the CI Failure Issue workflow; it is never auto-closed.\n' "$WORKFLOW" "$RUN_URL" "$SHA")
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --label ci-red --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
