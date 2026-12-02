@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import {
   RECON_SPEC, RECON_BOUNDARY, RECON_OUTCOMES,
-  createMemoryReconStore, createReconciliationGate, reconciliationKeyOf,
+  createMemoryReconStore, createSqliteReconStore, createReconciliationGate, reconciliationKeyOf,
 } from "../../packages/x402/reconciliation.mjs";
 
 const SOURCE = fileURLToPath(new URL("../../packages/x402/reconciliation.mjs", import.meta.url));
@@ -125,4 +129,100 @@ test("different purchase ids stay independent; same key replay is idempotent", (
   g.recordOutcome({ ctx, key: a, outcome: "settled", observedRefs: { txHash: "0xa" } });
   assert.equal(g.reserve({ ctx, key: a }).code, "REPLAY_SETTLED");
   assert.equal(g.reserve({ ctx, key: b }).code, "PENDING");
+});
+
+
+test("sqlite store persists unknown outcome across restart simulation", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-recon-"));
+  const db = path.join(dir, "recon.db");
+  try {
+    const store1 = createSqliteReconStore({ dbPath: db });
+    const g1 = createReconciliationGate({
+      store: store1,
+      authenticate: (c) => (c?.token === "ok" ? { owner: "buyer-A" } : null),
+      clock: () => 1000,
+      reservationTtlSeconds: 90,
+      artifactRetentionSeconds: 150,
+    });
+    const k = key("p-restart");
+    assert.equal(g1.reserve({ ctx, key: k }).code, "RESERVED");
+    assert.equal(g1.markSubmitted({ ctx, key: k, submissionRef: "tx-cand" }).code, "OUTCOME_RECORDED");
+    const unk = g1.recordOutcome({ ctx, key: k, outcome: "unknown", observedRefs: { txHash: "0xabc" } });
+    assert.equal(unk.code, "UNKNOWN_RECONCILE_REQUIRED");
+    store1.close();
+
+    const store2 = createSqliteReconStore({ dbPath: db });
+    const g2 = createReconciliationGate({
+      store: store2,
+      authenticate: (c) => (c?.token === "ok" ? { owner: "buyer-A" } : null),
+      clock: () => 1010, // within retention
+      reservationTtlSeconds: 90,
+      artifactRetentionSeconds: 150,
+    });
+    const again = g2.reserve({ ctx, key: k });
+    assert.equal(again.code, "UNKNOWN_RECONCILE_REQUIRED");
+    assert.equal(again.resignPermitted, false);
+    assert.equal(again.observedRefs.txHash, "0xabc");
+    store2.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sqlite store is fail-closed after retention expiry across restart", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-recon-"));
+  const db = path.join(dir, "recon.db");
+  try {
+    const store1 = createSqliteReconStore({ dbPath: db });
+    const g1 = createReconciliationGate({
+      store: store1,
+      authenticate: (c) => (c?.token === "ok" ? { owner: "buyer-A" } : null),
+      clock: () => 1000,
+      reservationTtlSeconds: 90,
+      artifactRetentionSeconds: 150,
+    });
+    const k = key("p-restart-exp");
+    g1.reserve({ ctx, key: k });
+    g1.recordOutcome({ ctx, key: k, outcome: "unknown", observedRefs: { txHash: "0xdef" } });
+    store1.close();
+
+    const store2 = createSqliteReconStore({ dbPath: db });
+    const g2 = createReconciliationGate({
+      store: store2,
+      authenticate: (c) => (c?.token === "ok" ? { owner: "buyer-A" } : null),
+      clock: () => 2000, // past retention
+      reservationTtlSeconds: 90,
+      artifactRetentionSeconds: 150,
+    });
+    const again = g2.reserve({ ctx, key: k });
+    assert.equal(again.code, "EXPIRED");
+    assert.equal(again.resignPermitted, false);
+    store2.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sqlite insertIfAbsent is atomic under concurrent reserve (same process async race)", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-recon-"));
+  const db = path.join(dir, "recon.db");
+  try {
+    const store = createSqliteReconStore({ dbPath: db });
+    const g = createReconciliationGate({
+      store,
+      authenticate: (c) => (c?.token === "ok" ? { owner: "buyer-A" } : null),
+      clock: () => 1000,
+      reservationTtlSeconds: 90,
+      artifactRetentionSeconds: 150,
+    });
+    const k = key("p-race");
+    const results = await Promise.all(Array.from({ length: 32 }, () => Promise.resolve().then(() => g.reserve({ ctx, key: k }))));
+    const reserved = results.filter(r => r.code === "RESERVED");
+    const pending = results.filter(r => r.code === "PENDING");
+    assert.equal(reserved.length, 1);
+    assert.equal(pending.length, 31);
+    store.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

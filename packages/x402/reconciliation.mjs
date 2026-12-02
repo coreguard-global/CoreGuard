@@ -75,15 +75,77 @@ export function reconciliationKeyOf(input = {}) {
 export function createMemoryReconStore() {
   const rows = new Map();
   return Object.freeze({
+    kind: "memory",
+    durable: false,
     insertIfAbsent(key, makeRow) {
-      if (rows.has(key)) return { inserted: false, row: rows.get(key) };
+      if (rows.has(key)) return { inserted: false, row: structuredClone(rows.get(key)) };
       const row = makeRow();
-      rows.set(key, row);
-      return { inserted: true, row };
+      rows.set(key, structuredClone(row));
+      return { inserted: true, row: structuredClone(row) };
     },
-    get(key) { return rows.has(key) ? rows.get(key) : null; },
+    get(key) { return rows.has(key) ? structuredClone(rows.get(key)) : null; },
+    save(key, row) { rows.set(key, structuredClone(row)); return { ok: true }; },
     size() { return rows.size; },
   });
+}
+
+/**
+ * Durable SQLite store (Node >=22 node:sqlite, experimental). Atomic across
+ * workers/processes that share the same DB file through SQLite locking/UNIQUE.
+ * This is durability/atomicity evidence for the store boundary, not settlement
+ * finality and not a safety claim.
+ */
+export function createSqliteReconStore({ dbPath = ":memory:" } = {}) {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = awaitImportSqlite()); } catch (e) { throw new Error(`createSqliteReconStore: node:sqlite unavailable: ${e.message}`); }
+  const db = new DatabaseSync(dbPath);
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;`);
+  db.exec(`CREATE TABLE IF NOT EXISTS recon_rows (
+    row_key TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    key_digest TEXT NOT NULL,
+    intent_digest TEXT NOT NULL,
+    state TEXT NOT NULL,
+    outcome TEXT,
+    row_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+  const getStmt = db.prepare(`SELECT row_json FROM recon_rows WHERE row_key=?`);
+  const insStmt = db.prepare(`INSERT INTO recon_rows(row_key,owner,key_digest,intent_digest,state,outcome,row_json,updated_at) VALUES(?,?,?,?,?,?,?,?)`);
+  const updStmt = db.prepare(`UPDATE recon_rows SET state=?, outcome=?, row_json=?, updated_at=? WHERE row_key=?`);
+  const countStmt = db.prepare(`SELECT COUNT(*) AS n FROM recon_rows`);
+  const parse = (r) => r ? JSON.parse(r.row_json) : null;
+  return Object.freeze({
+    kind: "sqlite",
+    durable: dbPath !== ":memory:",
+    dbPath,
+    insertIfAbsent(key, makeRow) {
+      const existing = parse(getStmt.get(key));
+      if (existing) return { inserted: false, row: existing };
+      const row = makeRow();
+      try {
+        insStmt.run(key, row.owner, row.keyDigest, row.intentDigest, row.state, row.outcome ?? null, JSON.stringify(row), Number(row.reservedAt ?? 0));
+        return { inserted: true, row: structuredClone(row) };
+      } catch (e) {
+        // UNIQUE race: another worker/process won.
+        const after = parse(getStmt.get(key));
+        if (after) return { inserted: false, row: after };
+        throw e;
+      }
+    },
+    get(key) { return parse(getStmt.get(key)); },
+    save(key, row) { updStmt.run(row.state, row.outcome ?? null, JSON.stringify(row), Number(row.recordedAt ?? row.reservedAt ?? 0), key); return { ok: true }; },
+    size() { return Number(countStmt.get().n); },
+    close() { db.close(); },
+  });
+}
+
+function awaitImportSqlite() {
+  // node:sqlite is synchronous in Node 22.
+  const mod = process.getBuiltinModule?.("node:sqlite");
+  if (mod?.DatabaseSync) return { DatabaseSync: mod.DatabaseSync };
+  // Fallback for environments where getBuiltinModule is unavailable.
+  return { DatabaseSync: Function('return require("node:sqlite")')().DatabaseSync };
 }
 
 function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -179,6 +241,7 @@ export function createReconciliationGate({
     if (row.state !== "RESERVED") return view(row, row.state === "UNKNOWN" ? "UNKNOWN_RECONCILE_REQUIRED" : "RECORD_CONFLICT", { detail: "submission only valid from RESERVED" });
     row.state = "SUBMITTED";
     row.observedRefs = Object.freeze({ ...(row.observedRefs || {}), submissionRef: cleanStr(submissionRef) });
+    if (typeof store.save === "function") store.save(`${owner}\u0000${k.digest}`, row);
     return view(row, "OUTCOME_RECORDED", { reconcileRequired: false, resignPermitted: false, detail: "submitted; outcome still unknown until recorded/reconciled" });
   }
 
@@ -201,6 +264,7 @@ export function createReconciliationGate({
     row.state = outcome === "settled" ? "SETTLED" : outcome === "not_settled" ? "NOT_SETTLED" : "UNKNOWN";
     row.recordedAt = now;
     row.recordDigest = digestOf({ keyDigest: row.keyDigest, outcome, observedRefs: refs, record: rec });
+    if (typeof store.save === "function") store.save(`${owner}\u0000${k.digest}`, row);
     const code = outcome === "settled" ? "REPLAY_SETTLED" : outcome === "not_settled" ? "REPLAY_NOT_SETTLED" : "UNKNOWN_RECONCILE_REQUIRED";
     return view(row, code, {
       resignPermitted: false,
