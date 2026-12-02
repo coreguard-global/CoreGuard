@@ -32,8 +32,13 @@ export function validateSecurity({ codeql, dependencyReview, scorecard }) {
   if (dependencyReview?.permissions?.["pull-requests"] !== "write") errors.push("dependency-review: needs pull-requests: write");
   if (!uses(dependencyReview).some((u) => /^actions\/dependency-review-action@/.test(u) && SHA.test(u))) errors.push("dependency-review: action must be commit-pinned");
   if (!scorecard?.on?.schedule) errors.push("scorecard: must run on a schedule");
-  if (scorecard?.permissions?.["id-token"] !== "write") errors.push("scorecard: needs id-token: write");
-  if (!uses(scorecard).some((u) => /^ossf\/scorecard-action@/.test(u) && SHA.test(u))) errors.push("scorecard: action must be commit-pinned");
+  if (scorecard?.permissions?.contents !== "read") errors.push("scorecard: needs contents: read");
+  const scorecardText = JSON.stringify(scorecard).replaceAll('\\"', '"');
+  if (!scorecardText.includes('VERSION="5.7.0"')) errors.push("scorecard: CLI version pin missing");
+  if (!scorecardText.includes("scorecard_${VERSION}_linux_amd64.tar.gz")) errors.push("scorecard: CLI tarball pattern missing");
+  if (!scorecardText.includes("scorecard_checksums.txt")) errors.push("scorecard: checksum file missing");
+  if (!scorecardText.includes("--format json")) errors.push("scorecard: JSON format missing");
+  if (!uses(scorecard).some((u) => /^actions\/upload-artifact@/.test(u))) errors.push("scorecard: artifact upload missing");
   return errors;
 }
 
@@ -53,8 +58,12 @@ test("security workflows: negative controls bite", () => {
   const clone = (x) => JSON.parse(JSON.stringify(x));
   let d = clone(codeql); delete d.permissions["security-events"];
   assert.ok(validateSecurity({ codeql: d, dependencyReview, scorecard }).some((e) => /security-events/.test(e)));
-  d = clone(scorecard); delete d.permissions["id-token"];
-  assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /id-token/.test(e)));
+  d = clone(scorecard); delete d.permissions.contents;
+  assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /contents: read/.test(e)));
+  d = clone(scorecard);
+  const runStep = d.jobs.analysis.steps.find((st) => String(st.run || "").includes("--format json"));
+  runStep.run = runStep.run.replace("--format json", "");
+  assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /JSON format/.test(e)));
   d = clone(dependencyReview);
   const actionStep = d.jobs.review.steps.find((st) => String(st.uses || "").startsWith("actions/dependency-review-action"));
   actionStep.uses = "actions/dependency-review-action@v4";

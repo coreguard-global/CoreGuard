@@ -16,7 +16,7 @@ hand-written companion to the generated [Arabic CI map](CI.html) and
 | Scaffold | `scaffold.yml` | Both shipped templates generate into a clean directory and pass their own tests outside this tree. |
 | Docs wire | `docs-contract.yml` | Every documented bash fence on the integration page is executed against a live endpoint. |
 | State anchor | `state-anchor.yml` | A squash merge cannot leave `docs/state-snapshot.json` stale; drift becomes a reviewable re-pin PR. |
-| Security | `codeql.yml`, `dependency-review.yml`, `scorecard.yml` | Static analysis, high-severity dependency review on PRs, and the OpenSSF Scorecard posture. |
+| Security | `codeql.yml`, `dependency-review.yml`, `scorecard.yml` | Static analysis, high-severity dependency review on PRs, and the OpenSSF Scorecard posture via the pinned CLI (JSON artifact; SARIF upload returns when the CLI ships a SARIF format). |
 | CD | `pages-deploy.yml`, `release.yml` | Pages deploys are smoked against the live URL; a `v*` tag publishes the package closure with provenance, an SBOM and a GitHub Release. |
 | Nightly | `nightly.yml` | A full suite on the newest runtime, the 10k benchmark, the mutation lab and a production-dependency audit. |
 
