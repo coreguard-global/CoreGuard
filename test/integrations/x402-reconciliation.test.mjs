@@ -250,3 +250,38 @@ test("recordOutcome after retention expiry is EXPIRED (no late silent terminaliz
   assert.equal(expired.resignPermitted, false);
   assert.equal(expired.reconcileRequired, true);
 });
+
+
+test("recordDigest is exposed and changes with canonical outcome record; terminal conflict wins over silent rewrite", () => {
+  const { g } = gate();
+  const k = key("p-record-digest");
+  g.reserve({ ctx, key: k }); g.markSubmitted({ ctx, key: k, submissionRef: "tx1" });
+  const settled = g.recordOutcome({ ctx, key: k, outcome: "settled", observedRefs: { txHash: "0x1" }, record: { receipt: "r1" } });
+  assert.match(settled.recordDigest, /^sha256:[0-9a-f]{64}$/);
+  const replay = g.reserve({ ctx, key: k });
+  assert.equal(replay.code, "REPLAY_SETTLED");
+  assert.equal(replay.recordDigest, settled.recordDigest);
+  const conflict = g.recordOutcome({ ctx, key: k, outcome: "not_settled" });
+  assert.equal(conflict.code, "RECORD_CONFLICT");
+  assert.equal(conflict.outcome, "settled");
+  assert.equal(conflict.recordDigest, settled.recordDigest);
+});
+
+test("sqlite restart preserves settled replay and recordDigest", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-recon-settled-"));
+  const db = path.join(dir, "recon.db");
+  try {
+    const k = key("p-restart-settled");
+    const s1 = createSqliteReconStore({ dbPath: db });
+    const g1 = createReconciliationGate({ store: s1, authenticate: (c)=>c?.token==="ok"?{owner:"buyer-A"}:null, clock: ()=>1000, reservationTtlSeconds: 90, artifactRetentionSeconds: 150 });
+    g1.reserve({ ctx, key: k }); g1.markSubmitted({ ctx, key: k, submissionRef: "tx1" });
+    const settled = g1.recordOutcome({ ctx, key: k, outcome: "settled", observedRefs: { txHash: "0xsettled" }, record: { receipt: "r1" } });
+    const d1 = settled.recordDigest; s1.close();
+    const s2 = createSqliteReconStore({ dbPath: db });
+    const g2 = createReconciliationGate({ store: s2, authenticate: (c)=>c?.token==="ok"?{owner:"buyer-A"}:null, clock: ()=>1010, reservationTtlSeconds: 90, artifactRetentionSeconds: 150 });
+    const replay = g2.reserve({ ctx, key: k });
+    assert.equal(replay.code, "REPLAY_SETTLED");
+    assert.equal(replay.recordDigest, d1);
+    s2.close();
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

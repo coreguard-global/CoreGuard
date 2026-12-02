@@ -167,6 +167,7 @@ function view(row, code, extra = {}) {
     resignPermitted: false,
     observedRefs: row?.observedRefs ?? null,
     record: row?.record ?? null,
+    recordDigest: row?.recordDigest ?? null,
     detail: null,
     ...extra,
   });
@@ -177,7 +178,7 @@ function fail(code, detail, extra = {}) {
     spec: RECON_SPEC, boundary: RECON_BOUNDARY, code, state: null, outcome: null,
     keyDigest: null, intentDigest: null, purchaseId: null, replay: false,
     reconcileRequired: code !== "INVALID_INPUT" && code !== "UNAUTHENTICATED",
-    resignPermitted: false, observedRefs: null, record: null, detail, ...extra,
+    resignPermitted: false, observedRefs: null, record: null, recordDigest: null, detail, ...extra,
   });
 }
 
@@ -253,11 +254,11 @@ export function createReconciliationGate({
     const row = store.get(`${owner}\u0000${k.digest}`);
     if (!row || row.owner !== owner) return fail("NOT_RESERVED", "no reservation for authenticated owner+key");
     if (row.intentDigest !== k.intentDigest) return fail("RECORD_CONFLICT", "intent digest mismatch");
-    if (now >= row.retainedUntil) return view(row, "EXPIRED", { reconcileRequired: true, resignPermitted: false, detail: "retention ended; no new outcome record after expiry" });
     if (!RECON_OUTCOMES.includes(outcome)) return fail("INVALID_INPUT", "outcome must be settled|not_settled|unknown");
+    if (now >= row.retainedUntil) return view(row, "EXPIRED", { reconcileRequired: true, resignPermitted: false, detail: "retention ended; no new outcome record after expiry" });
     if (row.state === "SETTLED" || row.state === "NOT_SETTLED") {
       if (row.outcome === outcome) return view(row, row.outcome === "settled" ? "REPLAY_SETTLED" : "REPLAY_NOT_SETTLED", { detail: "idempotent outcome replay" });
-      return fail("RECORD_CONFLICT", "terminal outcome conflict; no silent overwrite", { keyDigest: row.keyDigest, state: row.state, outcome: row.outcome });
+      return fail("RECORD_CONFLICT", "terminal outcome conflict; no silent overwrite", { keyDigest: row.keyDigest, state: row.state, outcome: row.outcome, recordDigest: row.recordDigest ?? null });
     }
     const refs = isObj(observedRefs) ? Object.freeze({ ...observedRefs }) : null;
     const rec = isObj(record) ? Object.freeze({ ...record }) : null;
