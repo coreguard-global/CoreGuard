@@ -39,6 +39,10 @@ export function validateSecurity({ codeql, dependencyReview, scorecard }) {
   if (!scorecardText.includes("scorecard_checksums.txt")) errors.push("scorecard: checksum file missing");
   if (!scorecardText.includes("--format json")) errors.push("scorecard: JSON format missing");
   if (!uses(scorecard).some((u) => /^actions\/checkout@v\d+$/.test(u))) errors.push("scorecard: checkout step missing");
+  const scorecardRun = scorecard?.jobs?.analysis?.steps?.find((st) => String(st.run || "").includes("--format json"));
+  if (scorecardRun?.["continue-on-error"] !== true) errors.push("scorecard: analysis must tolerate a permission-limited check");
+  const scorecardValidate = scorecard?.jobs?.analysis?.steps?.find((st) => String(st.run || "").includes("test -s scorecard.json"));
+  if (!scorecardValidate) errors.push("scorecard: JSON validation step missing");
   return errors;
 }
 
@@ -64,6 +68,14 @@ test("security workflows: negative controls bite", () => {
   const runStep = d.jobs.analysis.steps.find((st) => String(st.run || "").includes("--format json"));
   runStep.run = runStep.run.replace("--format json", "");
   assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /JSON format/.test(e)));
+  d = clone(scorecard);
+  const co = d.jobs.analysis.steps.find((st) => String(st.run || "").includes("--format json"));
+  delete co["continue-on-error"];
+  assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /tolerate/.test(e)));
+  d = clone(scorecard);
+  const val = d.jobs.analysis.steps.find((st) => String(st.run || "").includes("test -s scorecard.json"));
+  val.run = val.run.replace("test -s scorecard.json", "");
+  assert.ok(validateSecurity({ codeql, dependencyReview, scorecard: d }).some((e) => /JSON validation/.test(e)));
   d = clone(dependencyReview);
   const actionStep = d.jobs.review.steps.find((st) => String(st.uses || "").startsWith("actions/dependency-review-action"));
   actionStep.uses = "actions/dependency-review-action@v4";

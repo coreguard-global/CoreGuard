@@ -32,8 +32,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build:
+    name: Build docs artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
   deploy:
     name: Deploy docs/ and smoke the live URL
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -45,10 +60,6 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 1
           persist-credentials: false
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Post-deploy smoke (live URL)
