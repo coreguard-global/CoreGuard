@@ -227,3 +227,40 @@ test("A6 — argv/env-style echoing and process warnings are detected", () => {
   };
   assert.equal(scanForWitnessLeak(payload, SENTINELS).ok, false, "an echoed witness slipped past the leak scan");
 });
+
+
+test("A7 — ENVELOPE_INVALID must not echo unrecognized family/mode/proof-system IDs", () => {
+  const sentinelFamily = "EVIL_FAMILY_SENTINEL_7f3c";
+  const sentinelMode = "EVIL_MODE_SENTINEL_7f3c";
+  const sentinelSystem = "EVIL_SYSTEM_SENTINEL_7f3c";
+  const malformed = {
+    protocol: "CG-ZK/1",
+    protocolVersion: "0.1",
+    proofFamily: sentinelFamily,
+    privacyMode: sentinelMode,
+    proofSystem: { id: sentinelSystem, adapterVersion: "9.9.9" },
+    domain: {
+      chainId: 1,
+      networkDomain: "testnet",
+      protocolVersion: "0.1",
+      policyHash: "sha256:" + "0".repeat(64),
+      receiptCommitment: "sha256:" + "1".repeat(64),
+      circuitVersion: "v1",
+    },
+    domainDigest: "sha256:" + "2".repeat(64),
+    publicInputs: { claimPredicate: "x" },
+    publicInputsDigest: "sha256:" + "3".repeat(64),
+    disclosures: [],
+    disclosuresDigest: "sha256:" + "4".repeat(64),
+    proof: null,
+    envelopeDigest: "sha256:" + "5".repeat(64), // intentionally wrong/malformed path
+  };
+  const result = verifyEnvelope(malformed);
+  assert.equal(result.verdict, "INVALID");
+  assert.equal(result.code, "ENVELOPE_INVALID");
+  assert.equal(result.proofFamily, null);
+  assert.equal(result.privacyMode, null);
+  assert.equal(result.proofSystem, null);
+  const leak = scanForWitnessLeak(result, [sentinelFamily, sentinelMode, sentinelSystem]);
+  assert.equal(leak.ok, true, `unregistered IDs leaked in refusal metadata: ${JSON.stringify(leak.hits)}`);
+});
