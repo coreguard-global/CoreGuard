@@ -708,6 +708,7 @@ export function scanForWitnessLeak(payload, sentinels = []) {
   const normalize = (text) => String(text)
     .normalize("NFKC")
     .toLowerCase()
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u00ad]/g, "")
     .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 
@@ -770,7 +771,9 @@ export function scanForWitnessLeak(payload, sentinels = []) {
   try { canonical = canonicalJson(payload); } catch { canonical = "[unserializable]"; }
   try { inspected = inspect(payload, { depth: null, breakLength: Infinity, customInspect: true }); } catch { inspected = "[uninspectable]"; }
 
-  const haystacks = [canonical, inspected, strings.join(""), values.join("")].map(normalize);
+  const norm = [canonical, inspected, strings.join(""), values.join("")].map(normalize);
+  const compact = (t) => t.replace(/[^a-z0-9]/g, "");
+  const haystacks = [...norm, ...norm.map(compact)];
   const hits = [];
   const seenSentinels = new Set();
   const addHit = (sentinel, at, surface) => {
@@ -780,7 +783,10 @@ export function scanForWitnessLeak(payload, sentinels = []) {
   };
   for (const [surface, haystack] of haystacks.entries()) {
     for (const needle of needles) {
-      for (const form of representations(needle)) {
+      const forms = representations(needle);
+      const compactNeedle = compact(normalize(needle));
+      if (compactNeedle.length >= 8) forms.push(compactNeedle);
+      for (const form of forms) {
         let from = 0;
         for (;;) {
           const at = haystack.indexOf(form, from);
