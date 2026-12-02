@@ -38,7 +38,7 @@ export function validateSecurity({ codeql, dependencyReview, scorecard }) {
   if (!scorecardText.includes("scorecard_${VERSION}_linux_amd64.tar.gz")) errors.push("scorecard: CLI tarball pattern missing");
   if (!scorecardText.includes("scorecard_checksums.txt")) errors.push("scorecard: checksum file missing");
   if (!scorecardText.includes("--format json")) errors.push("scorecard: JSON format missing");
-  if (!uses(scorecard).some((u) => /^actions\/upload-artifact@/.test(u))) errors.push("scorecard: artifact upload missing");
+  if (!uses(scorecard).some((u) => /^actions\/checkout@v\d+$/.test(u))) errors.push("scorecard: checkout step missing");
   return errors;
 }
 
