@@ -515,13 +515,19 @@ export function verifyEnvelope(envelope, expectation = {}) {
     proofBackendPresent: false,
   };
 
+  const registeredFamily = (value) => (getProofFamily(value) ? value : null);
+  const registeredMode = (value) => (getPrivacyMode(value) ? value : null);
+  const registeredSystem = (value) => {
+    const id = value && typeof value === "object" ? value.id : value;
+    return typeof id === "string" && PROOF_SYSTEM_IDS.includes(id) ? id : null;
+  };
   const fail = (code, reason) => ({
     protocol: ZK_PROTOCOL_ID,
     protocolVersion: ZK_PROTOCOL_VERSION,
     protocolStatus: ZK_PROTOCOL_STATUS,
-    proofFamily: envelope && envelope.proofFamily ? envelope.proofFamily : null,
-    privacyMode: envelope && envelope.privacyMode ? envelope.privacyMode : null,
-    proofSystem: envelope && envelope.proofSystem ? envelope.proofSystem.id : null,
+    proofFamily: registeredFamily(envelope && envelope.proofFamily),
+    privacyMode: registeredMode(envelope && envelope.privacyMode),
+    proofSystem: registeredSystem(envelope && envelope.proofSystem),
     bindingVerdict: "INVALID",
     proofVerdict: "NOT_PROVEN",
     l4Verdict: "INCONCLUSIVE",
