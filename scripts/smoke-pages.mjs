@@ -18,8 +18,19 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export function checkPage({ url, status, body, expectedTotal }) {
   const errors = [];
   if (status !== 200) errors.push(`${url}: HTTP ${status}`);
-  if (!/<title>[^<]*CoreGuard/i.test(body)) errors.push(`${url}: title does not name CoreGuard`);
   if (/\?\?\?/.test(body)) errors.push(`${url}: contains a ??? run (encoding damage)`);
+  if (url.endsWith(".json")) {
+    try {
+      const data = JSON.parse(body);
+      if (expectedTotal && data.testsTotal !== expectedTotal) {
+        errors.push(`${url}: testsTotal ${data.testsTotal} != ${expectedTotal}`);
+      }
+    } catch {
+      errors.push(`${url}: invalid JSON`);
+    }
+    return errors;
+  }
+  if (!/<title>[^<]*CoreGuard/i.test(body)) errors.push(`${url}: title does not name CoreGuard`);
   if (url.endsWith("/NUMBERS.html") && expectedTotal && !body.includes(String(expectedTotal))) {
     errors.push(`${url}: does not state the snapshot total ${expectedTotal}`);
   }

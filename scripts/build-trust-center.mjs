@@ -173,7 +173,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:v
 </head>
 <body><div class="wrap">
 <header><div><h1>${esc(T.title)}</h1><p class="sub">${esc(T.sub)}</p></div>
-<div class="meta"><div>${esc(T.measured)}: <span class="mono">${esc(s.measuredAtUtc ?? "")}</span></div><div>${esc(T.commit)}: <span class="mono">${esc(shortCommit(s.gitCommit))}</span></div><div><a href="${ARTIFACTS.snapshot}">${esc(T.snapshot)}</a></div></div></header>
+<div class="meta"><div>${esc(T.measured)}: <span class="mono">${esc(s.measuredAtUtc ?? "")}</span></div><div>${esc(T.commit)}: <span class="mono">${esc(shortCommit(s.gitCommit))}</span></div><div><a href="${ARTIFACTS.snapshot}">${esc(T.snapshot)}</a></div><div><a href="${ar ? "TRUST-CENTER-en.html" : "TRUST-CENTER.html"}">${ar ? "English" : "Arabic"}</a></div></div></header>
 <div class="grid">${kpis}</div>
 <section class="not"><h2>${esc(T.notTitle)}</h2><ul>${not}</ul></section>
 <section><h2>${esc(T.claimsTitle)}</h2><table><thead><tr>${T.claimHead.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${claims}</tbody></table><p class="mono">${esc(T.statusNote)}</p></section>
