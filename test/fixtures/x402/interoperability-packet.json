@@ -1,0 +1,122 @@
+{
+  "packet": "cg-x402-recon-interop-draft-01",
+  "status": "DRAFT_FOR_DISCUSSION",
+  "scope": "neutral interoperability packet; observable outcomes vs implementation-specific guarantees",
+  "boundary": "VERIFIED != SAFE; no settlement/finality/safety claim; no claim to solve full x402 settlement/reconciliation; caller-supplied evidence only",
+  "observable_outcomes": {
+    "aer1_style_named_outcomes": [
+      "verified",
+      "verification failed",
+      "rejected: unresolvable record",
+      "not checked",
+      "absent"
+    ],
+    "recon_named_outcomes": [
+      "RESERVED",
+      "PENDING",
+      "REPLAY_SETTLED",
+      "REPLAY_NOT_SETTLED",
+      "UNKNOWN_RECONCILE_REQUIRED",
+      "INTENT_MISMATCH",
+      "RESERVATION_LAPSED",
+      "EXPIRED",
+      "RECORD_CONFLICT",
+      "INVALID_INPUT",
+      "UNAUTHENTICATED",
+      "NOT_RESERVED"
+    ],
+    "core_invariants": [
+      "unknown != failure",
+      "duplicate-while-in-flight => reconcile/wait, not re-sign",
+      "duplicate-after-settled => replay recorded result, not a new effect",
+      "intent mismatch on same scope => refuse/fail closed, no silent rewrite",
+      "missing/unresolvable evidence => absent/unknown/not checked as applicable, never silent pass"
+    ]
+  },
+  "implementation_specific_guarantees_not_assumed": [
+    "settlement finality",
+    "chain semantics",
+    "facilitator durability/atomicity unless independently verified",
+    "cross-process/cross-worker atomicity unless durable atomic store is injected and tested",
+    "production security/access control/backups",
+    "no leak/no side-channel guarantees",
+    "safety or fraud prevention"
+  ],
+  "operation_identity": {
+    "binding": "canonical intent digest first; stable scope identity separate from evidence locator",
+    "scope_fields_reference": [
+      "network",
+      "asset",
+      "payer",
+      "scheme",
+      "purchaseId",
+      "authorizationNonce",
+      "intentDigest"
+    ],
+    "digests": [
+      "scopeDigest",
+      "intentDigest",
+      "keyDigest"
+    ],
+    "locator_only_not_binding": [
+      "submissionRef",
+      "txHash",
+      "requestId",
+      "receipt_id",
+      "anchored_digest"
+    ],
+    "notes": [
+      "Same scope + same intentDigest = same operation for dedup/replay.",
+      "Same scope + different intentDigest = INTENT_MISMATCH / verification failed as applicable; do not re-sign.",
+      "Evidence locators help find checkable artifacts; they are not a substitute for digest verification."
+    ]
+  },
+  "restart_reconciliation": {
+    "durability_boundary": "in-memory reference is not cross-process durable; cross-worker/restart safety requires durable atomic store + commit/UNIQUE semantics",
+    "rules": [
+      "On restart, look up original operation by idempotency/intent key before any new sign/submit step.",
+      "Recorded SETTLED after restart => replay recorded result; no second effect.",
+      "Recorded UNKNOWN after restart within retention => reconcile before new signing/settlement; no blind re-sign.",
+      "UNKNOWN does not silently reset to RESERVED after restart.",
+      "If evidence cannot be found/resolved => unknown/absent/rejected as applicable, not pass."
+    ]
+  },
+  "retention_expiry": {
+    "reference_behavior": "retention window is explicit; after retention, record is expired/tombstoned or not returned; no re-sign permission; reconcile externally or use a new purchase id only per policy",
+    "rules": [
+      "Retention expiry is distinct from UNKNOWN resolution.",
+      "UNKNOWN within retention can reconcile; after retention, fail closed EXPIRED/absent and do not replay/re-sign.",
+      "Deletion/subject retention policy requires separate deployment/legal review in real systems."
+    ]
+  },
+  "unknown_resolution": {
+    "starts_from": "UNKNOWN (e.g. UNKNOWN_RECONCILE_REQUIRED in CG-X402-RECON/0)",
+    "requires": [
+      "checkable evidence re-derived locally or verified against pinned expectations",
+      "same operation identity/intentDigest/scope",
+      "no blind retry/re-sign while UNKNOWN/PENDING/in-flight",
+      "no silent overwrite of conflicting terminal records"
+    ],
+    "legitimate_transitions": [
+      { "from": "UNKNOWN", "to": "SETTLED/verified", "requires": "authoritative evidence proves settlement for same op; no prior conflicting terminal record" },
+      { "from": "UNKNOWN", "to": "NOT_SETTLED/not_settled", "requires": "authoritative evidence proves no effect/failure for same op; no prior conflicting terminal record" },
+      { "from": "UNKNOWN", "to": "UNKNOWN", "requires": "evidence still unavailable/unresolvable; keep reconcile-required" },
+      { "from": "UNKNOWN", "to": "EXPIRED/absent", "requires": "retention/record resolution expiry; fail closed; no replay/re-sign" }
+    ],
+    "not_legitimate_without_external_reconciliation": [
+      "UNKNOWN -> RESERVED by simply retrying",
+      "UNKNOWN -> NOT_SETTLED because a response timed out",
+      "UNKNOWN -> SETTLED because a duplicate response arrived",
+      "UNKNOWN -> NOT_SETTLED silently after restart",
+      "UNKNOWN -> new signing/settlement with same key before reconciliation"
+    ]
+  },
+  "comparison_axes_for_llorix": [
+    "operation identity fields and canonicalization",
+    "restart reconciliation ordering vs sign/submit",
+    "durable atomic store semantics",
+    "retention expiry/tombstone behavior",
+    "UNKNOWN->resolved evidence requirements",
+    "named outcomes vs implementation-specific guarantees"
+  ]
+}
