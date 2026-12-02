@@ -58,6 +58,7 @@ function ghIssues() {
   return JSON.parse(r.stdout);
 }
 
+function main() {
 const issues = ghIssues().map((i) => ({ ...i, categories: categorize(i) }));
 const counts = {};
 for (const i of issues) for (const c of i.categories) counts[c] = (counts[c] || 0) + 1;
@@ -117,3 +118,6 @@ if (apply) {
   }
   console.log(`TRIAGE: applied ${changed} label(s) under the owner gate`);
 }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();
