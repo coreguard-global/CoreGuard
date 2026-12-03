@@ -117,7 +117,7 @@ jobs:
       # a green-shaped run whose reports silently went missing — evidence is
       # fail-closed, not best-effort.
       - name: Upload runner reports (SDK + wire) as run artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dde-runner-reports
           path: |

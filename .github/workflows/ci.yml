@@ -109,7 +109,7 @@ jobs:
           install: "true"
       - name: Run shard ${{ matrix.shard }}/4
         run: node scripts/run-tests.mjs --shard ${{ matrix.shard }}/4 --json shard-22-${{ matrix.shard }}.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-shard-22-${{ matrix.shard }}
@@ -160,7 +160,7 @@ jobs:
         with:
           node-version: 22
           install: "false"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: test-shard-*
           path: shards
@@ -182,7 +182,7 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1
         with:
           version: stable
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.foundry/cache
@@ -243,7 +243,7 @@ jobs:
       - name: Deploy material identity (sha256, printed for the run log)
         run: sha256sum soroban/commitment-anchor/target/wasm32-unknown-unknown/release/cg_commitment_anchor.wasm
       - name: Upload deploy material
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cg-commitment-anchor-wasm
           path: soroban/commitment-anchor/target/wasm32-unknown-unknown/release/cg_commitment_anchor.wasm
