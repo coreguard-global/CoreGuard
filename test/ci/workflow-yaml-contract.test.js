@@ -335,6 +335,9 @@ test("dde artifact contract negative controls: each mutation applies AND bites, 
   // newline-terminated `from` needles would silently never apply — a
   // control that never lands is a control that proves nothing.
   const raw = readFileSync(join(REPO, ".github/workflows/dde.yml"), "utf8").replaceAll("\r\n", "\n");
+  // Derive the pin from the live workflow so a major bump cannot silently
+  // retire this control: a stale hard-coded needle would never apply.
+  const uploader = raw.match(/actions\/upload-artifact@v\d+/)?.[0];
   const cases = [
     {
       label: "retention silently drifts off 30",
@@ -368,7 +371,7 @@ test("dde artifact contract negative controls: each mutation applies AND bites, 
     },
     {
       label: "the uploader loses its version pin",
-      from: "actions/upload-artifact@v4",
+      from: uploader,
       to: "actions/upload-artifact",
       expect: /exactly one artifact-upload step/,
     },
