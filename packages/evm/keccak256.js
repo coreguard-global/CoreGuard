@@ -5,7 +5,7 @@
  * Everything else in @coreguard/evm imports keccak from here (or bytes.js).
  */
 
-import { keccak_256 } from "@noble/hashes/sha3";
+import { keccak_256 } from "@noble/hashes/sha3.js";
 import { asBytes } from "./bytes.js";
 
 /**

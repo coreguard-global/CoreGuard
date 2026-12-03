@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:864af71d-e917-5ee0-0155-47c0fd5a8fb7",
+  "serialNumber": "urn:uuid:5c53ded6-74b1-e2d9-106f-4dad7d83e01a",
   "version": 1,
   "metadata": {
     "tools": [
@@ -365,12 +365,12 @@
     {
       "type": "library",
       "name": "@noble/curves",
-      "version": "1.9.7",
-      "purl": "pkg:npm/%40noble/curves@1.9.7",
+      "version": "2.4.0",
+      "purl": "pkg:npm/%40noble/curves@2.4.0",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "81b286711518223037ff308235a5837224cc148d1d0a4be8bb74cbf199b2e4d73bb09e3b6b48ed39e6684da33192ea91a3d71186339d6495de831604e4537fc7"
+          "content": "3f8ffadb3ae07c7df70a7784dc39f85a1255036d98514d1e479d702886a7e0d551bf0b00d189cf4f0586a4d6e9b9a712ba399214bbf2ce9cae477d3e7dbab613"
         }
       ],
       "licenses": [
@@ -403,12 +403,12 @@
     {
       "type": "library",
       "name": "@noble/hashes",
-      "version": "1.8.0",
-      "purl": "pkg:npm/%40noble/hashes@1.8.0",
+      "version": "2.4.0",
+      "purl": "pkg:npm/%40noble/hashes@2.4.0",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "8c2b3d95d77b370ce98170c87fa3f7f8dac787dfec0fa0907711f28d023e87feab0cda3cf32a41c71cf8e540ee647cfdaf7b4dcfb37f5489d256855db57108e0"
+          "content": "5f95da5566480424fb1c76469b923b6505c3c0b1be6c65ee4ab310016fbb66f97cee1d6499cd5907555244972951fa14ac6429e05928c66e6467e32cf9a5be78"
         }
       ],
       "licenses": [
@@ -434,25 +434,6 @@
         {
           "license": {
             "id": "Apache-2.0"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "name": "@stellar/stellar-sdk/node_modules/@noble/hashes",
-      "version": "2.4.0",
-      "purl": "pkg:npm/%40stellar/stellar-sdk/node_modules/@noble/hashes@2.4.0",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5f95da5566480424fb1c76469b923b6505c3c0b1be6c65ee4ab310016fbb66f97cee1d6499cd5907555244972951fa14ac6429e05928c66e6467e32cf9a5be78"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
           }
         }
       ]
