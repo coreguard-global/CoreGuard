@@ -20,6 +20,7 @@
 [![Stellar](https://img.shields.io/badge/Stellar-Mainnet%20evidenced-F5F7FA?style=for-the-badge&logo=stellar&logoColor=0B0F14&labelColor=FF8A00)](https://coreguard-trust-and-defense.lovable.app/stellar)
 [![Core DAO](https://img.shields.io/badge/Core%20DAO-Live%20on%20Mainnet-FF8A00?style=for-the-badge&labelColor=0B0F14)](https://coreguard-trust-and-defense.lovable.app/networks/core-dao)
 [![SCF](https://img.shields.io/badge/SCF%20%2346-%24150K%20requested-4A5568?style=for-the-badge&labelColor=0B0F14)](docs/SCF-BUILD-APPLICATION-V3.md)
+[![EgyptInnovate](https://img.shields.io/badge/EgyptInnovate-Approved%20%26%20Published%20Entity-FF8A00?style=for-the-badge&labelColor=0B0F14)](https://egyptinnovate.com/en/entities/profile/coreguard)
 
 [![CI](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci.yml)
 [![CI Fast](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci-fast.yml/badge.svg?branch=main)](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci-fast.yml)
@@ -32,7 +33,7 @@
 [![Release](https://github.com/coreguard-global/CoreGuard/actions/workflows/release.yml/badge.svg)](https://github.com/coreguard-global/CoreGuard/actions/workflows/release.yml)
 
 
-[**Website**](https://coreguard-trust-and-defense.lovable.app/) · [**Product**](docs/PRODUCT.md) · [**Investor readiness**](COREGUARD-INVESTMENT-READINESS.md) · [**Stellar review**](https://coreguard-trust-and-defense.lovable.app/stellar) · [**Docs & catalog**](https://coreguard-global.github.io/CoreGuard/) · [**Pipeline map**](docs/CI.md) · [**Roadmap**](ROADMAP.md) · [**Brand kit**](brand/)
+[**Website**](https://coreguard-trust-and-defense.lovable.app/) · [**Product**](docs/PRODUCT.md) · [**Investor readiness**](COREGUARD-INVESTMENT-READINESS.md) · [**Stellar review**](https://coreguard-trust-and-defense.lovable.app/stellar) · [**Docs & catalog**](https://coreguard-global.github.io/CoreGuard/) · [**Pipeline map**](docs/CI.md) · [**Roadmap**](ROADMAP.md) · [**EgyptInnovate**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Brand kit**](brand/)
 
 </div>
 
@@ -56,6 +57,30 @@ The listing is free, runs locally from the publisher's package, and is not hoste
 
 **VERIFY • PROTECT • EMPOWER.** Directory discovery is not adoption evidence. `VERIFIED ≠ SAFE`.
 <!-- COREGUARD:MCPRUSH:END -->
+
+---
+
+<!-- COREGUARD:EGYPTINNOVATE:BEGIN -->
+## 🇪🇬 EgyptInnovate (إبداع مصر) — Approved & Published Entity
+
+<div align="center">
+
+[![EgyptInnovate Official Profile](https://img.shields.io/badge/EgyptInnovate%20%E2%80%94%20%D8%A5%D8%A8%D8%AF%D8%A7%D8%B9%20%D9%85%D8%B5%D8%B1-APPROVED%20%C2%B7%20PUBLISHED%20ENTITY-FF8A00?style=for-the-badge&labelColor=0B0F14)](https://egyptinnovate.com/en/entities/profile/coreguard)
+[![Official Entity Profile](https://img.shields.io/badge/Inspect%20Entity%20Profile-egyptinnovate.com-F5F7FA?style=for-the-badge&labelColor=FF8A00)](https://egyptinnovate.com/en/entities/profile/coreguard)
+
+</div>
+
+**CoreGuard is officially approved and published as an entity on [EgyptInnovate (إبداع مصر)](https://egyptinnovate.com/en/entities/profile/coreguard)** — connecting MENA and global investors, enterprise buyers, regulators, and technical partners directly to CoreGuard's open, mechanically reproducible Execution Trust Infrastructure.
+
+| Dimension | On the Record |
+|---|---|
+| **Official Entity Profile** | [egyptinnovate.com/en/entities/profile/coreguard](https://egyptinnovate.com/en/entities/profile/coreguard) — `APPROVED · PUBLISHED` (3 December 2026) |
+| **Category & Mission** | **Independent Execution Trust Infrastructure** for AI agents, agentic commerce, wallets, cross-border & machine-economy payments, and verifiable consent receipts |
+| **Why Investors Inspect CoreGuard First** | **Zero-custody, fail-closed, offline-verifiable proof.** Every claim is backed by inspectable source code, deterministic CLI replay (`npm run trust:demo`), mainnet evidence on Core DAO & Stellar, and a milestone-gated funding roadmap — not slideware |
+| **Direct Investor & Partner Actions** | [**View EgyptInnovate Profile**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Investment Readiness Pack**](COREGUARD-INVESTMENT-READINESS.md) · [**Website Investor Brief**](https://coreguard-trust-and-defense.lovable.app/investors) · [**Propose a Pilot or Partnership**](https://coreguard-trust-and-defense.lovable.app/partnerships) · [**Funding Plan ($150K Requested)**](https://coreguard-trust-and-defense.lovable.app/funding) |
+
+> **Evidence boundary (CoreGuard claim ceiling):** EgyptInnovate approval confirms public **entity listing and community discoverability** only. It is **not** a funding award, commercial partnership, confirmed incubation, government endorsement, or independent security audit. The `$150,000` figure remains a **funding request, not money received**. `VERIFIED ≠ SAFE`.
+<!-- COREGUARD:EGYPTINNOVATE:END -->
 
 
 ---
