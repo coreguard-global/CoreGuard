@@ -8,6 +8,11 @@
  * fixture, written from the prose, so two implementations agreeing can be told
  * apart from two copies of one implementation agreeing.
  *
+ * The policy itself is NOT declared here — the trim set, the host-resolution
+ * layer and the classification rule live in `spec/x402-resource-url-policy-v1.mjs`
+ * and are imported, so this reader and §10 of the spec cannot drift apart
+ * silently. `node scripts/x402-policy-sync.mjs` is the command that proves it.
+ *
  * Usage:
  *   node scripts/x402-resource-url-check.mjs [--fixture <path>] [--json]
  *
@@ -22,49 +27,13 @@ import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { classify } from "../spec/x402-resource-url-policy-v1.mjs";
+
+export { classify };
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
 const DEFAULT_FIXTURE = join(REPO, "spec", "x402-resource-url-whitespace-v1.json");
-
-// Unicode White_Space, 25 code points. Named, not inherited: three runtimes
-// disagree at U+001C–U+001F (CPython adds them), U+FEFF (ECMAScript trims it)
-// and U+0085 (ECMAScript keeps it), so importing a host trim would import a
-// different spec in each language.
-const WHITE_SPACE = new Set([
-  0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20, 0x85, 0xa0, 0x1680,
-  0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a,
-  0x2028, 0x2029, 0x202f, 0x205f, 0x3000,
-]);
-
-// Kept by the binder, refused one layer down at host resolution. Named here so a
-// checker cannot silently promote them to a P0 veto (which would make it refuse
-// values the spec binds) or drop them entirely (which would make it accept a URL
-// no host resolves).
-const HOST_RESOLUTION_ONLY = new Set([0x200b, 0xfeff]);
-
-const trim = (s) => {
-  const c = [...s];
-  let i = 0, j = c.length;
-  while (i < j && WHITE_SPACE.has(c[i].codePointAt(0))) i++;
-  while (j > i && WHITE_SPACE.has(c[j - 1].codePointAt(0))) j--;
-  return c.slice(i, j).join("");
-};
-
-/** The policy, in one place. Returns { outcome, identity?, code?, layer? }. */
-export function classify(resource) {
-  if (resource === undefined || resource === null || !("url" in resource)) {
-    return { outcome: "absent", identity: "" };
-  }
-  const url = resource.url;
-  if (url === null) return { outcome: "absent", identity: "" };
-  if (typeof url !== "string") return { outcome: "veto", code: "P0_VETO: resource_not_string" };
-  const id = trim(url);
-  if (id.length === 0) return { outcome: "veto", code: "P0_VETO: url_empty_after_trim" };
-  const invisible = [...id].some((ch) => HOST_RESOLUTION_ONLY.has(ch.codePointAt(0)));
-  return invisible
-    ? { outcome: "bind", identity: id, layer: "host_resolution", note: "kept by the binder; refusal belongs to host resolution" }
-    : { outcome: "bind", identity: id };
-}
 
 function main() {
   const args = process.argv.slice(2);
@@ -126,4 +95,4 @@ function main() {
   }
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
