@@ -2,8 +2,8 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-08T18:33:00Z",
-  "measuredOnCommit": "07a5a43def72ba77537cb78276d63055b4451435",
+  "measuredAtUtc": "2026-12-08T18:42:42Z",
+  "measuredOnCommit": "4a387bc18990089630a891fdd71eb2e42eaa0499",
   "metrics": [
     {
       "id": "tests",
@@ -16,7 +16,7 @@
     {
       "id": "boundary-files",
       "label": "Boundary audit — files scanned",
-      "value": 1930,
+      "value": 1932,
       "unit": "files",
       "source": "docs/state-snapshot.json#boundaryAudit.filesScanned",
       "note": "Tracked files from `git ls-files` (ignored trees such as var/ are not counted)."

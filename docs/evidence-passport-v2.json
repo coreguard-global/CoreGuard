@@ -102,7 +102,7 @@
   ],
   "engineering": {
     "testsTotal": 2502,
-    "filesScanned": 1930,
+    "filesScanned": 1932,
     "violations": 0,
     "docsNode": {
       "executed": 140,
