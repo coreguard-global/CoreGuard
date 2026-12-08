@@ -224,3 +224,38 @@ export function termsDigest(t) {
   return createHash("sha256").update(Buffer.concat(p)).digest("hex");
 }
 ```
+
+## 11. Shared fixture, and a third reader
+
+The resource-url rows are committed as data, not only as prose:
+[`x402-resource-url-whitespace-v1.json`](x402-resource-url-whitespace-v1.json). It carries 12 rows
+from Boundra's fixture at `gobeyondfj-cmd/boundra-guard@62e63c5`, kept verbatim with their expected
+outcomes and the U+200B note, plus two rows this spec needs and theirs does not have:
+
+- `feff_interior_binds` — an interior ZWNBSP. A decode-time BOM strip cannot explain this row, so it
+  separates the parse layer from the trim layer instead of letting both pass while enforcing at
+  different layers.
+- `nel_trailing_with_content` — U+0085 asserted on a value that survives the strip, not only on the
+  empty-after-trim veto.
+
+Those rows were then run against [`scripts/x402-resource-url-check.mjs`](../scripts/x402-resource-url-check.mjs),
+a third reader written from the prose in this file with no vendor adapter behind it:
+
+| input | rows matched | report SHA-256 |
+|---|---|---|
+| Boundra's original fixture, 12 rows | 12 / 12 | `68c5cad8c13085e515b5650d9f1f535461e79d80cfacb6bb1768b6d7671ff146` |
+| the merged fixture, 14 rows | 14 / 14 | `e0071e695a4dba1897a7d43b2bf5baa9297045d29e80803e84d769df2defc669` |
+
+What that establishes: three readers now agree on the same inputs — a TypeScript adapter, a Python
+runner and this checker — which is a different claim from two copies of one implementation agreeing.
+What it does not establish: that any of them is conformant, that the fixture is accepted upstream, or
+anything about safety. `VERIFIED != SAFE`, `PASS != SAFE`. A row that disagrees is the useful
+outcome, and the disagreement is what a v2 of the fixture is for.
+
+## 12. Running the check
+
+`node scripts/x402-resource-url-check.mjs` runs the committed fixture; `--fixture <path>` runs
+someone else's, which is the point — the same file can be pointed at any candidate row set. `--json`
+prints the deterministic report whose SHA-256 is comparable across runs. It exits 1 on a row that
+disagrees and 2 when a fixture has no rows at all, because a checker that reports green over nothing
+is worse than no checker.
