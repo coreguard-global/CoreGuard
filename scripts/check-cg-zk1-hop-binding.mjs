@@ -11,14 +11,20 @@
  * VERIFIED != SAFE; PASS != SAFE; proofBackend=NOT_BUILT; zkClaim=NONE;
  * proofVerdict=NOT_PROVEN; L4=RESEARCH / NOT CLAIMABLE.
  *
+ * Every case's outcome is printed by the run itself, so a reviewer reads the
+ * names off the wire (stdout) instead of off the fixture text. `--json` emits
+ * the same outcomes as one machine-readable object.
+ *
  * Usage:
  *   node scripts/check-cg-zk1-hop-binding.mjs [fixture]
  *   node scripts/check-cg-zk1-hop-binding.mjs [fixture] --record-only
+ *   node scripts/check-cg-zk1-hop-binding.mjs [fixture] [--record-only] --json
  */
 import { readFileSync } from "node:fs";
 
 const argv = process.argv.slice(2);
 const RECORD_ONLY = argv.includes("--record-only");
+const JSON_OUT = argv.includes("--json");
 const flagless = argv.filter((a) => !a.startsWith("--"));
 const FIXTURE = flagless[0] ?? new URL("../fixtures/aer1/cg-zk1-hop-binding-draft-02.jsonc", import.meta.url);
 
@@ -65,6 +71,8 @@ if (!/VERIFIED != SAFE/.test(doc.claim_boundary ?? "") || !/proofBackend=NOT_BUI
 const cases = Array.isArray(doc.cases) ? doc.cases : [];
 if (cases.length !== 2) fail(`expected 2 main cases, got ${cases.length}`);
 
+const outcomes = [];
+
 for (const c of cases) {
   const rec = c.record ?? {};
   const ref = c.reference ?? null;
@@ -83,6 +91,17 @@ for (const c of cases) {
   const envelopeFamilyCheck = "not checked";
   const annotation = "CG-ZK/1/example-family";
 
+  // The readout is the run's own statement of each outcome; record-only mode
+  // evaluates nothing about the record, so it says so instead of echoing the
+  // normal-mode directive back as if it had been checked.
+  outcomes.push({
+    case_id: c.case_id,
+    mode: RECORD_ONLY ? "record-only" : "normal",
+    hop_binding_check: hop,
+    record_check: RECORD_ONLY ? "not evaluated (record-only mode)" : recordCheck,
+    envelope_family_check: envelopeFamilyCheck,
+  });
+
   const want = RECORD_ONLY ? "not checked" : exp.hop_binding_check;
   if (hop !== want) fail(`${c.case_id}: hop_binding_check ${JSON.stringify(hop)} != expected ${JSON.stringify(want)}`);
   if (!RECORD_ONLY) {
@@ -96,6 +115,14 @@ for (const c of cases) {
 
 // note-only cases must stay note-only
 for (const n of (doc.fixture_notes ?? [])) if (n.status && !String(n.status).includes("NOTE_ONLY")) fail(`note ${n.case_id} not note-only`);
+
+if (JSON_OUT) {
+  console.log(JSON.stringify({ fixture_set: doc.fixture_set, status: doc.status, mode: RECORD_ONLY ? "record-only" : "normal", outcomes }, null, 2));
+} else {
+  for (const o of outcomes) {
+    console.log(`CASE ${o.case_id} [${o.mode}]: hop_binding_check=${o.hop_binding_check}; record_check=${o.record_check}; envelope_family_check=${o.envelope_family_check}`);
+  }
+}
 
 console.log("CG-ZK1-HOP-BINDING: OK",
   RECORD_ONLY ? "(record-only: presence checked, agreement not checked)" : "(presence + agreement checked; record_check unified)",
