@@ -1,0 +1,130 @@
+{
+  "packetId": "x402-interop-observability-v0.1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-08",
+  "claimBoundary": "Case definitions and named outcomes only. No implementation in this packet, no conformance claim, no interop result. Frozen means: the case set and the outcome names do not change without a new packetId and a new digest.",
+  "outcomeVocabulary": [
+    "observed_executed",
+    "observed_refused",
+    "observed_conflict",
+    "observed_unknown",
+    "no_record",
+    "not_checked",
+    "rejected: unresolvable_record"
+  ],
+  "vocabularyRules": [
+    "no_record is the absence of an observation, never evidence that the original operation did not execute.",
+    "observed_unknown and no_record are different names; a store that cannot see a record must not borrow the other's spelling.",
+    "observed_conflict requires applicability to the original operation first; an authentic-but-inauthentic-to-this-operation observation is not a conflict.",
+    "a replay of a historical terminal result is reported separately from the authorization of any new action."
+  ],
+  "guarantees": {
+    "observable": "Two conforming implementations must name the same outcome, because both read the same wire facts. A disagreement is a bug on one side, not a design choice.",
+    "implementation_only": "Each implementation may legitimately differ; the packet only requires that the case be run and its named outcome reported."
+  },
+  "cases": [
+    {
+      "caseId": "RES-01-replay-after-settlement",
+      "guarantee": "observable",
+      "setup": "One operation settles; the identical intent is presented again with the same idempotency key.",
+      "observable": [
+        "second attempt's wire response",
+        "first attempt's receipt, if returned by reference"
+      ],
+      "expected": {
+        "execution": "observed_refused",
+        "result": "first_result_returned",
+        "note": "At most one settlement. A second settlement is a failure of the case, not a variation."
+      }
+    },
+    {
+      "caseId": "RES-02-changed-intent-same-key",
+      "guarantee": "observable",
+      "setup": "Same idempotency key, different intent payload.",
+      "observable": [
+        "response code",
+        "whether any execution is recorded for the key"
+      ],
+      "expected": {
+        "execution": "observed_conflict",
+        "note": "A changed intent must not be silently executed under a key already bound to another intent, and must not be reported as a plain replay either."
+      }
+    },
+    {
+      "caseId": "RES-03-restart-terminal-record",
+      "guarantee": "observable",
+      "setup": "Store restarts after a terminal record exists; the same intent is re-presented.",
+      "observable": [
+        "post-restart response",
+        "record's terminal state"
+      ],
+      "expected": {
+        "execution": "observed_executed",
+        "result": "first_result_returned",
+        "note": "Terminal state survives process lifetime. State held only in memory fails this case."
+      }
+    },
+    {
+      "caseId": "RES-04-restart-unknown-within-retention",
+      "guarantee": "observable",
+      "setup": "Store restarts while the operation's state is UNKNOWN and retention has not expired.",
+      "observable": [
+        "post-restart response",
+        "whether UNKNOWN is preserved or resolved"
+      ],
+      "expected": {
+        "state": "observed_unknown",
+        "note": "UNKNOWN must survive the restart as UNKNOWN. Converting it to refused or to executed invents a fact."
+      }
+    },
+    {
+      "caseId": "RES-05-retention-expired",
+      "guarantee": "observable",
+      "setup": "The operation record has been pruned by retention policy.",
+      "observable": [
+        "response",
+        "whether the response distinguishes pruned from never-seen"
+      ],
+      "expected": {
+        "state": "no_record",
+        "forbiddenInference": "the original operation never executed",
+        "note": "This is boundary A. A pruned record is a fact about the store's memory, not about the operation's history."
+      }
+    },
+    {
+      "caseId": "RES-06-contradictory-evidence",
+      "guarantee": "observable",
+      "setup": "Two observations about the operation disagree; at least one is authentic but is not applicable to this operation.",
+      "observable": [
+        "both observations",
+        "the applicability test each side applies"
+      ],
+      "expected": {
+        "step1": "applicability is decided before conflict is named",
+        "step2_if_applicable": "observed_conflict",
+        "step2_if_not_applicable": "not_checked",
+        "note": "This is boundary C. Naming a conflict on inapplicable evidence is a false accusation; the packet requires the applicability decision to be visible."
+      }
+    },
+    {
+      "caseId": "RES-07-terminal-replay-across-authority-change",
+      "guarantee": "observable",
+      "setup": "The caller's authority changed after a terminal result; the historical result is re-presented while a new action is attempted.",
+      "observable": [
+        "historical result response",
+        "new action response"
+      ],
+      "expected": {
+        "historical_result": "first_result_returned",
+        "new_action": "observed_refused",
+        "note": "This is boundary B, and the two must be reported separately. Replay permission is not action permission, and denying replay does not deny the history."
+      }
+    }
+  ],
+  "notClaimed": [
+    "that any implementation passes these cases",
+    "that the outcome names are final beyond this packetId",
+    "any statement about safety, correctness under adversarial load, or production readiness"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}
