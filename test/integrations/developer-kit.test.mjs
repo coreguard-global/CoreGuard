@@ -531,7 +531,7 @@ test("every gate leg names a surface that exists and a command a reviewer can ru
 });
 
 test("no gate leg can pass with an empty denominator", async () => {
-  const { GATE_LEGS, runGate } = await import("../../scripts/release-gate.mjs");
+  const { GATE_LEGS, runGate, tallyCases } = await import("../../scripts/release-gate.mjs");
   for (const leg of GATE_LEGS) {
     assert.ok(["module", "library", "external"].includes(leg.kind), `leg ${leg.id} has an unknown kind ${leg.kind}`);
     if (leg.kind === "module") assert.match(leg.module, /^scripts\/|^packages\//, `leg ${leg.id} module path must be repo-relative`);
@@ -546,6 +546,12 @@ test("no gate leg can pass with an empty denominator", async () => {
     assert.doesNotMatch(r.detail || "", /^0\//, `leg ${r.leg} passed on an empty denominator`);
   }
   assert.match(gate.legs.find((l) => l.leg === "webhook").detail, /8\/8/, "the webhook leg must report real invariants, not a decorative count");
+  /* genuine module-leg changes stay visible: the x402 detail derives from
+     the live tally (it moved 12 -> 18 when the case list grew) and must
+     never be normalized away */
+  const x402mod = await import("../../packages/x402/index.mjs");
+  const xtally = tallyCases(x402mod.selfCheck().cases, "x402");
+  assert.equal((await runGate({ only: "x402" })).legs[0].detail, `${xtally.passed}/${xtally.total} invariants`);
 });
 
 test("the gate refuses to count an assertion it cannot read", async () => {
@@ -573,7 +579,7 @@ test("every library leg is proven by a committed test that actually imports it",
   }
 });
 
-test("the gate's child legs map to real npm scripts", () => {
+test("the gate's child legs map to real npm scripts", async () => {
   const src = readFileSync(join(REPO, "scripts/release-gate-child.mjs"), "utf8");
   const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
   const pairs = [...src.matchAll(/^\s{2}([a-z0-9]+): "([a-z0-9:_-]+)",?$/gm)];
@@ -585,4 +591,34 @@ test("the gate's child legs map to real npm scripts", () => {
      is a batch shim modern Node refuses to spawn without a shell */
   assert.doesNotMatch(src, /"npm\.cmd"[^\n]*shell:\s*false/, "the child must not spawn npm.cmd without a shell");
   assert.match(src, /npm_execpath|node_modules[\\/]npm[\\/]bin[\\/]npm-cli\.js/, "the child must resolve npm's real JS entry");
+
+  /* Canonical detail must not leak platform-shaped raw output into the
+     persisted artifact: the same child result in Windows shape (npm banner
+     lines on stdout, npm notice on stderr) and Linux shape (clean) must
+     canonicalize identically, and durations must never persist. */
+  const { canonicalChildDetail } = await import("../../scripts/release-gate-child.mjs");
+  const canon = (leg, stdout, status = 0, stderr = "") => canonicalChildDetail(leg, { status, stdout, stderr });
+  const testsStdout = (dur) => ["> coreguard@0.1.0 test", "> node scripts/run-tests.mjs", "TAP version 13", "ok 1 - probe", "# tests 2535", "# pass 2482", "# fail 0", "# skipped 53", `# duration_ms ${dur}`, ""].join("\n");
+  assert.equal(canon("tests", testsStdout("111.5"), 0, "npm notice run node scripts/run-tests.mjs\n"), "2535 tests · fail 0");
+  assert.equal(canon("tests", testsStdout("987654.3"), 0, ""), "2535 tests · fail 0");
+  assert.equal(canon("tests", testsStdout("1").replaceAll("#", "ℹ"), 0), "2535 tests · fail 0");
+  assert.throws(() => canon("tests", testsStdout("1"), 1), /exited 1/);
+  assert.throws(() => canon("tests", testsStdout("1").replace("# fail 0", "# fail 1").replace("# pass 2482", "# pass 2481"), 0), /fail count is 1/);
+  assert.throws(() => canon("tests", "no summary here\n", 0), /expected exactly one/);
+  assert.throws(() => canon("tests", testsStdout("1") + "# tests 2535\n", 0), /expected exactly one/);
+  assert.throws(() => canon("tests", "# tests 2535\n# pass 2482\n# fail 0\n", 0), /expected exactly one/);
+  const boundaryOut = "BOUNDARY-AUDIT: PASS (1982 files scanned, 0 violations)\n";
+  assert.equal(canon("boundary", boundaryOut, 0, "npm notice run node scripts/boundary-audit.mjs\n"), "0 violations");
+  assert.equal(canon("boundary", "BOUNDARY-AUDIT: PASS (1930 files scanned, 0 violations)\n"), "0 violations");
+  assert.throws(() => canon("boundary", "BOUNDARY-AUDIT: FAIL (2 violation(s))\n", 0), /unparsable/);
+  assert.throws(() => canon("boundary", "BOUNDARY-AUDIT: PASS (1982 files scanned, 0 viol", 0), /unparsable/);
+  assert.throws(() => canon("boundary", boundaryOut + boundaryOut, 0), /expected exactly one/);
+  const adaptersOut = ["ADAPTER PROVIDERS — DRY_RUN, no credentials, no live claim", "PEOPLES_COURT_ADAPTER VERIFIED runMode=DRY_RUN status=UNKNOWN integration=NOT_BUILT", "REFERENCE_TRIBUNAL VERIFIED runMode=DRY_RUN status=UNKNOWN integration=NOT_BUILT", ""].join("\n");
+  assert.equal(canon("adapters", adaptersOut), "2 adapters · DRY_RUN · NOT_BUILT");
+  assert.throws(() => canon("adapters", adaptersOut.replace("integration=NOT_BUILT", "state=NOT_BUILT")), /malformed row/);
+  assert.throws(() => canon("adapters", adaptersOut + "PEOPLES_COURT_ADAPTER VERIFIED runMode=DRY_RUN status=UNKNOWN integration=NOT_BUILT\n"), /duplicate adapter id/);
+  assert.equal(canon("conformance", "CONFORMANCE-REPORT: wrote /tmp/whoever/docs/conformance-report.json\n  suite CG-CS/1 · badgeIssuers 0 until a real integration runs the suite\n"), "suite CG-CS/1 · badgeIssuers 0");
+  assert.throws(() => canon("conformance", "CONFORMANCE-REPORT: wrote /tmp/x.json\n", 0), /expected exactly one/);
+  assert.equal(canon("quickstart", "L0 commit\nQUICKSTART SELF-CHECK: PASS\n"), "self-check PASS");
+  assert.throws(() => canon("quickstart", "QUICKSTART SELF-CHECK: FAIL\n", 0), /self-check FAIL/);
 });

@@ -77,9 +77,14 @@ test("badge manifest and SVGs carry the measured values", () => {
   const manifest = JSON.parse(readFileSync(join(REPO, "docs/assets/badges/manifest.json"), "utf8"));
   assert.equal(manifest.schema, "CG-BADGES/1");
   const byId = Object.fromEntries(manifest.badges.map((b) => [b.id, b]));
-  assert.equal(byId.tests.value, `${a.snapshot.testsTotal} passing`);
+  assert.equal(byId.tests.value, `${a.snapshot.testsTotal} tests`);
   assert.equal(byId.boundary.value, `${a.snapshot.boundaryAudit.filesScanned} files · ${a.snapshot.boundaryAudit.violations} violations`);
   assert.equal(byId.docs.value, `${a.snapshot.docsNode.executed} executed · ${a.snapshot.docsNode.skipListed} skipped`);
+  // The static CG-CL/1 badge is outside the generated manifest, so pin its
+  // visible value and accessibility label to the canonical registry total.
+  const cgcl = readFileSync(join(REPO, "docs/assets/badges/cg-cl-1-claims.svg"), "utf8");
+  assert.ok(cgcl.includes(`aria-label="CG-CL/1 claims: ${a.claims.counts.total} claims"`), "claims badge aria-label does not carry the canonical total");
+  assert.ok(cgcl.includes(`>${a.claims.counts.total} claims</text>`), "claims badge visible text does not carry the canonical total");
   for (const b of manifest.badges) {
     const svg = readFileSync(join(REPO, "docs/assets/badges", b.file), "utf8");
     assert.match(svg, /<svg /);

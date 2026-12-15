@@ -35,9 +35,9 @@ That is exactly the moment an execution-truth layer becomes useful: once value c
 - **Ecosystem partner outreach.** Wallet providers, DApp builders, agent platforms and ecosystem services are identified as integration prospects. No signed partnerships are claimed yet.
 - **Grant / incubation readiness.** A milestone-gated funding request is prepared in case Pi Network opens an ecosystem grant or incubation programme similar to the Stellar Community Fund model.
 
-### Phase 3 — After the summit and Pi mainnet opening
+### Phase 3 — After the summit and Pi mainnet opening (planned)
 
-- **Pi mainnet integration live.** Once Pi mainnet is live, the prepared anchor contract and proof template are deployed. The first Pi mainnet execution proof is produced the same way Core and Stellar proofs were produced: intent → policy → commitment → receipt → independent verifier → on-chain commit.
+- **Pi mainnet integration (planned — after Pi mainnet opens).** Once Pi mainnet is live, the prepared anchor contract and proof template are deployed. The first Pi mainnet execution proof is produced the same way Core and Stellar proofs were produced: intent → policy → commitment → receipt → independent verifier → on-chain commit.
 - **Pi Browser DApps integrate in production.** Early Pi DApps ship CoreGuard verification in production, each with a receipt the user can see and keep.
 - **Pi Wallet verification overlay ships.** Pi Wallet adds the pre-sign verification overlay for outgoing transactions.
 - **Pi ecosystem attestation service ships.** Ecosystem services issue execution attestations for their transactions, giving users and auditors a verifiable record.

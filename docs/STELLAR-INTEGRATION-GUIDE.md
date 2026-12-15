@@ -14,7 +14,7 @@ CoreGuard provides verifiable execution truth for Stellar. Every Stellar payment
 |---|---|---|
 | **Killer Feature** | Intent-to-evidence binding for Stellar transactions | ✅ Built |
 | **Killer Use** | AI agent payment gate for Stellar | ✅ Built |
-| **Killer On-Chain** | Soroban commitment anchor | ✅ Testnet deployed |
+| **Killer On-Chain** | Soroban commitment anchor | ✅ Testnet rehearsal passed; Mainnet deployed + live-verified |
 | **Killer Utility** | Universal DApp shield for Stellar | ✅ Built |
 | **Killer Adoption** | One-line integration for Stellar DApps | ✅ Built |
 | **Killer Reference** | Deterministic replay before submit | ✅ Built |
@@ -37,8 +37,8 @@ CoreGuard provides verifiable execution truth for Stellar. Every Stellar payment
 ### 3. Soroban Commitment Anchor
 - **Package**: `packages/stellar-soroban/index.mjs`
 - **Features**: upload, create, invoke, read, anchor
-- **Testnet**: ✅ Deployed (CCERTRITP7A6U4PQ7NUKHXKWL2BNRMSBLVAAAWWMRAZTICUN7ZGC5Q4R)
-- **Mainnet**: 🔄 Ready (needs 10 XLM for WASM upload)
+- **Testnet**: authorized-lane rehearsal passed (no deployment artifact) — docs/evidence/stellar-soroban-authorized-deploy-testnet.json
+- **Mainnet**: deployed and live-verified (anchor contract CCKA2GYVILX7YZVSXGVIHOPNLTRBBF2SSWKBTQBIE7M67N5N2QMMXPSP; authorized lane live-verified 2026-11-10)
 
 ### 4. AI Agent Payment Gate
 - **Package**: `packages/stellar-agent/index.mjs`

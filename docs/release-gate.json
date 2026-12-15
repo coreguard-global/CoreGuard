@@ -16,14 +16,14 @@
       "command": "npm test",
       "surface": "the full suite + the snapshot total enforcement",
       "status": "PASS",
-      "detail": "npm run test — npm notice run node scripts/run-tests.mjs"
+      "detail": "npm run test — 2535 tests · fail 0"
     },
     {
       "leg": "boundary",
       "command": "npm run boundary:audit",
       "surface": "committed-tree boundary scan",
       "status": "PASS",
-      "detail": "npm run boundary:audit — npm notice run node scripts/boundary-audit.mjs"
+      "detail": "npm run boundary:audit — 0 violations"
     },
     {
       "leg": "levels",
@@ -44,7 +44,7 @@
       "command": "npm run adapters:status",
       "surface": "adapter DRY_RUN posture",
       "status": "PASS",
-      "detail": "npm run adapters:status — npm notice run node packages/adapters/providers.mjs --status"
+      "detail": "npm run adapters:status — 4 adapters · DRY_RUN · NOT_BUILT"
     },
     {
       "leg": "sandbox",
@@ -93,14 +93,14 @@
       "command": "npm run conformance:report",
       "surface": "CG-CS/1 suite + CG-CR/1 report",
       "status": "PASS",
-      "detail": "npm run conformance:report — npm notice run node scripts/ladder/conformance.mjs --write"
+      "detail": "npm run conformance:report — suite CG-CS/1 · badgeIssuers 0"
     },
     {
       "leg": "quickstart",
       "command": "npm run quickstart",
       "surface": "the offline developer quickstart",
       "status": "PASS",
-      "detail": "npm run quickstart — npm notice run node examples/platform-quickstart/quickstart.mjs"
+      "detail": "npm run quickstart — self-check PASS"
     },
     {
       "leg": "webhook",
@@ -114,7 +114,7 @@
       "command": "npm run x402",
       "surface": "X402/1 gated payment harness",
       "status": "PASS",
-      "detail": "12/12 invariants"
+      "detail": "18/18 invariants"
     },
     {
       "leg": "commercial",
@@ -128,7 +128,7 @@
       "command": "npm run claims:audit",
       "surface": "CG-CL/1 claim ceiling",
       "status": "PASS",
-      "detail": "28 claims, 0 violations"
+      "detail": "35 claims, 0 violations"
     },
     {
       "leg": "badge",

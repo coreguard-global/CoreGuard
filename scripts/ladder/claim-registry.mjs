@@ -94,7 +94,7 @@ export const CLAIMS = Object.freeze([
   {
     id: "CL-ENGINEERING-SUITE",
     area: "engineering",
-    claim: "The test suite passes and the pass total is machine-pinned to the committed snapshot.",
+    claim: "The test suite passes (testsTotal counts every test that runs: pass + skipped on a green run) and the total is machine-pinned to the committed snapshot.",
     status: "VERIFIED",
     verificationLevel: "L2",
     external: false,

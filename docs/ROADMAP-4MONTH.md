@@ -6,22 +6,22 @@ Focused roadmap for SCF Build Award. 4 months, 3 core functions, verifiable deli
 
 ---
 
-## Month 1: Soroban Contract + Testnet Deployment
+## Month 1: Soroban Contract + Testnet Rehearsal
 
 ### Deliverables
-1. Soroban commitment anchor contract deployed on testnet ✅ (done)
+1. Soroban commitment anchor authorized-lane rehearsal on testnet ✅ (done); testnet deployment NOT_VERIFIED in committed evidence
 2. Intent-to-execution conformance tests (9 tests) ✅ (done)
 3. Deterministic replay proof ✅ (done)
 4. Independent verification demo ✅ (done)
 
 ### Acceptance Criteria
-- [ ] Contract deployed on testnet (done)
+- [ ] Authorized-lane rehearsal on testnet passed (done)
 - [ ] 9 conformance tests passing (done)
 - [ ] Independent verifier can replay (done)
 - [ ] Documentation updated (done)
 
 ### Verification
-- `npm test` passes (2502 tests)
+- `npm test` passes (2535 tests)
 - `node scripts/current-state.mjs --check` passes
 - Contract ID verifiable on Stellar Expert
 

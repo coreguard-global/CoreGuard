@@ -1,4 +1,4 @@
-<!-- i18n: source=docs/STELLAR-INTEGRATION-GUIDE.md sha256=ec7aaf7fedbdd07906f1822d9925aed8ad2f70b3ca11d2b854eb5bbb21ec963f translated=2026-11-16 -->
+<!-- i18n: source=docs/STELLAR-INTEGRATION-GUIDE.md sha256=ed415c877bd399b75dc0b6879f0dea8849bea804ae9bd9f7df068d4efaf718f2 translated=2026-12-14 -->
 
 # دليل تكامل CoreGuard مع Stellar
 
@@ -16,7 +16,7 @@
 |---|---|---|
 | **Killer Feature** | ربط النيّة بالدليل في معاملات Stellar | ✅ مبني |
 | **Killer Use** | بوابة دفع لوكلاء الذكاء الاصطناعي على Stellar | ✅ مبني |
-| **Killer On-Chain** | مرساة الالتزام على Soroban | ✅ منشورة على Testnet |
+| **Killer On-Chain** | مرساة الالتزام على Soroban | ✅ اجتياز تجربة على Testnet؛ منشورة ومُتحقق منها حيًا على Mainnet |
 | **Killer Utility** | درع DApp شامل لـ Stellar | ✅ مبني |
 | **Killer Adoption** | تكامل بسطر واحد لتطبيقات Stellar | ✅ مبني |
 | **Killer Reference** | إعادة تشغيل حتمية قبل التقديم | ✅ مبني |
@@ -39,8 +39,8 @@
 ### 3. مرساة الالتزام على Soroban
 - **الحزمة**: `packages/stellar-soroban/index.mjs`
 - **الوظائف**: upload، create، invoke، read، anchor
-- **Testnet**: ✅ منشورة (CCERTRITP7A6U4PQ7NUKHXKWL2BNRMSBLVAAAWWMRAZTICUN7ZGC5Q4R)
-- **Mainnet**: 🔄 جاهزة (تحتاج 10 XLM لرفع WASM)
+- **Testnet**: اجتياز تجربة المسار المصرَّح (بدون artifact نشر) — docs/evidence/stellar-soroban-authorized-deploy-testnet.json
+- **Mainnet**: منشورة ومُتحقق منها حيًا (عقد المرساة CCKA2GYVILX7YZVSXGVIHOPNLTRBBF2SSWKBTQBIE7M67N5N2QMMXPSP؛ المسار المصرَّح مُتحقق حيًا 2026-11-10)
 
 ### 4. بوابة دفع لوكلاء الذكاء الاصطناعي
 - **الحزمة**: `packages/stellar-agent/index.mjs`

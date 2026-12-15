@@ -12,11 +12,11 @@ We don't tell you if a transaction looks safe.
 We produce independently verifiable evidence of whether execution conformed to what was authorized.
 
 Key metrics:
-- 2502 tests passing (machine-pinned)
-- 10,000-run benchmark: 0 false accepts, 0 false rejects
+- 2535 tests (machine-pinned)
+- Deterministic 10,000-case benchmark runner exists (`npm run benchmark:10k`); result NOT_VERIFIED (no committed artifact)
 - Core DAO mainnet: 2 contracts deployed & verified
-- Stellar testnet: Soroban contract deployed
-- Pi Network: integration ready
+- Stellar Mainnet: Soroban anchor deployed and live-verified; testnet: rehearsal only
+- Pi Network: DRY_RUN package; live integration NOT_BUILT
 
 Every claim is machine-verified. Every anchor is independently verifiable.
 
@@ -29,7 +29,6 @@ Every claim is machine-verified. Every anchor is independently verifiable.
 
 ## Post 2: Problem Statement
 
-$3.8B lost to DeFi exploits in 2025.
 
 The problem isn't that we can't detect attacks.
 The problem is that we can't prove execution conformed to authorization.
@@ -37,7 +36,7 @@ The problem is that we can't prove execution conformed to authorization.
 Traditional audits check INTENT.
 CoreGuard checks EXECUTION.
 
-The difference? $3.8 billion.
+The difference? Execution truth.
 
 CoreGuard produces cryptographic evidence of conformance that can be independently replayed and verified. No trust required.
 
@@ -52,10 +51,10 @@ Learn more: https://github.com/coreguard-global/CoreGuard
 CoreGuard Global — Traction Update
 
 ✅ Core DAO mainnet: 2 contracts deployed & verified
-✅ Stellar testnet: Soroban contract deployed
-✅ 2502 tests passing
-✅ 1928 files scanned, 0 boundary violations
-✅ 10,000-run benchmark: 0 false accept/reject
+✅ Stellar Mainnet: Soroban anchor deployed and live-verified; testnet: rehearsal only
+✅ 2535 tests
+✅ 1930 files scanned, 0 boundary violations
+✅ Deterministic 10,000-case benchmark runner exists; result NOT_VERIFIED
 ✅ 18/18 release gate legs pass
 
 Building the future of verifiable execution for Bitcoin DeFi.

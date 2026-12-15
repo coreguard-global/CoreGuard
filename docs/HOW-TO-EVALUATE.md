@@ -29,7 +29,7 @@ npm test
 ```
 
 **Expected / المتوقع:**  
-`ℹ tests 2502` · `ℹ pass 2453` · `ℹ fail 0`
+`ℹ tests 2535` · `ℹ fail 0` · `ℹ pass 2482` · `ℹ skipped 53` (pass/skip from this host's run on 2026-12-04; skips are environment-dependent)
 
 This enforces the total against [`docs/state-snapshot.json`](state-snapshot.json). Any drift makes it fail.  
 هذا المجموع مُقيد آليًا ضد لقطة الحالة المقاسة، وأي انحراف يفشل الاختبار.
@@ -46,7 +46,7 @@ node scripts/current-state.mjs --check
 ```
 
 **Expected / المتوقع:**
-- `CLAIM-AUDIT: PASS` (28 claims, 0 violations)
+- `CLAIM-AUDIT: PASS` (35 claims, 0 violations)
 - `BOUNDARY-AUDIT: PASS` (0 violations)
 - `GATE_PASS` + `independence PASS` (18/18)
 - `BOUNDARY-CURRENT-STATE: CHECK OK`
@@ -78,7 +78,7 @@ node demo.mjs
 
 ## Quick checklist | قائمة فحص سريعة
 
-- [ ] `npm test` = **2502 / 2502 PASS**
+- [ ] `npm test` = **2535 tests, fail 0**
 - [ ] `claims:audit` = **PASS**
 - [ ] `boundary:audit` = **PASS**
 - [ ] `release:gate:independence` = **GATE_PASS**

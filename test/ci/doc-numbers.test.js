@@ -42,7 +42,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
-import { ALLOWED, SHAPES, normalizeForScan, scanContent, listScannerFiles, scanDocFacts, rewriteContent, boundaryClaims, docsNodeClaims } from "../../scripts/lib/doc-numbers.mjs";
+import { ALLOWED, PASS_SHAPE_INDEX, SHAPES, normalizeForScan, scanContent, listScannerFiles, scanDocFacts, rewriteContent, boundaryClaims, docsNodeClaims } from "../../scripts/lib/doc-numbers.mjs";
 
 const snapshot = JSON.parse(readFileSync(join(repo, "docs", "state-snapshot.json"), "utf8"));
 const TOTAL = Number(snapshot.testsTotal);
@@ -209,6 +209,13 @@ test("[controls] the fixer rewrites every fact back to the snapshot (guard and f
   assert.equal(scanContent("docs/CONTROL-FIX.md", fixed).filter((h) => h.numbers.some((n) => n !== TOTAL)).length, 0);
   assert.equal(boundaryClaims("docs/CONTROL-FIX.md", fixed, files).length, 0);
   assert.equal(docsNodeClaims("docs/CONTROL-FIX.md", fixed, d).length, 0);
+  // The "N / N pass" shape is detected by name and rewritten to the neutral
+  // total, never kept as a slash form (testsTotal counts skipped tests too).
+  const passHit = scanContent("docs/CONTROL-FIX.md", `${TOTAL} / ${TOTAL} pass`);
+  assert.ok(passHit.some((h) => h.shape === PASS_SHAPE_INDEX), "the pass shape must be recognised by index");
+  const passFixed = rewriteContent("docs/CONTROL-FIX.md", `${TOTAL} / ${TOTAL} pass`, snapshot);
+  assert.equal(passFixed, `${TOTAL} tests`, "the fixer must rewrite the pass form to the neutral total");
+  assert.ok(!/\bpass(?:ing)?\b/i.test(passFixed), "the rewritten form must not keep the pass wording");
 });
 
 test("[C30] the live scan has a non-zero denominator (no green on zero claims)", () => {
@@ -237,4 +244,16 @@ test("[C30] the live scan has a non-zero denominator (no green on zero claims)",
   assert.ok(docsNodeClaims("README.md", `docs-node ${d.executed} executed · ${d.skipListed + 1} skip-listed · ${d.docsCovered} docs covered`, d).length >= 1,
     "docs-node scanner did not bite on the README shape");
   assert.equal(boundaryHits + docsHits, 0, "clean tree must have zero boundary/docs-node offenders");
+
+  // Claims-count regression control (inside this existing case, so the suite
+  // total does not move): every "N claims" in a current claims surface must
+  // equal the canonical registry total. VERIFIED counts are bound separately
+  // by test/ci/status-truth.test.js and the generated Trust Center. The
+  // lookbehind excludes protocol IDs such as CG-CL/1 in "CG-CL/1 claims".
+  const claims = JSON.parse(readFileSync(join(repo, "docs", "claims-registry.json"), "utf8"));
+  for (const f of ["README.md", "docs/EXECUTIVE-SUMMARY.md", "docs/EVIDENCE-MATRIX.md", "docs/HOW-TO-EVALUATE.md", "docs/GRANT-APPLICATION-CORE-DAO.md", "docs/PITCH-DECK.md", "docs/PRODUCTS.md"]) {
+    for (const m of readFileSync(join(repo, f), "utf8").matchAll(/(?<![\d/])(\d+)\s+claims\b/g)) {
+      assert.equal(Number(m[1]), claims.counts.total, `${f}: "${m[0]}" contradicts claims-registry total ${claims.counts.total}`);
+    }
+  }
 });

@@ -84,6 +84,14 @@ export const SHAPES = [
   /ℹ\s+tests\s+(\d{3,4})/g,
 ];
 
+/** SHAPES[3] is the "N / N pass" form. testsTotal is pass + skipped (named
+ *  environment skips are part of the denominator, see scripts/run-tests.mjs),
+ *  so a slash form that puts the TOTAL on both sides asserts every test
+ *  passed. That wording is banned in live docs; the fixer rewrites it to the
+ *  neutral total. A pass/skip split may be quoted only as a dated,
+ *  host-specific run result (skips depend on the host: Python version, IPv6). */
+export const PASS_SHAPE_INDEX = 3;
+
 export function normalizeForScan(line) {
   return String(line).replace(/[`*_~]/g, "").replace(/\u00a0/g, " ");
 }
@@ -93,18 +101,19 @@ export function scanContent(relPath, content) {
   const lines = String(content).split(/\r?\n/);
   lines.forEach((line, i) => {
     const scannable = normalizeForScan(line);
-    for (const shape of SHAPES) {
+    SHAPES.forEach((shape, shapeIndex) => {
       const rx = new RegExp(shape.source, shape.flags);
       let m;
       while ((m = rx.exec(scannable)) !== null) {
         offenders.push({
           file: relPath,
           line: i + 1,
+          shape: shapeIndex,
           claim: m[0].trim().replace(/\s+/g, " "),
           numbers: m.slice(1).filter(Boolean).map(Number),
         });
       }
-    }
+    });
   });
   return offenders;
 }
@@ -189,6 +198,12 @@ export function scanDocFacts(repo = DEFAULT_REPO) {
     if (ALLOWED.has(f)) continue;
     const content = readFileSync(join(repo, f), "utf8");
     for (const h of scanContent(f, content)) {
+      if (h.shape === PASS_SHAPE_INDEX) {
+        // "N / N pass" with skips in N is never a true statement, even when
+        // both numbers equal the snapshot total.
+        offenders.push({ ...h, kind: "pass-wording", expected: total });
+        continue;
+      }
       if (h.numbers.length === 0 || h.numbers.some((n) => n !== total)) {
         offenders.push({ ...h, kind: "tests", expected: total });
       }
@@ -207,9 +222,15 @@ export function rewriteContent(relPath, content, snap) {
   const lines = String(content).split(/\r?\n/);
   const out = lines.map((line) => {
     let next = line;
-    for (const shape of SHAPES) {
-      next = next.replace(new RegExp(shape.source, shape.flags), (m) => m.replace(/\d{3,4}/g, total));
-    }
+    SHAPES.forEach((shape, shapeIndex) => {
+      const rx = new RegExp(shape.source, shape.flags);
+      if (shapeIndex === PASS_SHAPE_INDEX) {
+        // Never rewrite to another slash form: the total alone is the fact.
+        next = next.replace(rx, () => `${total} tests`);
+      } else {
+        next = next.replace(rx, (m) => m.replace(/\d{3,4}/g, total));
+      }
+    });
     if (files && isBoundaryLine(next)) {
       next = next.replace(new RegExp(BOUNDARY_NUM.source, BOUNDARY_NUM.flags), (m, n) => m.replace(n, files));
     }

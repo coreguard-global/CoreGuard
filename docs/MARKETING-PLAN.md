@@ -3,7 +3,7 @@
 ## Twitter/X Strategy
 
 ### Account: @CoreGuardGlobal
-### Bio: "Verifiable Execution Truth Layer for Bitcoin DeFi. 2502 tests. 0 false accepts. Core DAO + Stellar + Pi Network."
+### Bio: "Verifiable Execution Truth Layer for Bitcoin DeFi. 2535 tests. Core DAO + Stellar (evidenced) · Pi: DRY_RUN."
 
 ### Content Calendar (Daily)
 
@@ -11,19 +11,19 @@
 |---|---|---|
 | Mon | Technical deep-dive | "How CoreGuard verifies execution conformance in 3 steps..." |
 | Tue | Network update | "Core DAO mainnet: 2 contracts deployed & verified ✅" |
-| Wed | Comparison | "CoreGuard vs traditional audits: 10,000 runs, 0 false accepts" |
+| Wed | Comparison | "CoreGuard vs traditional audits: execution evidence, not intent" |
 | Thu | Pi Network teaser | "Coming to Pi Network: verify before you submit 🛡️" |
 | Fri | Community | "What's your biggest DeFi security concern? Reply below 👇" |
 | Sat | Behind the scenes | "Building the future of verifiable execution..." |
-| Sun | Weekly recap | "This week: Stellar Phase 3 complete, 2502 tests green" |
+| Sun | Weekly recap | "This week: Stellar Phase 3 complete, 2535 tests green" |
 
 ### Key Hashtags
 #CoreDAO #Stellar #PiNetwork #DeFi #Web3 #Blockchain #Security #Verification
 
 ### Viral Hooks
-1. "We tested 10,000 transactions. 0 false accepts. 0 false rejects. Here's how."
-2. "Traditional audits check intent. CoreGuard checks execution. The difference? $3.8B."
-3. "Pi Network has 60M users. None of them can verify their DApp transactions. Until now."
+1. "Every verdict is re-derived from committed bytes. Here's how."
+2. "Traditional audits check intent. CoreGuard checks execution."
+3. "Pi DApps still lack independent execution verification; CoreGuard's Pi lane is DRY_RUN."
 4. "CoreGuard: the only security tool that produces independently verifiable evidence."
 
 ### Influencer Targets

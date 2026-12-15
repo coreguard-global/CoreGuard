@@ -42,11 +42,11 @@ error-code catalogue generated from the frozen list.
 a `PASS`/`BLOCK` verdict inside 15 minutes, and the quickstart's own transcript
 is committed as evidence.
 
-**M2 — The authorized lane, deployed and proven (month 2)**
-Soroban `commit_authorized` deployed to testnet from CI-produced wasm; anchor
+**M2 — The authorized lane, rehearsed on testnet and proven on Mainnet (month 2)**
+Soroban `commit_authorized` exercised on testnet from CI-produced wasm (authorized-lane rehearsal passed; no testnet deployment artifact); Mainnet authorized-lane deploy live-verified 2026-11-10; anchor
 TTL/archival policy implemented and tested; read-back artifact recorded; a
 foreign-key negative control at a later ledger refused by name.
-*Accepted when:* an artifact in `docs/evidence/` shows the deploy tx, the
+*Accepted when:* an artifact in `docs/evidence/` shows the Mainnet live-verified deploy artifact, the
 owner-authorized commit, the read-back, and the refusal — reproducible by a
 reviewer from committed bytes.
 

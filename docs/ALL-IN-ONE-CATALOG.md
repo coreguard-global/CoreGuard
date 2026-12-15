@@ -11,8 +11,8 @@ npm run claims:audit
 npm run release:gate:independence
 ```
 
-## Snapshot
-- Files in repo (no node_modules/.git): **964**
+## Snapshot (measured 2026-10-30 — historical)
+- Files in repo (no node_modules/.git): **964** (committed-tree boundary scope at that date; current measured state: docs/state-snapshot.json)
 - Packages: **38**
 - npm scripts: **70**
 - Workflows: **6**

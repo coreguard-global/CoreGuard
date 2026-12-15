@@ -73,7 +73,7 @@ function page(lang, a) {
     sub: "كل رقم في هذه الصفحة مقيس من مستودع مُلتزَم، وكل ادعاء مصنّف بصدق — لا شعارات.",
     measured: "قياس", commit: "الالتزام", snapshot: "لقطة الحالة",
     kpis: [
-      ["الاختبارات", nf(s.testsTotal), "مجموع النجاح المثبّت في اللقطة"],
+      ["الاختبارات", nf(s.testsTotal), "الاختبارات المثبّتة في اللقطة"],
       ["تدقيق الحدود", `${nf(files)} ملفًا`, `${nf(violations)} مخالفة`],
       ["عقد الوثائق", `${d.executed} / ${d.skipListed} / ${d.docsCovered}`, "مُنفّذ / مستثنى بسبب / وثائق مغطّاة"],
       ["الادعاءات", `${verified} / ${total}`, "مُتحقَّق منها مقابل الإجمالي"],
@@ -103,7 +103,7 @@ function page(lang, a) {
     sub: "Every number on this page is measured from a committed artifact, and every claim is classified honestly — no slogans.",
     measured: "Measured", commit: "Commit", snapshot: "State snapshot",
     kpis: [
-      ["Tests", nf(s.testsTotal), "machine-pinned pass total"],
+      ["Tests", nf(s.testsTotal), "tests, machine-pinned"],
       ["Boundary audit", `${nf(files)} files`, `${nf(violations)} violations`],
       ["Docs contract", `${d.executed} / ${d.skipListed} / ${d.docsCovered}`, "executed / skip-listed / docs covered"],
       ["Claims", `${verified} / ${total}`, "verified of total"],
@@ -233,7 +233,7 @@ function investorOnePager(lang, a) {
 
 ## الحالة المقيسة (${s.measuredAtUtc ?? ""})
 
-- **${s.testsTotal ?? ""}** اختبارًا ناجحًا، مثبّتة في \`docs/state-snapshot.json\`.
+- **${s.testsTotal ?? ""}** اختبارًا، مثبّتة في \`docs/state-snapshot.json\`.
 - **${s.boundaryAudit?.filesScanned ?? ""}** ملفًا في تدقيق الحدود، **${s.boundaryAudit?.violations ?? 0}** مخالفة.
 - عقد الوثائق: **${s.docsNode?.executed ?? ""} / ${s.docsNode?.skipListed ?? ""} / ${s.docsNode?.docsCovered ?? ""}**.
 - بوابة الإصدار: **${g.verdict}** (${g.passed}/${g.total} ساقًا).
@@ -265,7 +265,7 @@ A verifiable execution-truth layer: intent → policy → execution → a receip
 
 ## Measured state (${s.measuredAtUtc ?? ""})
 
-- **${s.testsTotal ?? ""}** passing tests, pinned in \`docs/state-snapshot.json\`.
+- **${s.testsTotal ?? ""}** tests, pinned in \`docs/state-snapshot.json\`.
 - **${s.boundaryAudit?.filesScanned ?? ""}** files in the boundary audit, **${s.boundaryAudit?.violations ?? 0}** violations.
 - Docs contract: **${s.docsNode?.executed ?? ""} / ${s.docsNode?.skipListed ?? ""} / ${s.docsNode?.docsCovered ?? ""}**.
 - Release gate: **${g.verdict}** (${g.passed}/${g.total} legs).
@@ -401,7 +401,7 @@ export function buildAll(repo = DEFAULT_REPO) {
   out.set("docs/INVESTOR-ONE-PAGER-en.md", investorOnePager("en", a));
   out.set("docs/CONTRIBUTOR-FUNNEL.md", contributorFunnel("ar", a));
   out.set("docs/CONTRIBUTOR-FUNNEL-en.md", contributorFunnel("en", a));
-  out.set("docs/assets/badges/state-tests.svg", badgeSvg("tests", `${s.testsTotal} passing`, "#2ea043"));
+  out.set("docs/assets/badges/state-tests.svg", badgeSvg("tests", `${s.testsTotal} tests`, "#2ea043"));
   out.set("docs/assets/badges/state-boundary.svg", badgeSvg("boundary", `${s.boundaryAudit?.filesScanned} files · ${s.boundaryAudit?.violations} violations`, "#0969da"));
   out.set("docs/assets/badges/state-docs.svg", badgeSvg("docs-node", `${s.docsNode?.executed} executed · ${s.docsNode?.skipListed} skipped`, "#7c5cff"));
   out.set("docs/assets/badges/manifest.json", JSON.stringify({
@@ -410,7 +410,7 @@ export function buildAll(repo = DEFAULT_REPO) {
     measuredAtUtc: s.measuredAtUtc,
     gitCommit: s.gitCommit,
     badges: [
-      { id: "tests", file: "state-tests.svg", label: "tests", value: `${s.testsTotal} passing`, source: "docs/state-snapshot.json#testsTotal" },
+      { id: "tests", file: "state-tests.svg", label: "tests", value: `${s.testsTotal} tests`, source: "docs/state-snapshot.json#testsTotal" },
       { id: "boundary", file: "state-boundary.svg", label: "boundary", value: `${s.boundaryAudit?.filesScanned} files · ${s.boundaryAudit?.violations} violations`, source: "docs/state-snapshot.json#boundaryAudit" },
       { id: "docs", file: "state-docs.svg", label: "docs-node", value: `${s.docsNode?.executed} executed · ${s.docsNode?.skipListed} skipped`, source: "docs/state-snapshot.json#docsNode" },
     ],

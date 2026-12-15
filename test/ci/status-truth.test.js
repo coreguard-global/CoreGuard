@@ -61,7 +61,7 @@ const PINNED = [
     label: "Test suite",
     values: () => {
       const total = readJson("docs/state-snapshot.json").testsTotal;
-      return [`${total} / ${total} pass`];
+      return [`${total} tests`];
     },
   },
   {
@@ -151,6 +151,23 @@ test("every pinned measurement is stated in the row that labels it", () => {
     for (const v of p.values()) {
       // the value must appear in THIS row, as a delimited token, not anywhere
       if (!row.includes(v)) problems.push(`${p.label}: row must state "${v}"`);
+    }
+    if (p.label === "Test suite") {
+      // testsTotal counts pass + skipped, so the row must never claim that
+      // every test passed. Skips are host-specific; the total is not.
+      const total = readJson("docs/state-snapshot.json").testsTotal;
+      assert.ok(!row.includes(`${total} / ${total} pass`),
+        "the Test suite row must never claim every test passed: testsTotal includes skipped tests");
+    }
+    if (p.label === "CG-RG/1") {
+      // The gate artifact's claims-leg detail must state the canonical
+      // registry truth it was derived from, not a stale count.
+      const g = readJson("docs/release-gate.json");
+      const c = readJson("docs/claims-registry.json");
+      const leg = (g.legs || []).find((l) => l.leg === "claims");
+      assert.ok(leg, "release-gate.json must carry a claims leg");
+      assert.equal(leg.detail, `${c.counts.total} claims, ${c.audit.violations.length} violations`,
+        "release-gate claims-leg detail contradicts the canonical claims registry");
     }
   }
   assert.deepEqual(problems, [], `docs/STATUS.md current-state table is stale:\n${problems.join("\n")}`);

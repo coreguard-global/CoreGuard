@@ -36,9 +36,9 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:v
 </head>
 <body><div class="wrap">
 <header><div><h1>CoreGuard Trust Center</h1><p class="sub">Every number on this page is measured from a committed artifact, and every claim is classified honestly — no slogans.</p></div>
-<div class="meta"><div>Measured: <span class="mono">2026-12-03T18:39:56Z</span></div><div>Commit: <span class="mono">7d2ced9d</span></div><div><a href="docs/state-snapshot.json">State snapshot</a></div><div><a href="TRUST-CENTER.html">Arabic</a></div></div></header>
-<div class="grid"><div class="kpi"><div class="k">Tests</div><div class="v">2,502</div><div class="n">machine-pinned pass total</div></div>
-<div class="kpi"><div class="k">Boundary audit</div><div class="v">1,928 files</div><div class="n">0 violations</div></div>
+<div class="meta"><div>Measured: <span class="mono">2026-12-08T15:54:54Z</span></div><div>Commit: <span class="mono">20f838f0</span></div><div><a href="docs/state-snapshot.json">State snapshot</a></div><div><a href="TRUST-CENTER.html">Arabic</a></div></div></header>
+<div class="grid"><div class="kpi"><div class="k">Tests</div><div class="v">2,535</div><div class="n">tests, machine-pinned</div></div>
+<div class="kpi"><div class="k">Boundary audit</div><div class="v">1,930 files</div><div class="n">0 violations</div></div>
 <div class="kpi"><div class="k">Docs contract</div><div class="v">140 / 91 / 34</div><div class="n">executed / skip-listed / docs covered</div></div>
 <div class="kpi"><div class="k">Claims</div><div class="v">21 / 35</div><div class="n">verified of total</div></div>
 <div class="kpi"><div class="k">Badges issued</div><div class="v">0</div><div class="n">2 design specimens</div></div>
@@ -50,7 +50,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:v
 <li>No security or compliance certification; badges issued are zero and reputation is UNPROVEN.</li>
 <li>The measurements describe the committed tree, not future promises.</li>
 <li>VERIFIED ≠ SAFE — verification means the bytes and declared conditions matched, not safety or compliance.</li></ul></section>
-<section><h2>Claims registry</h2><table><thead><tr><th>ID</th><th>Claim</th><th>Status</th><th>Level</th><th>Evidence</th></tr></thead><tbody><tr><td class="mono">CL-ENGINEERING-SUITE</td><td>The test suite passes and the pass total is machine-pinned to the committed snapshot.</td><td><span class="pill VERIFIED">VERIFIED</span></td><td>L2</td><td class="mono">docs/state-snapshot.json</td></tr>
+<section><h2>Claims registry</h2><table><thead><tr><th>ID</th><th>Claim</th><th>Status</th><th>Level</th><th>Evidence</th></tr></thead><tbody><tr><td class="mono">CL-ENGINEERING-SUITE</td><td>The test suite passes (testsTotal counts every test that runs: pass + skipped on a green run) and the total is machine-pinned to the committed snapshot.</td><td><span class="pill VERIFIED">VERIFIED</span></td><td>L2</td><td class="mono">docs/state-snapshot.json</td></tr>
 <tr><td class="mono">CL-BOUNDARY-CLEAN</td><td>The boundary audit scans the committed tree and reports zero violations.</td><td><span class="pill VERIFIED">VERIFIED</span></td><td>L1</td><td class="mono">docs/state-snapshot.json</td></tr>
 <tr><td class="mono">CL-DOCS-NODE-EXECUTED</td><td>Every documented node/npm command is executed by the docs-node contract, skip-listed with a reason, or it fails the build.</td><td><span class="pill VERIFIED">VERIFIED</span></td><td>L1</td><td class="mono">docs/state-snapshot.json</td></tr>
 <tr><td class="mono">CL-L1-CHAIN-CONFIRMED</td><td>L1 VERIFIED requires a chain authority; a format-valid receipt alone is UNKNOWN/NO_CHAIN_EVIDENCE.</td><td><span class="pill VERIFIED">VERIFIED</span></td><td>L1</td><td class="mono">scripts/ladder/verification-levels.mjs</td></tr>

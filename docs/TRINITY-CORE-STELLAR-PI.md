@@ -7,10 +7,10 @@
 | Item | Value |
 |---|---|
 | Killer Feature | Unified Execution Truth (TRINITY/1) |
-| Killer Use | AI Agent Payment Gate across Core/Stellar/Pi |
+| Killer Use | AI Agent Payment Gate across Core/Stellar (evidenced); Pi lane DRY_RUN/planned |
 | Killer On-Chain | Cross-chain Commitment Anchor (DRY_RUN/PLAN_ONLY) |
 | Killer Utility | Universal DApp Shield for any action on all three |
-| Killer Adoption | One line integration - works with every ecosystem app |
+| Killer Adoption | Integration surface designed; external ecosystem integrations NOT_BUILT |
 | Killer Reference | Deterministic L2 replay before submit with replayHash + audit trail |
 | Killer Customer | AI Agent Marketplaces, DEXs/AMMs, DeFi, Wallets, Pi DApps, Core DApps, Escrow/A2A, Bridges |
 
@@ -30,7 +30,7 @@ if(g.allowed){ /* VERIFIED only - never auto-pay */ }
 - **Real problem**: AI agents need to prove conformance before spending
 - **Unique**: Deterministic replay-before-submit with fail-closed (UNKNOWN->HELD)
 - **Ecosystem-wide**: ONE engine for ALL three networks
-- **Working proof**: Live Stellar testnet demo + 2502 tests passing
+- **Working proof**: Live Stellar testnet demo + 2535 tests
 - **Measurable**: All claims from committed tree, zero fabrication
 - **AI-agent native**: Built for the agent economy
 - **Undeniable**: Anyone can replay and verify

@@ -6,24 +6,23 @@
 CoreGuard is a verifiable execution truth layer for Bitcoin DeFi. It produces independently verifiable evidence of whether execution conformed to what was authorized — not just whether it looked safe.
 
 ### 2. Problem Statement
-- $3.8B lost to DeFi exploits in 2025
 - Existing tools check *intent*, not *execution*
 - No independently verifiable evidence of conformance
 - Auditors trust, not verify
 
 ### 3. Solution
-CoreGuard produces cryptographic evidence of conformance that can be independently replayed and verified. It works across Core DAO, Stellar, and Pi Network.
+CoreGuard produces cryptographic evidence of conformance that can be independently replayed and verified. It works across Core DAO and Stellar (evidenced); Pi is a DRY_RUN package with no live integration (NOT_BUILT).
 
 ### 4. Traction
-- ✅ 2502 tests passing (machine-pinned)
-- ✅ 1928 files, 0 boundary violations
-- ✅ 10,000-run benchmark: 0 false accept, 0 false reject
+- ✅ 2535 tests (machine-pinned)
+- ✅ 1930 files, 0 boundary violations
+- ✅ Deterministic 10,000-case benchmark runner exists (`npm run benchmark:10k`); result NOT_VERIFIED (no committed artifact)
 - ✅ Core DAO mainnet: 2 contracts deployed & verified
   - V1: `0x037dF08F2d43c5D03759279Fe35664f6AFf9EA6E`
   - V2: `0x66268a47e81b8f657798d7b5bbedc956df7b13fd`
-- ✅ Stellar testnet: Soroban contract deployed
+- ✅ Stellar Mainnet: Soroban anchor deployed and live-verified (2026-11-10); testnet: authorized-lane rehearsal only (no testnet deployment)
 - ✅ 18/18 release gate legs pass
-- ✅ 28 claims audited, 16 VERIFIED
+- ✅ 35 claims audited, 21 VERIFIED
 
 ### 5. Grant Request
 - **Amount**: $50,000

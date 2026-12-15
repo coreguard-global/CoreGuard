@@ -1,7 +1,7 @@
 # CoreGuard Global — Twitter/X Content
 
 ## Account: @CoreGuardGlobal
-## Bio: "Verifiable Execution Truth Layer for Bitcoin DeFi. 2502 tests. 0 false accepts. Core DAO + Stellar + Pi Network."
+## Bio: "Verifiable Execution Truth Layer for Bitcoin DeFi. 2535 tests. Core DAO + Stellar (evidenced) · Pi: DRY_RUN."
 
 ---
 
@@ -11,7 +11,7 @@
 We don't tell you if a transaction looks safe.
 We produce independently verifiable evidence of whether execution conformed to what was authorized.
 
-2502 tests. 0 false accepts. 0 false rejects.
+2535 tests.
 https://github.com/coreguard-global/CoreGuard
 
 #CoreDAO #DeFi #Security
@@ -19,12 +19,11 @@ https://github.com/coreguard-global/CoreGuard
 ---
 
 ## Tweet 2: Problem
-$3.8B lost to DeFi exploits in 2025.
 
 Traditional audits check INTENT.
 CoreGuard checks EXECUTION.
 
-The difference? $3.8 billion.
+The difference? Execution truth.
 
 Every CoreGuard verification produces independently replayable evidence. No trust required.
 
@@ -50,9 +49,9 @@ Building the future of Bitcoin DeFi security 🛡️
 ---
 
 ## Tweet 4: Stellar
-Stellar testnet: Soroban contract deployed ✅
+Stellar Mainnet: Soroban anchor deployed and live-verified; testnet: rehearsal only ✅
 
-Contract ID: CCERTRITP7A6U4PQ7NUKHXKWL2BNRMSBLVAAAWWMRAZTICUN7ZGC5Q4R
+Mainnet anchor contract: CCKA2GYVILX7YZVSXGVIHOPNLTRBBF2SSWKBTQBIE7M67N5N2QMMXPSP
 
 Cross-border payment verification is coming to Stellar.
 
@@ -63,7 +62,7 @@ Verify before you submit. Replay after. Held if unknown.
 ---
 
 ## Tweet 5: Pi Network
-Pi Network: 60M+ users. 0 security tools for DApps.
+Pi Network: DRY_RUN package today; live integration NOT_BUILT.
 
 Until now.
 
@@ -80,11 +79,9 @@ Verify before you submit on Pi 🛡️
 ---
 
 ## Tweet 6: Benchmarks
-We tested 10,000 transactions.
+The deterministic 10,000-case benchmark runner is in the repo (`npm run benchmark:10k`).
 
-Results:
-- False Accept: 0
-- False Reject: 0
+Results are NOT_VERIFIED: no committed result artifact yet.
 - 1,000/1,000 mutants refused
 
 Traditional audits: trust.
@@ -99,8 +96,8 @@ https://github.com/coreguard-global/CoreGuard
 ## Tweet 7: Open Source
 CoreGuard is open source. Every claim is machine-verified.
 
-2502 tests passing.
-1928 files scanned.
+2535 tests.
+1930 files scanned.
 0 boundary violations.
 18/18 release gate legs.
 
