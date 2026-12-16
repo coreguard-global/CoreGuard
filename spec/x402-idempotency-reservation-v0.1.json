@@ -1,0 +1,208 @@
+{
+  "spec": "CG-X402-IDEM/1",
+  "packetId": "x402-idempotency-reservation-v0.1",
+  "note": "Two reservation vectors promised in the x402 #4198 thread: A10a same key/same terms (replay the stored receipt) and A10b same key/different terms (named conflict, no replay). Executed by scripts/x402-matrix-run.mjs and implementations/python/x402_idempotency.py; checked by scripts/x402-idem-vectors.mjs.",
+  "digests": {
+    "d500": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490",
+    "d501": "sha256:ac789c03df5f369d53956157e4523ad93a80244d9ef4507f9fba2bbcee1fd453"
+  },
+  "cases": [
+    {
+      "name": "A10a-same-key-same-terms",
+      "gate": {
+        "clock": 1000
+      },
+      "steps": [
+        {
+          "op": "reserve",
+          "at": 1000,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10a-0001",
+          "intentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490"
+        },
+        {
+          "op": "attach",
+          "at": 1000,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10a-0001",
+          "intentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490",
+          "artifact": {
+            "id": "artifact-a10a"
+          }
+        },
+        {
+          "op": "settle",
+          "at": 1001,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10a-0001",
+          "intentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490",
+          "receipt": {
+            "id": "receipt-a10a",
+            "outcome": "OBSERVED"
+          }
+        },
+        {
+          "op": "reserve",
+          "at": 1002,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10a-0001",
+          "intentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490"
+        }
+      ],
+      "expect": [
+        {
+          "code": "CONSTRUCTED"
+        },
+        {
+          "artifact": null,
+          "code": "RESERVED",
+          "detail": null,
+          "expiresAt": 1090,
+          "incomingIntentDigest": null,
+          "purchaseId": "a10a-0001",
+          "receipt": null,
+          "replay": false,
+          "result": null,
+          "retainedUntil": 1150,
+          "state": "RESERVED",
+          "storedIntentDigest": null
+        },
+        {
+          "artifact": "artifact-a10a",
+          "code": "SIGNED",
+          "detail": null,
+          "expiresAt": null,
+          "incomingIntentDigest": null,
+          "purchaseId": null,
+          "receipt": null,
+          "replay": null,
+          "result": null,
+          "retainedUntil": null,
+          "state": null,
+          "storedIntentDigest": null
+        },
+        {
+          "artifact": null,
+          "code": "SETTLED",
+          "detail": null,
+          "expiresAt": null,
+          "incomingIntentDigest": null,
+          "purchaseId": null,
+          "receipt": "receipt-a10a",
+          "replay": null,
+          "result": null,
+          "retainedUntil": null,
+          "state": null,
+          "storedIntentDigest": null
+        },
+        {
+          "artifact": "artifact-a10a",
+          "code": "RECEIPT_REPLAY",
+          "detail": null,
+          "expiresAt": 1090,
+          "incomingIntentDigest": null,
+          "purchaseId": "a10a-0001",
+          "receipt": "receipt-a10a",
+          "replay": true,
+          "result": null,
+          "retainedUntil": 1150,
+          "state": "SETTLED",
+          "storedIntentDigest": null
+        }
+      ]
+    },
+    {
+      "name": "A10b-same-key-different-terms",
+      "gate": {
+        "clock": 1000
+      },
+      "steps": [
+        {
+          "op": "reserve",
+          "at": 1000,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10b-0001",
+          "intentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490"
+        },
+        {
+          "op": "attach",
+          "at": 1000,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10b-0001",
+          "intentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490",
+          "artifact": {
+            "id": "artifact-a10b"
+          }
+        },
+        {
+          "op": "reserve",
+          "at": 1001,
+          "ctx": {
+            "token": "ok"
+          },
+          "purchaseId": "a10b-0001",
+          "intentDigest": "sha256:ac789c03df5f369d53956157e4523ad93a80244d9ef4507f9fba2bbcee1fd453"
+        }
+      ],
+      "expect": [
+        {
+          "code": "CONSTRUCTED"
+        },
+        {
+          "artifact": null,
+          "code": "RESERVED",
+          "detail": null,
+          "expiresAt": 1090,
+          "incomingIntentDigest": null,
+          "purchaseId": "a10b-0001",
+          "receipt": null,
+          "replay": false,
+          "result": null,
+          "retainedUntil": 1150,
+          "state": "RESERVED",
+          "storedIntentDigest": null
+        },
+        {
+          "artifact": "artifact-a10b",
+          "code": "SIGNED",
+          "detail": null,
+          "expiresAt": null,
+          "incomingIntentDigest": null,
+          "purchaseId": null,
+          "receipt": null,
+          "replay": null,
+          "result": null,
+          "retainedUntil": null,
+          "state": null,
+          "storedIntentDigest": null
+        },
+        {
+          "artifact": null,
+          "code": "INTENT_MISMATCH",
+          "detail": null,
+          "expiresAt": 1090,
+          "incomingIntentDigest": "sha256:ac789c03df5f369d53956157e4523ad93a80244d9ef4507f9fba2bbcee1fd453",
+          "purchaseId": "a10b-0001",
+          "receipt": null,
+          "replay": false,
+          "result": null,
+          "retainedUntil": 1150,
+          "state": "SIGNED",
+          "storedIntentDigest": "sha256:fc3551f51cd85b8cdf020d3195f9bd1d088464eb3610de70b3de6f4852306490"
+        }
+      ]
+    }
+  ]
+}

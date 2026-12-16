@@ -31,6 +31,68 @@ export const IDEMPOTENCY_BOUNDARY =
 
 export const RESERVATION_STATES = Object.freeze(["RESERVED", "SIGNED", "SETTLED"]);
 export const INTENT_DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
+export const IDEMPOTENCY_KEY_RE = /^[a-zA-Z0-9_-]{16,128}$/;
+
+/**
+ * classifyIdempotencyKey — close the malformed-identifier fork.
+ *
+ * `absent` means the header was not there: no dedupe was attempted and the
+ * request proceeds normally. `malformed_identifier` is its own named answer
+ * for a header that is present but fails the pattern; it is never folded into
+ * `absent`. `ok` carries the honored key.
+ */
+export function classifyIdempotencyKey(value) {
+  if (value === undefined || value === null) {
+    return Object.freeze({ present: false, code: "absent", key: null });
+  }
+  if (typeof value !== "string" || !IDEMPOTENCY_KEY_RE.test(value)) {
+    return Object.freeze({ present: true, code: "malformed_identifier", key: null });
+  }
+  return Object.freeze({ present: true, code: "ok", key: value });
+}
+
+/**
+ * The executable block behind the normative paragraph: every CG-X402-IDEM/1
+ * code maps to its HTTP answer. Replay and accepted first attempts are 200;
+ * named conflicts are 409; an in-flight duplicate is 503 `settlement_pending`;
+ * an ambiguous settle is 503 `settlement_unknown`; a malformed key is its own
+ * 400 `malformed_identifier`. No mapped code returns 402: after a settle
+ * attempt a fresh 402 would invite a second payment.
+ */
+export const HTTP_STATUS_MAP = Object.freeze({
+  RESERVED: Object.freeze({ status: 200, code: "reserved" }),
+  SIGNED: Object.freeze({ status: 200, code: "signed" }),
+  SETTLED: Object.freeze({ status: 200, code: "settled" }),
+  ACCEPTED: Object.freeze({ status: 200, code: "accepted" }),
+  REPLAY: Object.freeze({ status: 200, code: "replay" }),
+  RECEIPT_REPLAY: Object.freeze({ status: 200, code: "replay" }),
+  INTENT_MISMATCH: Object.freeze({ status: 409, code: "intent_mismatch" }),
+  OWNER_CONFLICT: Object.freeze({ status: 409, code: "conflict" }),
+  PAYER_CONFLICT: Object.freeze({ status: 409, code: "conflict" }),
+  RESERVATION_LAPSED: Object.freeze({ status: 409, code: "reservation_lapsed" }),
+  RESERVATION_EXPIRED: Object.freeze({ status: 409, code: "reservation_expired" }),
+  ARTIFACT_ALREADY_ATTACHED: Object.freeze({ status: 409, code: "artifact_already_attached" }),
+  NOT_SIGNED: Object.freeze({ status: 409, code: "not_signed" }),
+  PENDING: Object.freeze({ status: 503, code: "settlement_pending", retryAfterSeconds: 1 }),
+  UNKNOWN_RECONCILE_REQUIRED: Object.freeze({ status: 503, code: "settlement_unknown" }),
+  MALFORMED_IDENTIFIER: Object.freeze({ status: 400, code: "malformed_identifier" }),
+  INVALID_PURCHASE_ID: Object.freeze({ status: 400, code: "invalid_purchase_id" }),
+  INVALID_INTENT_DIGEST: Object.freeze({ status: 400, code: "invalid_intent_digest" }),
+  INVALID_PAYLOAD_DIGEST: Object.freeze({ status: 400, code: "invalid_payload_digest" }),
+  NO_ARTIFACT: Object.freeze({ status: 400, code: "no_artifact" }),
+  NO_RECEIPT: Object.freeze({ status: 400, code: "no_receipt" }),
+  INVALID_CLOCK: Object.freeze({ status: 500, code: "invalid_clock" }),
+  PAYER_NOT_VERIFIED: Object.freeze({ status: 401, code: "payer_not_verified" }),
+  UNAUTHENTICATED: Object.freeze({ status: 401, code: "unauthenticated" }),
+  NOT_RESERVED: Object.freeze({ status: 404, code: "not_reserved" }),
+  EXPIRED: Object.freeze({ status: 410, code: "expired" }),
+});
+
+export function httpStatusFor(code) {
+  const hit = HTTP_STATUS_MAP[code];
+  if (!hit) throw new TypeError(`httpStatusFor: unknown CG-X402-IDEM/1 code ${JSON.stringify(code)}`);
+  return hit;
+}
 
 /** Digest of a caller-supplied canonical intent. No terms are invented here. */
 export function intentDigestOf(intent) {
@@ -60,6 +122,64 @@ export function createMemoryStore() {
     size() {
       return rows.size;
     },
+  });
+}
+
+function awaitImportSqlite() {
+  // node:sqlite is synchronous in Node 22+.
+  const mod = process.getBuiltinModule?.("node:sqlite");
+  if (mod?.DatabaseSync) return { DatabaseSync: mod.DatabaseSync };
+  return { DatabaseSync: Function('return require("node:sqlite")')().DatabaseSync };
+}
+
+/**
+ * Durable SQLite store for the purchase gate (Node >=22 node:sqlite,
+ * experimental). Atomic across processes that share the same DB file through
+ * SQLite locking and the PRIMARY KEY constraint. This is durability/atomicity
+ * evidence for the store boundary, not settlement finality and not a safety
+ * claim. The gate persists every state transition through `save`.
+ */
+export function createSqliteIdemStore({ dbPath = ":memory:" } = {}) {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = awaitImportSqlite()); } catch (e) { throw new Error(`createSqliteIdemStore: node:sqlite unavailable: ${e.message}`); }
+  const db = new DatabaseSync(dbPath);
+  db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;`);
+  db.exec(`CREATE TABLE IF NOT EXISTS idem_rows (
+    row_key TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    purchase_id TEXT NOT NULL,
+    intent_digest TEXT NOT NULL,
+    state TEXT NOT NULL,
+    row_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+  const getStmt = db.prepare(`SELECT row_json FROM idem_rows WHERE row_key=?`);
+  const insStmt = db.prepare(`INSERT INTO idem_rows(row_key,owner,purchase_id,intent_digest,state,row_json,updated_at) VALUES(?,?,?,?,?,?,?)`);
+  const updStmt = db.prepare(`UPDATE idem_rows SET state=?, row_json=?, updated_at=? WHERE row_key=?`);
+  const countStmt = db.prepare(`SELECT COUNT(*) AS n FROM idem_rows`);
+  const parse = (r) => (r ? JSON.parse(r.row_json) : null);
+  return Object.freeze({
+    kind: "sqlite",
+    durable: dbPath !== ":memory:",
+    dbPath,
+    insertIfAbsent(key, makeRow) {
+      const existing = parse(getStmt.get(key));
+      if (existing) return { inserted: false, row: existing };
+      const row = makeRow();
+      try {
+        insStmt.run(key, row.owner, row.purchaseId, row.intentDigest, row.state, JSON.stringify(row), Number(row.reservedAt ?? 0));
+        return { inserted: true, row: structuredClone(row) };
+      } catch (e) {
+        // PRIMARY KEY race: another process won.
+        const after = parse(getStmt.get(key));
+        if (after) return { inserted: false, row: after };
+        throw e;
+      }
+    },
+    get(key) { return parse(getStmt.get(key)); },
+    save(key, row) { updStmt.run(row.state, JSON.stringify(row), Number(row.reservedAt ?? 0), key); return { ok: true }; },
+    size() { return Number(countStmt.get().n); },
+    close() { db.close(); },
   });
 }
 
@@ -234,7 +354,8 @@ export function createPurchaseGate({
   function attachArtifact({ ctx, purchaseId, intentDigest, artifact } = {}) {
     const owner = ownerFrom(ctx);
     if (owner === null) return Object.freeze({ code: "UNAUTHENTICATED" });
-    const row = store.get(keyFor(owner, purchaseId));
+    const key = keyFor(owner, purchaseId);
+    const row = store.get(key);
     if (!row || row.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
     if (row.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
     const attachedAt = Number(clock());
@@ -247,6 +368,7 @@ export function createPurchaseGate({
     }
     row.artifact = Object.freeze({ ...artifact });
     row.state = "SIGNED";
+    if (typeof store.save === "function") store.save(key, row);
     return Object.freeze({ code: "SIGNED", artifact: row.artifact });
   }
 
@@ -254,13 +376,15 @@ export function createPurchaseGate({
   function markSettled({ ctx, purchaseId, intentDigest, receipt } = {}) {
     const owner = ownerFrom(ctx);
     if (owner === null) return Object.freeze({ code: "UNAUTHENTICATED" });
-    const row = store.get(keyFor(owner, purchaseId));
+    const key = keyFor(owner, purchaseId);
+    const row = store.get(key);
     if (!row || row.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
     if (row.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
     if (row.state !== "SIGNED") return Object.freeze({ code: "NOT_SIGNED" });
     if (receipt === null || typeof receipt !== "object") return Object.freeze({ code: "NO_RECEIPT" });
     row.receipt = Object.freeze({ ...receipt });
     row.state = "SETTLED";
+    if (typeof store.save === "function") store.save(key, row);
     return Object.freeze({ code: "SETTLED", receipt: row.receipt });
   }
 

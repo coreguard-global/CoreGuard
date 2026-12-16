@@ -32,7 +32,9 @@ Deliberately excluded, each for a reason a checker can be caught on: `U+001C–U
 
 "Trim" is not the rule. The set is the rule, and it is named because three runtimes
 disagree at `U+0085`: one reference set includes it, one does not, and a checker that
-imports a runtime's definition inherits that runtime's answer.
+imports a runtime's definition inherits that runtime's answer. The list and the
+host-resolution layer live in [`x402-resource-url-policy-v1.mjs`](x402-resource-url-policy-v1.mjs);
+the command in §13 is what keeps this paragraph true.
 
 ## 3. Control rows
 
@@ -179,7 +181,10 @@ somewhere else.
 
 ## 10. Reference implementation
 
-Regenerates every digest in this file and every vector in the JSON.
+Regenerates every digest in this file and every vector in the JSON. The `WS` set below
+is a derived surface, not a second source: §13's command compares it against
+`x402-resource-url-policy-v1.mjs`, so editing one without the other fails a run instead of
+waiting for someone to notice.
 
 ```js
 import { createHash } from "node:crypto";
@@ -224,3 +229,62 @@ export function termsDigest(t) {
   return createHash("sha256").update(Buffer.concat(p)).digest("hex");
 }
 ```
+
+## 11. Shared fixture, and a third reader
+
+The resource-url rows are committed as data, not only as prose:
+[`x402-resource-url-whitespace-v1.json`](x402-resource-url-whitespace-v1.json). It carries 12 rows
+from Boundra's fixture at `gobeyondfj-cmd/boundra-guard@62e63c5`, kept verbatim with their expected
+outcomes and the U+200B note, plus two rows this spec needs and theirs does not have:
+
+- `feff_interior_binds` — an interior ZWNBSP. A decode-time BOM strip cannot explain this row, so it
+  separates the parse layer from the trim layer instead of letting both pass while enforcing at
+  different layers.
+- `nel_trailing_with_content` — U+0085 asserted on a value that survives the strip, not only on the
+  empty-after-trim veto.
+
+Those rows were then run against [`scripts/x402-resource-url-check.mjs`](../scripts/x402-resource-url-check.mjs),
+a third reader written from the prose in this file with no vendor adapter behind it:
+
+| input | rows matched | report SHA-256 |
+|---|---|---|
+| Boundra's original fixture, 12 rows | 12 / 12 | `c9ba5aac6f01a511999132dd1e83739fdea6a22a3d3d049d55254d549b2d7b70` |
+| the merged fixture, 14 rows | 14 / 14 | `0985a999a805b3156afdcf7fe69cd44e1b1938439a3d2fdb1103a37de888df1b` |
+
+Both hashes moved from the values first measured in this file (`68c5cad8…` and `e0071e69…`) when the layer
+set gained U+001C–U+001F, which §3 had always placed at `host_resolution` and the checker did not annotate:
+the report carries the layer per row, so covering the rest of the layer moves the hash without changing a
+single outcome (still 12/12 and 14/14). The earlier values were correct for the narrower set, and are
+recorded here rather than dropped.
+
+What that establishes: three readers now agree on the same inputs — a TypeScript adapter, a Python
+runner and this checker — which is a different claim from two copies of one implementation agreeing.
+What it does not establish: that any of them is conformant, that the fixture is accepted upstream, or
+anything about safety. `VERIFIED != SAFE`, `PASS != SAFE`. A row that disagrees is the useful
+outcome, and the disagreement is what a v2 of the fixture is for.
+
+## 12. Running the check
+
+`node scripts/x402-resource-url-check.mjs` runs the committed fixture; `--fixture <path>` runs
+someone else's, which is the point — the same file can be pointed at any candidate row set. `--json`
+prints the deterministic report whose SHA-256 is comparable across runs. It exits 1 on a row that
+disagrees and 2 when a fixture has no rows at all, because a checker that reports green over nothing
+is worse than no checker.
+
+## 13. One source for the policy
+
+The trim set, the host-resolution layer and the classification rule are stated once, in
+[`x402-resource-url-policy-v1.mjs`](x402-resource-url-policy-v1.mjs). The checker in §12 imports them
+from that file rather than declaring its own; the §2 list, every §3 control row and the `WS` literal in
+§10 are compared against it, not maintained beside it.
+
+`node scripts/x402-policy-sync.mjs` is that comparison. It exits 1 when §2's list differs from the set,
+when any §3 cell (`in White_Space`, `after trim`, P0, `refused at`) disagrees with what the module
+computes, when §10's `WS` literal differs, when §10's `trimWS` disagrees with the module on any code
+point through U+3000 or on any fixture value, when the committed fixture stops reporting 14/14 with
+report digest `0985a999a805b3156afdcf7fe69cd44e1b1938439a3d2fdb1103a37de888df1b`, or when the checker
+grows a local set again. `--spec <path>` points it at a mutated copy, which is how its own negative
+controls prove each check bites.
+
+What that establishes: the four statements cannot drift without a red run. What it does not establish:
+that the policy is right, or that any implementation conforms to it. `VERIFIED != SAFE`, `PASS != SAFE`.
