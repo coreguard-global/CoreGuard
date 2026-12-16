@@ -38,7 +38,7 @@ function makeExport(overrides = {}) {
 
 test("profile constants and boundary are explicit", () => {
   assert.equal(NACHWEIS_PROFILE, "nachweis/v1");
-  assert.equal(NACHWEIS_SPEC, "CG-PROFILE-NACHWEIS/1");
+  assert.equal(NACHWEIS_SPEC, "CG-PROFILE-NACHWEIS/2");
   assert.match(NACHWEIS_BOUNDARY, /no signature/);
   assert.match(NACHWEIS_BOUNDARY, /VERIFIED != SAFE/);
 });
@@ -153,4 +153,140 @@ test("the pinned demo receipt resolves to the allow decision it follows", () => 
   assert.deepEqual(res.checks.drift, []);
   assert.equal(res.decision.decision, "allow");
   assert.deepEqual(res.decision.reasons, ["OK"]);
+  assert.equal(res.decision.kind, "pay");
+  assert.equal(res.decision.hash, "MATCH");
+});
+
+// §8 (prokura-network/prokura-verify docs/nachweis-format.md as finalized): every
+// code in §8.5 has a case here, each proven to bite, not assumed.
+test("§8.1: a duplicate hash is AMBIGUOUS_RECORD and a duplicate ref target is AMBIGUOUS_REF", () => {
+  const first = makeExport();
+  first.records.push(structuredClone(first.execution));
+  assert.deepEqual(resolveNachweisExport({ records: first.records }, first.execution.hash).codes, ["AMBIGUOUS_RECORD"]);
+
+  const second = makeExport();
+  second.records.push(structuredClone(second.records[0]));
+  assert.deepEqual(resolveNachweisExport({ records: second.records }, second.execution.hash).codes, ["AMBIGUOUS_REF"]);
+});
+
+test("§8.2: a decision edited in place is REF_HASH_MISMATCH, not a pass", () => {
+  const { records, execution } = makeExport();
+  records[0].decision = "deny";
+  const res = resolveNachweisExport({ records }, execution.hash);
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.codes, ["REF_HASH_MISMATCH"]);
+  assert.equal(res.decision.hash, "MISMATCH");
+  assert.deepEqual(res.reached.map((r) => r.hash), ["MISMATCH"]);
+});
+
+test("§8.2: every further refId is walked and recomputed; one outside the export is EXTERNAL, not a failure", () => {
+  const { records, execution } = makeExport();
+  const pay = records[0];
+  const check = {
+    id: "check_1", kind: "check", prevHash: null, refId: null, intent: INTENT, intentHash: intentHash(INTENT),
+    decision: "allow", reasons: ["OK"], createdAt: "2026-11-26T09:59:59.000Z",
+  };
+  check.hash = recordHash(check);
+  pay.refId = check.id;
+  pay.hash = recordHash(pay);
+  execution.prevHash = pay.hash;
+  execution.hash = recordHash(execution);
+  records.unshift(check);
+
+  let res = resolveNachweisExport({ records }, execution.hash);
+  assert.equal(res.ok, true, JSON.stringify(res.codes));
+  assert.deepEqual(res.reached.map((r) => [r.id, r.hash]), [["pay_1", "MATCH"], ["check_1", "MATCH"]]);
+
+  check.reasons = ["EDITED"];
+  res = resolveNachweisExport({ records }, execution.hash);
+  assert.deepEqual(res.codes, ["REF_HASH_MISMATCH"]);
+
+  check.reasons = ["OK"];
+  pay.refId = "check_outside_export";
+  pay.hash = recordHash(pay);
+  execution.prevHash = pay.hash;
+  execution.hash = recordHash(execution);
+  res = resolveNachweisExport({ records }, execution.hash);
+  assert.equal(res.ok, true, JSON.stringify(res.codes));
+  assert.deepEqual(res.reached.at(-1), { id: "check_outside_export", kind: null, hash: "EXTERNAL" });
+});
+
+test("§8.2: a refId loop is REF_CYCLE", () => {
+  const { records, execution } = makeExport();
+  records[0].refId = execution.id;
+  records[0].hash = recordHash(records[0]);
+  execution.prevHash = records[0].hash;
+  execution.hash = recordHash(execution);
+  const res = resolveNachweisExport({ records }, execution.hash);
+  assert.equal(res.ok, false);
+  assert.ok(res.codes.includes("REF_CYCLE"), JSON.stringify(res.codes));
+});
+
+test("§8.3: the intent hash is derived from decision.intent, not compared as two stored strings", () => {
+  const { records, execution } = makeExport();
+  const pay = records[0];
+  pay.intent = { ...pay.intent, amount: 999 };
+  pay.hash = recordHash(pay); // stored intentHash left untouched on both records
+  execution.prevHash = pay.hash;
+  execution.hash = recordHash(execution);
+  const res = resolveNachweisExport({ records }, execution.hash);
+  assert.equal(res.intent, "MISMATCH");
+  assert.ok(res.codes.includes("INTENT_HASH_MISMATCH"), JSON.stringify(res.codes));
+  assert.deepEqual(res.drift, []); // drift is not judged against an intent that did not match
+});
+
+test("§8.3: a decision without an intent object is INTENT_MISSING", () => {
+  const { records, execution } = makeExport();
+  const pay = records[0];
+  pay.intent = null;
+  pay.hash = recordHash(pay);
+  execution.prevHash = pay.hash;
+  execution.hash = recordHash(execution);
+  const res = resolveNachweisExport({ records }, execution.hash);
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.codes, ["INTENT_MISSING"]);
+  assert.equal(res.intent, "MISMATCH");
+});
+
+test("§8.3: a null own intent is §2 absence, not a mismatch; a carried intent object is derived", () => {
+  const absent = makeExport({ intent: null });
+  const res = resolveNachweisExport({ records: absent.records }, absent.execution.hash);
+  assert.equal(res.ok, true, JSON.stringify(res.codes));
+  assert.equal(res.intent, "MATCH");
+
+  const carried = makeExport({ intent: { ...INTENT, amount: 1 } });
+  const bad = resolveNachweisExport({ records: carried.records }, carried.execution.hash);
+  assert.ok(bad.codes.includes("INTENT_HASH_MISMATCH"), JSON.stringify(bad.codes));
+});
+
+test("§8.4: all four drift fields are named in the fixed order, and the layer can be switched off", () => {
+  const { records, execution } = makeExport({
+    amount: 1, currency: "EUR", rail: "x402", payee: { value: "evil.example" },
+  });
+  const res = resolveNachweisExport({ records }, execution.hash);
+  assert.deepEqual(res.codes, ["AMOUNT_DRIFT", "CURRENCY_DRIFT", "RAIL_DRIFT", "PAYEE_DRIFT"]);
+  assert.deepEqual(res.drift, ["amount", "currency", "rail", "payee"]);
+
+  const off = resolveNachweisExport({ records }, execution.hash, { drift: false });
+  assert.equal(off.ok, true);
+  assert.deepEqual(off.codes, []);
+  assert.equal(off.drift, "NOT_CHECKED");
+});
+
+test("§8.1: a receipt_id with a trailing newline is INVALID_RECEIPT_ID", () => {
+  const { records } = makeExport();
+  const res = resolveNachweisExport({ records }, "a".repeat(64) + "\n");
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.codes, ["INVALID_RECEIPT_ID"]);
+});
+
+test("§3.2: a present §2.4 optional field is part of the record hash, including when null", () => {
+  const { records } = makeExport();
+  const base = recordHash(records[0]);
+  const withStatus = { ...records[0], statusAtSubmission: null };
+  assert.notEqual(recordHash(withStatus), base);
+  const withRead = { ...records[0], statusAtSubmission: { readAt: "2026-11-26T10:00:00.000Z", revocationSeq: 0 } };
+  assert.notEqual(recordHash(withRead), recordHash(withStatus));
+  const { statusAtSubmission: _drop, ...withoutField } = withRead;
+  assert.equal(recordHash(withoutField), base);
 });

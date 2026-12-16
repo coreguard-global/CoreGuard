@@ -450,19 +450,26 @@ export fails instead of looking plausible.
 import { resolveNachweisExport } from "@coreguard/agent-commerce/profiles/nachweis-v1.mjs";
 
 const res = resolveNachweisExport(exportDoc, "3cbb6b2c…");
-// res.codes: [] on a clean record; otherwise RECORD_NOT_FOUND, HASH_MISMATCH,
-// UNEXPECTED_KIND, REF_MISSING, INTENT_HASH_MISMATCH, AMOUNT_DRIFT,
-// CURRENCY_DRIFT, RAIL_DRIFT, PAYEE_DRIFT, INVALID_RECEIPT_ID, NO_RECORDS
+// res.codes: [] on a clean record; otherwise NO_RECORDS, INVALID_RECEIPT_ID,
+// RECORD_NOT_FOUND, AMBIGUOUS_RECORD, HASH_MISMATCH, UNEXPECTED_KIND,
+// REF_MISSING, AMBIGUOUS_REF, REF_CYCLE, REF_HASH_MISMATCH, INTENT_MISSING,
+// INTENT_HASH_MISMATCH, AMOUNT_DRIFT, CURRENCY_DRIFT, RAIL_DRIFT, PAYEE_DRIFT
+// res.reached: every record reached through refId, each one recomputed
 // res.boundary: no signature, credential, revocation or lookup verification
 ```
 
-It reproduces the reference record-id layout: the resolver's `recordHash()`
-matched all seven records of the public `nachweis-demo-allow` fixture. A second
-implementation in `implementations/python/` (stdlib only) re-derives the same
-seven ids and the same drift codes from the committed fixture, and a parity
-test runs both. It is a port by the same author, not an independent audit. It
-does not verify signatures or the mandate credential, and there is no lookup by
-hash; the holder supplies the export. `VERIFIED != SAFE`.
+This follows `docs/nachweis-format.md` §8 (prokura-verify, Apache-2.0): it
+recomputes every record reached from the `receipt_id`, derives `intentHash`
+from `decision.intent` instead of comparing two stored strings, reports a
+ref that leaves the export as `EXTERNAL` (not a failure), and names drift per
+§8.4. Pass `{ drift: false }` to skip that optional layer. It reproduces the
+reference record-id layout: `recordHash()` matched all seven records of the
+public `nachweis-demo-allow` fixture. A second implementation in
+`implementations/python/` (stdlib only) re-derives the same ids and the same
+resolution report from the committed fixture, and a parity test runs both. It
+is a port by the same author, not an independent audit. It does not verify
+signatures or the mandate credential, and there is no lookup by hash; the
+holder supplies the export. `VERIFIED != SAFE`.
 
 ## Boundaries (standing)
 
