@@ -74,12 +74,20 @@ def create_memory_store():
     def get(key):
         return rows.get(key)
 
+    def compare_and_set(key, expected_state, next_row):
+        current = rows.get(key)
+        if current is None or current["state"] != expected_state:
+            return {"ok": False, "row": current}
+        rows[key] = next_row
+        return {"ok": True, "row": next_row}
+
     def size():
         return len(rows)
 
     return {
         "insertIfAbsent": insert_if_absent,
         "get": get,
+        "compareAndSet": compare_and_set,
         "size": size,
         "_rows": rows,
     }
@@ -125,6 +133,20 @@ def create_purchase_gate(store=None, authenticate=None, clock=None,
         if extra:
             base.update(extra)
         return dict(base)
+
+    def commit_transition(key, expected_state, next_row):
+        if "compareAndSet" in store:
+            return store["compareAndSet"](key, expected_state, next_row)
+        current = store["get"](key)
+        if not current or current["state"] != expected_state:
+            return {"ok": False, "row": current}
+        current.update(next_row)
+        return {"ok": True, "row": current}
+
+    def settled_result(row, receipt):
+        if row.get("receipt") == receipt:
+            return {"code": "SETTLED", "receipt": row["receipt"]}
+        return {"code": "RECEIPT_CONFLICT", "receipt": None, "storedReceipt": row["receipt"]}
 
     def reserve(ctx=None, purchase_id=None, intent_digest=None):
         owner = owner_from(ctx)
@@ -189,9 +211,18 @@ def create_purchase_gate(store=None, authenticate=None, clock=None,
             return {"code": "ARTIFACT_ALREADY_ATTACHED"}
         if not isinstance(artifact, dict):
             return {"code": "NO_ARTIFACT"}
-        row["artifact"] = dict(artifact)
-        row["state"] = "SIGNED"
-        return {"code": "SIGNED", "artifact": row["artifact"]}
+        next_row = dict(row)
+        next_row["artifact"] = dict(artifact)
+        next_row["state"] = "SIGNED"
+        committed = commit_transition(_key_for(owner, purchase_id), "RESERVED", next_row)
+        if not committed["ok"]:
+            current = committed["row"] or store["get"](_key_for(owner, purchase_id))
+            if not current or current["owner"] != owner:
+                return {"code": "NOT_RESERVED"}
+            if current["intentDigest"] != intent_digest:
+                return {"code": "INTENT_MISMATCH"}
+            return {"code": "ARTIFACT_ALREADY_ATTACHED"}
+        return {"code": "SIGNED", "artifact": next_row["artifact"]}
 
     def mark_settled(ctx=None, purchase_id=None, intent_digest=None, receipt=None):
         owner = owner_from(ctx)
@@ -202,13 +233,28 @@ def create_purchase_gate(store=None, authenticate=None, clock=None,
             return {"code": "NOT_RESERVED"}
         if row["intentDigest"] != intent_digest:
             return {"code": "INTENT_MISMATCH"}
+        if row["state"] == "SETTLED":
+            if not isinstance(receipt, dict):
+                return {"code": "NO_RECEIPT"}
+            return settled_result(row, receipt)
         if row["state"] != "SIGNED":
             return {"code": "NOT_SIGNED"}
         if not isinstance(receipt, dict):
             return {"code": "NO_RECEIPT"}
-        row["receipt"] = dict(receipt)
-        row["state"] = "SETTLED"
-        return {"code": "SETTLED", "receipt": row["receipt"]}
+        next_row = dict(row)
+        next_row["receipt"] = dict(receipt)
+        next_row["state"] = "SETTLED"
+        committed = commit_transition(_key_for(owner, purchase_id), "SIGNED", next_row)
+        if not committed["ok"]:
+            current = committed["row"] or store["get"](_key_for(owner, purchase_id))
+            if not current or current["owner"] != owner:
+                return {"code": "NOT_RESERVED"}
+            if current["intentDigest"] != intent_digest:
+                return {"code": "INTENT_MISMATCH"}
+            if current["state"] == "SETTLED":
+                return settled_result(current, receipt)
+            return {"code": "NOT_SIGNED"}
+        return {"code": "SETTLED", "receipt": next_row["receipt"]}
 
     return {
         "version": SPEC,

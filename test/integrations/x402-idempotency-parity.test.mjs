@@ -43,7 +43,7 @@ test("the Python harness passes its own unit tests without network or third-part
     "-p", "test_x402_idempotency.py",
   ], { cwd: ROOT, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);
-  assert.match(r.stderr, /Ran 5 tests/);
+  assert.match(r.stderr, /Ran 6 tests/);
   assert.match(r.stderr, /\bOK\b/);
 });
 
