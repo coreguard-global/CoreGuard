@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   IDEMPOTENCY_SPEC, IDEMPOTENCY_BOUNDARY, createMemoryStore,
   createPurchaseGate, createFacilitatorDedup, intentDigestOf,
+  classifyIdempotencyKey, httpStatusFor, HTTP_STATUS_MAP,
 } from "../../packages/x402/idempotency.mjs";
 
 const SOURCE = fileURLToPath(new URL("../../packages/x402/idempotency.mjs", import.meta.url));
@@ -220,4 +221,40 @@ test("distinct purchase ids over an identical quote stay independent", () => {
   const b = g.reserve({ ctx, purchaseId: "purchase-0011", intentDigest: d });
   assert.equal(a.code, "RESERVED");
   assert.equal(b.code, "RESERVED");
+});
+
+test("malformed identifier is its own named answer, never absent", () => {
+  const missing = classifyIdempotencyKey(undefined);
+  assert.equal(missing.code, "absent");
+  assert.equal(missing.present, false);
+
+  const short = classifyIdempotencyKey("short");
+  assert.equal(short.code, "malformed_identifier");
+  assert.equal(short.present, true);
+  assert.equal(short.key, null);
+
+  const badChars = classifyIdempotencyKey("not a valid key at all!!");
+  assert.equal(badChars.code, "malformed_identifier");
+
+  const tooLong = classifyIdempotencyKey("a".repeat(129));
+  assert.equal(tooLong.code, "malformed_identifier");
+
+  const valid = classifyIdempotencyKey("a".repeat(16));
+  assert.equal(valid.code, "ok");
+  assert.equal(valid.key, "a".repeat(16));
+
+  assert.deepEqual({ ...httpStatusFor("MALFORMED_IDENTIFIER") }, { status: 400, code: "malformed_identifier" });
+});
+
+test("CG-X402-IDEM/1 codes map to 200/409/503 settlement_unknown and never 402", () => {
+  assert.deepEqual({ ...httpStatusFor("REPLAY") }, { status: 200, code: "replay" });
+  assert.deepEqual({ ...httpStatusFor("RECEIPT_REPLAY") }, { status: 200, code: "replay" });
+  assert.deepEqual({ ...httpStatusFor("INTENT_MISMATCH") }, { status: 409, code: "intent_mismatch" });
+  assert.deepEqual({ ...httpStatusFor("PENDING") }, { status: 503, code: "settlement_pending", retryAfterSeconds: 1 });
+  assert.deepEqual({ ...httpStatusFor("UNKNOWN_RECONCILE_REQUIRED") }, { status: 503, code: "settlement_unknown" });
+  assert.deepEqual({ ...httpStatusFor("MALFORMED_IDENTIFIER") }, { status: 400, code: "malformed_identifier" });
+  for (const [code, response] of Object.entries(HTTP_STATUS_MAP)) {
+    assert.notEqual(response.status, 402, `${code} must never answer a fresh 402 after a settle attempt`);
+  }
+  assert.throws(() => httpStatusFor("NOT_A_CODE"), /unknown CG-X402-IDEM\/1 code/);
 });

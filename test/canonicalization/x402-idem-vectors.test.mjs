@@ -51,7 +51,7 @@ test("x402 idem vectors: committed vectors, harnesses, spec and store agree", ()
   const r = run();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /IDEM-VECTORS OK/);
-  assert.match(r.stdout, /7\/7 checks agreed/);
+  assert.match(r.stdout, /9\/9 checks agreed/);
 });
 
 test("x402 idem vectors: changing A10b to the same terms is caught", () => {

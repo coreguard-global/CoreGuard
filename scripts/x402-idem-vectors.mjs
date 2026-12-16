@@ -12,6 +12,8 @@
  *   a10a_replay        same key + same terms returns the stored receipt, one settlement
  *   a10b_conflict      same key + different terms is a named conflict, no replay
  *   persistent_store   createSqliteIdemStore survives restart and two connections
+ *   http_mapping       codes map to 200/409/503 settlement_unknown and never 402
+ *   malformed_identifier  malformed is its own named answer, separate from absent
  *   normative_text     the spec states the five answers and names the vectors
  *
  * Usage:
@@ -27,8 +29,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  HTTP_STATUS_MAP,
+  classifyIdempotencyKey,
   createPurchaseGate,
   createSqliteIdemStore,
+  httpStatusFor,
   intentDigestOf,
 } from "../packages/x402/idempotency.mjs";
 
@@ -199,6 +204,55 @@ let pyOut = null;
   }
 }
 
+// ---- http_mapping ----------------------------------------------------------
+{
+  const cases = [
+    ["REPLAY", 200, "replay"],
+    ["RECEIPT_REPLAY", 200, "replay"],
+    ["INTENT_MISMATCH", 409, "intent_mismatch"],
+    ["PENDING", 503, "settlement_pending"],
+    ["UNKNOWN_RECONCILE_REQUIRED", 503, "settlement_unknown"],
+    ["MALFORMED_IDENTIFIER", 400, "malformed_identifier"],
+  ];
+  const failed = [];
+  for (const [code, status, bodyCode] of cases) {
+    const r = httpStatusFor(code);
+    if (r.status !== status || r.code !== bodyCode) failed.push(`${code} -> ${r.status} ${r.code}`);
+  }
+  const never402 = Object.values(HTTP_STATUS_MAP).every((r) => r.status !== 402);
+  let unknownThrows = false;
+  try { httpStatusFor("NOT_A_CODE"); } catch { unknownThrows = true; }
+  const ok = failed.length === 0 && never402 && unknownThrows;
+  record(
+    "http_mapping",
+    ok,
+    ok
+      ? `${cases.length} codes map to 200/409/503 settlement_unknown and no mapped code returns 402`
+      : `${failed.join(", ")}${never402 ? "" : " · a code maps to 402"}${unknownThrows ? "" : " · unknown code did not throw"}`,
+  );
+}
+
+// ---- malformed_identifier --------------------------------------------------
+{
+  const absent = classifyIdempotencyKey(undefined);
+  const short = classifyIdempotencyKey("short");
+  const valid = classifyIdempotencyKey("a".repeat(16));
+  const badChars = classifyIdempotencyKey("not a valid key at all!!");
+  const ok =
+    absent.code === "absent" && absent.present === false &&
+    short.code === "malformed_identifier" && short.present === true &&
+    valid.code === "ok" && valid.key === "a".repeat(16) &&
+    badChars.code === "malformed_identifier" &&
+    httpStatusFor("MALFORMED_IDENTIFIER").status === 400;
+  record(
+    "malformed_identifier",
+    ok,
+    ok
+      ? "absent is not malformed; malformed_identifier is its own named answer (400)"
+      : `absent=${absent.code} short=${short.code} valid=${valid.code} badChars=${badChars.code}`,
+  );
+}
+
 // ---- normative_text --------------------------------------------------------
 {
   const required = [
@@ -207,6 +261,8 @@ let pyOut = null;
     "409",
     "503",
     "settlement_unknown",
+    "malformed_identifier",
+    "httpStatusFor",
     "createSqliteIdemStore",
     "A10a-same-key-same-terms",
     "A10b-same-key-different-terms",

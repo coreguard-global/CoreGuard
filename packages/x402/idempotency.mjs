@@ -31,6 +31,68 @@ export const IDEMPOTENCY_BOUNDARY =
 
 export const RESERVATION_STATES = Object.freeze(["RESERVED", "SIGNED", "SETTLED"]);
 export const INTENT_DIGEST_RE = /^sha256:[0-9a-f]{64}$/;
+export const IDEMPOTENCY_KEY_RE = /^[a-zA-Z0-9_-]{16,128}$/;
+
+/**
+ * classifyIdempotencyKey — close the malformed-identifier fork.
+ *
+ * `absent` means the header was not there: no dedupe was attempted and the
+ * request proceeds normally. `malformed_identifier` is its own named answer
+ * for a header that is present but fails the pattern; it is never folded into
+ * `absent`. `ok` carries the honored key.
+ */
+export function classifyIdempotencyKey(value) {
+  if (value === undefined || value === null) {
+    return Object.freeze({ present: false, code: "absent", key: null });
+  }
+  if (typeof value !== "string" || !IDEMPOTENCY_KEY_RE.test(value)) {
+    return Object.freeze({ present: true, code: "malformed_identifier", key: null });
+  }
+  return Object.freeze({ present: true, code: "ok", key: value });
+}
+
+/**
+ * The executable block behind the normative paragraph: every CG-X402-IDEM/1
+ * code maps to its HTTP answer. Replay and accepted first attempts are 200;
+ * named conflicts are 409; an in-flight duplicate is 503 `settlement_pending`;
+ * an ambiguous settle is 503 `settlement_unknown`; a malformed key is its own
+ * 400 `malformed_identifier`. No mapped code returns 402: after a settle
+ * attempt a fresh 402 would invite a second payment.
+ */
+export const HTTP_STATUS_MAP = Object.freeze({
+  RESERVED: Object.freeze({ status: 200, code: "reserved" }),
+  SIGNED: Object.freeze({ status: 200, code: "signed" }),
+  SETTLED: Object.freeze({ status: 200, code: "settled" }),
+  ACCEPTED: Object.freeze({ status: 200, code: "accepted" }),
+  REPLAY: Object.freeze({ status: 200, code: "replay" }),
+  RECEIPT_REPLAY: Object.freeze({ status: 200, code: "replay" }),
+  INTENT_MISMATCH: Object.freeze({ status: 409, code: "intent_mismatch" }),
+  OWNER_CONFLICT: Object.freeze({ status: 409, code: "conflict" }),
+  PAYER_CONFLICT: Object.freeze({ status: 409, code: "conflict" }),
+  RESERVATION_LAPSED: Object.freeze({ status: 409, code: "reservation_lapsed" }),
+  RESERVATION_EXPIRED: Object.freeze({ status: 409, code: "reservation_expired" }),
+  ARTIFACT_ALREADY_ATTACHED: Object.freeze({ status: 409, code: "artifact_already_attached" }),
+  NOT_SIGNED: Object.freeze({ status: 409, code: "not_signed" }),
+  PENDING: Object.freeze({ status: 503, code: "settlement_pending", retryAfterSeconds: 1 }),
+  UNKNOWN_RECONCILE_REQUIRED: Object.freeze({ status: 503, code: "settlement_unknown" }),
+  MALFORMED_IDENTIFIER: Object.freeze({ status: 400, code: "malformed_identifier" }),
+  INVALID_PURCHASE_ID: Object.freeze({ status: 400, code: "invalid_purchase_id" }),
+  INVALID_INTENT_DIGEST: Object.freeze({ status: 400, code: "invalid_intent_digest" }),
+  INVALID_PAYLOAD_DIGEST: Object.freeze({ status: 400, code: "invalid_payload_digest" }),
+  NO_ARTIFACT: Object.freeze({ status: 400, code: "no_artifact" }),
+  NO_RECEIPT: Object.freeze({ status: 400, code: "no_receipt" }),
+  INVALID_CLOCK: Object.freeze({ status: 500, code: "invalid_clock" }),
+  PAYER_NOT_VERIFIED: Object.freeze({ status: 401, code: "payer_not_verified" }),
+  UNAUTHENTICATED: Object.freeze({ status: 401, code: "unauthenticated" }),
+  NOT_RESERVED: Object.freeze({ status: 404, code: "not_reserved" }),
+  EXPIRED: Object.freeze({ status: 410, code: "expired" }),
+});
+
+export function httpStatusFor(code) {
+  const hit = HTTP_STATUS_MAP[code];
+  if (!hit) throw new TypeError(`httpStatusFor: unknown CG-X402-IDEM/1 code ${JSON.stringify(code)}`);
+  return hit;
+}
 
 /** Digest of a caller-supplied canonical intent. No terms are invented here. */
 export function intentDigestOf(intent) {

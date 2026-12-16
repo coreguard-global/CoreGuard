@@ -74,9 +74,33 @@ Candidate: `CG-X402-IDEM/1` in `packages/x402/idempotency.mjs`, with the vectors
 - `node scripts/x402-idem-vectors.mjs` — the two reservation vectors, byte parity, and the persistent store.
 - `node --test test/integrations/x402-idempotency-parity.test.mjs test/integrations/x402-idempotency.test.mjs test/canonicalization/x402-idem-vectors.test.mjs` — the contract tests.
 
+## 6. Executable mapping and the malformed-identifier closure
+
+The paragraph in §2 has code behind it in [`packages/x402/idempotency.mjs`](../packages/x402/idempotency.mjs):
+`httpStatusFor(code)` maps every CG-X402-IDEM/1 code to its HTTP answer, and no mapped code
+returns `402`.
+
+| CG-X402-IDEM/1 code | HTTP | body code |
+|---|---|---|
+| `REPLAY`, `RECEIPT_REPLAY` | 200 | `replay` (stored artifact or receipt) |
+| `RESERVED`, `SIGNED`, `SETTLED`, `ACCEPTED` | 200 | first attempt accepted |
+| `INTENT_MISMATCH` | 409 | `intent_mismatch` |
+| `PENDING` | 503 | `settlement_pending` with `Retry-After: 1` |
+| `UNKNOWN_RECONCILE_REQUIRED` | 503 | `settlement_unknown` |
+| `MALFORMED_IDENTIFIER` | 400 | `malformed_identifier` |
+
+The malformed-identifier fork is closed on the named-answer side: `classifyIdempotencyKey(value)`
+returns `absent` when the header was not there (no dedupe attempted; the request proceeds
+normally), `malformed_identifier` when the header was present but failed
+`^[a-zA-Z0-9_-]{16,128}$`, and `ok` with the honored key otherwise. `malformed_identifier` is
+never folded into `absent`. The alternative closure option from the thread — echo the honored
+id on the first response — stays recorded as the backwards-compatible option, not silently
+dropped.
+
 What these establish: the documented state machine has one behavior across two runtimes and
-two independently written implementations, the two reservation vectors resolve as stated, and
-the SQLite store persists across restart and across two connections. What they do not
-establish: cross-process atomicity under adversarial load, chain finality, signature
-validity, safety, compliance, compatibility or endorsement. `VERIFIED != SAFE`,
-`PASS != SAFE`.
+two independently written implementations, the two reservation vectors resolve as stated, the
+HTTP mapping answers 200/409/503 `settlement_unknown` and never 402, the malformed-id answer
+is separate from `absent`, and the SQLite store persists across restart and across two
+connections. What they do not establish: cross-process atomicity under adversarial load,
+chain finality, signature validity, safety, compliance, compatibility or endorsement.
+`VERIFIED != SAFE`, `PASS != SAFE`.
