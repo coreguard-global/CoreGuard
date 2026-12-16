@@ -2,13 +2,13 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-16T19:52:12Z",
-  "measuredOnCommit": "9345c43c93abd52f900451cc1a16587e6a95bb50",
+  "measuredAtUtc": "2026-12-16T20:18:56Z",
+  "measuredOnCommit": "c89853f8674bc527ed648d28abc7c46efe4e8e03",
   "metrics": [
     {
       "id": "tests",
       "label": "Tests (full suite, machine-pinned)",
-      "value": 2528,
+      "value": 2529,
       "unit": "tests",
       "source": "docs/state-snapshot.json#testsTotal",
       "note": "Pass count of the last green `npm test`; the suite asserts this number."

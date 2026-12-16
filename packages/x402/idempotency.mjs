@@ -132,6 +132,33 @@ function awaitImportSqlite() {
   return { DatabaseSync: Function('return require("node:sqlite")')().DatabaseSync };
 }
 
+const SQLITE_BUSY = 5;
+const isSqliteBusy = (e) =>
+  e?.errcode === SQLITE_BUSY || /database is locked|SQLITE_BUSY/i.test(`${e?.errstr ?? ""} ${e?.message ?? ""}`);
+const sleepSync = (ms) => {
+  try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { /* Atomics.wait unavailable: retry immediately */ }
+};
+
+/**
+ * Run one PRAGMA/DDL statement, retrying a bounded number of times on
+ * SQLITE_BUSY. `busy_timeout` covers ordinary statement contention, but
+ * switching the journal mode to WAL takes an exclusive lock and SQLite reports
+ * SQLITE_BUSY instead of waiting on the busy handler while another process
+ * holds one — so two processes opening the same fresh DB file at once raced
+ * here and one died with "database is locked".
+ */
+function execBusyRetry(db, sql, { attempts = 100, delayMs = 50 } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      db.exec(sql);
+      return;
+    } catch (e) {
+      if (!isSqliteBusy(e) || attempt >= attempts - 1) throw e;
+      sleepSync(delayMs);
+    }
+  }
+}
+
 /**
  * Durable SQLite store for the purchase gate (Node >=22 node:sqlite,
  * experimental). Atomic across processes that share the same DB file through
@@ -143,8 +170,10 @@ export function createSqliteIdemStore({ dbPath = ":memory:" } = {}) {
   let DatabaseSync;
   try { ({ DatabaseSync } = awaitImportSqlite()); } catch (e) { throw new Error(`createSqliteIdemStore: node:sqlite unavailable: ${e.message}`); }
   const db = new DatabaseSync(dbPath);
-  db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;`);
-  db.exec(`CREATE TABLE IF NOT EXISTS idem_rows (
+  db.exec(`PRAGMA busy_timeout=5000;`);
+  execBusyRetry(db, `PRAGMA journal_mode=WAL;`);
+  execBusyRetry(db, `PRAGMA synchronous=FULL;`);
+  execBusyRetry(db, `CREATE TABLE IF NOT EXISTS idem_rows (
     row_key TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     purchase_id TEXT NOT NULL,

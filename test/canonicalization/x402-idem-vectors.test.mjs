@@ -150,3 +150,44 @@ console.log(r.code);
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("x402 idem vectors: opening the SQLite store waits out a short writer lock instead of failing with database is locked", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "x402-idem-writer-lock-"));
+  const db = join(dir, "idem.db");
+  const idemUrl = pathToFileURL(join(REPO, "packages", "x402", "idempotency.mjs")).href;
+  // A writer holding an exclusive lock on a DELETE-journal DB: switching to
+  // WAL takes an exclusive lock and SQLite returns SQLITE_BUSY without invoking
+  // the busy handler, which is the CI shard 4/4 failure this guards against.
+  const locker = `
+import { DatabaseSync } from "node:sqlite";
+const db = new DatabaseSync(process.env.DB);
+db.exec("PRAGMA journal_mode=DELETE; CREATE TABLE hold(x); BEGIN IMMEDIATE; INSERT INTO hold VALUES(1);");
+process.stdout.write("LOCKED\\n");
+const sab = new SharedArrayBuffer(4);
+Atomics.wait(new Int32Array(sab), 0, 0, 400);
+db.exec("COMMIT;");
+db.close();
+`;
+  const holder = spawn(process.execPath, ["--input-type=module", "-e", locker], {
+    cwd: REPO,
+    env: { ...process.env, DB: db },
+  });
+  let holderErr = "";
+  holder.stderr.on("data", (d) => { holderErr += d; });
+  try {
+    await new Promise((resolve, reject) => {
+      holder.stdout.once("data", resolve);
+      holder.once("error", reject);
+      holder.once("close", (code) => {
+        if (code !== 0) reject(new Error(`lock holder exited ${code}: ${holderErr}`));
+      });
+    });
+    const { createSqliteIdemStore } = await import(idemUrl);
+    const store = createSqliteIdemStore({ dbPath: db });
+    assert.equal(store.kind, "sqlite");
+    store.close();
+  } finally {
+    if (holder.exitCode === null) await new Promise((resolve) => holder.once("close", resolve));
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
