@@ -248,14 +248,20 @@ a third reader written from the prose in this file with no vendor adapter behind
 
 | input | rows matched | report SHA-256 |
 |---|---|---|
-| Boundra's original fixture, 12 rows | 12 / 12 | `c9ba5aac6f01a511999132dd1e83739fdea6a22a3d3d049d55254d549b2d7b70` |
-| the merged fixture, 14 rows | 14 / 14 | `0985a999a805b3156afdcf7fe69cd44e1b1938439a3d2fdb1103a37de888df1b` |
+| Boundra's original fixture, 12 rows | 12 / 12 | `03b674d2a331fe98fe09afb3162ae59973f5179e2abd254a1d1ad970b5ed9536` |
+| the merged fixture, 14 rows | 14 / 14 | `89848e858ec6e3eae40e56871fd8b7065d288156d47778b9bbb246a03de92fa1` |
 
 Both hashes moved from the values first measured in this file (`68c5cad8…` and `e0071e69…`) when the layer
 set gained U+001C–U+001F, which §3 had always placed at `host_resolution` and the checker did not annotate:
 the report carries the layer per row, so covering the rest of the layer moves the hash without changing a
 single outcome (still 12/12 and 14/14). The earlier values were correct for the narrower set, and are
 recorded here rather than dropped.
+
+Both hashes moved once more when the report stopped carrying the Node runtime version (`checkedWith`).
+That field made one fixture digest differently on Node 22 and Node 24, so the pinned digest went red on
+one leg and green on the other while every row still agreed; the report now covers inputs and named
+outcomes only, and both legs print the same bytes. The previous pair (`c9ba5aac…` and `0985a999…`) was
+correct for the runtime-carrying report, and is recorded here rather than dropped.
 
 What that establishes: three readers now agree on the same inputs — a TypeScript adapter, a Python
 runner and this checker — which is a different claim from two copies of one implementation agreeing.
@@ -282,7 +288,7 @@ from that file rather than declaring its own; the §2 list, every §3 control ro
 when any §3 cell (`in White_Space`, `after trim`, P0, `refused at`) disagrees with what the module
 computes, when §10's `WS` literal differs, when §10's `trimWS` disagrees with the module on any code
 point through U+3000 or on any fixture value, when the committed fixture stops reporting 14/14 with
-report digest `0985a999a805b3156afdcf7fe69cd44e1b1938439a3d2fdb1103a37de888df1b`, or when the checker
+report digest `89848e858ec6e3eae40e56871fd8b7065d288156d47778b9bbb246a03de92fa1`, or when the checker
 grows a local set again. `--spec <path>` points it at a mutated copy, which is how its own negative
 controls prove each check bites.
 
