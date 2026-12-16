@@ -101,6 +101,30 @@
       "notEvidence": []
     }
   ],
+  "vectors": [
+    {
+      "id": "settlement-pending-timeout-lookup-failure",
+      "description": "A timeout or a failed lookup leaves the claim settlement_pending; it never becomes settled, refused or no_record.",
+      "cases": [
+        {
+          "evidence": {
+            "kind": "timeout"
+          },
+          "expected": {
+            "outcome": "settlement_pending"
+          }
+        },
+        {
+          "evidence": {
+            "kind": "lookup_failed"
+          },
+          "expected": {
+            "outcome": "settlement_pending"
+          }
+        }
+      ]
+    }
+  ],
   "notClaimed": [
     "that any implementation passes these cases",
     "that the outcome names are final beyond this packetId",

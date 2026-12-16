@@ -14,6 +14,7 @@
  *   reconcile_rules      the packet's reconcile rules equal the module's
  *   retention_floor      the rule string matches and the floor is max(dispute, refund)
  *   terminal_resolution  the rows equal the module and resolvePending follows them
+ *   pending_vector       the pending vector equals the module and resolves to settlement_pending
  *   lookup_behaviour     classifyLookup follows the reconcile rules
  *
  * Usage:
@@ -35,6 +36,8 @@ import {
   FORBIDDEN_TERMINAL_NAMES,
   OUTCOME_PACKET_ID,
   PENDING_ALIASES,
+  PENDING_VECTOR,
+  PENDING_VECTOR_ID,
   RECONCILE_RULES,
   RETENTION_FLOOR_RULE,
   TERMINAL_RESOLUTION,
@@ -50,7 +53,7 @@ const DEFAULT_PACKET = join(REPO, "spec", "x402-settlement-outcome-v0.1.json");
 const INTEROP_PACKET = join(REPO, "spec", "x402-interop-observability-v0.1.json");
 
 /** sha256 of the normalized packet bytes; a packet edit must move this on purpose. */
-const PACKET_DIGEST = "63a3cd8b0f3c0888e6c807ef7ac0a22ae10df9a6c9fbff95d31f541138ca868a";
+const PACKET_DIGEST = "1842671881933d584b14dcfe7b1f0e2aaed8390a6cef076724868cb8e1af42af";
 
 const sha256 = (text) => createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex");
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -183,6 +186,35 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
     rowsOk && failed.length === 0
       ? `${TERMINAL_RESOLUTION.length} rows agree · ${behaviour.length}/${behaviour.length} evidence cases agree`
       : `${rowsOk ? "" : "rows differ from the module · "}${failed.join(", ")}`,
+  );
+}
+
+// ---- pending_vector --------------------------------------------------------
+{
+  const vectors = Array.isArray(packet.vectors) ? packet.vectors : [];
+  const match = vectors.length === 1 && same(vectors[0], PENDING_VECTOR);
+  const cases = vectors[0]?.cases ?? [];
+  const behaviour = cases.map((c) => [
+    `${c.evidence?.kind} -> ${c.expected?.outcome}`,
+    resolvePending({ evidence: c.evidence }).outcome === c.expected?.outcome,
+  ]);
+  const hasTimeout = cases.some((c) => c.evidence?.kind === "timeout" && c.expected?.outcome === "settlement_pending");
+  const hasLookup = cases.some((c) => c.evidence?.kind === "lookup_failed" && c.expected?.outcome === "settlement_pending");
+  const noTerminal = cases.length > 0 && cases.every((c) => c.expected?.outcome === "settlement_pending");
+  const failedCases = behaviour.filter(([, ok]) => !ok).map(([name]) => name);
+  const ok = match && hasTimeout && hasLookup && noTerminal && failedCases.length === 0;
+  const reasons = [];
+  if (!match) reasons.push("vector differs from the module");
+  if (!hasTimeout) reasons.push("timeout case missing");
+  if (!hasLookup) reasons.push("lookup_failed case missing");
+  if (!noTerminal) reasons.push("a case expects a non-pending outcome");
+  if (failedCases.length) reasons.push(failedCases.join(", "));
+  record(
+    "pending_vector",
+    ok,
+    ok
+      ? `${PENDING_VECTOR_ID}: ${cases.length}/${cases.length} cases resolve to settlement_pending (timeout, lookup_failed)`
+      : reasons.join(" · "),
   );
 }
 

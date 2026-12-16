@@ -33,6 +33,17 @@ export const RECONCILE_RULES = [
 
 export const RETENTION_FLOOR_RULE = "max(disputeWindowSeconds, refundWindowSeconds)";
 
+/** The pending vector: timeout or a failed lookup keeps the claim settlement_pending. */
+export const PENDING_VECTOR_ID = "settlement-pending-timeout-lookup-failure";
+export const PENDING_VECTOR = {
+  id: PENDING_VECTOR_ID,
+  description: "A timeout or a failed lookup leaves the claim settlement_pending; it never becomes settled, refused or no_record.",
+  cases: [
+    { evidence: { kind: "timeout" }, expected: { outcome: "settlement_pending" } },
+    { evidence: { kind: "lookup_failed" }, expected: { outcome: "settlement_pending" } },
+  ],
+};
+
 /**
  * The retention floor is the larger of the dispute window and the seller
  * refund window. Cache convenience is never a floor. Fail closed on anything

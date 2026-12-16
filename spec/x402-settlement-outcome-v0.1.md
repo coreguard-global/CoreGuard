@@ -2,17 +2,18 @@
 
 **Status:** `DRAFT_FROZEN_FOR_REVIEW` · **Date:** 2026-12-16
 **Packet id:** `x402-settlement-outcome-v0.1`
-**Frozen bytes:** [`x402-settlement-outcome-v0.1.json`](x402-settlement-outcome-v0.1.json) — 3,993 bytes
-**Digest:** `63a3cd8b0f3c0888e6c807ef7ac0a22ae10df9a6c9fbff95d31f541138ca868a`
+**Frozen bytes:** [`x402-settlement-outcome-v0.1.json`](x402-settlement-outcome-v0.1.json) — 4,586 bytes
+**Digest:** `1842671881933d584b14dcfe7b1f0e2aaed8390a6cef076724868cb8e1af42af`
 
 This file is a pointer, not a second copy: the packet is the JSON beside it, and the digest
 is over those bytes. Landing it here gives the packet a commit pin instead of a comment id.
 
 ## What is frozen
 
-The three client-facing outcome names, the reconcile rules, the retention floor rule and the
-terminal-resolution rows. Nothing else. A change to any of them is a new packet id and a new
-digest, so a reviewer can tell "the packet moved" from "my copy drifted".
+The three client-facing outcome names, the reconcile rules, the retention floor rule, the
+terminal-resolution rows and the pending vector. Nothing else. A change to any of them is a
+new packet id and a new digest, so a reviewer can tell "the packet moved" from "my copy
+drifted".
 
 ## What it names
 
@@ -37,6 +38,14 @@ for the original operation flips it to `refused`; a timeout, a failed lookup or 
 inclusion leaves it pending; retention expiry yields `no_record`, a fact about the store's
 memory, never "the operation never executed".
 
+The committed `vectors` array carries one pending vector,
+`settlement-pending-timeout-lookup-failure`: a `timeout` case and a `lookup_failed` case, both
+expected to resolve to `settlement_pending` and never to a terminal outcome.
+`node scripts/x402-outcome-sync.mjs` runs each case through the rules module and fails if
+either flips. The digest moved from `63a3cd8b0f3c0888e6c807ef7ac0a22ae10df9a6c9fbff95d31f541138ca868a`
+(3,993 bytes) when the vector was added; the outcome names, reconcile rules and
+terminal-resolution rows did not change.
+
 ## Claim boundary
 
 Outcome names and the evidence that resolves them only. No implementation in this packet, no
@@ -47,14 +56,14 @@ load, or production readiness. `VERIFIED != SAFE` and `PASS != SAFE`.
 
 Parse the JSON, re-serialize it as `JSON.stringify(parsed, null, 2)` with a single trailing
 newline, and SHA-256 the UTF-8 bytes. The published value was re-derived from this file before
-it was committed: 3,993 bytes and
-`63a3cd8b0f3c0888e6c807ef7ac0a22ae10df9a6c9fbff95d31f541138ca868a` on node v24.22.1.
+it was committed: 4,586 bytes and
+`1842671881933d584b14dcfe7b1f0e2aaed8390a6cef076724868cb8e1af42af` on node v24.22.1.
 
 ## One source for the rules
 
 The executable form of the same rules is
 [`x402-settlement-outcome-v0.1.mjs`](x402-settlement-outcome-v0.1.mjs). The packet's vocabulary,
-reconcile rules, retention floor and terminal-resolution rows are compared against that module
+reconcile rules, retention floor, terminal-resolution rows and pending vector are compared against that module
 by `node scripts/x402-outcome-sync.mjs`, which exits 1 on any disagreement. The outcome names
 are also checked against the reconciliation contract (`packages/x402/reconciliation.mjs`) and
 the frozen interop packet (`x402-interop-observability-v0.1.json`), so the three vocabularies

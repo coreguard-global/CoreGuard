@@ -41,7 +41,7 @@ test("x402 outcome: committed packet and rules module agree", () => {
   const r = run();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /OUTCOME-SYNC OK/);
-  assert.match(r.stdout, /7\/7 checks agreed/);
+  assert.match(r.stdout, /8\/8 checks agreed/);
 });
 
 test("x402 outcome: a packet edit moves the digest and is caught", () => {
@@ -94,6 +94,25 @@ test("x402 outcome: a terminal-resolution row edit is caught", () => {
     const r = run(copy);
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /FAIL terminal_resolution/);
+  } finally {
+    cleanup();
+  }
+});
+
+test("x402 outcome: a pending-vector edit is caught", () => {
+  const { copy, cleanup } = mutatedCopy((p) => ({
+    ...p,
+    vectors: p.vectors.map((v) => ({
+      ...v,
+      cases: v.cases.map((c) =>
+        c.evidence?.kind === "timeout" ? { ...c, expected: { outcome: "settled" } } : c,
+      ),
+    })),
+  }));
+  try {
+    const r = run(copy);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL pending_vector/);
   } finally {
     cleanup();
   }
