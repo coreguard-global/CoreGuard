@@ -63,6 +63,64 @@ export function createMemoryStore() {
   });
 }
 
+function awaitImportSqlite() {
+  // node:sqlite is synchronous in Node 22+.
+  const mod = process.getBuiltinModule?.("node:sqlite");
+  if (mod?.DatabaseSync) return { DatabaseSync: mod.DatabaseSync };
+  return { DatabaseSync: Function('return require("node:sqlite")')().DatabaseSync };
+}
+
+/**
+ * Durable SQLite store for the purchase gate (Node >=22 node:sqlite,
+ * experimental). Atomic across processes that share the same DB file through
+ * SQLite locking and the PRIMARY KEY constraint. This is durability/atomicity
+ * evidence for the store boundary, not settlement finality and not a safety
+ * claim. The gate persists every state transition through `save`.
+ */
+export function createSqliteIdemStore({ dbPath = ":memory:" } = {}) {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = awaitImportSqlite()); } catch (e) { throw new Error(`createSqliteIdemStore: node:sqlite unavailable: ${e.message}`); }
+  const db = new DatabaseSync(dbPath);
+  db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;`);
+  db.exec(`CREATE TABLE IF NOT EXISTS idem_rows (
+    row_key TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    purchase_id TEXT NOT NULL,
+    intent_digest TEXT NOT NULL,
+    state TEXT NOT NULL,
+    row_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+  const getStmt = db.prepare(`SELECT row_json FROM idem_rows WHERE row_key=?`);
+  const insStmt = db.prepare(`INSERT INTO idem_rows(row_key,owner,purchase_id,intent_digest,state,row_json,updated_at) VALUES(?,?,?,?,?,?,?)`);
+  const updStmt = db.prepare(`UPDATE idem_rows SET state=?, row_json=?, updated_at=? WHERE row_key=?`);
+  const countStmt = db.prepare(`SELECT COUNT(*) AS n FROM idem_rows`);
+  const parse = (r) => (r ? JSON.parse(r.row_json) : null);
+  return Object.freeze({
+    kind: "sqlite",
+    durable: dbPath !== ":memory:",
+    dbPath,
+    insertIfAbsent(key, makeRow) {
+      const existing = parse(getStmt.get(key));
+      if (existing) return { inserted: false, row: existing };
+      const row = makeRow();
+      try {
+        insStmt.run(key, row.owner, row.purchaseId, row.intentDigest, row.state, JSON.stringify(row), Number(row.reservedAt ?? 0));
+        return { inserted: true, row: structuredClone(row) };
+      } catch (e) {
+        // PRIMARY KEY race: another process won.
+        const after = parse(getStmt.get(key));
+        if (after) return { inserted: false, row: after };
+        throw e;
+      }
+    },
+    get(key) { return parse(getStmt.get(key)); },
+    save(key, row) { updStmt.run(row.state, JSON.stringify(row), Number(row.reservedAt ?? 0), key); return { ok: true }; },
+    size() { return Number(countStmt.get().n); },
+    close() { db.close(); },
+  });
+}
+
 function isPositiveInt(value) {
   return Number.isInteger(value) && value > 0;
 }
@@ -234,7 +292,8 @@ export function createPurchaseGate({
   function attachArtifact({ ctx, purchaseId, intentDigest, artifact } = {}) {
     const owner = ownerFrom(ctx);
     if (owner === null) return Object.freeze({ code: "UNAUTHENTICATED" });
-    const row = store.get(keyFor(owner, purchaseId));
+    const key = keyFor(owner, purchaseId);
+    const row = store.get(key);
     if (!row || row.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
     if (row.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
     const attachedAt = Number(clock());
@@ -247,6 +306,7 @@ export function createPurchaseGate({
     }
     row.artifact = Object.freeze({ ...artifact });
     row.state = "SIGNED";
+    if (typeof store.save === "function") store.save(key, row);
     return Object.freeze({ code: "SIGNED", artifact: row.artifact });
   }
 
@@ -254,13 +314,15 @@ export function createPurchaseGate({
   function markSettled({ ctx, purchaseId, intentDigest, receipt } = {}) {
     const owner = ownerFrom(ctx);
     if (owner === null) return Object.freeze({ code: "UNAUTHENTICATED" });
-    const row = store.get(keyFor(owner, purchaseId));
+    const key = keyFor(owner, purchaseId);
+    const row = store.get(key);
     if (!row || row.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
     if (row.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
     if (row.state !== "SIGNED") return Object.freeze({ code: "NOT_SIGNED" });
     if (receipt === null || typeof receipt !== "object") return Object.freeze({ code: "NO_RECEIPT" });
     row.receipt = Object.freeze({ ...receipt });
     row.state = "SETTLED";
+    if (typeof store.save === "function") store.save(key, row);
     return Object.freeze({ code: "SETTLED", receipt: row.receipt });
   }
 

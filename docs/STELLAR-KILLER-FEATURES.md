@@ -45,4 +45,4 @@ Targets: Freighter, Albedo, xBull, Lobstr, Rabet, Soroswap, Phoenix, Aquarius, B
 - Live testnet demo: npm run stellar:demo (real tx verified + replayed)
 - Packages: packages/stellar/, packages/stellar-agent/, packages/stellar-killer/, packages/agent-gate/
 - Tests: all passing, CI green
-- Measured: 2511 tests, 1942 files / 0 violations, 0 red checks (state-snapshot)
+- Measured: 2517 tests, 1946 files / 0 violations, 0 red checks (state-snapshot)

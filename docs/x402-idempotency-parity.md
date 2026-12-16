@@ -50,12 +50,21 @@ replay, and the opaque cross-owner answer.
 
 Two precision notes belong with the matrix, because the spec text outlives the code. `PENDING` and `RESERVATION_LAPSED` are read views of one `RESERVED` row, before and after its expiry; the store holds `RESERVED`, `SIGNED` and `SETTLED` only. And the opaque conflict is a response-shape guarantee produced after the same lookups as the detailed path — constant-time behavior is a deployment property recorded as an implementation note, not a claim a conformance test can read off a response.
 
+## Reservation vectors and the persistent store
+
+The concrete next step promised in the thread is committed beside the matrix:
+[`spec/x402-idempotency-reservation-v0.1.md`](../spec/x402-idempotency-reservation-v0.1.md) carries the five design answers as one normative paragraph, and [`spec/x402-idempotency-reservation-v0.1.json`](../spec/x402-idempotency-reservation-v0.1.json) carries two reservation vectors — `A10a-same-key-same-terms` (replay the stored receipt) and `A10b-same-key-different-terms` (named conflict, no replay) — that both harnesses execute.
+
+For the independent behavioral assessment, `createSqliteIdemStore({ dbPath })` in `packages/x402/idempotency.mjs` is the persistent store: Node `node:sqlite`, WAL, `synchronous=FULL`, `PRIMARY KEY` on the row key, and a `save` on every state transition. `scripts/x402-idem-vectors.mjs` checks the vectors' digest, both harnesses, byte parity, the two outcomes, the normative text and the store, including a restart and a two-process race on one DB file. It is durability and atomicity evidence for the store boundary, not settlement finality and not a safety claim.
+
 ## Commands
 
 - `npm run x402:matrix` — Node leg, verifies the pinned expectations.
 - `npm run x402:matrix:python` — Python leg, verifies the same pinned expectations.
 - `npm run x402:matrix:unit` — five Python unit tests, including digest parity with the Node canonical encoding.
+- `npm run x402:vectors` — the two reservation vectors, byte parity, the normative text and the persistent store.
 - `node --test test/integrations/x402-idempotency-parity.test.mjs` — runs both legs, compares their stdout byte for byte, runs the Python unit tests, and executes a negative control.
+- `node --test test/canonicalization/x402-idem-vectors.test.mjs` — the vectors contract plus negative controls and a two-process SQLite race.
 
 The negative control copies the fixture to a temporary path, changes the lapsed-window expectation from `RESERVATION_LAPSED` back to `PENDING` — the exact bug the reviewer reproduced — and requires both runners to fail with `MATRIX DRIFT`. A matrix that cannot fail proves nothing; this one is checked for that.
 
