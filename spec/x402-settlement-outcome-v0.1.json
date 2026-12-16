@@ -1,0 +1,110 @@
+{
+  "packetId": "x402-settlement-outcome-v0.1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-16",
+  "claimBoundary": "Client-facing settlement outcome names and the evidence that resolves them only. No implementation in this packet, no conformance claim, no interop result, no statement about safety, correctness under adversarial load, or production readiness. Frozen means: the outcome names, the reconcile rules and the terminal-resolution rows do not change without a new packetId and a new digest.",
+  "clientOutcomes": [
+    {
+      "name": "settled",
+      "meaning": "The original operation executed and a transaction reference lets anyone re-derive payer, payee and amount from the rail.",
+      "carries": [
+        "transactionRef"
+      ],
+      "retry": "replay_original_result",
+      "mapsTo": {
+        "recon": "settled",
+        "interop": "observed_executed"
+      }
+    },
+    {
+      "name": "refused",
+      "meaning": "The operation was evaluated and declined with a named reason. Do not retry as-is.",
+      "carries": [
+        "reason"
+      ],
+      "retry": "do_not_retry_as_is",
+      "mapsTo": {
+        "recon": "not_settled",
+        "interop": "observed_refused"
+      }
+    },
+    {
+      "name": "settlement_pending",
+      "meaning": "The outcome is not known: facilitator unreachable, timeout, or interrupted settle. Pending is an ownership claim, not a terminal failure.",
+      "carries": [
+        "reconcileKey",
+        "nextCheckHint"
+      ],
+      "retry": "reconcile_with_same_key_only",
+      "mapsTo": {
+        "recon": "unknown",
+        "interop": "observed_unknown"
+      }
+    }
+  ],
+  "pendingAliases": [
+    "outcome_unknown"
+  ],
+  "forbiddenPendingNames": [
+    "invalid_transaction_state"
+  ],
+  "reconcileRules": [
+    "same intent + same terms returns the original result; never a fresh settlement attempt",
+    "same intent + different terms is a named refusal (intent_mismatch), never a replay",
+    "a lookup that fails is settlement_pending, never no_record or not found",
+    "pending is an ownership claim: only the original reconcile key resolves it; any other key is refused while pending"
+  ],
+  "retentionFloor": {
+    "rule": "max(disputeWindowSeconds, refundWindowSeconds)",
+    "floorSeconds": "the larger of the dispute window and the seller refund window, never cache convenience",
+    "chainStateDedup": "no TTL; outlives any dispute window by construction",
+    "expiryOutcome": "no_record",
+    "forbiddenInference": "never_executed"
+  },
+  "terminalResolution": [
+    {
+      "from": "settlement_pending",
+      "to": "settled",
+      "evidence": "inclusion confirmed and a receipt for the original operation matches the reconcile key",
+      "notEvidence": [
+        "duplicate arrival",
+        "timeout"
+      ]
+    },
+    {
+      "from": "settlement_pending",
+      "to": "refused",
+      "evidence": "authoritative negative from the rail or PSP for the original operation",
+      "notEvidence": [
+        "timeout",
+        "lookup failure"
+      ]
+    },
+    {
+      "from": "settlement_pending",
+      "to": "settlement_pending",
+      "evidence": "timeout, lookup failure, facilitator unreachable, or inclusion unconfirmed before the deadline",
+      "notEvidence": []
+    },
+    {
+      "from": "settlement_pending",
+      "to": "no_record",
+      "evidence": "retention expired (a fact about the store's memory)",
+      "notEvidence": [
+        "the original operation never executed"
+      ]
+    },
+    {
+      "from": "settlement_pending",
+      "to": "expired",
+      "evidence": "reservation lapsed without a terminal outcome",
+      "notEvidence": []
+    }
+  ],
+  "notClaimed": [
+    "that any implementation passes these cases",
+    "that the outcome names are final beyond this packetId",
+    "any statement about safety, correctness under adversarial load, or production readiness"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}
