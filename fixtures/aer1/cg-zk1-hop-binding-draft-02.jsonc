@@ -1,0 +1,75 @@
+{
+  "fixture_set": "cg-zk1-aer1-hop-binding-draft-02",
+  "status": "DRAFT_FOR_DISCUSSION",
+  "claim_boundary": "Draft fixture only. Not a profile, not stability, not conformance. VERIFIED != SAFE; PASS != SAFE; proofBackend=NOT_BUILT; zkClaim=NONE; proofVerdict=NOT_PROVEN; L4=RESEARCH / NOT CLAIMABLE.",
+  "join_key": {
+    "binding": "receiptCommitment (digest only)",
+    "locator_only": ["receipt_id", "anchored_digest"]
+  },
+  "aer1_outcomes": [
+    "verified",
+    "verification failed",
+    "rejected: unresolvable record",
+    "not checked",
+    "absent"
+  ],
+  "hop_fields": ["prior_receipt_id", "prior_receiptCommitment", "canonical_input_digest"],
+  "cases": [
+    {
+      "case_id": "HB-01-present-match",
+      "record": {
+        "receipt_id": "r-001",
+        "receiptCommitment": "sha256:<digest-A>",
+        "prior_receipt_id": "r-000",
+        "prior_receiptCommitment": "sha256:<digest-PREV>",
+        "canonical_input_digest": "sha256:<digest-CANONICAL-A>"
+      },
+      "reference": {
+        "prior_receipt_id": "r-000",
+        "prior_receiptCommitment": "sha256:<digest-PREV>",
+        "canonical_input_digest": "sha256:<digest-CANONICAL-A>"
+      },
+      "expected": {
+        "hop_binding_check": "verified",
+        "record_check": "proceeds independently",
+        "envelope_family_check": "not checked",
+        "envelope_family_annotation": "CG-ZK/1/example-family"
+      }
+    },
+    {
+      "case_id": "HB-02-divergent-prior-binding",
+      "record": {
+        "receipt_id": "r-002",
+        "receiptCommitment": "sha256:<digest-B>",
+        "prior_receipt_id": "r-000",
+        "prior_receiptCommitment": "sha256:<digest-PREV-DIVERGENT>",
+        "canonical_input_digest": "sha256:<digest-CANONICAL-DIVERGENT>"
+      },
+      "reference": {
+        "prior_receipt_id": "r-000",
+        "prior_receiptCommitment": "sha256:<digest-PREV-EXPECTED>",
+        "canonical_input_digest": "sha256:<digest-CANONICAL-B>"
+      },
+      "expected": {
+        "hop_binding_check": "verification failed",
+        "record_check": "proceeds independently",
+        "envelope_family_check": "not checked",
+        "envelope_family_annotation": "CG-ZK/1/example-family"
+      }
+    }
+  ],
+  "fixture_notes": [
+    {
+      "case_id": "HB-03-missing-hop-binding-field",
+      "status": "NOTE_ONLY_NOT_MAIN_CASE",
+      "description": "A required hop-binding field is missing entirely; this is absent, not divergent.",
+      "expected": { "hop_binding_check": "absent" }
+    },
+    {
+      "case_id": "RUNNER-01-record-only",
+      "status": "NOTE_ONLY",
+      "description": "A runner that has only the record can check presence, not agreement. It must not infer the reference.",
+      "expected": { "hop_binding_check": "not checked" }
+    }
+  ]
+}

@@ -20,7 +20,10 @@
  *
  * Output: a deterministic report (rows in fixture order, keys in a fixed
  * order) plus its own SHA-256, so two runs of this file can be compared byte for
- * byte the way the readers of the fixture compare theirs.
+ * byte the way the readers of the fixture compare theirs. The report carries
+ * inputs and named outcomes only — not the Node runtime version — so the Node
+ * 22 and Node 24 legs print the same bytes and the digest pins the policy, not
+ * the interpreter that ran it.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -74,7 +77,6 @@ function main() {
     rows,
     passed: rows.length - failedIds.size,
     failed: failedIds.size,
-    checkedWith: `x402-resource-url-check @ node ${process.version}`,
   };
   const encoded = JSON.stringify(report, null, 2) + "\n";
   const digest = createHash("sha256").update(Buffer.from(encoded, "utf8")).digest("hex");

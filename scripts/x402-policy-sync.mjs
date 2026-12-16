@@ -58,8 +58,8 @@ const FIXTURE = join(REPO, "spec", "x402-resource-url-whitespace-v1.json");
 
 /** sha256 of the canonical policy shape; a policy edit must move this on purpose. */
 const POLICY_DIGEST = "d1c086f3003096e1077dd099a1e6e8a67d73de835049e25daf179d550d19f0b6";
-/** sha256 of the 14-row report from the committed fixture. */
-const REPORT_DIGEST = "0985a999a805b3156afdcf7fe69cd44e1b1938439a3d2fdb1103a37de888df1b";
+/** sha256 of the 14-row report from the committed fixture (runtime-independent: same bytes on Node 22 and 24). */
+const REPORT_DIGEST = "89848e858ec6e3eae40e56871fd8b7065d288156d47778b9bbb246a03de92fa1";
 /** fixture rows the report digest above covers. */
 const REPORT_ROWS = 14;
 
