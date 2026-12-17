@@ -1,0 +1,20 @@
+{
+  "name": "CoreGuard Agent Guard",
+  "short_name": "CoreGuard",
+  "description": "Verify before execution. Prove after execution. Hold when unknown.",
+  "start_url": "./BUY.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070b17",
+  "theme_color": "#0b1020",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "../brand/coreguard-shield.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

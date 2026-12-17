@@ -11,6 +11,8 @@ import { PLANS, PILOT, planFor, listPlans, formatPlan } from "./plans.mjs";
 import { generateKeyPair, issueLicense, verifyLicense } from "./license.mjs";
 import { admitUsage, readUsage, monthKey } from "./meter.mjs";
 import { createGuard, GUARD_VERSION } from "./guard.mjs";
+import { listRails, railFor, selfCheckRails, isWellFormedAddress } from "./payments.mjs";
+import { createOrder, confirmOrder, licenseOrder, getOrder, paymentReference, orderId } from "./orders.mjs";
 
 const results = [];
 function check(name, pass, detail = "") {
@@ -145,6 +147,31 @@ try {
   check("guard: deterministic decision bytes", JSON.stringify(d1) === JSON.stringify(d2));
 
   check("state file is valid JSON", JSON.parse(readFileSync(join(dir, "guard-meter.json"), "utf8")).version === "CG-METER/1");
+
+  // ── 5. Crypto payment rails + order/license flow ───────────────────────────
+  check("payments: seven rails and all addresses well-formed", listRails().length === 7 && selfCheckRails());
+  check("payments: unknown rail is null (fail-closed)", railFor("doge") === null);
+  const rails = listRails();
+  check("payments: eth and bnb share the EVM address", rails.find((r) => r.key === "ethereum").address === rails.find((r) => r.key === "bsc").address && isWellFormedAddress(rails.find((r) => r.key === "ethereum")));
+
+  const book = join(dir, "orders.json");
+  const ref = paymentReference({ customer: "Buyer@Example.com", plan: "pro" });
+  check("orders: payment reference is deterministic and case-insensitive", ref === paymentReference({ customer: "buyer@example.com", plan: "pro" }) && /^CG-[0-9A-F]{8}$/.test(ref), ref);
+  const o = createOrder({ statePath: book, customer: "buyer@example.com", plan: "pro", nowSeconds: NOW });
+  check("orders: create returns awaiting payment with 7 rails", o.status === "AWAITING_PAYMENT" && o.amountUsd === 349 && o.rails.length === 7 && o.orderId === orderId({ customer: "buyer@example.com", plan: "pro", nowSeconds: NOW }));
+  check("orders: create is idempotent", createOrder({ statePath: book, customer: "BUYER@example.com", plan: "pro", nowSeconds: NOW + 10 }).orderId === o.orderId);
+  let blocked = false;
+  try { licenseOrder({ statePath: book, orderId: o.orderId, privateKeyPem: keys.privateKeyPem, nowSeconds: NOW }); } catch { blocked = true; }
+  check("orders: unpaid order cannot be licensed", blocked);
+  let txRefused = false;
+  try { confirmOrder({ statePath: book, orderId: o.orderId, chain: "eth", txHash: "0x" + "ab".repeat(32), nowSeconds: NOW }); } catch { txRefused = true; }
+  check("orders: unknown chain refused", txRefused);
+  const paid = confirmOrder({ statePath: book, orderId: o.orderId, chain: "ethereum", txHash: "0x" + "ab".repeat(32), nowSeconds: NOW + 60 });
+  check("orders: owner confirm records PAID", paid.status === "PAID" && paid.paid.chain === "ethereum");
+  const lic = licenseOrder({ statePath: book, orderId: o.orderId, privateKeyPem: keys.privateKeyPem, nowSeconds: NOW + 120, days: 30 });
+  const licCheck = verifyLicense(lic.license.token, { publicKeyPem: keys.publicKeyPem, nowSeconds: NOW + 180 });
+  check("orders: paid order issues a valid signed license", lic.status === "LICENSED" && licCheck.valid === true && licCheck.plan === "pro" && licCheck.customerId === "buyer@example.com");
+  check("orders: status persists", getOrder({ statePath: book, orderId: o.orderId }).status === "LICENSED");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

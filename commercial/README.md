@@ -24,19 +24,23 @@
 | [GTM-90-DAYS.md](./GTM-90-DAYS.md) | مسار الإيراد والنمو: القمع، مراحل الـ 90 يومًا، المؤشرات، فريق البيع |
 | [OUTREACH-AR.md](./OUTREACH-AR.md) | رسائل جاهزة للإرسال (عربي) لكل شريحة + قواعد الإرسال |
 | [ONE-PAGER-EN.md](./ONE-PAGER-EN.md) | صفحة واحدة بالإنجليزية للمشتري/الشريك |
-| [product/](./product/) | **التنفيذ التجاري:** كتالوج الخطط + ترخيص موقّع Ed25519 + عدّاد استخدام + بوابة `createGuard` فوق محرك الحماية + CLI + self-check |
+| [product/](./product/) | **التنفيذ التجاري:** كتالوج الخطط + ترخيص موقّع Ed25519 + عدّاد استخدام + بوابة `createGuard` فوق محرك الحماية + **7 قنوات دفع بالعملات الرقمية** + نظام طلبات ومرجع دفع + CLI + self-check |
 | [docs/BUY.html](../docs/BUY.html) | صفحة البيع العامة (الأسعار + أزرار الطلب + Pilot) |
 
 ## كيف نأخذ الفلوس الآن (بدون بوابة دفع آلية)
 
-1. **الطلب** يصل عبر البريد من صفحة البيع (`docs/BUY.html`) أو رسالة مباشرة.
-2. **Order Form** (في [PRICING.md](./PRICING.md)) يُرسل ويُوقَّع.
-3. **الفاتورة/التحويل** يُنسَّق مباشرة (تحويل بنكي أو رابط دفع يُنشئه المالك عند أول عميل). لا يوجد نظام دفع آلي في المستودع — هذا صريح.
-4. بعد الدفع يُصدر المالك **مفتاح ترخيص موقّع**:
-   `COREGUARD_LICENSE_PRIVATE_KEY=... node commercial/product/cli.mjs issue --plan pro --customer acct_x --days 30`
+1. **الطلب** يصل عبر صفحة البيع (`docs/BUY.html`) أو البريد. الصفحة تولّد **مرجع دفع فريد** `CG-XXXXXXXX` (نفس الصيغة في `orders.mjs`).
+2. **العميل يدفع بالعملة الرقمية** إلى أحد العناوين السبعة: Ethereum · BNB Smart Chain · Stellar · Tron · Bitcoin · Solana · Pi Network (العناوين في `commercial/product/payments.mjs` وصفحة البيع). يضع المرجع في الـ memo أو يرسله مع هاش المعاملة.
+3. **المالك ينشئ الطلب ويثبّت الدفع بعد فحص المعاملة على مستكشف الشبكة:**
+   `node commercial/product/cli.mjs order create --plan pro --customer buyer@example.com`
+   `node commercial/product/cli.mjs order confirm --id ORD-... --chain ethereum --tx 0x...`
+4. **إصدار الترخيص تلقائيًا من الطلب المدفوع:**
+   `COREGUARD_LICENSE_PRIVATE_KEY=... node commercial/product/cli.mjs order license --id ORD-... --days 30`
 5. العميل يتحقق منه أوفلاين في منتجه عبر `createGuard` — أي ترخيص غير صالح أو منتهٍ أو تجاوز الحد المجاني يُرفض بـ `DENY` برمز مُسمّى.
 
-**التنفيذ قابل للتشغيل الآن:** `npm run commercial:selfcheck` (25/25) · `npm run commercial:guard -- plans`.
+**ملاحظة صدق:** لا يوجد ربط آلي بالمحفظة ولا مراقبة للشبكة؛ تأكيد الدفع قرار مالك موثّق بعد فحص المعاملة. يمكن أيضًا الدفع بفاتورة/تحويل بنكي بعقد Order Form.
+
+**التنفيذ قابل للتشغيل الآن:** `npm run commercial:selfcheck` (36/36) · `npm run commercial:guard -- plans` · `npm run commercial:guard -- pay-rails`.
 
 ## ما لا تقوله هذه الحزمة (حدود الصدق)
 

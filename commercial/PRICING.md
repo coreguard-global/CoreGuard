@@ -8,7 +8,7 @@
 
 غير مسعّر: الرسوم على السلسلة (تُدفع للشبكة)، وأي «درجة أمان» (غير موجودة بالمنتج).
 
-## 2 · العبوات المقترحة
+## 2 · العبوات (منشورة في `plans.mjs` و`docs/BUY.html`)
 
 | العبوة | السعر المقترح (شهريًا) | ما يشمله | ملاحظات |
 |---|---:|---|---|
@@ -57,6 +57,20 @@ Boundary           : VERIFIED != SAFE; not an audit, not a safety guarantee
 ----------------------------------------------------------------
 Signature (CoreGuard)      Date        Signature (Partner)      Date
 ```
+
+## 4.1 · الدفع بالعملات الرقمية (7 قنوات)
+
+| القناة | الشبكة | العنوان |
+|---|---|---|
+| Ethereum (ETH) | Ethereum Mainnet | `0xc2b4a5ddc9a8f09d77cb5903f1721c282fa16044` |
+| BNB (BEP-20) | BNB Smart Chain | `0xc2b4a5ddc9a8f09d77cb5903f1721c282fa16044` |
+| Stellar (XLM) | Stellar Mainnet | `GD6BECJL7BF6IAO6LW3WN7ZWYH6SLB3WMWNDUI5Q33VKFRTJN456KQEW` |
+| Tron (TRX/USDT) | Tron Mainnet | `TD1oCPcTq7hncJeL8kEUqU1wDv9ewvdom9` |
+| Bitcoin (BTC) | Bitcoin Mainnet | `bc1q9ykx39rt4kca8y8jutfqwq87paewtf0trfjwlr` |
+| Solana (SOL/USDC) | Solana Mainnet | `DByLw3ePMhryfDUagDW55QiPEafXgo3NCJSwCYMiLBAZ` |
+| Pi Network (PI) | Pi Network Mainnet | `GD7E5RVJXFAWGBN6Y2VZCSBI5KK5TBA5HJ3PHZBN4TBQJNU6WY5V3PJ6` |
+
+كل طلب يحمل مرجع دفع فريدًا `CG-XXXXXXXX` يُوضع في الـ memo. المبلغ النهائي بالعملة يُثبَّت بالبريد لأن الأسعار متغيرة. تأكيد الدفع بعد فحص المعاملة على الشبكة ثم يُصدر الترخيص. المصدر: `commercial/product/payments.mjs` و`orders.mjs`.
 
 ## 5 · ما لا يشمله أي سعر (يُقال قبل البيع)
 

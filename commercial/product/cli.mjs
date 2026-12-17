@@ -11,6 +11,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { listPlans, planFor, formatPlan, PILOT } from "./plans.mjs";
 import { generateKeyPair, issueLicense, verifyLicense } from "./license.mjs";
+import { listRails, railFor } from "./payments.mjs";
+import { createOrder, confirmOrder, licenseOrder, getOrder, pilotOffer } from "./orders.mjs";
 
 const args = process.argv.slice(2);
 const cmd = args[0] ?? "help";
@@ -93,6 +95,48 @@ async function main() {
     return res.valid ? 0 : 2;
   }
 
+  if (cmd === "pay-rails") {
+    const rails = listRails();
+    if (has("json")) console.log(JSON.stringify({ rails, pilot: pilotOffer() }, null, 2));
+    else for (const r of rails) console.log(`${r.key.padEnd(9)} ${r.name.padEnd(26)} ${r.address}`);
+    return 0;
+  }
+
+  if (cmd === "order") {
+    const sub = args[1];
+    const statePath = flag("state", "commercial/orders.json");
+    if (sub === "create") {
+      const order = createOrder({ statePath, customer: flag("customer"), plan: flag("plan"), nowSeconds: flag("now") });
+      if (has("json")) console.log(JSON.stringify(order, null, 2));
+      else {
+        console.log(`ORDER ${order.orderId} · ${order.plan} · $${order.amountUsd}/mo · status ${order.status}`);
+        console.log(`REFERENCE ${order.paymentReference} — include it in the payment memo / email`);
+        for (const r of order.rails) console.log(`  ${r.name.padEnd(26)} ${r.address}`);
+      }
+      return 0;
+    }
+    if (sub === "status") {
+      const order = getOrder({ statePath, orderId: flag("id") });
+      if (!order) { console.error("order not found"); return 1; }
+      console.log(JSON.stringify(order, null, 2));
+      return 0;
+    }
+    if (sub === "confirm") {
+      const order = confirmOrder({ statePath, orderId: flag("id") ?? args[2], chain: flag("chain"), txHash: flag("tx"), note: flag("note", "") });
+      console.log(`CONFIRMED ${order.orderId} by ${order.paid.chainName} tx ${order.paid.txHash}`);
+      return 0;
+    }
+    if (sub === "license") {
+      const privateKeyPem = readPem("private-key", "COREGUARD_LICENSE_PRIVATE_KEY");
+      if (!privateKeyPem) { console.error("error: provide --private-key or COREGUARD_LICENSE_PRIVATE_KEY"); return 1; }
+      const order = licenseOrder({ statePath, orderId: flag("id") ?? args[2], privateKeyPem, days: Number(flag("days", "30")), nowSeconds: flag("now") });
+      console.log(order.license.token);
+      return 0;
+    }
+    console.error("usage: cli.mjs order <create|status|confirm|license> ...");
+    return 1;
+  }
+
   if (cmd === "self-check") {
     await import("./self-check.mjs");
     return null; // self-check sets its own exit code
@@ -107,6 +151,10 @@ async function main() {
         "  keygen [--out <file>]          generate an Ed25519 license key pair (owner only)",
         "  issue --plan <p> --customer <id> --days <n>   issue a signed license token",
         "  verify-license <token> --public-key <pem>     verify offline (exit 0 valid, 2 refused)",
+        "  pay-rails [--json]             list the crypto payment rails and addresses",
+        "  order create --plan <p> --customer <email> [--state <file>]   create order + payment reference",
+        "  order confirm --id <id> --chain <rail> --tx <hash>            owner-confirmed payment (after on-chain check)",
+        "  order license --id <id> --days <n> [--private-key <pem>]      issue the signed license for a paid order",
         "  self-check                     run the deterministic self-check",
       ].join("\n")
     );
