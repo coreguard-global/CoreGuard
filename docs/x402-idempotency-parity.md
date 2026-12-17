@@ -55,13 +55,14 @@ Two precision notes belong with the matrix, because the spec text outlives the c
 The concrete next step promised in the thread is committed beside the matrix:
 [`spec/x402-idempotency-reservation-v0.1.md`](../spec/x402-idempotency-reservation-v0.1.md) carries the five design answers as one normative paragraph, and [`spec/x402-idempotency-reservation-v0.1.json`](../spec/x402-idempotency-reservation-v0.1.json) carries two reservation vectors — `A10a-same-key-same-terms` (replay the stored receipt) and `A10b-same-key-different-terms` (named conflict, no replay) — that both harnesses execute.
 
-For the independent behavioral assessment, `createSqliteIdemStore({ dbPath })` in `packages/x402/idempotency.mjs` is the persistent store: Node `node:sqlite`, WAL, `synchronous=FULL`, `PRIMARY KEY` on the row key, and a `save` on every state transition. `scripts/x402-idem-vectors.mjs` checks the vectors' digest, both harnesses, byte parity, the two outcomes, the normative text and the store, including a restart and a two-process race on one DB file. It is durability and atomicity evidence for the store boundary, not settlement finality and not a safety claim.
+For the independent behavioral assessment, `createSqliteIdemStore({ dbPath })` in `packages/x402/idempotency.mjs` is the persistent store: Node `node:sqlite`, WAL, `synchronous=FULL`, `PRIMARY KEY` on the row key, a `save` on every state transition, and a `compareAndSet` conditional update so two connections cannot both win the same `RESERVED -> SIGNED` or `SIGNED -> SETTLED` transition. `scripts/x402-idem-vectors.mjs` checks the vectors' digest, both harnesses, byte parity, the two outcomes, the normative text and the store, including a restart and a two-process race on one DB file. `scripts/x402-idem-regression.mjs` runs the three original #4198 cases on the pinned commit: intent identity, concurrent terminal transitions (one `SETTLED` plus one `RECEIPT_CONFLICT`, one `SIGNED` plus one `ARTIFACT_ALREADY_ATTACHED`), and retention expiry. It is durability and atomicity evidence for the store boundary, not settlement finality and not a safety claim.
 
 ## Commands
 
 - `npm run x402:matrix` — Node leg, verifies the pinned expectations.
 - `npm run x402:matrix:python` — Python leg, verifies the same pinned expectations.
-- `npm run x402:matrix:unit` — five Python unit tests, including digest parity with the Node canonical encoding.
+- `npm run x402:matrix:unit` — six Python unit tests, including digest parity with the Node canonical encoding and the competing-receipt conflict.
+- `node scripts/x402-idem-regression.mjs` — the three original #4198 cases on the pinned commit, printing the commit and report SHA-256.
 - `npm run x402:vectors` — the two reservation vectors, byte parity, the normative text and the persistent store.
 - `node --test test/integrations/x402-idempotency-parity.test.mjs` — runs both legs, compares their stdout byte for byte, runs the Python unit tests, and executes a negative control.
 - `node --test test/canonicalization/x402-idem-vectors.test.mjs` — the vectors contract plus negative controls and a two-process SQLite race.
