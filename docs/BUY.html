@@ -3,77 +3,156 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
-<meta name="description" content="CoreGuard Agent Guard — تحقّق قبل التنفيذ، أثبت بعد التنفيذ، علّق عند المجهول. خطط وأسعار، دفع بالعملات الرقمية، Pilot مدفوع.">
+<meta name="theme-color" content="#0B0F14">
+<meta name="description" content="CoreGuard Agent Guard — تحقّق قبل التنفيذ، أثبت بعد التنفيذ، علّق عند المجهول. الخطط والأسعار، الدفع بالعملات الرقمية، وPilot مدفوع.">
+<link rel="canonical" href="https://coreguard-global.github.io/CoreGuard/BUY.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CoreGuard Agent Guard — Execution Integrity for a Smarter Onchain Future">
+<meta property="og:description" content="تحقّق قبل التنفيذ · أثبت بعد التنفيذ · علّق عند المجهول. منتج CoreGuard للوكلاء الذكيين والأنظمة المستقلة.">
+<meta property="og:url" content="https://coreguard-global.github.io/CoreGuard/BUY.html">
+<meta property="og:image" content="https://coreguard-global.github.io/CoreGuard/assets/og-cover-1200.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CoreGuard Agent Guard — Verify. Protect. Empower.">
+<meta name="twitter:description" content="طبقة تحقق مستقلة للوكلاء الذكيين والأنظمة المستقلة. ابدأ مجانًا أو ادفع بالعملات الرقمية.">
+<meta name="twitter:image" content="https://coreguard-global.github.io/CoreGuard/assets/og-cover-1200.png">
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>CoreGuard Agent Guard — المنتج والأسعار</title>
 <style>
-  :root { --bg:#070b17; --bg2:#0c1330; --panel:#121a35; --panel2:#0f1730; --line:#253053; --text:#eef2ff; --muted:#98a5c7; --accent:#5b8cff; --accent2:#8b5cf6; --ok:#2ecc8f; --warn:#f5b84d; }
+  :root {
+    --orange:#FF8A00; --orange-hot:#FFB01F; --orange-deep:#B4540A;
+    --deep:#0B0F14; --panel:#121922; --panel2:#0F151D;
+    --graphite:#4A5568; --line:#223040; --line2:#2E4154;
+    --ice:#F5F7FA; --ink:#E8EEF4; --muted:#93A4B8; --ok:#2ECC8F;
+    --radius:16px;
+  }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { scroll-behavior:smooth; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; background:radial-gradient(1200px 600px at 80% -10%, #1a2a6b 0%, transparent 60%),radial-gradient(900px 500px at -10% 20%, #3a1f6b 0%, transparent 55%),var(--bg); color:var(--text); line-height:1.65; }
-  .wrap { max-width:1120px; margin:0 auto; padding:28px 18px 72px; }
-  nav { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:26px; }
-  .logo { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.4px; }
-  .logo .dot { width:12px; height:12px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 18px var(--accent); }
-  nav .links { display:flex; gap:8px; flex-wrap:wrap; }
-  nav a { color:var(--muted); text-decoration:none; font-size:14px; padding:6px 10px; border-radius:8px; }
-  nav a:hover { color:var(--text); background:rgba(255,255,255,.06); }
-  h1 { font-size:clamp(30px,6vw,52px); line-height:1.15; margin:0 0 12px; letter-spacing:-.5px; }
-  h1 span { background:linear-gradient(90deg,var(--accent),#b18cff 60%,#5fe0c0); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  h2 { font-size:clamp(22px,3.6vw,30px); margin:48px 0 10px; }
-  h3 { margin:0 0 4px; font-size:19px; }
-  p { color:var(--muted); margin:0 0 12px; }
-  .lead { color:#dbe4ff; font-size:clamp(16px,2.4vw,20px); max-width:760px; }
-  .badges { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px; }
-  .badge { font-size:12px; color:#cfe0ff; border:1px solid var(--line); background:rgba(91,140,255,.1); padding:5px 10px; border-radius:999px; }
-  .pillars { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin:26px 0 8px; }
-  .pillar { background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:16px; padding:18px; transition:transform .2s ease, border-color .2s ease; }
-  .pillar:hover { transform:translateY(-3px); border-color:#3b4c86; }
-  .pillar .ico { font-size:22px; margin-bottom:6px; display:block; }
-  .pillar b { display:block; font-size:17px; margin-bottom:4px; }
-  .pillar small { color:var(--muted); font-size:13.5px; }
+  body {
+    margin:0;
+    font-family:"Poppins","Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 560px at 85% -10%, rgba(255,138,0,.16), transparent 62%),
+      radial-gradient(900px 480px at -5% 18%, rgba(255,176,31,.07), transparent 58%),
+      var(--deep);
+    color:var(--ink); line-height:1.7;
+  }
+  a { color:var(--orange); }
+  .wrap { max-width:1120px; margin:0 auto; padding:24px 18px 72px; }
+
+  nav { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:22px; }
+  .logo img { height:46px; width:auto; display:block; border-radius:10px; }
+  nav .links { display:flex; gap:6px; flex-wrap:wrap; }
+  nav a { color:var(--muted); text-decoration:none; font-size:14px; padding:7px 11px; border-radius:9px; font-weight:500; }
+  nav a:hover { color:var(--orange); background:rgba(255,138,0,.08); }
+
+  header.hero {
+    position:relative; overflow:hidden;
+    background:linear-gradient(160deg, #121A24 0%, #0D131A 55%, #101721 100%);
+    border:1px solid var(--line); border-radius:24px;
+    padding:34px 26px 30px; margin-bottom:8px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  header.hero::before {
+    content:""; position:absolute; inset:0 0 auto 0; height:4px;
+    background:linear-gradient(90deg, var(--orange), var(--orange-hot) 45%, var(--orange-deep));
+  }
+  header.hero::after {
+    content:""; position:absolute; width:420px; height:420px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,138,0,.18), transparent 65%);
+    top:-180px; left:-120px; pointer-events:none;
+  }
+  .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--orange); background:rgba(255,138,0,.09); border:1px solid rgba(255,138,0,.3); padding:5px 12px; border-radius:999px; }
+  .eyebrow .dot { width:7px; height:7px; border-radius:50%; background:var(--orange); box-shadow:0 0 10px var(--orange); animation:pulse 2.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  h1 { font-size:clamp(32px,6.4vw,56px); line-height:1.12; margin:16px 0 10px; letter-spacing:-.5px; font-weight:800; }
+  h1 .grad { background:linear-gradient(95deg, #FFB01F 0%, #FF8A00 55%, #FF6A00 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { color:#D7E0EA; font-size:clamp(16px,2.3vw,20px); max-width:760px; margin:0; }
+  .tagline { margin-top:14px; color:var(--orange-hot); font-weight:700; letter-spacing:.24em; font-size:12px; text-transform:uppercase; }
+  .tagline span { color:var(--graphite); margin:0 6px; }
+  .badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+  .badge { font-size:12px; color:#D8E2EE; border:1px solid var(--line2); background:rgba(255,255,255,.03); padding:5px 11px; border-radius:999px; }
+  .badge.orange { color:var(--orange-hot); border-color:rgba(255,138,0,.35); background:rgba(255,138,0,.08); }
+  .hero-cta { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
+
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center; margin-top:auto; background:linear-gradient(95deg, #FF9B1A, #FF8A00 55%, #F56A00); color:#170D02; text-decoration:none; padding:12px 18px; border-radius:12px; font-weight:700; border:0; cursor:pointer; font-size:15px; box-shadow:0 8px 24px rgba(255,138,0,.28); transition:transform .15s ease, filter .15s ease, box-shadow .15s ease; }
+  .btn:hover { transform:translateY(-2px); filter:brightness(1.07); box-shadow:0 12px 30px rgba(255,138,0,.36); }
+  .btn.secondary { background:transparent; border:1px solid var(--line2); color:var(--ink); box-shadow:none; }
+  .btn.secondary:hover { border-color:var(--orange); color:var(--orange-hot); }
+
+  h2 { font-size:clamp(23px,3.6vw,32px); margin:48px 0 10px; letter-spacing:-.3px; }
+  h2 .accent { color:var(--orange); }
+  .sub { color:var(--muted); margin:0 0 16px; max-width:760px; }
+
+  .pillars { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:26px; }
+  .pillar { background:linear-gradient(180deg, var(--panel), var(--panel2)); border:1px solid var(--line); border-radius:var(--radius); padding:18px; position:relative; overflow:hidden; transition:transform .2s ease, border-color .2s ease; }
+  .pillar::before { content:""; position:absolute; inset-inline-start:0; top:0; bottom:0; width:3px; background:linear-gradient(180deg, var(--orange), transparent); opacity:.7; }
+  .pillar:hover { transform:translateY(-3px); border-color:rgba(255,138,0,.45); }
+  .pillar .ico { font-size:22px; display:block; margin-bottom:6px; }
+  .pillar b { display:block; font-size:17px; margin-bottom:4px; color:var(--ice); }
+  .pillar small { color:var(--muted); font-size:13.5px; line-height:1.6; }
+
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
-  .card { background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:16px; padding:20px; display:flex; flex-direction:column; transition:transform .2s ease, box-shadow .2s ease; }
-  .card:hover { transform:translateY(-4px); box-shadow:0 18px 40px rgba(0,0,0,.35); }
-  .card.feature { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset, 0 12px 40px rgba(91,140,255,.18); position:relative; }
-  .card.feature::before { content:"الأكثر اختيارًا"; position:absolute; top:-11px; inset-inline-start:18px; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#fff; font-size:11px; padding:3px 10px; border-radius:999px; font-weight:700; }
-  .price { font-size:32px; font-weight:800; margin:6px 0 2px; }
+  .card { background:linear-gradient(180deg, var(--panel), var(--panel2)); border:1px solid var(--line); border-radius:var(--radius); padding:20px; display:flex; flex-direction:column; transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .card:hover { transform:translateY(-4px); box-shadow:0 18px 40px rgba(0,0,0,.4); border-color:var(--line2); }
+  .card.feature { border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset, 0 14px 44px rgba(255,138,0,.16); position:relative; }
+  .card.feature::before { content:"الأكثر اختيارًا"; position:absolute; top:-12px; inset-inline-start:18px; background:linear-gradient(95deg, #FFB01F, #FF8A00); color:#170D02; font-size:11px; padding:3px 11px; border-radius:999px; font-weight:800; }
+  .card h3 { margin:0 0 4px; font-size:19px; color:var(--ice); }
+  .price { font-size:32px; font-weight:800; margin:6px 0 2px; color:var(--ice); }
   .price small { font-size:13px; color:var(--muted); font-weight:400; }
   ul.feat { margin:10px 0 18px; padding-inline-start:18px; color:var(--muted); font-size:14px; }
   ul.feat li { margin:5px 0; }
-  .btn { display:inline-block; text-align:center; margin-top:auto; background:linear-gradient(90deg,var(--accent),#7b6cff); color:#fff; text-decoration:none; padding:12px 16px; border-radius:12px; font-weight:700; border:0; cursor:pointer; font-size:15px; transition:filter .15s ease, transform .15s ease; }
-  .btn:hover { filter:brightness(1.1); transform:translateY(-1px); }
-  .btn.secondary { background:transparent; border:1px solid var(--line); color:var(--text); }
-  .cta { background:linear-gradient(135deg,rgba(91,140,255,.16),rgba(139,92,246,.12)); border:1px solid #33417a; border-radius:18px; padding:24px; margin-top:22px; }
-  .cta h2 { margin-top:0; }
-  code, pre { background:#0a1024; border:1px solid var(--line); border-radius:8px; color:#cfe0ff; }
+  ul.feat li::marker { color:var(--orange); }
+
+  pre, code { background:#080C11; border:1px solid var(--line); border-radius:9px; color:#D5E2F0; }
   code { padding:2px 6px; font-size:13px; }
-  pre { padding:12px; overflow:auto; direction:ltr; text-align:left; font-size:13px; }
+  pre { padding:13px; overflow:auto; direction:ltr; text-align:left; font-size:13px; }
+
+  .cta { background:linear-gradient(135deg, rgba(255,138,0,.16), rgba(255,176,31,.06) 60%, transparent); border:1px solid rgba(255,138,0,.4); border-radius:20px; padding:24px; margin-top:22px; }
+  .cta h2 { margin-top:0; }
+
   .pay { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; margin-top:14px; }
-  .rail { background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px; }
-  .rail .rname { font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .rail { background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px; transition:border-color .2s ease; }
+  .rail:hover { border-color:rgba(255,138,0,.4); }
+  .rail .rname { font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--ice); font-size:14px; }
   .rail .net { color:var(--muted); font-size:12px; margin:2px 0 8px; }
-  .addr { direction:ltr; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; color:#bcd0ff; background:#080d1d; border:1px solid var(--line); border-radius:8px; padding:8px; }
-  .copy { background:rgba(91,140,255,.15); color:#cfe0ff; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; white-space:nowrap; }
-  .copy:hover { background:rgba(91,140,255,.3); }
+  .addr { direction:ltr; text-align:left; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; color:#C7D6E6; background:#080C11; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .copy { background:rgba(255,138,0,.14); color:var(--orange-hot); border:1px solid rgba(255,138,0,.35); border-radius:8px; padding:6px 11px; font-size:12px; cursor:pointer; white-space:nowrap; font-weight:600; }
+  .copy:hover { background:rgba(255,138,0,.26); }
   .refbox { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
-  .refbox input, .refbox select { background:#0a1024; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; flex:1 1 190px; }
+  .refbox input, .refbox select { background:#080C11; color:var(--ink); border:1px solid var(--line2); border-radius:10px; padding:11px 12px; font-size:14px; flex:1 1 190px; outline:none; }
+  .refbox input:focus, .refbox select:focus { border-color:var(--orange); }
   .refout { margin-top:10px; font-family:ui-monospace,Menlo,Consolas,monospace; color:var(--ok); font-size:14px; min-height:22px; direction:ltr; text-align:right; }
-  details { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:8px 0; }
-  summary { cursor:pointer; font-weight:600; color:var(--text); }
-  details p { margin:8px 0 0; font-size:14px; }
-  footer { margin-top:44px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:18px; }
+
+  details { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:13px 16px; margin:8px 0; }
+  details[open] { border-color:rgba(255,138,0,.35); }
+  summary { cursor:pointer; font-weight:600; color:var(--ice); }
+  details p { margin:8px 0 0; font-size:14px; color:var(--muted); }
+
+  footer { margin-top:46px; border-top:1px solid var(--line); padding-top:22px; color:var(--muted); font-size:13px; }
+  .foot-brand { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .foot-brand img { height:30px; width:auto; }
+  .foot-tag { color:var(--orange); font-weight:700; letter-spacing:.2em; font-size:10.5px; text-transform:uppercase; }
   .ok { color:var(--ok); font-weight:700; }
-  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .sw { display:flex; align-items:center; gap:7px; font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:4px 10px; }
+  .sw i { width:11px; height:11px; border-radius:50%; display:inline-block; }
+
   section { animation:fadeUp .5s ease both; }
-  @media (max-width:560px) { .wrap { padding:20px 14px 56px; } .price { font-size:28px; } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  @media (max-width:560px) {
+    .wrap { padding:18px 13px 56px; }
+    header.hero { padding:24px 18px 22px; border-radius:20px; }
+    .logo img { height:38px; }
+    .price { font-size:28px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <nav>
-    <div class="logo"><span class="dot"></span> COREGUARD GLOBAL</div>
+    <a class="logo" href="./BUY.html" aria-label="CoreGuard"><img src="./assets/coreguard-lockup-dark.png" alt="CoreGuard"></a>
     <div class="links">
       <a href="#plans">الخطط</a>
       <a href="#crypto">الدفع بالعملات الرقمية</a>
@@ -82,16 +161,25 @@
     </div>
   </nav>
 
-  <section>
-    <h1>CoreGuard <span>Agent Guard</span></h1>
-    <p class="lead">طبقة تحقق مستقلة للوكلاء الذكيين والأنظمة المستقلة: <b>تحقّق قبل التنفيذ · أثبت بعد التنفيذ · علّق عند المجهول</b> — على الجوال والحاسوب وكل الأجهزة.</p>
+  <header class="hero">
+    <span class="eyebrow"><span class="dot"></span> CoreGuard Agent Guard · Machine Economy Security</span>
+    <h1>تحقّق قبل التنفيذ.<br><span class="grad">أثبت بعد التنفيذ. علّق عند المجهول.</span></h1>
+    <p class="lead">طبقة تحقق وتفويض مستقلة للوكلاء الذكيين والأنظمة المستقلة: تجعل الفجوة بين «ما تمت الموافقة عليه» و«ما نُفّذ فعلًا» قابلة للقياس، وقابلة للرفض، وقابلة للتحقق من أي طرف مستقل — على الجوال والحاسوب وكل الأجهزة.</p>
+    <div class="tagline">VERIFY <span>•</span> PROTECT <span>•</span> EMPOWER</div>
     <div class="badges">
+      <span class="badge orange">Execution Integrity for a Smarter Onchain Future</span>
       <span class="badge">منشور على npm</span>
       <span class="badge">MCP Registry</span>
       <span class="badge">يعمل أوفلاين · بلا مفاتيح</span>
-      <span class="badge">ترخيص موقّع Ed25519</span>
       <span class="badge">ادفع بالعملات الرقمية</span>
     </div>
+    <div class="hero-cta">
+      <a class="btn" href="#plans">استعرض الخطط والأسعار</a>
+      <a class="btn secondary" href="#crypto">ادفع بالعملات الرقمية</a>
+    </div>
+  </header>
+
+  <section>
     <div class="pillars">
       <div class="pillar"><span class="ico">🛡️</span><b>Authorization Firewall</b><small>هل هذا هو الشيء الذي تمت الموافقة عليه بالبايت؟ ALLOW / DENY بسبب مُسمّى.</small></div>
       <div class="pillar"><span class="ico">🔎</span><b>Execution Verification</b><small>هل ما نُفّذ يطابق ما تم تفويضه؟ VERIFIED أو INVALID مع اسم الحقل المنحرف.</small></div>
@@ -100,15 +188,16 @@
   </section>
 
   <section>
-    <h2>ابدأ مجانًا الآن</h2>
-    <p>الحزمة منشورة على npm وعلى MCP Registry، وتعمل بدون مفاتيح ولا شبكة:</p>
+    <h2>ابدأ مجانًا <span class="accent">الآن</span></h2>
+    <p class="sub">الحزمة منشورة على npm وعلى MCP Registry، وتعمل بدون مفاتيح ولا شبكة:</p>
     <pre>npm install @coreguard/agent-commerce
 npx coreguard-agent-commerce-mcp</pre>
-    <p>وعلى جهازك: <code>node commercial/product/cli.mjs plans</code> — أو <a href="./index.html" style="color:var(--accent)">جرّب العروض الحية</a>.</p>
+    <p class="sub" style="margin-top:12px">وعلى جهازك: <code>node commercial/product/cli.mjs plans</code> — أو <a href="./index.html">جرّب العروض الحية</a>.</p>
   </section>
 
   <section id="plans">
-    <h2>الخطط والأسعار</h2>
+    <h2>الخطط <span class="accent">والأسعار</span></h2>
+    <p class="sub">تسعير على القيمة لا على التكلفة. الخطة المجانية تتوقف عند الحد برمز مُسمّى بدل فاتورة مفاجئة.</p>
     <div class="grid">
       <div class="card">
         <h3>Developer</h3>
@@ -144,8 +233,8 @@ npx coreguard-agent-commerce-mcp</pre>
   </section>
 
   <section id="crypto">
-    <h2>الدفع بالعملات الرقمية</h2>
-    <p>اختر خطتك وأدخل بريدك لتوليد <b>مرجع دفع فريد</b> (<code>CG-XXXXXXXX</code>). أرسل ما يعادل السعر بالدولار من العملة التي تختارها إلى عنوانها، وضع المرجع في الـ memo أو في بريد التأكيد مع هاش المعاملة. بعد التحقق على الشبكة نرسل لك <b>مفتاح ترخيص موقّعًا</b>.</p>
+    <h2>الدفع <span class="accent">بالعملات الرقمية</span></h2>
+    <p class="sub">اختر خطتك وأدخل بريدك لتوليد <b>مرجع دفع فريد</b> (<code>CG-XXXXXXXX</code>). أرسل ما يعادل السعر بالدولار من العملة التي تختارها إلى عنوانها، وضع المرجع في الـ memo أو في بريد التأكيد مع هاش المعاملة. بعد التحقق على الشبكة نرسل لك <b>مفتاح ترخيص موقّعًا</b>.</p>
     <div class="refbox">
       <input id="buyer" type="email" inputmode="email" placeholder="بريدك الإلكتروني" autocomplete="email">
       <select id="planSel">
@@ -167,18 +256,18 @@ npx coreguard-agent-commerce-mcp</pre>
       <div class="rail"><div class="rname"><span>Solana — SOL / USDC-SPL</span><button class="copy" data-copy="DByLw3ePMhryfDUagDW55QiPEafXgo3NCJSwCYMiLBAZ">نسخ</button></div><div class="net">Solana Mainnet</div><div class="addr">DByLw3ePMhryfDUagDW55QiPEafXgo3NCJSwCYMiLBAZ</div></div>
       <div class="rail"><div class="rname"><span>Pi Network — PI</span><button class="copy" data-copy="GD7E5RVJXFAWGBN6Y2VZCSBI5KK5TBA5HJ3PHZBN4TBQJNU6WY5V3PJ6">نسخ</button></div><div class="net">Pi Network Mainnet · ضع المرجع في الـ memo</div><div class="addr">GD7E5RVJXFAWGBN6Y2VZCSBI5KK5TBA5HJ3PHZBN4TBQJNU6WY5V3PJ6</div></div>
     </div>
-    <p style="margin-top:14px;font-size:13px">ملاحظة صدق: سعر العملة يتغير، لذا يُثبَّت المبلغ النهائي بالعملة عبر البريد عند الطلب. تأكيد الدفع يتم بعد فحص المعاملة على مستكشف الشبكة — لا يوجد ربط آلي بالمحفظة.</p>
+    <p class="sub" style="margin-top:14px;font-size:13px">ملاحظة صدق: سعر العملة يتغير، لذا يُثبَّت المبلغ النهائي بالعملة عبر البريد عند الطلب. تأكيد الدفع يتم بعد فحص المعاملة على مستكشف الشبكة — لا يوجد ربط آلي بالمحفظة.</p>
   </section>
 
   <section id="pilot" class="cta">
-    <h2>أو ابدأ بـ Pilot مدفوع — أسبوعان، تدفق واحد</h2>
-    <p>نربط التفويض والتحقق حول تدفق واحد عندكم خلف feature flag. تحصلون على حزمة أدلة يتحقق منها جهازكم أوفلاين، وتقرير منشور بالأرقام يشمل ما لم ينجح. جهدكم: يومَا مهندس كحد أقصى.</p>
-    <p><b>$2,500 ثابتة</b> · 14 يوم عمل · 50% عند التوقيع و50% عند القراءة · النتيجة مستقلة عن قرار go/no-go · يمكن الدفع بأي عملة من الأعلى.</p>
+    <h2>أو ابدأ بـ <span class="accent">Pilot مدفوع</span> — أسبوعان، تدفق واحد</h2>
+    <p class="sub" style="color:#D7E0EA">نربط التفويض والتحقق حول تدفق واحد عندكم خلف feature flag. تحصلون على حزمة أدلة يتحقق منها جهازكم أوفلاين، وتقرير منشور بالأرقام يشمل ما لم ينجح. جهدكم: يومَا مهندس كحد أقصى.</p>
+    <p style="color:#D7E0EA"><b>$2,500 ثابتة</b> · 14 يوم عمل · 50% عند التوقيع و50% عند القراءة · النتيجة مستقلة عن قرار go/no-go · يمكن الدفع بأي عملة من الأعلى.</p>
     <a class="btn" href="mailto:coreguardglobal@gmail.com?subject=Pilot%20request%20%E2%80%94%20CoreGuard%20Agent%20Guard&body=%D8%A7%D9%84%D8%AC%D9%87%D8%A9%3A%20%0A%D8%A7%D9%84%D8%AA%D8%AF%D9%81%D9%82%20%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D8%AF%20%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1%D9%87%3A%20%0A%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE%20%D8%A7%D9%84%D8%A8%D8%AF%D8%A1%20%D8%A7%D9%84%D9%85%D9%82%D8%AA%D8%B1%D8%AD%3A%20">احجز Pilot</a>
   </section>
 
   <section>
-    <h2>كيف يعمل الترخيص؟</h2>
+    <h2>كيف يعمل <span class="accent">الترخيص؟</span></h2>
     <ul class="feat" style="font-size:15px">
       <li>بعد الطلب والدفع يصدر CoreGuard <b>مفتاح ترخيص موقّع</b> (Ed25519) لاسم جهتكم وخطتكم ومدة الاشتراك.</li>
       <li>بوابة <code>createGuard</code> تتحقق من الترخيص أوفلاين، ثم تعدّ الاستخدام شهريًا، ثم تستدعي محرك الحماية الموجود.</li>
@@ -188,7 +277,7 @@ npx coreguard-agent-commerce-mcp</pre>
   </section>
 
   <section id="faq">
-    <h2>أسئلة شائعة</h2>
+    <h2>أسئلة <span class="accent">شائعة</span></h2>
     <details><summary>هل CoreGuard يضمن الأمان؟</summary><p>لا. <span class="ok">VERIFIED ≠ SAFE.</span> المنتج يثبت تطابق ما تم تفويضه بما نُفّذ ويرفض الانحراف بأسماء واضحة؛ لا يضمن الأمان أو الربح ولا يستبدل التدقيق الأمني أو الامتثال.</p></details>
     <details><summary>هل يعمل على الجوال والحاسوب؟</summary><p>نعم. صفحة البيع متجاوبة وقابلة للتثبيت كتطبيق (PWA) على الجوال والحاسوب. والمحرك يعمل أوفلاين في Node.js وعلى المتصفح للتحقق من الإيصالات.</p></details>
     <details><summary>هل يوجد نظام دفع آلي؟</summary><p>لا بعد. تدفع بالعملة الرقمية إلى العنوان المختار مع مرجع الدفع، ثم نؤكد المعاملة على الشبكة ونرسل الترخيص الموقّع. الفاتورة المباشرة متاحة أيضًا بعقد Order Form.</p></details>
@@ -197,14 +286,26 @@ npx coreguard-agent-commerce-mcp</pre>
   </section>
 
   <footer>
-    <span class="ok">VERIFIED ≠ SAFE.</span> CoreGuard يثبت تطابق ما تم تفويضه بما نُفّذ؛ لا يضمن الأمان أو الربح، ولا يستبدل التدقيق الأمني أو الامتثال. الدفع بالعملات الرقمية يتم بتأكيد يدوي بعد فحص المعاملة على الشبكة.
-    <br>للتواصل: coreguardglobal@gmail.com · github.com/coreguard-global/CoreGuard
+    <div class="foot-brand">
+      <img src="./assets/coreguard-shield.png" alt="">
+      <div>
+        <div class="foot-tag">VERIFY • PROTECT • EMPOWER</div>
+        <div>More than security. It's trust. — CoreGuard Global</div>
+      </div>
+    </div>
+    <div class="swatches">
+      <span class="sw"><i style="background:#FF8A00"></i>Core Orange #FF8A00</span>
+      <span class="sw"><i style="background:#0B0F14;border:1px solid #334"></i>Deep Core #0B0F14</span>
+      <span class="sw"><i style="background:#4A5568"></i>Graphite #4A5568</span>
+      <span class="sw"><i style="background:#F5F7FA"></i>Ice White #F5F7FA</span>
+    </div>
+    <p style="margin-top:14px"><span class="ok">VERIFIED ≠ SAFE.</span> CoreGuard يثبت تطابق ما تم تفويضه بما نُفّذ؛ لا يضمن الأمان أو الربح، ولا يستبدل التدقيق الأمني أو الامتثال. الدفع بالعملات الرقمية يتم بتأكيد يدوي بعد فحص المعاملة على الشبكة.</p>
+    <p>للتواصل: <a href="mailto:coreguardglobal@gmail.com">coreguardglobal@gmail.com</a> · <a href="https://github.com/coreguard-global/CoreGuard">github.com/coreguard-global/CoreGuard</a></p>
   </footer>
 </div>
 
 <script>
 (function () {
-  // Copy buttons (addresses)
   document.querySelectorAll(".copy").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var text = btn.getAttribute("data-copy") || "";
@@ -219,13 +320,13 @@ npx coreguard-agent-commerce-mcp</pre>
     document.body.removeChild(ta);
   }
 
-  // Deterministic payment reference — same formula as commercial/product/orders.mjs:
+  // Same deterministic reference formula as commercial/product/orders.mjs:
   // sha256("cg-ref|" + lower(trim(email)) + "|" + plan).hex.slice(0,8).toUpperCase()
   var out = document.getElementById("refOut");
   document.getElementById("genRef").addEventListener("click", async function () {
     var email = (document.getElementById("buyer").value || "").trim().toLowerCase();
     var plan = document.getElementById("planSel").value;
-    if (email.length < 3 || email.indexOf("@") < 1) { out.textContent = "أدخل بريدًا صحيحًا أولًا."; out.style.color = "#f5b84d"; return; }
+    if (email.length < 3 || email.indexOf("@") < 1) { out.textContent = "أدخل بريدًا صحيحًا أولًا."; out.style.color = "#FFB01F"; return; }
     var src = "cg-ref|" + email + "|" + plan;
     try {
       if (!window.crypto || !crypto.subtle) throw new Error("no subtle");
@@ -237,19 +338,17 @@ npx coreguard-agent-commerce-mcp</pre>
       var link = document.querySelector('#pilot a.btn');
       if (link) link.href = "mailto:coreguardglobal@gmail.com?subject=" + encodeURIComponent("Crypto order " + ref + " — " + plan) + "&body=" + encodeURIComponent("Plan: " + plan + "\nEmail: " + email + "\nPayment reference: " + ref + "\nCoin/network: \nTx hash: ");
     } catch (e) {
-      out.style.color = "#f5b84d";
+      out.style.color = "#FFB01F";
       out.textContent = "تعذّر توليد المرجع على هذه الصفحة. أرسل بريدك وخطتك إلى coreguardglobal@gmail.com وسنرسل لك المرجع.";
     }
   });
 
-  // Smooth plan jump → preselect plan in the crypto section
   document.querySelectorAll("[data-plan]").forEach(function (a) {
     a.addEventListener("click", function () {
       var sel = document.getElementById("planSel"); if (sel) sel.value = a.getAttribute("data-plan");
     });
   });
 
-  // PWA service worker (best-effort; ignored on file://)
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     navigator.serviceWorker.register("./sw.js").catch(function () {});
   }

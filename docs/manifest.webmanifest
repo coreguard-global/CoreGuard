@@ -5,16 +5,21 @@
   "start_url": "./BUY.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#070b17",
-  "theme_color": "#0b1020",
+  "background_color": "#0B0F14",
+  "theme_color": "#0B0F14",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
     {
-      "src": "../brand/coreguard-shield.png",
-      "sizes": "192x192",
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }
