@@ -72,6 +72,7 @@ export const HTTP_STATUS_MAP = Object.freeze({
   RESERVATION_LAPSED: Object.freeze({ status: 409, code: "reservation_lapsed" }),
   RESERVATION_EXPIRED: Object.freeze({ status: 409, code: "reservation_expired" }),
   ARTIFACT_ALREADY_ATTACHED: Object.freeze({ status: 409, code: "artifact_already_attached" }),
+  RECEIPT_CONFLICT: Object.freeze({ status: 409, code: "receipt_conflict" }),
   NOT_SIGNED: Object.freeze({ status: 409, code: "not_signed" }),
   PENDING: Object.freeze({ status: 503, code: "settlement_pending", retryAfterSeconds: 1 }),
   UNKNOWN_RECONCILE_REQUIRED: Object.freeze({ status: 503, code: "settlement_unknown" }),
@@ -119,6 +120,12 @@ export function createMemoryStore() {
     get(key) {
       return rows.has(key) ? rows.get(key) : null;
     },
+    compareAndSet(key, expectedState, nextRow) {
+      const current = rows.get(key);
+      if (!current || current.state !== expectedState) return { ok: false, row: current ?? null };
+      rows.set(key, nextRow);
+      return { ok: true, row: nextRow };
+    },
     size() {
       return rows.size;
     },
@@ -132,6 +139,33 @@ function awaitImportSqlite() {
   return { DatabaseSync: Function('return require("node:sqlite")')().DatabaseSync };
 }
 
+const SQLITE_BUSY = 5;
+const isSqliteBusy = (e) =>
+  e?.errcode === SQLITE_BUSY || /database is locked|SQLITE_BUSY/i.test(`${e?.errstr ?? ""} ${e?.message ?? ""}`);
+const sleepSync = (ms) => {
+  try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { /* Atomics.wait unavailable: retry immediately */ }
+};
+
+/**
+ * Run one PRAGMA/DDL statement, retrying a bounded number of times on
+ * SQLITE_BUSY. `busy_timeout` covers ordinary statement contention, but
+ * switching the journal mode to WAL takes an exclusive lock and SQLite reports
+ * SQLITE_BUSY instead of waiting on the busy handler while another process
+ * holds one — so two processes opening the same fresh DB file at once raced
+ * here and one died with "database is locked".
+ */
+function execBusyRetry(db, sql, { attempts = 100, delayMs = 50 } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      db.exec(sql);
+      return;
+    } catch (e) {
+      if (!isSqliteBusy(e) || attempt >= attempts - 1) throw e;
+      sleepSync(delayMs);
+    }
+  }
+}
+
 /**
  * Durable SQLite store for the purchase gate (Node >=22 node:sqlite,
  * experimental). Atomic across processes that share the same DB file through
@@ -143,8 +177,10 @@ export function createSqliteIdemStore({ dbPath = ":memory:" } = {}) {
   let DatabaseSync;
   try { ({ DatabaseSync } = awaitImportSqlite()); } catch (e) { throw new Error(`createSqliteIdemStore: node:sqlite unavailable: ${e.message}`); }
   const db = new DatabaseSync(dbPath);
-  db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;`);
-  db.exec(`CREATE TABLE IF NOT EXISTS idem_rows (
+  db.exec(`PRAGMA busy_timeout=5000;`);
+  execBusyRetry(db, `PRAGMA journal_mode=WAL;`);
+  execBusyRetry(db, `PRAGMA synchronous=FULL;`);
+  execBusyRetry(db, `CREATE TABLE IF NOT EXISTS idem_rows (
     row_key TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     purchase_id TEXT NOT NULL,
@@ -156,6 +192,7 @@ export function createSqliteIdemStore({ dbPath = ":memory:" } = {}) {
   const getStmt = db.prepare(`SELECT row_json FROM idem_rows WHERE row_key=?`);
   const insStmt = db.prepare(`INSERT INTO idem_rows(row_key,owner,purchase_id,intent_digest,state,row_json,updated_at) VALUES(?,?,?,?,?,?,?)`);
   const updStmt = db.prepare(`UPDATE idem_rows SET state=?, row_json=?, updated_at=? WHERE row_key=?`);
+  const casStmt = db.prepare(`UPDATE idem_rows SET state=?, row_json=?, updated_at=? WHERE row_key=? AND state=?`);
   const countStmt = db.prepare(`SELECT COUNT(*) AS n FROM idem_rows`);
   const parse = (r) => (r ? JSON.parse(r.row_json) : null);
   return Object.freeze({
@@ -178,6 +215,11 @@ export function createSqliteIdemStore({ dbPath = ":memory:" } = {}) {
     },
     get(key) { return parse(getStmt.get(key)); },
     save(key, row) { updStmt.run(row.state, JSON.stringify(row), Number(row.reservedAt ?? 0), key); return { ok: true }; },
+    compareAndSet(key, expectedState, nextRow) {
+      const res = casStmt.run(nextRow.state, JSON.stringify(nextRow), Number(nextRow.reservedAt ?? 0), key, expectedState);
+      if (Number(res.changes) === 1) return { ok: true, row: structuredClone(nextRow) };
+      return { ok: false, row: parse(getStmt.get(key)) };
+    },
     size() { return Number(countStmt.get().n); },
     close() { db.close(); },
   });
@@ -241,6 +283,33 @@ export function createPurchaseGate({
 
   function validPurchaseId(purchaseId) {
     return typeof purchaseId === "string" && purchaseId.length >= 8 && purchaseId.length <= 256;
+  }
+
+  /**
+   * Commit one state transition. A store with compareAndSet gives a real
+   * compare-and-swap across connections/processes; a store without it falls
+   * back to the old read-check-write path and is in-process only. The gate
+   * never mutates the row it read before the CAS succeeds.
+   */
+  function commitTransition(key, expectedState, nextRow) {
+    if (typeof store.compareAndSet === "function") {
+      return store.compareAndSet(key, expectedState, nextRow);
+    }
+    const current = store.get(key);
+    if (!current || current.state !== expectedState) return { ok: false, row: current ?? null };
+    if (typeof store.save === "function") {
+      store.save(key, nextRow);
+      return { ok: true, row: nextRow };
+    }
+    Object.assign(current, nextRow);
+    return { ok: true, row: current };
+  }
+
+  function settledResult(row, receipt) {
+    if (canonicalize(row.receipt) === canonicalize(receipt)) {
+      return Object.freeze({ code: "SETTLED", receipt: row.receipt });
+    }
+    return Object.freeze({ code: "RECEIPT_CONFLICT", receipt: null, storedReceipt: row.receipt });
   }
 
   /** Public view. Never leaks another owner's row: callers only ever pass ctx. */
@@ -366,10 +435,15 @@ export function createPurchaseGate({
     if (artifact === null || typeof artifact !== "object") {
       return Object.freeze({ code: "NO_ARTIFACT" });
     }
-    row.artifact = Object.freeze({ ...artifact });
-    row.state = "SIGNED";
-    if (typeof store.save === "function") store.save(key, row);
-    return Object.freeze({ code: "SIGNED", artifact: row.artifact });
+    const next = { ...row, artifact: Object.freeze({ ...artifact }), state: "SIGNED" };
+    const committed = commitTransition(key, "RESERVED", next);
+    if (!committed.ok) {
+      const current = committed.row ?? store.get(key);
+      if (!current || current.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
+      if (current.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
+      return Object.freeze({ code: "ARTIFACT_ALREADY_ATTACHED" });
+    }
+    return Object.freeze({ code: "SIGNED", artifact: next.artifact });
   }
 
   /** Record the observed outcome. Caller supplies it; this module observes nothing. */
@@ -380,12 +454,22 @@ export function createPurchaseGate({
     const row = store.get(key);
     if (!row || row.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
     if (row.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
+    if (row.state === "SETTLED") {
+      if (receipt === null || typeof receipt !== "object") return Object.freeze({ code: "NO_RECEIPT" });
+      return settledResult(row, receipt);
+    }
     if (row.state !== "SIGNED") return Object.freeze({ code: "NOT_SIGNED" });
     if (receipt === null || typeof receipt !== "object") return Object.freeze({ code: "NO_RECEIPT" });
-    row.receipt = Object.freeze({ ...receipt });
-    row.state = "SETTLED";
-    if (typeof store.save === "function") store.save(key, row);
-    return Object.freeze({ code: "SETTLED", receipt: row.receipt });
+    const next = { ...row, receipt: Object.freeze({ ...receipt }), state: "SETTLED" };
+    const committed = commitTransition(key, "SIGNED", next);
+    if (!committed.ok) {
+      const current = committed.row ?? store.get(key);
+      if (!current || current.owner !== owner) return Object.freeze({ code: "NOT_RESERVED" });
+      if (current.intentDigest !== intentDigest) return Object.freeze({ code: "INTENT_MISMATCH" });
+      if (current.state === "SETTLED") return settledResult(current, receipt);
+      return Object.freeze({ code: "NOT_SIGNED" });
+    }
+    return Object.freeze({ code: "SETTLED", receipt: next.receipt });
   }
 
   return Object.freeze({

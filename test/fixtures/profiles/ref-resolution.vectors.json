@@ -1,6 +1,6 @@
 {
   "profile": "nachweis/v1",
-  "purpose": "Ref-resolution vector: five cases for nachweis/v1 receipt resolution, including a tampered decision record. The tampered-decision case expects REF_HASH_MISMATCH and is expected to fail against today's resolver, which does not yet recompute the decision record's hash.",
+  "purpose": "Ref-resolution vector: five cases for nachweis/v1 receipt resolution, including a tampered decision record. The tampered-decision case expects REF_HASH_MISMATCH: the decision reached through refId is edited in place, and docs/nachweis-format.md §8.2 requires every record reached to be recomputed.",
   "source": {
     "repository": "prokura-network/prokura-verify",
     "file": "fixtures/nachweis-demo-allow.json",

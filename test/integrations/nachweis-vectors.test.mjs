@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { runVectors } from "../../scripts/nachweis-vector-run.mjs";
+import { runVectors as runRefVectors } from "../../scripts/ref-resolution-vector-run.mjs";
 
 const VECTOR = JSON.parse(
   readFileSync(new URL("../fixtures/profiles/nachweis-v1.vectors.json", import.meta.url), "utf8"),
@@ -27,4 +28,20 @@ test("the vector runner fails when the expectation is wrong", () => {
   wrong.cases[0].expect.codes = ["AMOUNT_DRIFT"];
   const results = runVectors(wrong);
   assert.equal(results[0].pass, false);
+});
+
+test("all five ref-resolution vectors pass, including tampered-decision -> REF_HASH_MISMATCH", () => {
+  const REF_VECTOR = JSON.parse(
+    readFileSync(new URL("../fixtures/profiles/ref-resolution.vectors.json", import.meta.url), "utf8"),
+  );
+  const results = runRefVectors(REF_VECTOR);
+  assert.equal(results.length, 5);
+  assert.deepEqual(results.map((r) => [r.name, r.pass]), [
+    ["ref-clean", true],
+    ["edited-amount", true],
+    ["ref-missing", true],
+    ["intent-hash-mismatch", true],
+    ["tampered-decision", true],
+  ]);
+  assert.deepEqual(results.find((r) => r.name === "tampered-decision").actual.codes, ["REF_HASH_MISMATCH"]);
 });

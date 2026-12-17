@@ -1,0 +1,13 @@
+{
+  "name": "coreguard-agent-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CoreGuard Agent Guard — commercial wrapper over @coreguard/agent-commerce: signed license verification, usage metering, and the fail-closed authorization/execution firewall.",
+  "type": "module",
+  "bin": {
+    "coreguard-guard": "./cli.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

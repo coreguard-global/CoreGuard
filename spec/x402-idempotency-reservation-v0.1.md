@@ -59,8 +59,11 @@ The purchase gate ships two stores. `createMemoryStore()` is in-process only and
 cross-process coordination. `createSqliteIdemStore({ dbPath })` in
 [`packages/x402/idempotency.mjs`](../packages/x402/idempotency.mjs) is the durable store for
 the independent behavioral assessment: Node `node:sqlite`, WAL, `synchronous=FULL`, a
-`PRIMARY KEY` on the row key, and a `save` on every state transition. It is durability and
-atomicity evidence for the store boundary, not settlement finality and not a safety claim.
+`PRIMARY KEY` on the row key, and a `save` on every state transition. Both stores also
+expose `compareAndSet(key, expectedState, nextRow)`; the SQLite form is a conditional
+`UPDATE ... WHERE row_key=? AND state=?`, so two connections cannot both win the same
+`RESERVED -> SIGNED` or `SIGNED -> SETTLED` transition. It is durability and atomicity
+evidence for the store boundary, not settlement finality and not a safety claim.
 
 ## 5. Run instructions (candidate)
 
@@ -85,6 +88,7 @@ returns `402`.
 | `REPLAY`, `RECEIPT_REPLAY` | 200 | `replay` (stored artifact or receipt) |
 | `RESERVED`, `SIGNED`, `SETTLED`, `ACCEPTED` | 200 | first attempt accepted |
 | `INTENT_MISMATCH` | 409 | `intent_mismatch` |
+| `RECEIPT_CONFLICT` | 409 | `receipt_conflict` |
 | `PENDING` | 503 | `settlement_pending` with `Retry-After: 1` |
 | `UNKNOWN_RECONCILE_REQUIRED` | 503 | `settlement_unknown` |
 | `MALFORMED_IDENTIFIER` | 400 | `malformed_identifier` |
@@ -104,3 +108,26 @@ is separate from `absent`, and the SQLite store persists across restart and acro
 connections. What they do not establish: cross-process atomicity under adversarial load,
 chain finality, signature validity, safety, compliance, compatibility or endorsement.
 `VERIFIED != SAFE`, `PASS != SAFE`.
+
+## 7. Original-case regression (pinned commit)
+
+The narrow run promised in the thread lives in
+[`scripts/x402-idem-regression.mjs`](../scripts/x402-idem-regression.mjs). It prints the
+commit it ran on, refuses no case silently, and covers exactly the three original cases:
+
+| original case | regression result | what it means |
+|---|---|---|
+| **Intent identity** — a new purchase ID for the same logical intent while an earlier operation is unresolved | same purchase ID + same intent while `RESERVED` returns `PENDING`; a new purchase ID + same intent returns `RESERVED` | purchase ID is the identity. A new purchase ID is a separate purchase by design; using the offer fingerprint as the key would merge two genuine purchases of the same resource. This is a stated boundary, not a hidden gap. |
+| **Concurrent terminal transitions** — competing terminal writes on two connections | two SQLite connections racing `markSettled` yield one `SETTLED` and one `RECEIPT_CONFLICT`; racing `attachArtifact` yield one `SIGNED` and one `ARTIFACT_ALREADY_ATTACHED`; the stored row carries the winner | the transition is now a conditional write (`compareAndSet`), not a read-modify-write. A loser gets a named 409 conflict and cannot overwrite the winner. |
+| **Retention expiry** — a fresh purchase ID for the same logical intent after the earlier record expires | the same purchase ID replays inside retention and returns `EXPIRED` after `retainedUntil`; a fresh purchase ID with the same intent returns `RESERVED` | retention expiry ends same-ID replay, not purchase identity. There is no global intent lock; a caller that needs one must keep a separate intent ledger with its own retention. |
+
+Run it against the pinned commit with:
+
+```
+git checkout <commit>
+node scripts/x402-idem-regression.mjs
+```
+
+The report names the commit, the three check results and a report SHA-256. The checks are
+offline state-machine and SQLite-store evidence; they do not establish chain finality,
+settlement safety, conformance or endorsement. `VERIFIED != SAFE`, `PASS != SAFE`.
