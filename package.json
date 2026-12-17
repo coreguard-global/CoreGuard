@@ -83,6 +83,8 @@
     "badge:write": "node packages/badge/index.mjs --write",
     "badge:verify": "node packages/badge/index.mjs --verify",
     "commercial:packaging": "node scripts/ladder/commercial-packaging.mjs",
+    "commercial:guard": "node commercial/product/cli.mjs",
+    "commercial:selfcheck": "node commercial/product/self-check.mjs",
     "release:gate": "node scripts/release-gate.mjs",
     "release:gate:independence": "node scripts/release-gate.mjs --prove-independence",
     "conformance:report": "node scripts/ladder/conformance.mjs --write",
