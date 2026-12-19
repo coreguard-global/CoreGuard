@@ -257,6 +257,55 @@ test("§8.3: a null own intent is §2 absence, not a mismatch; a carried intent 
   const carried = makeExport({ intent: { ...INTENT, amount: 1 } });
   const bad = resolveNachweisExport({ records: carried.records }, carried.execution.hash);
   assert.ok(bad.codes.includes("INTENT_HASH_MISMATCH"), JSON.stringify(bad.codes));
+
+  // present but neither an object nor null is not an absence form
+  for (const own of ["intent", [], 7, true]) {
+    const weird = makeExport({ intent: own });
+    const r = resolveNachweisExport({ records: weird.records }, weird.execution.hash);
+    assert.ok(r.codes.includes("INTENT_HASH_MISMATCH"), `${JSON.stringify(own)}: ${JSON.stringify(r.codes)}`);
+  }
+});
+
+test("§8.2: a refId that names a non-decision record is UNEXPECTED_REF_KIND", () => {
+  const { records, execution } = makeExport();
+  const copy = {
+    ...records[0], id: "ex_copy", kind: "execution", decision: null, reasons: null,
+  };
+  copy.hash = recordHash(copy);
+  const ex = { ...execution, refId: "ex_copy" };
+  ex.hash = recordHash(ex);
+
+  let res = resolveNachweisExport({ records: [records[0], copy, ex] }, ex.hash);
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.codes, ["UNEXPECTED_REF_KIND"]);
+  assert.equal(res.decision.kind, "execution");
+  assert.deepEqual(res.reached.map((r) => [r.id, r.hash]), [["ex_copy", "MATCH"]]);
+
+  // UNEXPECTED_REF_KIND comes after walk codes and before REF_HASH_MISMATCH
+  copy.reasons = ["EDITED"];
+  res = resolveNachweisExport({ records: [records[0], copy, ex] }, ex.hash);
+  assert.deepEqual(res.codes, ["UNEXPECTED_REF_KIND", "REF_HASH_MISMATCH"]);
+
+  // an event kind (approval) and a record with no kind are both non-decisions
+  for (const [label, kind] of [["approval", "approval"], ["no kind", undefined]]) {
+    const event = { ...records[0], id: "ev_1", kind, decision: "allow", reasons: ["OK"] };
+    if (kind === undefined) delete event.kind;
+    event.hash = recordHash(event);
+    const ex2 = { ...execution, refId: "ev_1" };
+    ex2.hash = recordHash(ex2);
+    const got = resolveNachweisExport({ records: [records[0], event, ex2] }, ex2.hash);
+    assert.ok(got.codes.includes("UNEXPECTED_REF_KIND"), `${label}: ${JSON.stringify(got.codes)}`);
+  }
+
+  // only the record the execution's refId names is checked for kind; later hops are not
+  const later = { ...records[0], id: "ex_copy_2", kind: "execution", decision: null, reasons: null, refId: "pay_later" };
+  later.hash = recordHash(later);
+  const payLater = { ...records[0], id: "pay_later", decision: "allow" };
+  payLater.hash = recordHash(payLater);
+  const ex3 = { ...execution, refId: "pay_later" };
+  ex3.hash = recordHash(ex3);
+  const ok = resolveNachweisExport({ records: [records[0], payLater, later, ex3] }, ex3.hash);
+  assert.deepEqual(ok.codes, []);
 });
 
 test("§8.4: all four drift fields are named in the fixed order, and the layer can be switched off", () => {

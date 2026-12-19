@@ -12,9 +12,10 @@ Canonical encoding matches @coreguard/canonical (not full RFC 8785): keys sort
 by UTF-16 code units, integers only, strings starting with "0x" are lowercased,
 other strings use JSON escaping with non-ASCII kept as-is.
 
-Two readings match the Node resolver: a null own `intent` on the execution is
-§2's absence form and is not hashed; and §8.5 has no code for a refId target of
-the wrong kind, so none is invented. Both were raised on prokura-verify #17.
+§8 readings confirmed on prokura-verify #17 (PR #26 and #28): a null own
+`intent` on the execution is §2's absence form and is not hashed; and a refId
+that names a record that is not a decision (`check` or `pay`) reports
+`UNEXPECTED_REF_KIND` before `REF_HASH_MISMATCH`.
 """
 
 import hashlib
@@ -38,6 +39,8 @@ OPTIONAL_HASH_FIELDS = (
     "requestedBy", "receivedAt", "receivedAtClock", "revocationSeq", "statusAtSubmission",
 )
 DRIFT_FIELDS = ("amount", "currency", "rail")
+# §8.2: the kinds that are a decision. The other kinds are events.
+DECISION_KINDS = ("check", "pay")
 RECEIPT_ID = re.compile(r"[0-9a-f]{64}")
 
 _MISSING = object()
@@ -204,6 +207,8 @@ def resolve_nachweis_export(export_doc, receipt_id, drift=True):
         out["detail"] = "refId names more than one record"
         return out
     dec = hits[0]
+    # §8.2: the record the execution's refId names must be a decision.
+    ref_kind_ok = dec.get("kind") in DECISION_KINDS
     ref_mismatch = False
     seen = {ex["id"]} if isinstance(ex.get("id"), str) else set()
     cur = dec
@@ -227,6 +232,8 @@ def resolve_nachweis_export(export_doc, receipt_id, drift=True):
             out["reached"].append({"id": nxt, "kind": None, "hash": "EXTERNAL"})
             break
         cur = found[0]
+    if not ref_kind_ok:
+        codes.append("UNEXPECTED_REF_KIND")
     if ref_mismatch:
         codes.append("REF_HASH_MISMATCH")
     out["decision"] = {

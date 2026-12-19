@@ -452,7 +452,8 @@ import { resolveNachweisExport } from "@coreguard/agent-commerce/profiles/nachwe
 const res = resolveNachweisExport(exportDoc, "3cbb6b2c…");
 // res.codes: [] on a clean record; otherwise NO_RECORDS, INVALID_RECEIPT_ID,
 // RECORD_NOT_FOUND, AMBIGUOUS_RECORD, HASH_MISMATCH, UNEXPECTED_KIND,
-// REF_MISSING, AMBIGUOUS_REF, REF_CYCLE, REF_HASH_MISMATCH, INTENT_MISSING,
+// REF_MISSING, AMBIGUOUS_REF, REF_CYCLE, UNEXPECTED_REF_KIND, REF_HASH_MISMATCH,
+// INTENT_MISSING,
 // INTENT_HASH_MISMATCH, AMOUNT_DRIFT, CURRENCY_DRIFT, RAIL_DRIFT, PAYEE_DRIFT
 // res.reached: every record reached through refId, each one recomputed
 // res.boundary: no signature, credential, revocation or lookup verification

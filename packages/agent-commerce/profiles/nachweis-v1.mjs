@@ -17,15 +17,14 @@
  * [prevHash, intent, decision, reasons, railRef, createdAt, rest], including
  * the v2 fields and the optional §2.4 receipt/submission fields when present.
  *
- * Two readings are deliberate and documented in tests:
+ * §8 readings confirmed on prokura-verify #17 (PR #26 and #28):
  * - §2 encodes "no intent" as `intent: null`; §8.3 asks for the derived hash
- *   only when the execution carries its own intent, so a null own intent is
- *   not hashed (the stored `intentHash` is still compared to the decision's
- *   intent). The upstream resolvers currently hash `null` and report
- *   INTENT_HASH_MISMATCH on that input; this was raised on issue #17.
- * - §8.2 says the execution's `refId` names "the decision", but §8.5 defines
- *   no code for a ref that resolves to another kind. This resolver keeps the
- *   §8.5 vocabulary and does not invent a code; the gap was raised on #17.
+ *   only when the execution carries its own intent object, so a null own
+ *   intent is not hashed (the stored `intentHash` is still compared to the
+ *   decision's intent).
+ * - §8.2: the record the execution's `refId` names must be a decision
+ *   (`check` or `pay`); any other kind, or no kind, is `UNEXPECTED_REF_KIND`,
+ *   reported before `REF_HASH_MISMATCH` and after the walk's own codes.
  */
 
 import { createHash } from "node:crypto";
@@ -49,6 +48,8 @@ const OPTIONAL_HASH_FIELDS = [
 ];
 
 const DRIFT_FIELDS = ["amount", "currency", "rail"];
+/** §8.2: the kinds that are a decision. The other kinds are events. */
+const DECISION_KINDS = ["check", "pay"];
 const HEX64 = /^[0-9a-f]{64}$/;
 const MISSING = Symbol("missing");
 
@@ -186,6 +187,8 @@ export function resolveNachweisExport(exportDoc, receiptId, opts = {}) {
     return out;
   }
   const dec = hits[0];
+  // §8.2: the record the execution's refId names must be a decision.
+  const refKindOk = DECISION_KINDS.includes(dec.kind);
   let refMismatch = false;
   const seen = new Set(typeof ex.id === "string" ? [ex.id] : []);
   let cur = dec;
@@ -211,6 +214,7 @@ export function resolveNachweisExport(exportDoc, receiptId, opts = {}) {
     }
     cur = found[0];
   }
+  if (!refKindOk) codes.push("UNEXPECTED_REF_KIND");
   if (refMismatch) codes.push("REF_HASH_MISMATCH");
   out.decision = {
     id: dec.id ?? null,
