@@ -59,6 +59,20 @@ The report carries no clock, runtime version or network data, so two runs on the
 produce the same bytes and digest. `--seal` writes the sealed envelope; `--verify` recomputes
 the report digest offline and checks the two cases were green, without rerunning anything.
 
+## Python harness (same links, byte-identical packet run)
+
+The same frozen packet is also executed by the stdlib-only Python harness on the same two
+links (`sync` and `prereg`):
+
+```
+python3 implementations/python/x402_offer_race_sync.py --json
+python3 implementations/python/x402_offer_race_prereg.py --json
+```
+
+The Python links print byte-identical reports to the Node links, and a seal written by either
+runtime verifies in the other with `--verify`. See
+[`docs/x402-offer-race-parity.md`](../docs/x402-offer-race-parity.md) for the parity contract.
+
 ## Claim boundary
 
 Two pre-registered in-process cases and their gate-only controls only. No wall-clock network
