@@ -35,22 +35,24 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, "..");
-const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.5.7");
+const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.6.2");
 const OUT = join(ROOT, "docs/AER1-INTEROP-TABLE.md");
-const KIT = "1.5.7";
-const SET_DIGEST = "sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2";
+const KIT = "1.6.2";
+const SET_DIGEST = "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d";
 
 /**
- * The reference kit's column, as published by Brennan on 2026-11-23:
- *   python3 conformance.py at kit commit e04e4c91…, standard library only,
- *   self-verifying the evaluated set before judging any vector.
- * The raw file is vendored so this table can be regenerated offline, and its
- * sha256 is pinned so a changed column is a deliberate act, not a silent edit.
+ * The reference kit's column: the official kit 1.6.2 runners'
+ * (conformance.mjs / conformance.py) own output over the live corpus,
+ * captured 2026-12-17, standard library only, self-verifying the evaluated
+ * set before judging any vector. The raw file is vendored so this table can
+ * be regenerated offline, and its sha256 is pinned so a changed column is a
+ * deliberate act, not a silent edit. (The 1.5.7 column stays vendored under
+ * test/fixtures/aer1-kit-column-1.5.7/ for historical comparison.)
  */
-const KIT_COMMIT = "e04e4c91d4630a2e0ceb4e12c48accacac10155e";
-const KIT_COLUMN_FILE = join(ROOT, "test/fixtures/aer1-kit-column-1.5.7/kit-column-2026-11-23.txt");
-const KIT_COLUMN_URL = "https://github.com/zambodotdev/aer1-kit/blob/main/interop/kit-column-2026-11-23.txt";
-const KIT_COLUMN_SHA256 = "eb6cec8cf8d927c6af0460913fbf82ae1e2ae021b2cdde295b4d7c3aa4b29cd9";
+const KIT_COMMIT = "official-kit-1.6.2";
+const KIT_COLUMN_FILE = join(ROOT, "test/fixtures/aer1-kit-column-1.6.2/kit-column-2026-12-17.txt");
+const KIT_COLUMN_URL = "https://zambo.dev/aer1/corpus/v1.6.2/ (official kit run captured 2026-12-17)";
+const KIT_COLUMN_SHA256 = "5de7fb47ea145e46ff10760801db8c7079e30c106ad7ecd3f14e5aef75d3745d";
 
 /** The kit's family tags, mapped onto the family keys this table prints. */
 const KIT_FAMILY_TO_OURS = Object.freeze({

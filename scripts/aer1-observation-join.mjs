@@ -38,7 +38,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
 const OUT = join(ROOT, "docs/AER1-OBSERVATION-JOIN.md");
 const ROWS = join(ROOT, "docs/aer1-observation-rows.json");
-const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.5.7");
+const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.6.2");
 const INDEX_FILE = join(CORPUS, "corpus-index.json");
 
 const sha256 = (buffer) => `sha256:${createHash("sha256").update(buffer).digest("hex")}`;

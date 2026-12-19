@@ -4,9 +4,9 @@
   "title": "AER-1 ACP interop fixture — observation rows joined by name",
   "description": "Machine-readable observation rows for the pinned AER-1 corpus. Any implementation can run the same set, publish its own observer column joined on vector name, and state its compared scope honestly. The fixture carries its scope on its face; it does not claim conformance, certification, or that any described work happened.",
   "corpus": {
-    "kit": "1.5.7",
-    "evaluatedSetDigest": "sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2",
-    "vectorTotal": 143,
+    "kit": "1.6.2",
+    "evaluatedSetDigest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+    "vectorTotal": 144,
     "joinKey": "name"
   },
   "observationLayer": {
@@ -60,7 +60,7 @@
       "scope": "compared rows only where pinned kit line carries per-vector verdict",
       "kind": "per-vector",
       "side": "reference-kit",
-      "comparedRows": 66,
+      "comparedRows": 65,
       "comparedDivergences": 0,
       "unclaimed": "family-level-only kit lines"
     }

@@ -21,18 +21,23 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { DEFAULT_CORPUS, EVALUATED_FAMILIES, runCorpus, verifyCorpus } from "../../scripts/aer1-corpus.mjs";
+import { DEFAULT_CORPUS, HISTORICAL_CORPUS_157, EVALUATED_FAMILIES, runCorpus, verifyCorpus } from "../../scripts/aer1-corpus.mjs";
 import { parseAer1Record, aer1Outcome } from "../../packages/agent-commerce/aer1.mjs";
 
 test("the vendored corpus reproduces the published set digest, offline", () => {
   const integrity = verifyCorpus(DEFAULT_CORPUS);
   assert.deepEqual(integrity.problems, []);
   assert.equal(integrity.ok, true);
-  assert.equal(integrity.files, 72);
-  assert.equal(integrity.vectors, 143);
-  assert.equal(integrity.checks, 146);
+  assert.equal(integrity.files, 73);
+  assert.equal(integrity.vectors, 144);
+  assert.equal(integrity.checks, 147);
   assert.equal(integrity.digest, integrity.expected);
   assert.match(integrity.digest, /^sha256:[0-9a-f]{64}$/);
+  // Historical pin stays verifiable: the 1.5.7 corpus is retained, not rewritten.
+  const historical = verifyCorpus(HISTORICAL_CORPUS_157);
+  assert.equal(historical.ok, true);
+  assert.equal(historical.vectors, 143);
+  assert.equal(historical.checks, 146);
 });
 
 test("the id-binding family matches every published pin", () => {
@@ -72,7 +77,7 @@ test("the newly judged families are replayed, not merely listed", () => {
       ["unicode", 5, 5],
       ["anchor", 8, 8],
       ["anchored", 6, 6],
-      ["schema-0.4", 21, 21],
+      ["schema-0.4", 22, 22],
     ],
   );
 });

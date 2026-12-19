@@ -46,7 +46,7 @@ const UUID_LOWER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
  * executed record. Exact match only: a trailing newline or a control character
  * makes the value a different string.
  */
-export const KNOWN_PROVENANCE_CLASSES = Object.freeze(["EXECUTED BY ZAMBO", "LOGGED BY AGENT"]);
+export const KNOWN_PROVENANCE_CLASSES = Object.freeze(["EXECUTED BY ZAMBO", "OBSERVED VIA GATEWAY", "LOGGED BY AGENT"]);
 
 /**
  * Canonical base64 is the only accepted encoding: padded, four-character
@@ -357,15 +357,19 @@ export function parseAer1Record(record, { expectedId, resolvedRecord, rawText } 
           );
         }
         // Schema 0.4 commits the provenance claim twice: outside the digest and
-        // inside issuer_claims. One side missing, or a different class, is a
-        // broken binding, not a weaker provenance claim.
+        // inside issuer_claims. When the inner claim is present it must match
+        // the outer class exactly — a different class is a broken binding. When
+        // the inner member is absent the vector corpus judges the record valid
+        // (optional-inner-provenance, kit 1.6.2): absence is never tampering,
+        // the outer class alone is then checked against the known set above.
         const committed = payload.issuer_claims;
-        const committedClass = isObject(committed) && typeof committed.provenance_class === "string" ? committed.provenance_class : null;
+        const hasInnerProvenance = isObject(committed) && Object.prototype.hasOwnProperty.call(committed, "provenance_class");
+        const committedClass = hasInnerProvenance && typeof committed.provenance_class === "string" ? committed.provenance_class : null;
         structure.push(
           check(
             "provenance_class matches the committed issuer_claims",
-            committedClass !== null && record.provenance_class === committedClass,
-            { outer: record.provenance_class ?? null, committed: committedClass },
+            !hasInnerProvenance || (committedClass !== null && record.provenance_class === committedClass),
+            { outer: record.provenance_class ?? null, committed: committedClass, innerPresent: hasInnerProvenance },
           ),
         );
       }

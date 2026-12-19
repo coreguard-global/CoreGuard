@@ -39,7 +39,8 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
-export const DEFAULT_CORPUS = join(REPO, "test", "fixtures", "aer1-corpus-v1.5.7");
+export const DEFAULT_CORPUS = join(REPO, "test", "fixtures", "aer1-corpus-v1.6.2");
+export const HISTORICAL_CORPUS_157 = join(REPO, "test", "fixtures", "aer1-corpus-v1.5.7");
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -189,7 +190,9 @@ function runSchema04Records(dir) {
     rows.push({ name: entry.path.split("/").pop(), expected, observed, ok, reason: parsed.structure.filter((c) => !c.ok).map((c) => c.name) });
     if (!ok) problems.push(`${entry.path}: expected ${expected} got ${observed}`);
   }
-  return { family: "schema-0.4", rows, problems, ok: rows.length === 21 && problems.length === 0 };
+  // Kit 1.6.2: 22 schema-0.4 single records (21 in 1.5.7, plus the two
+  // optional-inner-* valids, minus payload-omits-issuer-claims).
+  return { family: "schema-0.4", rows, problems, ok: rows.length === 22 && problems.length === 0 };
 }
 
 const ANCHORED_EXPECTED = Object.freeze({
