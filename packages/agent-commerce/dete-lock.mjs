@@ -22,7 +22,7 @@
  * (detected by chain verification, not prevented). PID is informational
  * only — ownership is the random token; release compares tokens.
  */
-import { openSync, writeSync, closeSync, readFileSync, unlinkSync, renameSync, existsSync, ftruncateSync, linkSync } from "node:fs";
+import { openSync, writeSync, closeSync, readFileSync, unlinkSync, ftruncateSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
 export class LockContentionError extends Error {}

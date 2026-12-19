@@ -135,7 +135,6 @@ function bundleResourceRefusal(text) {
 // Internal helper (not exported, Phase 3B.10): accepts only text already
 // strictly decoded by verifyBundleBytes. No string-based public API exists.
 function verifyBundleRaw(rawText, publicPem) {
-  const problems = [];
   if (typeof rawText !== "string") return { ok: false, problems: ["bundle raw text must be a string"] };
   const resourceRefusal = bundleResourceRefusal(rawText);
   if (resourceRefusal) return { ok: false, problems: [`resource limit: ${resourceRefusal}`] };

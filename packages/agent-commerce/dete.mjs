@@ -19,8 +19,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { openSync, readSync, writeSync, fsyncSync, closeSync, readFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { openSync, readSync, writeSync, fsyncSync, closeSync, readFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 
 export const DETE_VERSION = "CG-DETE/1";
 const DOMAIN = "coreguard-dete/1";
@@ -61,8 +61,20 @@ export function openLedger(file, { lock = null } = {}) {
   const fd = openSync(file, "a+");
   const records = [];
   let parseErrors = 0;
-  if (existsSync(file)) {
-    const text = readFileSync(file, "utf8");
+  {
+    // Read initial contents through the already-open fd (alert 371): one
+    // snapshot from one handle — no exists-then-read-by-path race. The fd
+    // stays append-positioned for writes (O_APPEND via "a+").
+    const chunks = [];
+    const buf = Buffer.alloc(64 * 1024);
+    let offset = 0;
+    for (;;) {
+      const n = readSync(fd, buf, 0, buf.length, offset);
+      if (n <= 0) break;
+      chunks.push(Buffer.from(buf.subarray(0, n)));
+      offset += n;
+    }
+    const text = Buffer.concat(chunks).toString("utf8");
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
       try { records.push(JSON.parse(line)); } catch { parseErrors++; }

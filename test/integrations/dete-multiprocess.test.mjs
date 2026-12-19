@@ -102,9 +102,11 @@ test("MP5: process dies holding lock after reserve → stale steal → recovery 
     // Lock file may linger with fresh heartbeat; staleMs in worker is 10s —
     // backdate it to simulate elapsed time, then a new process recovers.
     const lockFile = `${file}.lock`;
-    if (existsSync(lockFile)) {
+    try {
       const cur = JSON.parse(readFileSync(lockFile, "utf8"));
       writeFileSync(lockFile, JSON.stringify({ ...cur, heartbeat: Date.now() - 60000 }));
+    } catch (e) {
+      if (e?.code !== "ENOENT") throw e;
     }
     const ledger = openLedger(file);
     const scan = scanRecovery(ledger);
@@ -116,7 +118,6 @@ test("MP5: process dies holding lock after reserve → stale steal → recovery 
 
 /** Simulated external executor with its OWN durable state (separate file). */
 function makeExternalExecutor(file, { idempotent }) {
-  const applied = new Map();
   const load = () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return {}; } };
   return {
     apply(opKey, payload) {

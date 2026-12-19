@@ -4,7 +4,6 @@
 //     points: before-reserve | after-reserve-before-effect | during-append(approx: after write, before fsync via env hook not available -> simulated by kill after reserve returns but before outcome)
 //   takeover-holder <ledger> <lock> <ms>   acquire + heartbeat loop (victim)
 //   takeover-stealer <ledger> <lock> <op> <fp>  acquire (steal if stale) + reserve
-import { createHash } from "node:crypto";
 import { openLedger, reserve, recordOutcome } from "../packages/agent-commerce/dete.mjs";
 import { acquireLock } from "../packages/agent-commerce/dete-lock.mjs";
 

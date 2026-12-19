@@ -84,8 +84,10 @@ def main():
         print("usage: dete-auth-verify.py <bundle.json> <public.pem>", file=sys.stderr)
         return 2
     try:
-        raw_bytes = open(sys.argv[1], "rb").read()
-        pem = open(sys.argv[2], encoding="utf-8").read()
+        with open(sys.argv[1], "rb") as fh:
+            raw_bytes = fh.read()
+        with open(sys.argv[2], encoding="utf-8") as fh:
+            pem = fh.read()
     except OSError as e:
         print(json.dumps({"ok": False, "problems": [f"io error: {e}"]}))
         return 2

@@ -69,7 +69,7 @@ test("CB3: kill holder mid-hold → stealer takes over at epoch+1; old epoch can
     // (holder pid unknown here by design of helper — use lock file pid)
     const holderPid = JSON.parse(readFileSync(lock, "utf8")).pid;
     process.kill(holderPid, "SIGKILL");
-    const holderRes = await holder;
+    await holder;
     // Backdate heartbeat (time passage), then stealer takes over at epoch+1.
     const cur = JSON.parse(readFileSync(lock, "utf8"));
     writeFileSync(lock, JSON.stringify({ ...cur, heartbeat: Date.now() - 60000 }));

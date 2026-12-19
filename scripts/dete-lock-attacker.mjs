@@ -6,7 +6,6 @@
 //   race <ledger> <lock> <opKey> <fphex> <holdMs>
 //     acquire (stealing if stale), hold briefly, reserve, outcome executed.
 //   holder <ledger> <lock> <holdMs>   acquire + heartbeat loop, then exit
-import { createHash } from "node:crypto";
 import { openLedger, reserve, recordOutcome } from "../packages/agent-commerce/dete.mjs";
 import { acquireLock, LockLostError } from "../packages/agent-commerce/dete-lock.mjs";
 

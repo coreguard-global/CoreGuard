@@ -37,7 +37,8 @@ def main():
         print("usage: dete-verify.py <ledger.jsonl>", file=sys.stderr)
         return 2
     try:
-        lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+        with open(sys.argv[1], encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
     except OSError as e:
         print(f"DETE-VERIFY-PY: ERROR {e}", file=sys.stderr)
         return 2

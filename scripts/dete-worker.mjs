@@ -3,7 +3,6 @@
 // Usage: node scripts/dete-worker.mjs <ledgerFile> <opKey> <fingerprint>
 //        [--hold-ms N] [--crash-after-reserve] [--outcome executed|failed|unknown]
 // Prints one JSON line: {pid, result...}. Exit 0 = reserved+outcome done.
-import { createHash } from "node:crypto";
 import { openLedger, reserve, recordOutcome } from "../packages/agent-commerce/dete.mjs";
 import { acquireLock } from "../packages/agent-commerce/dete-lock.mjs";
 
