@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import {
@@ -135,6 +136,36 @@ const PINNED_IDS = [
   "84fb5a48e1716316ffdfb771e696cd45279afa5e68a0dad0c619965031ca921f",
   "1898f13c068b66ed5111da30f5913f14cea37e85e5955adfbc00f293d9f23d90",
 ];
+
+// Pinned copies of the two #17 edge fixtures from prokura-network/prokura-verify
+// fixtures/profiles/ at current main (Apache-2.0). Bytes are identical to
+// upstream so a reviewer can diff them; if either hash moves, the fixture was
+// edited here and the test should say so by name.
+const UPSTREAM_EDGE_FIXTURES = [
+  {
+    file: "prokura-execution-intent-null.json",
+    sha256: "63a27431a9d994813e03156674732acc63369d1ddd020d95aa8052595f92369f",
+    expect: { ok: true, codes: [] },
+  },
+  {
+    file: "prokura-ref-not-decision.json",
+    sha256: "45745857273961d376e243eec39b9703039a4bc0d258e305efe490c9985d35f0",
+    expect: { ok: false, codes: ["UNEXPECTED_REF_KIND"] },
+  },
+];
+
+test("the pinned #17 edge fixtures keep their upstream bytes and resolve to their expected rows", () => {
+  for (const { file, sha256, expect } of UPSTREAM_EDGE_FIXTURES) {
+    const bytes = readFileSync(new URL(`../fixtures/nachweis/${file}`, import.meta.url));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256, `${file}: pinned bytes moved`);
+    const fixture = JSON.parse(bytes.toString("utf8"));
+    assert.equal(fixture.profile, "nachweis/v1");
+    assert.deepEqual(fixture.expect, expect, `${file}: fixture expect`);
+    const res = resolveNachweisExport(fixture.export, fixture.receipt_id);
+    assert.equal(res.ok, expect.ok, `${file}: ${JSON.stringify(res.codes)}`);
+    assert.deepEqual(res.codes, expect.codes, file);
+  }
+});
 
 test("the pinned demo fixture reproduces all seven record ids", () => {
   assert.equal(PINNED_DEMO.license, "Apache-2.0");
