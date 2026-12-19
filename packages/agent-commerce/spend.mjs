@@ -131,6 +131,14 @@ const entriesOf = (item) => {
  * same approval is recorded under a DIFFERENT nonce (two systems both believe
  * they were the first), `unspent` when no log mentions it, and `unreadable`
  * when a supplied entry fails its own signature.
+ *
+ * Semantics, stated plainly (review hardening): within ONE coordinated log,
+ * `claimSpend` PREVENTS a second spend (check-and-append under one OS lock).
+ * Across independent logs, `checkSpent` only DETECTS double-spends after the
+ * fact as `conflict` — it cannot prevent concurrent first-spends it never saw.
+ * `unspent` therefore means "not observed spent in the supplied logs"
+ * (`observed: false`, `certainty: "observed-only"`), never a proof of global
+ * unspentness; logs may be eventually consistent or incomplete.
  */
 export function checkSpent(logs, { receiptDigest, approvalNonce } = {}) {
   if (!isDigest(receiptDigest)) throw new TypeError("receiptDigest must be sha256:<64 hex>");
@@ -146,6 +154,8 @@ export function checkSpent(logs, { receiptDigest, approvalNonce } = {}) {
       reason: `${invalid.length} entry/entries in the supplied log(s) fail their own signature`,
       matches: invalid.length,
       sources: supplied.length,
+      observed: false,
+      certainty: "unreadable",
     });
   }
   const sameApproval = all.filter((e) => e?.receiptDigest === receiptDigest);
@@ -153,15 +163,15 @@ export function checkSpent(logs, { receiptDigest, approvalNonce } = {}) {
   const otherNonce = sameApproval.filter((e) => e?.approvalNonce !== approvalNonce);
 
   if (exact.length > 0 && otherNonce.length > 0) {
-    return Object.freeze({ state: "conflict", reason: "the same approval appears under two different nonces", matches: sameApproval.length, sources: supplied.length, entries: Object.freeze(sameApproval) });
+    return Object.freeze({ state: "conflict", reason: "the same approval appears under two different nonces", matches: sameApproval.length, sources: supplied.length, observed: true, certainty: "observed", entries: Object.freeze(sameApproval) });
   }
   if (exact.length > 0) {
-    return Object.freeze({ state: "spent", reason: null, matches: exact.length, sources: supplied.length, entries: Object.freeze(exact) });
+    return Object.freeze({ state: "spent", reason: null, matches: exact.length, sources: supplied.length, observed: true, certainty: "observed", entries: Object.freeze(exact) });
   }
   if (otherNonce.length > 0) {
-    return Object.freeze({ state: "conflict", reason: "this approval was already spent under a different nonce", matches: otherNonce.length, sources: supplied.length, entries: Object.freeze(otherNonce) });
+    return Object.freeze({ state: "conflict", reason: "this approval was already spent under a different nonce", matches: otherNonce.length, sources: supplied.length, observed: true, certainty: "observed", entries: Object.freeze(otherNonce) });
   }
-  return Object.freeze({ state: "unspent", reason: null, matches: 0, sources: supplied.length });
+  return Object.freeze({ state: "unspent", reason: null, matches: 0, sources: supplied.length, observed: false, certainty: "observed-only" });
 }
 
 /** Read a JSON spend log from disk. A missing file is an empty log, not an error. */

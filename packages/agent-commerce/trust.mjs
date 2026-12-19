@@ -46,6 +46,30 @@ export const KEYS_VERSION = "CG-KEYS/1";
 export const KEYS_SCHEMA = "coreguard.keyring/1";
 export const KEY_STATUSES = Object.freeze(["trusted", "rotated", "revoked", "expired", "not-yet-valid", "unknown"]);
 
+/**
+ * Evaluation precedence when several conditions hold at once (exactly the
+ * order `checkKeyInner` applies): a revocation outranks every validity-window
+ * fact, expiry outranks not-yet-valid, and rotation is reported only for a
+ * key that is otherwise currently valid. `unknown` is absence from the
+ * closure, not a precedence rank.
+ */
+export const KEY_STATUS_PRECEDENCE = Object.freeze(["revoked", "expired", "not-yet-valid", "rotated", "trusted"]);
+
+/**
+ * mapKeyStatusToOutcome(status) — the trust layer's contribution to CG-OUT/1.
+ * `unknown` is NOT_CHECKED (no opinion), never a failure. Every other
+ * non-trusted status is a named VERIFICATION_FAILED at the trust layer.
+ * `trusted` returns VERIFIED *for the trust layer only*: a caller must still
+ * require a valid signature before reporting VERIFIED overall (see
+ * verifyWithTrust, which checks both).
+ */
+export function mapKeyStatusToOutcome(status) {
+  if (status === "unknown") return "NOT_CHECKED";
+  if (status === "trusted") return "VERIFIED";
+  if (KEY_STATUSES.includes(status)) return "VERIFICATION_FAILED";
+  throw new TypeError(`unknown key status: ${String(status)}`);
+}
+
 function canonicalJson(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value ?? null);
   if (Array.isArray(value)) return "[" + value.map((v) => canonicalJson(v)).join(",") + "]";
@@ -266,21 +290,27 @@ export function checkKey(keyring, { keyId, at } = {}) {
  * under a revoked or rotated key is VERIFICATION_FAILED, with the key status
  * named. Neither is ever reported as "absent".
  */
-export function verifyWithTrust(attestation, keyring) {
+export function verifyWithTrust(attestation, keyring, { trustAsOf = null } = {}) {
   const checks = [];
   if (!attestation || typeof attestation !== "object") {
-    return Object.freeze({ ok: false, keyStatus: "unknown", outcome: "NOT_CHECKED", checks: Object.freeze([{ name: "attestation is an object", ok: false }]) });
+    return Object.freeze({ ok: false, keyStatus: "unknown", outcome: "NOT_CHECKED", trustQualifiedAt: trustAsOf ?? null, freshness: trustAsOf ? "as-of" : "at-issuedAt", checks: Object.freeze([{ name: "attestation is an object", ok: false }]) });
   }
   const sig = verifyAttestation(attestation);
   checks.push({ name: "attestation verifies against its own key", ok: sig.ok });
   const status = checkKey(keyring, { keyId: attestation?.issuer?.keyId, at: attestation?.issuedAt ?? new Date(0).toISOString() });
   checks.push({ name: `key status at issuedAt: ${status.status}`, ok: status.trustedAtTime === true });
   const ok = sig.ok && status.trustedAtTime === true;
-  const outcome = ok ? "VERIFIED" : status.status === "unknown" ? "NOT_CHECKED" : "VERIFICATION_FAILED";
+  const outcome = ok ? "VERIFIED" : mapKeyStatusToOutcome(status.status);
   return Object.freeze({
     ok,
     keyStatus: status.status,
     outcome,
+    // Freshness qualification: the trust answer is evaluated at issuedAt;
+    // a consumer with fresher revocation data passes trustAsOf and the result
+    // says so plainly, so staleness is visible rather than silent. This field
+    // qualifies the answer; it does not change ok/outcome by itself.
+    trustQualifiedAt: trustAsOf ?? attestation?.issuedAt ?? null,
+    freshness: trustAsOf ? "as-of" : "at-issuedAt",
     acceptsNew: status.acceptsNew === true,
     reason: ok ? null : status.reason ?? "signature did not verify",
     checks: Object.freeze(checks),

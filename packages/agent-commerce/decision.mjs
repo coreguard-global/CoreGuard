@@ -27,6 +27,15 @@
  * DECLINE. Everything else that is not a pass is either a hold with a named
  * reason or an allow that is loudly unmarked-green.
  *
+ * Consumer policy override (additive, opt-in): a consumer for whom verified
+ * evidence is a *prerequisite* — not a preference — passes
+ * `requireVerified: true`. Then every non-VERIFIED outcome fails fast as
+ * DECLINE/VERIFICATION_REQUIRED instead of ALLOW_UNVERIFIED or HOLD. The
+ * outcome layer's invariant is untouched (outcomes still never block on their
+ * own); this is the *consumer's* authorisation policy speaking, which is the
+ * layer that owns the decision. Default `false` preserves the table above
+ * exactly; `assertDecisionInvariants` describes the default matrix.
+ *
  * BOUNDARY (standing, load-bearing):
  *   - This module decides nothing about fraud, credit or delivery. It maps an
  *     evidence outcome to an authorisation posture, and it refuses to invent
@@ -57,6 +66,9 @@ const CODES = Object.freeze({
   ALLOW_UNVERIFIED: "NO_EVIDENCE_CHECKED",
 });
 
+/** Code used only when a consumer's requireVerified policy declines. */
+export const VERIFICATION_REQUIRED_CODE = "VERIFICATION_REQUIRED";
+
 const REASONS = Object.freeze({
   VERIFIED: "every presented check passed",
   VERIFICATION_FAILED: "a presented record failed a named check",
@@ -73,10 +85,32 @@ const REASONS = Object.freeze({
  *            false-trust failure this file exists to prevent.
  *   policy   "strict" | "balanced" | "availability" (default "balanced")
  */
-export function decidePayment({ outcome, policy = "balanced" } = {}) {
+export function decidePayment({ outcome, policy = "balanced", requireVerified = false } = {}) {
   const row = TABLE[outcome];
   if (!row) throw new TypeError(`unknown outcome: ${String(outcome)} — CG-DECIDE/1 has no decision for it`);
   if (!POLICIES.includes(policy)) throw new TypeError(`unknown policy: ${String(policy)}`);
+  const required = requireVerified === true;
+  // Fail-fast consumer prerequisite: no verified evidence, no authorisation —
+  // by the consumer's explicit policy, never by the outcome layer itself.
+  if (required && outcome !== "VERIFIED") {
+    const code = outcome === "VERIFICATION_FAILED" ? CODES.DECLINE : VERIFICATION_REQUIRED_CODE;
+    return Object.freeze({
+      decisionVersion: DECISION_VERSION,
+      schema: DECISION_SCHEMA,
+      decision: "DECLINE",
+      outcome,
+      policy,
+      code,
+      reason: REASONS[outcome] ?? null,
+      unverified: outcome !== "VERIFICATION_FAILED",
+      verified: false,
+      blocks: true,
+      captureAllowed: false,
+      retry: false,
+      verificationRequired: true,
+      explain: explainDecision({ decision: "DECLINE", outcome, policy, code }),
+    });
+  }
   const decision = row[policy];
   const unverified = decision === "ALLOW_UNVERIFIED";
   const blocks = decision === "DECLINE" || decision === "HOLD";
@@ -93,12 +127,16 @@ export function decidePayment({ outcome, policy = "balanced" } = {}) {
     blocks,
     captureAllowed: decision === "ALLOW" || decision === "ALLOW_UNVERIFIED",
     retry: decision === "HOLD",
+    verificationRequired: false,
     explain: explainDecision({ decision, outcome, policy }),
   });
 }
 
 /** One sentence a support agent can paste into a ticket without translating a code. */
-export function explainDecision({ decision, outcome, policy }) {
+export function explainDecision({ decision, outcome, policy, code = null }) {
+  if (code === VERIFICATION_REQUIRED_CODE) {
+    return `Declined: this consumer requires verified evidence and none was established (outcome ${outcome}, policy ${policy}).`;
+  }
   const base = {
     ALLOW: "Approved: the presented receipt passed its checks.",
     ALLOW_UNVERIFIED: "Approved without verification: no evidence was checked, and the record says so.",
@@ -148,5 +186,7 @@ export function selfCheck() {
   checks.push({ name: "15 cells, all decided", pass: inv.rows === 15 });
   checks.push({ name: "absent never declines, even under strict", pass: decidePayment({ outcome: "ABSENT", policy: "strict" }).decision !== "DECLINE" });
   checks.push({ name: "unknown outcome throws instead of allowing", pass: (() => { try { decidePayment({ outcome: "PROBABLY_FINE" }); return false; } catch { return true; } })() });
+  checks.push({ name: "requireVerified fails fast on absent evidence", pass: decidePayment({ outcome: "ABSENT", requireVerified: true }).decision === "DECLINE" && decidePayment({ outcome: "ABSENT", requireVerified: true }).code === VERIFICATION_REQUIRED_CODE });
+  checks.push({ name: "requireVerified does not change the default table", pass: decidePayment({ outcome: "ABSENT" }).decision === "ALLOW_UNVERIFIED" && decidePayment({ outcome: "VERIFIED", requireVerified: true }).decision === "ALLOW" });
   return Object.freeze({ ok: checks.every((c) => c.pass), checks });
 }
