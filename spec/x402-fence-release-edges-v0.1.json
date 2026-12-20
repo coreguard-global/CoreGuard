@@ -1,0 +1,203 @@
+{
+  "packetId": "x402-fence-release-edges-v0.1",
+  "spec": "CG-X402-FENCE-RELEASE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-20",
+  "separateCoverage": true,
+  "scope": "Four pre-registered edge cases around release and ownership of the cross-purchase intent fence: a release call from a wrong holder, owner or intent; a late settlement of an earlier purchase after a fresh purchase id has taken the expired fence; a freshly opened fence whose gate reserve returns non-RESERVED; and independent fences for a different owner or a different intent.",
+  "claimBoundary": "A separate frozen coverage packet in the CG-X402-FENCE-RELEASE/1 family. It does not change the verdict or scope of Argus seal 0040, x402-intent-fence-v0.1, x402-identical-offer-v0.1, x402-fence-release-boundary-v0.1 or x402-two-authorities-v0.1. Purchase id remains the purchase identity. No settlement, signer, facilitator, conformance, safety or production-readiness claim. VERIFIED != SAFE and PASS != SAFE.",
+  "pins": {
+    "fenceReleaseBoundaryPacket": "x402-fence-release-boundary-v0.1",
+    "fenceReleaseBoundaryDigest": "81b1bef778a4d450a0d1b4af129a3a0273104dfda967632aafec7834e19a805e",
+    "intentFencePacket": "x402-intent-fence-v0.1",
+    "intentFenceDigest": "4fca9076f1b63d0f3540525769806b5132c8ebf6564eaf8f3f63cddb2dbe72cc",
+    "identicalOfferPacket": "x402-identical-offer-v0.1",
+    "identicalOfferDigest": "5101f82f6b1487223f5e53ec55246736d3582d2d41c8bb29d32be5d01ac4c232"
+  },
+  "parameters": {
+    "owner": "buyer-A",
+    "secondOwner": "buyer-B",
+    "intent": {
+      "resource": "/v1/verify",
+      "amountCents": 500
+    },
+    "secondIntent": {
+      "resource": "/v1/other",
+      "amountCents": 700
+    },
+    "maxTimeoutSeconds": 60,
+    "reservationTtlSeconds": 90,
+    "artifactRetentionSeconds": 150,
+    "fenceRetentionSeconds": 200,
+    "clockStart": 1000
+  },
+  "cases": [
+    {
+      "id": "foreign-or-wrong-holder-release",
+      "title": "Wrong holder, owner or intent cannot release an active fence",
+      "description": "At t=1000 the holding purchase reserves. A release call with a wrong purchase id, wrong owner, or wrong intent fails closed; the fence stays held by the first purchase with the same retainedUntil and the gate row is unchanged. A fresh purchase id over the same owner and intent is still held.",
+      "purchaseIds": {
+        "earlier": "edges-A-0001",
+        "fresh": "edges-B-0002"
+      },
+      "expect": {
+        "reserveA": "RESERVED",
+        "releaseWrongPurchaseId": "FENCE_NOT_HOLDER",
+        "releaseWrongOwner": "FENCE_NOT_HELD",
+        "releaseWrongIntent": "FENCE_NOT_HELD",
+        "fenceAfterAttempts": {
+          "state": "OPEN",
+          "purchaseId": "edges-A-0001",
+          "retainedUntil": 1200,
+          "expired": false
+        },
+        "gateRows": 1,
+        "aRowState": "RESERVED",
+        "aRowReceiptId": null,
+        "freshReserve": "INTENT_FENCE_HELD",
+        "freshHeldByPurchaseId": "edges-A-0001"
+      }
+    },
+    {
+      "id": "late-settle-after-expiry",
+      "title": "A late settlement does not release a fence now held by a fresh purchase",
+      "description": "At t=1000 the earlier purchase reserves and attaches its artifact (SIGNED, unsettled). At t=1200 the fence expires and a fresh purchase id reserves and takes the fence. At t=1201 the earlier purchase settles. Its gate row becomes SETTLED with its own receipt, the fence stays OPEN pointing at the fresh holder, a third purchase id is held by that fresh holder, and a late release naming the earlier purchase does not clear the fresh fence.",
+      "purchaseIds": {
+        "earlier": "edges-A-0002",
+        "fresh": "edges-B-0003",
+        "third": "edges-C-0004"
+      },
+      "expect": {
+        "reserveA": "RESERVED",
+        "attachA": "SIGNED",
+        "freshAt1200": "RESERVED",
+        "lateSettleA": "SETTLED",
+        "fenceAfterLateSettle": {
+          "state": "OPEN",
+          "purchaseId": "edges-B-0003",
+          "retainedUntil": 1400,
+          "expired": false
+        },
+        "thirdReserve": "INTENT_FENCE_HELD",
+        "thirdHeldByPurchaseId": "edges-B-0003",
+        "lateReleaseA": "FENCE_NOT_HOLDER",
+        "fenceAfterLateRelease": {
+          "state": "OPEN",
+          "purchaseId": "edges-B-0003",
+          "retainedUntil": 1400,
+          "expired": false
+        },
+        "gateRows": 2,
+        "aRowState": "SETTLED",
+        "aReceiptId": "receipt-edges-A",
+        "bRowState": "RESERVED",
+        "cRowPresent": false
+      }
+    },
+    {
+      "id": "new-opened-fence-reserve-fails",
+      "title": "A fresh fence is released when its gate reserve returns non-RESERVED",
+      "description": "At t=1000 the earlier purchase reserves, attaches and settles, releasing the fence. A second purchase id is reserved directly in the gate so its row already exists. At t=1001 the fresh purchase id opens a new fence, but its gate reserve returns PENDING without creating a new row; the newly opened fence is released, not left pointing at the failed purchase, and the earlier row keeps its state. The next fresh purchase id opens and reserves normally.",
+      "purchaseIds": {
+        "earlier": "edges-A-0003",
+        "failed": "edges-B-0004",
+        "next": "edges-C-0005"
+      },
+      "expect": {
+        "reserveA": "RESERVED",
+        "attachA": "SIGNED",
+        "settleA": "SETTLED",
+        "seedB": "RESERVED",
+        "reserveB": "PENDING",
+        "fenceAfterFailedOpen": {
+          "state": "RELEASED",
+          "purchaseId": "edges-B-0004",
+          "retainedUntil": 1201,
+          "expired": false
+        },
+        "gateRowsAfterFailedOpen": 2,
+        "aRowState": "SETTLED",
+        "aReceiptId": "receipt-edges-A",
+        "bRowState": "RESERVED",
+        "freshReserve": "RESERVED",
+        "fenceAfterFresh": {
+          "state": "OPEN",
+          "purchaseId": "edges-C-0005",
+          "retainedUntil": 1201
+        },
+        "gateRows": 3,
+        "freshRowState": "RESERVED"
+      }
+    },
+    {
+      "id": "independent-fences-other-owner-or-intent",
+      "title": "Fences are independent per owner and per intent",
+      "description": "While the first purchase is unresolved over (buyer-A, intent 1), the same intent from buyer-B and a different intent from buyer-A each reserve under their own fence keys. Three separate fences exist, each with its own holder and retainedUntil. Settling the first purchase releases only its fence.",
+      "purchaseIds": {
+        "first": "edges-A-0004",
+        "otherOwner": "edges-B-0005",
+        "otherIntent": "edges-C-0006"
+      },
+      "expect": {
+        "reserveA": "RESERVED",
+        "reserveOtherOwner": "RESERVED",
+        "reserveOtherIntent": "RESERVED",
+        "attachA": "SIGNED",
+        "fenceA": {
+          "state": "OPEN",
+          "purchaseId": "edges-A-0004",
+          "retainedUntil": 1200,
+          "expired": false
+        },
+        "fenceOtherOwner": {
+          "state": "OPEN",
+          "purchaseId": "edges-B-0005",
+          "retainedUntil": 1200,
+          "expired": false
+        },
+        "fenceOtherIntent": {
+          "state": "OPEN",
+          "purchaseId": "edges-C-0006",
+          "retainedUntil": 1200,
+          "expired": false
+        },
+        "fenceStoreSize": 3,
+        "settleA": "SETTLED",
+        "fenceAAfterSettle": {
+          "state": "RELEASED",
+          "purchaseId": "edges-A-0004",
+          "expired": false
+        },
+        "fenceOtherOwnerAfterSettle": {
+          "state": "OPEN",
+          "purchaseId": "edges-B-0005",
+          "expired": false
+        },
+        "fenceOtherIntentAfterSettle": {
+          "state": "OPEN",
+          "purchaseId": "edges-C-0006",
+          "expired": false
+        },
+        "gateRows": 3,
+        "aRowState": "SETTLED",
+        "aReceiptId": "receipt-edges-A",
+        "otherOwnerRowState": "RESERVED",
+        "otherIntentRowState": "RESERVED"
+      }
+    }
+  ],
+  "rules": [
+    "purchase id remains the purchase identity; the fence key is never a purchase id",
+    "releasing a fence requires the holding purchase id and the same owner and intent; wrong holder, owner or intent fails closed and leaves the fence and gate unchanged",
+    "a late settlement updates only the earlier purchase row; it never releases a fence now held by a fresh purchase id",
+    "a fence opened by a fresh purchase id is released when that purchase's gate reserve returns non-RESERVED, so no failed purchase holds the fence",
+    "fences are independent per owner and per intent; settling one holder releases only that key's fence",
+    "the fence never changes a purchase outcome or merges two purchases"
+  ],
+  "notClaimed": [
+    "any change to the verdict or scope of Argus seal 0040 or the earlier frozen packets",
+    "a facilitator, signer, settlement implementation or production interception",
+    "conformance, safety, correctness under adversarial load or production readiness"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}
