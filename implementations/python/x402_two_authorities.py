@@ -31,7 +31,8 @@ def rail_info(rail):
     if not is_object(rail):
         return {"tx": None, "result": None, "fee": None}
     tx = rail.get("transactionId") if non_empty(rail.get("transactionId")) else None
-    result = rail.get("result") if rail.get("result") in VALID_RESULTS else None
+    result_value = rail.get("result")
+    result = result_value if isinstance(result_value, str) and result_value in VALID_RESULTS else None
     fee = rail.get("feeCharged")
     if not (isinstance(fee, int) and not isinstance(fee, bool) and fee >= 0):
         fee = None
@@ -66,9 +67,10 @@ def make_view(verdict, reason, store_state, store_tx, info):
 
 def derive_settlement_view(store=None, rail=None):
     info = rail_info(rail)
-    if not is_object(store) or store.get("state") not in VALID_STATES:
+    state = store.get("state") if is_object(store) else None
+    if not (isinstance(state, str) and state in VALID_STATES):
         return make_view("no_purchase", "no_store", None, None, info)
-    store_state = store["state"]
+    store_state = state
     receipt = store.get("receipt")
     store_tx = (
         receipt["transactionId"]

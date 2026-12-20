@@ -83,6 +83,87 @@ test("x402 two authorities: a mutated expectation fails identically in both legs
   assert.deepEqual(failed.map((c) => c.id), ["store-settled-rail-observed"]);
   assert.equal(failed[0].view.verdict, "settlement_observed");
 
+  // Negative control: non-string store state and rail result shapes must not crash
+  // either leg; both must return the same malformed / no_store views byte for byte.
+  const tx = "0.0.1234@1766188800.000000000";
+  const storeBase = base.vectors[0].store;
+  const railBase = base.vectors[0].rail;
+  const malformedRailView = {
+    verdict: "settlement_pending",
+    reason: "rail_malformed",
+    storeState: "SETTLED",
+    storeTransactionId: tx,
+    railTransactionId: tx,
+    railResult: null,
+    railFeeCharged: 100,
+  };
+  const shapePacket = {
+    ...base,
+    vectors: [
+      {
+        id: "non-string-store-state-list",
+        store: { ...structuredClone(storeBase), state: ["SETTLED"] },
+        rail: structuredClone(railBase),
+        expected: {
+          verdict: "no_purchase",
+          reason: "no_store",
+          storeState: null,
+          storeTransactionId: null,
+          railTransactionId: tx,
+          railResult: "SUCCESS",
+          railFeeCharged: 100,
+        },
+      },
+      {
+        id: "non-string-store-state-object",
+        store: { ...structuredClone(storeBase), state: { value: "SETTLED" } },
+        rail: null,
+        expected: {
+          verdict: "no_purchase",
+          reason: "no_store",
+          storeState: null,
+          storeTransactionId: null,
+          railTransactionId: null,
+          railResult: null,
+          railFeeCharged: null,
+        },
+      },
+      {
+        id: "non-string-rail-result-list",
+        store: structuredClone(storeBase),
+        rail: { ...structuredClone(railBase), result: ["SUCCESS"] },
+        expected: malformedRailView,
+      },
+      {
+        id: "non-string-rail-result-object",
+        store: structuredClone(storeBase),
+        rail: { ...structuredClone(railBase), result: { value: "SUCCESS" } },
+        expected: malformedRailView,
+      },
+      {
+        id: "non-string-rail-result-number",
+        store: structuredClone(storeBase),
+        rail: { ...structuredClone(railBase), result: 7 },
+        expected: malformedRailView,
+      },
+    ],
+  };
+  const shapePath = join(work, "non-string-shapes.json");
+  writeFileSync(shapePath, JSON.stringify(shapePacket, null, 2) + "\n");
+  const shapeNode = run(process.execPath, [NODE_LEG, "--packet", shapePath]);
+  const shapePy = run("python3", [PY_LEG, "--packet", shapePath]);
+  assert.equal(shapeNode.status, 0, shapeNode.stdout + shapeNode.stderr);
+  assert.equal(shapePy.status, 0, shapePy.stdout + shapePy.stderr);
+  assert.equal(shapeNode.stdout, shapePy.stdout, "both legs must agree byte for byte on non-string shapes");
+  const shapeReport = JSON.parse(shapeNode.stdout);
+  assert.equal(shapeReport.passed, 5);
+  assert.equal(shapeReport.failed, 0);
+  assert.ok(shapeReport.cases.every((c) => c.ok));
+  assert.equal(shapeReport.cases[0].view.reason, "no_store");
+  assert.equal(shapeReport.cases[1].view.reason, "no_store");
+  assert.deepEqual(shapeReport.cases.slice(2).map((c) => c.view.reason), ["rail_malformed", "rail_malformed", "rail_malformed"]);
+  assert.ok(shapeReport.cases.slice(2).every((c) => c.view.railResult === null));
+
   // Negative controls on the derivation itself.
   const store = structuredClone(base.vectors[0].store);
   const rail = structuredClone(base.vectors[0].rail);
