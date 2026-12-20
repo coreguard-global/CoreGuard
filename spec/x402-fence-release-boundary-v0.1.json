@@ -1,0 +1,118 @@
+{
+  "packetId": "x402-fence-release-boundary-v0.1",
+  "spec": "CG-X402-FENCE-RELEASE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-20",
+  "separateCoverage": true,
+  "scope": "Fresh purchase id over the same owner and intent at the two documented exits from the cross-purchase intent fence: after the earlier purchase reaches a terminal outcome (fence released), and after fence expiry while the earlier purchase is signed but unsettled. Includes the held control where the earlier purchase is unresolved and inside fenceRetentionSeconds.",
+  "claimBoundary": "A separate frozen coverage packet for the boundary named in x402 #4198 and in the scope of Argus seal 0040. It does not change the 0040 verdict, x402-intent-fence-v0.1 or x402-identical-offer-v0.1; additional scenarios are separate test coverage. Purchase id remains the purchase identity. No settlement, signer, facilitator, conformance, safety or production-readiness claim.",
+  "pins": {
+    "intentFencePacket": "x402-intent-fence-v0.1",
+    "intentFenceDigest": "4fca9076f1b63d0f3540525769806b5132c8ebf6564eaf8f3f63cddb2dbe72cc",
+    "identicalOfferPacket": "x402-identical-offer-v0.1",
+    "identicalOfferDigest": "5101f82f6b1487223f5e53ec55246736d3582d2d41c8bb29d32be5d01ac4c232"
+  },
+  "parameters": {
+    "owner": "buyer-A",
+    "intent": {
+      "resource": "/v1/verify",
+      "amountCents": 500
+    },
+    "maxTimeoutSeconds": 60,
+    "reservationTtlSeconds": 90,
+    "artifactRetentionSeconds": 150,
+    "fenceRetentionSeconds": 200,
+    "clockStart": 1000
+  },
+  "cases": [
+    {
+      "id": "fresh-id-after-terminal-release",
+      "title": "Fresh purchase id after the earlier purchase settles",
+      "description": "At t=1000 the first purchase reserves, attaches its artifact and settles; the fence is released; a fresh purchase id over the same intent reserves as a separate purchase and the earlier settled row is untouched.",
+      "purchaseIds": {
+        "earlier": "boundary-A-0001",
+        "fresh": "boundary-B-0002"
+      },
+      "expect": {
+        "firstReserve": "RESERVED",
+        "attach": "SIGNED",
+        "settle": "SETTLED",
+        "fenceAfterSettle": {
+          "state": "RELEASED",
+          "purchaseId": "boundary-A-0001",
+          "expired": false
+        },
+        "freshReserve": "RESERVED",
+        "fenceAfterFresh": {
+          "state": "OPEN",
+          "purchaseId": "boundary-B-0002",
+          "retainedUntil": 1200
+        },
+        "gateRows": 2,
+        "earlierRowState": "SETTLED",
+        "earlierReceiptId": "receipt-boundary-A",
+        "freshRowState": "RESERVED"
+      }
+    },
+    {
+      "id": "fresh-id-held-without-release",
+      "title": "Fresh purchase id while the earlier purchase is unresolved (control)",
+      "description": "At t=1000 the first purchase reserves and the fence stays open; a fresh purchase id over the same intent at the same instant is held with INTENT_FENCE_HELD and creates no gate row.",
+      "purchaseIds": {
+        "earlier": "boundary-A-0011",
+        "fresh": "boundary-B-0012"
+      },
+      "expect": {
+        "firstReserve": "RESERVED",
+        "freshReserve": "INTENT_FENCE_HELD",
+        "heldByPurchaseId": "boundary-A-0011",
+        "fenceRetainedUntil": 1200,
+        "gateRows": 1,
+        "freshRowPresent": false
+      }
+    },
+    {
+      "id": "fresh-id-after-fence-expiry-signed-unsettled",
+      "title": "Fresh purchase id after fence expiry with the earlier purchase signed but unsettled",
+      "description": "At t=1000 the first purchase reserves and attaches its artifact (SIGNED, not settled); a fresh purchase id is held at t=1199; at t=1200 the fence expires and the fresh purchase id reserves as a separate purchase; the earlier SIGNED row keeps its artifact and the fence names the expired holder.",
+      "purchaseIds": {
+        "earlier": "boundary-A-0002",
+        "fresh": "boundary-B-0003"
+      },
+      "expect": {
+        "firstReserve": "RESERVED",
+        "attach": "SIGNED",
+        "freshAt1199": "INTENT_FENCE_HELD",
+        "fenceBeforeFresh": {
+          "state": "OPEN",
+          "purchaseId": "boundary-A-0002",
+          "retainedUntil": 1200,
+          "expired": true
+        },
+        "freshAt1200": "RESERVED",
+        "fenceAfterExpiry": {
+          "state": "OPEN",
+          "purchaseId": "boundary-B-0003",
+          "retainedUntil": 1400
+        },
+        "gateRows": 2,
+        "earlierRowState": "SIGNED",
+        "earlierArtifactId": "artifact-boundary-A",
+        "freshRowState": "RESERVED"
+      }
+    }
+  ],
+  "rules": [
+    "purchase id remains the purchase identity; the fence key is never a purchase id",
+    "a settled holding purchase releases the fence and a later purchase id over the same intent reserves as a separate purchase",
+    "without a terminal release or expiry, a different purchase id over the same intent is held and creates no gate row",
+    "at fence expiry a fresh purchase id reserves as a separate purchase even when the earlier signed purchase is unsettled; the earlier row keeps its state and artifact",
+    "the fence never changes a purchase outcome or merges two purchases"
+  ],
+  "notClaimed": [
+    "any change to the verdict or scope of Argus seal 0040",
+    "a facilitator, signer, settlement implementation or production interception",
+    "conformance, safety, correctness under adversarial load or production readiness"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}
