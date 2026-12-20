@@ -1,0 +1,402 @@
+{
+  "packetId": "x402-two-authorities-v0.1",
+  "spec": "CG-X402-TWO-AUTHORITIES/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-20",
+  "scope": "Two separate records for one purchase: the reservation-gate row (who may sign; what the caller recorded) and a rail observation (what the rail says happened, modelled on a Hedera mirror-node shape: transaction ID consumed, result, fee, consensus timestamp). Neither record upgrades the other. A store-level winner with no bound rail observation stays settlement_pending, not settled.",
+  "claimBoundary": "A frozen record-comparison rule and its vectors only. The rail observation is supplied by a caller; this packet does not call a mirror node, a facilitator, a signer or a settlement network, and it is not a finality oracle. settlement_observed means the two supplied records agree, nothing more. It does not change x402-settlement-outcome-v0.6 or any gate outcome. No conformance, safety, legal-finality or production-readiness claim.",
+  "precedence": [
+    "no_store",
+    "rail_absent",
+    "rail_malformed",
+    "rail_unbound",
+    "store_receipt_missing",
+    "rail_transaction_mismatch",
+    "store_not_settled",
+    "rail_failed",
+    "records_agree"
+  ],
+  "rules": [
+    "a missing store row is no_purchase even when a rail observation exists; a rail record never creates a purchase",
+    "a store row with no rail observation is settlement_pending, including a local SETTLED row whose transaction was never observed",
+    "a rail observation must carry consumed=true, a SUCCESS or FAILED result, a non-empty transactionId, a non-negative integer feeCharged, a consensusTimestamp and binding owner, intentDigest and purchaseId; otherwise it is rail_malformed and the outcome stays settlement_pending",
+    "a rail observation bound to a different owner, intentDigest or purchaseId is rail_unbound, a settlement_conflict",
+    "a local SETTLED row with no receipt.transactionId is store_receipt_missing and stays settlement_pending",
+    "a local SETTLED row whose receipt.transactionId differs from the rail transactionId is rail_transaction_mismatch, a settlement_conflict",
+    "a rail SUCCESS observation while the store row is not SETTLED is store_not_settled, a settlement_conflict; the rail never upgrades the store row",
+    "a bound rail observation whose result is not SUCCESS is rail_failed; it is a conflict against SETTLED and pending against an unsettled row",
+    "settlement_observed is returned only when the store is SETTLED, its receipt transactionId equals the rail transactionId, the observation is well-formed and bound, and the rail result is SUCCESS",
+    "the derivation never mutates the store row or the rail observation"
+  ],
+  "vectors": [
+    {
+      "id": "store-settled-rail-observed",
+      "title": "Local settled row and matching rail observation",
+      "description": "Both records name the same owner, intent, purchase and transaction; rail result SUCCESS, consumed, fee reported. This is agreement of two supplied records, not a finality oracle.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_observed",
+        "reason": "records_agree",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "store-settled-rail-absent",
+      "title": "Local settled row with no rail observation",
+      "description": "The gate row says SETTLED but no rail observation exists: the store-level winner whose transaction was never observed stays settlement_pending, not settled. The store field is reported as-is, not overwritten.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": null,
+      "expected": {
+        "verdict": "settlement_pending",
+        "reason": "rail_absent",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null
+      }
+    },
+    {
+      "id": "rail-malformed-fee-missing",
+      "title": "Rail observation without a fee is unusable",
+      "description": "A rail observation missing feeCharged is rail_malformed and the outcome stays settlement_pending; the missing fee never prints as zero.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_pending",
+        "reason": "rail_malformed",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": null
+      }
+    },
+    {
+      "id": "rail-unbound-other-purchase",
+      "title": "Rail observation bound to another purchase",
+      "description": "The rail observation names a different purchaseId; it does not observe this purchase and is a settlement_conflict with reason rail_unbound.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0002"
+      },
+      "expected": {
+        "verdict": "settlement_conflict",
+        "reason": "rail_unbound",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "rail-transaction-mismatch",
+      "title": "Bound rail observation names another transaction",
+      "description": "Owner, intent and purchase bind, but the rail transactionId differs from the local receipt transactionId: rail_transaction_mismatch, not settlement_observed.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188801.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:01.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_conflict",
+        "reason": "rail_transaction_mismatch",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188801.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "rail-failed-store-settled",
+      "title": "Rail says failed against a local settled row",
+      "description": "Same purchase and transaction, consumed, fee reported, but rail result is FAILED: rail_failed settlement_conflict. The local SETTLED field is reported as-is, not overwritten.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "FAILED",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_conflict",
+        "reason": "rail_failed",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "FAILED",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "rail-success-store-signed",
+      "title": "Rail success cannot upgrade a signed store row",
+      "description": "The rail observation is well-formed, bound and SUCCESS, but the store row is only SIGNED: store_not_settled settlement_conflict. Neither record upgrades the other.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SIGNED",
+        "artifact": {
+          "id": "artifact-0001"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_conflict",
+        "reason": "store_not_settled",
+        "storeState": "SIGNED",
+        "storeTransactionId": null,
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "store-settled-receipt-missing",
+      "title": "Local settled row with no transaction reference",
+      "description": "The store row says SETTLED but its receipt carries no transactionId, so the rail observation cannot be tied to it: store_receipt_missing and settlement_pending.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_pending",
+        "reason": "store_receipt_missing",
+        "storeState": "SETTLED",
+        "storeTransactionId": null,
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "multi-fault-malformed-beats-unbound-and-mismatch",
+      "title": "Precedence: malformed rail observation beats unbound and transaction mismatch",
+      "description": "The rail observation is not consumed, is bound to another owner and purchase, and names another transaction. The pinned ladder prints rail_malformed first, and both runtimes must print the same reason.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188801.000000000",
+        "consumed": false,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:01.000000000Z",
+        "owner": "buyer-B",
+        "intentDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "purchaseId": "purchase-0002"
+      },
+      "expected": {
+        "verdict": "settlement_pending",
+        "reason": "rail_malformed",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188801.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "multi-fault-transaction-mismatch-beats-rail-failed",
+      "title": "Precedence: transaction mismatch beats rail failed",
+      "description": "The bound rail observation names another transaction and says FAILED. The pinned ladder prints rail_transaction_mismatch first, with the rail result still reported as FAILED.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234@1766188800.000000000"
+        }
+      },
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188801.000000000",
+        "consumed": true,
+        "result": "FAILED",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:01.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "settlement_conflict",
+        "reason": "rail_transaction_mismatch",
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234@1766188800.000000000",
+        "railTransactionId": "0.0.1234@1766188801.000000000",
+        "railResult": "FAILED",
+        "railFeeCharged": 100
+      }
+    },
+    {
+      "id": "rail-success-without-store-row",
+      "title": "Rail observation with no store row is not a purchase",
+      "description": "A well-formed SUCCESS rail observation with no store row is no_purchase: a rail record never creates a purchase or upgrades anything.",
+      "store": null,
+      "rail": {
+        "rail": "hedera-mirror-shape",
+        "transactionId": "0.0.1234@1766188800.000000000",
+        "consumed": true,
+        "result": "SUCCESS",
+        "feeCharged": 100,
+        "consensusTimestamp": "2026-12-20T17:00:00.000000000Z",
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001"
+      },
+      "expected": {
+        "verdict": "no_purchase",
+        "reason": "no_store",
+        "storeState": null,
+        "storeTransactionId": null,
+        "railTransactionId": "0.0.1234@1766188800.000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": 100
+      }
+    }
+  ],
+  "notClaimed": [
+    "a mirror-node, facilitator, signer or settlement implementation",
+    "finality, legal settlement, safety or production readiness",
+    "any change to x402-settlement-outcome-v0.6, Argus 0040 or the pilot results"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}
