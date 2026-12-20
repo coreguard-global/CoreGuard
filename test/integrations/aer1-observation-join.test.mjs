@@ -73,22 +73,27 @@ test("observation join: adding reads does not move the joined verdict", () => {
   assert.ok(compared > 0, "the kit join must actually compare vectors, not print an empty column");
 });
 
-test("observation join: fourth observer is scoped to 65 compared rows with zero divergences", () => {
+test("observation join: fourth observer is scoped to 144 compared rows with zero divergences", () => {
   const rows = JSON.parse(readFileSync(ROWS, "utf8"));
   assert.equal(rows.kitObserver.observer, "aer1-kit:per-vector");
-  assert.equal(rows.kitObserver.comparedRows, 65);
+  assert.equal(rows.kitObserver.comparedRows, 144);
   assert.equal(rows.kitObserver.comparedDivergences, 0);
   const compared = rows.rows.filter((r) => r.kitObserver);
-  assert.equal(compared.length, 65);
+  assert.equal(compared.length, 144);
   const byFamily = {};
   for (const r of compared) byFamily[r.family] = (byFamily[r.family] ?? 0) + 1;
   assert.deepEqual(byFamily, {
     anchor: 8,
     anchored: 6,
+    chain: 35,
+    commitment: 8,
     "id-binding": 6,
     invalid: 35,
     "invalid-profile": 1,
-    valid: 9,
+    merkle: 9,
+    unicode: 5,
+    valid: 23,
+    "workflow-merkle-seq-output-v1": 8,
   });
   for (const r of compared) {
     assert.equal(r.kitObserver.observer, "aer1-kit:per-vector");
@@ -96,7 +101,7 @@ test("observation join: fourth observer is scoped to 65 compared rows with zero 
   }
   const page = readFileSync(OUT, "utf8");
   assert.match(page, /aer1-kit:per-vector.*compared only/);
-  assert.match(page, /65 compared rows/);
+  assert.match(page, /144 compared rows/);
   assert.match(page, /divergence count is \*\*0\*\*/);
 });
 
@@ -143,7 +148,7 @@ test("ACP interop fixture manifest is present and scoped honestly", () => {
   assert.equal(manifest.corpus.joinKey, "name");
   assert.equal(manifest.corpus.vectorTotal, 144);
   assert.deepEqual(manifest.observationLayer.outcomes, ["verified","verification_failed","not_checked","absent","unresolvable_record"]);
-  assert.equal(manifest.observers.find((o) => o.observer === "aer1-kit:per-vector").comparedRows, 65);
+  assert.equal(manifest.observers.find((o) => o.observer === "aer1-kit:per-vector").comparedRows, 144);
   assert.equal(manifest.observers.find((o) => o.observer === "aer1-kit:per-vector").comparedDivergences, 0);
   assert.match(manifest.contract.wideningRule, /widens on evidence/);
   const spec = readFileSync(join(ROOT, "docs/AER1-ACP-INTEROP-FIXTURE.md"), "utf8");

@@ -67,7 +67,13 @@ test("CB3: kill holder mid-hold → stealer takes over at epoch+1; old epoch can
     await new Promise((r) => setTimeout(r, 500)); // holder acquired + heartbeating
     // SIGKILL the holder process via a helper shell? spawnAsync hides pid; use pkill on pattern instead:
     // (holder pid unknown here by design of helper — use lock file pid)
-    const holderPid = JSON.parse(readFileSync(lock, "utf8")).pid;
+    // Poll briefly: under load the holder may not have written the lock yet.
+    let holderPid = null;
+    for (let i = 0; i < 50 && holderPid === null; i++) {
+      try { holderPid = JSON.parse(readFileSync(lock, "utf8")).pid ?? null; } catch { holderPid = null; }
+      if (holderPid === null) await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.ok(holderPid !== null, "holder lock file never became readable");
     process.kill(holderPid, "SIGKILL");
     await holder;
     // Backdate heartbeat (time passage), then stealer takes over at epoch+1.

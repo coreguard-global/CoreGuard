@@ -9,7 +9,7 @@
   "kitObserver": {
     "observer": "aer1-kit:per-vector",
     "source": "pinned reference kit column, joined by name, not re-run",
-    "comparedRows": 65,
+    "comparedRows": 144,
     "comparedDivergences": 0,
     "scope": "compared rows only where the pinned kit line carries a per-vector verdict; family-level-only kit lines remain unclaimed"
   },
@@ -151,7 +151,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "v07-valid-single",
@@ -162,7 +167,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "v07-truncation-limit-prefix",
@@ -173,7 +183,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "v07-relabel-provenance",
@@ -184,7 +199,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-relabel-tool-id",
@@ -195,7 +215,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-close-middle",
@@ -206,7 +231,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; close is boolean and true only on the last entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-close-wrong-type",
@@ -217,7 +247,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "close is boolean and true only on the last entry; the timeline ends with a closing entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-delete-identical-pair",
@@ -228,7 +263,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-insert-duplicate",
@@ -239,7 +279,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-splice-cross-job",
@@ -250,7 +295,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-bad-genesis",
@@ -261,7 +311,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "first entry carries the zero genesis digest; every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-gap",
@@ -272,7 +327,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-mixed-job-id",
@@ -283,7 +343,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-bad-base64",
@@ -294,7 +359,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-v06-chain-rejected",
@@ -305,7 +375,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-float-valid",
@@ -316,7 +391,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-bool-invalid",
@@ -327,7 +407,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-fraction-invalid",
@@ -338,7 +423,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-negative-invalid",
@@ -349,7 +439,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-string-invalid",
@@ -360,7 +455,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-null-invalid",
@@ -371,7 +471,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "v07-seq-missing-invalid",
@@ -382,7 +487,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; seq is contiguous from 1 and the job id is constant; each entry names an id, tool and provenance class",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "x-genesis-single",
@@ -393,7 +503,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "first entry carries the zero genesis digest",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "x-encoding-reference",
@@ -404,7 +519,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "x-encoding-draft-literal",
@@ -415,7 +535,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "ax-genesis-single",
@@ -426,7 +551,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "first entry carries the zero genesis digest",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "ax-esc-hex-upper",
@@ -437,7 +567,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "ax-esc-long-escape",
@@ -448,7 +583,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "chain-valid-3",
@@ -459,7 +599,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "chain-single-entry-valid",
@@ -470,7 +615,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "chain-tampered-middle",
@@ -481,7 +631,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "chain-truncated-no-close",
@@ -492,7 +647,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "the timeline ends with a closing entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "chain-reordered",
@@ -503,7 +663,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "every link recomputes from the previous entry; close is boolean and true only on the last entry; the timeline ends with a closing entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "chain-bad-genesis",
@@ -514,7 +679,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "first entry carries the zero genesis digest",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "chain-close-wrong-type",
@@ -525,7 +695,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "close is boolean and true only on the last entry; the timeline ends with a closing entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "commit-valid-1",
@@ -536,7 +711,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "commit-digest-mismatch",
@@ -547,7 +727,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "final_entry_digest is lowercase hex and matches the last entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "commit-count-mismatch",
@@ -558,7 +743,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "entry_count is an integer equal to the number of entries",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "commit-job-mismatch",
@@ -569,7 +759,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "commitment job_id matches the timeline's job",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "commit-malformed-missing",
@@ -580,7 +775,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "commitment carries job_id, final_entry_digest, entry_count and published_at; final_entry_digest is lowercase hex and matches the last entry",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "commit-malformed-types",
@@ -591,7 +791,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "final_entry_digest is lowercase hex and matches the last entry; entry_count is an integer equal to the number of entries; published_at is an RFC 3339 timestamp",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "commit-not-an-object",
@@ -602,7 +807,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "commitment is an object",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "x-entry-count-float",
@@ -613,7 +823,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "entry_count is an integer equal to the number of entries",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "id-alone-unverified",
@@ -720,7 +935,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "legacy-construction-rejected",
@@ -731,7 +951,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "vector carries receipt_ids, not the legacy preimage form; every receipt_id is a non-empty string; merkle root recomputes from the receipt ids in file order; the root is not the rejected construction's root",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "odd-duplication-3",
@@ -742,7 +967,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "ordering-matters",
@@ -753,7 +983,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "single-leaf",
@@ -764,7 +999,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "empty",
@@ -775,7 +1015,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "worked-example-byte-exact",
@@ -786,7 +1031,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "duplicate-receipt-id-collision",
@@ -797,7 +1047,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "no receipt_id appears twice",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "one-step-single-receipt",
@@ -808,7 +1063,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "anchored-bad-id-version.json",
@@ -1491,7 +1751,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "deep-nesting.json",
@@ -1502,7 +1767,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "edge-numbers.json",
@@ -1513,7 +1783,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "empty-members.json",
@@ -1524,7 +1799,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "feb29-leap.json",
@@ -1567,7 +1847,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "large-payload.json",
@@ -1578,7 +1863,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "legacy-02.json",
@@ -1637,7 +1927,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "metadata-hash-non-ascii-tool.json",
@@ -1648,7 +1943,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "optional-inner-provenance.json",
@@ -1659,7 +1959,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "optional-inner-version.json",
@@ -1670,7 +1975,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "optional-members-18.json",
@@ -1681,7 +1991,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "real-04.json",
@@ -1692,7 +2007,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "real-1-bare.json",
@@ -1767,7 +2087,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "uuid-v1-core.json",
@@ -1778,7 +2103,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "unicode-nfc-form",
@@ -1789,7 +2119,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "unicode-nfd-form",
@@ -1800,7 +2135,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "unicode-nfd-against-nfc-commitment",
@@ -1811,7 +2151,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "the digest recomputes from the raw bytes without normalization",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "unicode-narrow-nbsp-curly-quote",
@@ -1822,7 +2167,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "unicode-nonbreaking-hyphen-against-ascii",
@@ -1833,7 +2183,12 @@
       "outcome": "verification_failed",
       "reason": null,
       "detail": "the digest recomputes from the raw bytes without normalization",
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "invalid",
+        "note": null
+      }
     },
     {
       "name": "legacy-receipt-id-v0-mixed-version",
@@ -1844,7 +2199,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "seq-output-v1-single-step",
@@ -1855,7 +2215,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "seq-output-v1-multi-step",
@@ -1866,7 +2231,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "seq-output-v1-odd-level-duplicates-last",
@@ -1877,7 +2247,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "seq-output-v1-multi-step-odd-levels",
@@ -1888,7 +2263,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "xversion-seq-output-v1-evaluated-as-receipt-id-v0",
@@ -1899,7 +2279,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "xversion-receipt-id-v0-evaluated-as-seq-output-v1",
@@ -1910,7 +2295,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     },
     {
       "name": "seq-output-v1-thirteen-step",
@@ -1921,7 +2311,12 @@
       "outcome": "verified",
       "reason": null,
       "detail": null,
-      "kitObserver": null
+      "kitObserver": {
+        "observer": "aer1-kit:per-vector",
+        "scope": "record:bytes",
+        "outcome": "verified",
+        "note": null
+      }
     }
   ],
   "fileReads": [

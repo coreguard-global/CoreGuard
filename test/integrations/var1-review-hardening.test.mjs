@@ -79,7 +79,7 @@ test("spend: unspent is observed-only, spent is observed", () => {
 test("fetch validation: schemes, credentials, ports, private hosts", () => {
   assert.equal(validateFetchUrl("https://evidence.example/r/1").ok, true);
   assert.deepEqual(validateFetchUrl("http://evidence.example/r/1"), { ok: false, reason: "insecure_http" });
-  assert.equal(validateFetchUrl("http://127.0.0.1:8080/r", { allowInsecureLoopback: true }).ok, false); // nonstandard port still refused
+  assert.equal(validateFetchUrl("http://127.0.0.1:8080/r", { allowInsecureLoopback: true }).ok, true); // loopback opt-in: ephemeral dev/test ports allowed
   assert.equal(validateFetchUrl("http://127.0.0.1/r", { allowInsecureLoopback: true, allowPrivateHosts: true }).ok, true);
   assert.equal(validateFetchUrl("https://user:pass@evidence.example/r").reason, "credentials_in_url");
   assert.equal(validateFetchUrl("https://169.254.169.254/latest/meta-data").reason, "private_or_reserved_host");

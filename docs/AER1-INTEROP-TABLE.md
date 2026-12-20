@@ -21,16 +21,16 @@ Two columns from two runners against the same pinned set, joined on vector name.
 
 | Family | Vectors | CG-AER1/1 | Observation (CG-OBS/1) | Reference kit | Divergence |
 |---|---|---|---|---|---|
-| `chain` | 35 | 35 agree | 35 events · 7 verified · 28 verification failed | 35 checks, all as expected | — (kit line carries no per-vector verdict) |
+| `chain` | 35 | 35 agree | 35 events · 7 verified · 28 verification failed | 35 checks, all as expected · 28 non-verified | 0 of 35 |
 | `invalid` | 35 | 35 agree | 35 events · 35 verification failed | 35 checks, all as expected · 35 non-verified | 0 of 35 |
-| `valid` | 23 | 23 agree | 23 events · 23 verified | 23 checks, all as expected | 0 of 9 |
-| `merkle` | 9 | 9 agree | 9 events · 7 verified · 2 verification failed | 12 checks, all as expected | — (kit line carries no per-vector verdict) |
+| `valid` | 23 | 23 agree | 23 events · 23 verified | 23 checks, all as expected | 0 of 23 |
+| `merkle` | 9 | 9 agree | 9 events · 7 verified · 2 verification failed | 12 checks, all as expected · 3 non-verified | 0 of 12 |
 | `anchor` | 8 | 8 agree | 8 events · 1 verified · 2 verification failed · 2 unresolvable · 2 absent · 1 not checked (outside_scope) | 8 checks, all as expected · 7 non-verified | 0 of 8 |
-| `commitment` | 8 | 8 agree | 8 events · 1 verified · 7 verification failed | 8 checks, all as expected | — (kit line carries no per-vector verdict) |
-| `workflow-merkle-seq-output-v1` | 8 | 8 agree | 8 events · 8 verified | 8 checks, all as expected | — (kit line carries no per-vector verdict) |
+| `commitment` | 8 | 8 agree | 8 events · 1 verified · 7 verification failed | 8 checks, all as expected · 7 non-verified | 0 of 8 |
+| `workflow-merkle-seq-output-v1` | 8 | 8 agree | 8 events · 8 verified | 8 checks, all as expected | 0 of 8 |
 | `id-binding` | 6 | 6 agree | 6 events · 1 verified · 5 verification failed | 6 checks, all as expected | 0 of 6 |
 | `anchored` | 6 | 6 agree | 6 events · 1 verified · 4 verification failed · 1 unresolvable | 6 checks, all as expected · 5 non-verified | 0 of 6 |
-| `unicode` | 5 | 5 agree | 5 events · 3 verified · 2 verification failed | 5 checks, all as expected | — (kit line carries no per-vector verdict) |
+| `unicode` | 5 | 5 agree | 5 events · 3 verified · 2 verification failed | 5 checks, all as expected · 2 non-verified | 0 of 5 |
 | `invalid-profile` | 1 | 1 agree | 1 event · 1 verification failed | 1 check, all as expected · 1 non-verified | 0 of 1 |
 
 ### What the observation column counts
@@ -57,7 +57,7 @@ Drift named by CG-AER1/1:
 |---|---|
 | Corpus | kit 1.6.2 · `sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d` · 144 vectors |
 | Reference kit run | commit `official-kit-1.6.2` · column sha256 `sha256:5de7fb47ea145e46ff10760801db8c7079e30c106ad7ecd3f14e5aef75d3745d` · 147 checks |
-| CG-AER1/1 | parser sha256:f2460248d8cc57a3f493864673395100b6cf6ff5a966f31b0d725013d22f0738 · generator sha256:3db9ed35c59add1a254a49c52db6f2cf05421ab20c573cd201d5b1896c69dab1 |
+| CG-AER1/1 | parser sha256:f2460248d8cc57a3f493864673395100b6cf6ff5a966f31b0d725013d22f0738 · generator sha256:80fba912d1cc66cec131dab25c5767b2296ba44758da3cfffb070a375eca3742 |
 
 The kit's closing line is `CONFORMANCE OK: 144 vectors, 147 checks, sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d`; the join key is the vector name, and the extra checks are the merkle family's workflow checks (9 vectors carry 12 checks). The kit column was published at https://zambo.dev/aer1/corpus/v1.6.2/ (official kit run captured 2026-12-17) and is vendored here so this page regenerates offline; its sha256 is checked before the column is read.
 

@@ -239,12 +239,18 @@ function runAnchoredRecords(dir) {
 }
 
 function isJudgedRecord(dir, relPath) {
+  // Judged = evaluated by a family above: schema-0.4 records (runSchema04Records)
+  // or the anchored/ directory (runAnchoredRecords). Records that merely CARRY
+  // an anchor member outside anchored/ are NOT judged by any family here, so
+  // they must stay in the not-evaluated enumeration — excluding them by anchor
+  // presence made judged+not-evaluated sum to 140 of 144 (reviewer finding).
+  if (relPath.startsWith("base/test-vectors/anchored/")) return true;
   if (!relPath.startsWith("base/test-vectors/")) return false;
   const file = join(dir, relPath);
   if (!existsSync(file)) return false;
   try {
     const record = JSON.parse(readFileSync(file, "utf8"));
-    return record.receipt_schema_version === "0.4" || record.anchor !== undefined;
+    return record.receipt_schema_version === "0.4";
   } catch {
     return false;
   }

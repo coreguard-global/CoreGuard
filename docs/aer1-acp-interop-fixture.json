@@ -60,7 +60,7 @@
       "scope": "compared rows only where pinned kit line carries per-vector verdict",
       "kind": "per-vector",
       "side": "reference-kit",
-      "comparedRows": 65,
+      "comparedRows": 144,
       "comparedDivergences": 0,
       "unclaimed": "family-level-only kit lines"
     }

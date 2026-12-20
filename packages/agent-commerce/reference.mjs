@@ -194,10 +194,16 @@ export function validateFetchUrl(url, { allowInsecureLoopback = false, allowPriv
   } else if (u.protocol !== "https:") {
     return Object.freeze({ ok: false, reason: "unsupported_scheme" });
   }
-  if (u.port && u.port !== "443" && !(allowInsecureLoopback && u.port === "80") && !allowPrivateHosts) {
+  // Loopback hosts explicitly opted into (allowInsecureLoopback, the test/dev
+  // server case) are exempt from port/private refusal: the caller has already
+  // accepted loopback reachability, and ephemeral ports are how local servers
+  // bind. Non-loopback private/reserved targets stay refused by default.
+  const hostLc = String(u.hostname ?? "").toLowerCase();
+  const isLoopback = hostLc === "127.0.0.1" || hostLc === "localhost" || hostLc === "::1" || hostLc === "[::1]";
+  if (u.port && u.port !== "443" && !(allowInsecureLoopback && u.port === "80") && !allowPrivateHosts && !(allowInsecureLoopback && isLoopback)) {
     return Object.freeze({ ok: false, reason: "nonstandard_port" });
   }
-  if (!allowPrivateHosts && isPrivateOrReservedHost(u.hostname)) {
+  if (!allowPrivateHosts && isPrivateOrReservedHost(u.hostname) && !(allowInsecureLoopback && isLoopback)) {
     return Object.freeze({ ok: false, reason: "private_or_reserved_host" });
   }
   return Object.freeze({ ok: true, reason: null });
@@ -336,7 +342,7 @@ export async function resolveReceipt({
   for (const url of candidates) {
     const verdict = validateFetchUrl(url, { allowInsecureLoopback, allowPrivateHosts });
     if (!verdict.ok) {
-      tried.push({ tier: "locator", url, ok: false, reason: `url refused by policy: ${verdict.reason}` });
+      tried.push({ tier: "locator", url, ok: false, reason: "url refused by policy", detail: verdict.reason });
       continue;
     }
     const ctrl = new AbortController();

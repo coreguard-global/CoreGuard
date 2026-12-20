@@ -7,8 +7,12 @@
  *   INTEGRITY  72 vendored files reproduce the published per-file sha256 and the
  *              published `evaluated_set_digest` — offline, no network.
  *   SEMANTICS  the judged families are replayed through CG-AER1/1 and compared
- *              to each vector's pin; the remaining 84 vectors are enumerated
- *              and reported NOT_CHECKED with a reason, never green.
+ *              to each vector's pin; the remaining 88 vectors are enumerated
+ *              and reported NOT_CHECKED with a reason, never green. (88, not
+ *              the historical 84: four anchored-carrying valid records were
+ *              previously excluded from BOTH counts by an over-broad
+ *              isJudgedRecord — judged 56 + not-checked 84 summed to 140 of
+ *              144. They are named here now; judged 56 + not-checked 88 = 144.)
  *
  * A negative control is included: flipping one byte in one vendored file must
  * fail integrity and name the file. Without it, "integrity PASS" is a sentence
@@ -56,7 +60,7 @@ test("the id-binding family matches every published pin", () => {
 test("the families this build does not judge are counted, not claimed", () => {
   const report = runCorpus(DEFAULT_CORPUS);
   assert.ok(report.notEvaluatedVectors > 0);
-  assert.equal(report.notEvaluatedVectors, 84);
+  assert.equal(report.notEvaluatedVectors, 88);
   assert.ok(report.notEvaluated.every((f) => !EVALUATED_FAMILIES.includes(f.path)));
   const families = new Set(report.notEvaluated.map((f) => f.family));
   for (const expected of ["invalid", "valid", "chain-vectors-v07", "commitment-vectors"]) {

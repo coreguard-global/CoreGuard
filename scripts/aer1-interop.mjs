@@ -127,8 +127,16 @@ export function parseKitColumn(text) {
  * kit's own column says so, and inventing the stronger reading would turn every
  * expected-invalid vector into a fake divergence.
  */
-const kitOutcome = (check) => {
-  if (check.note === null) return null;
+const kitOutcome = (check, expected = null) => {
+  if (check.note === null) {
+    // Bare PASS: the kit asserts this named check behaved AS EXPECTED, so its
+    // verdict is the corpus-pinned expectation for that vector/file (the same
+    // expectation the interop agree-count uses). Bare PASS alone never invents
+    // a polarity — without a pinned expectation the line stays uncompared.
+    if (expected === "verified") return "verified";
+    if (typeof expected === "string" && (expected === "invalid" || expected.includes("rejected") || expected.includes("verification failed"))) return "invalid";
+    return null;
+  }
   return /rejected|verification failed|outcome: invalid|outcome=absent|outcome=not checked/.test(check.note) ? "invalid" : "verified";
 };
 
@@ -188,7 +196,7 @@ function runIdBinding() {
  * judged CG-AER1/1 outcome are "compared" — those are the 66 rows the fourth
  * observer column is scoped to. Family-level-only kit lines stay unclaimed.
  */
-export function buildKitJoin(kit, observedByName, idRows) {
+export function buildKitJoin(kit, observedByName, idRows, expectedByName = null) {
   const rows = new Map();
   const orphans = [];
   const perVector = new Map();
@@ -196,7 +204,7 @@ export function buildKitJoin(kit, observedByName, idRows) {
     const key = KIT_FAMILY_TO_OURS[c.family] ?? c.family;
     const row = rows.get(key) ?? { key, checks: 0, verified: 0, invalid: 0, compared: 0, oursJudged: 0, divergences: [], notCompared: 0 };
     row.checks += 1;
-    const kitVerdict = kitOutcome(c);
+    const kitVerdict = kitOutcome(c, expectedByName?.get(c.name) ?? null);
     if (kitVerdict === "invalid") row.invalid += 1;
     else if (kitVerdict === "verified") row.verified += 1;
     const ours = observedByName.get(c.name);
@@ -274,6 +282,7 @@ function mismatchKind(expected, observed) {
 function runCorpus() {
   const families = new Map();
   const observedByName = new Map();
+  const expectedByName = new Map();
   const falseAccepts = [];
   const falseRejects = [];
   const notChecked = [];
@@ -337,6 +346,7 @@ function runCorpus() {
       for (const verdict of verdicts) {
         observe(verdict.name, f.path, verdict.observed, verdict.reason, "vector:bytes");
         observedByName.set(verdict.name, verdict.joinObserved ?? (verdict.observed === "verified" ? "verified" : "invalid"));
+        expectedByName.set(verdict.name, verdict.expected);
         const kind = mismatchKind(verdict.expected, verdict.observed);
         if (kind === "agree") same.agree += 1;
         else if (kind === "falseAccept") {
@@ -355,6 +365,7 @@ function runCorpus() {
     observe(name, f.path, observed, reason);
     const expected = same.expected;
     observedByName.set(name, expected === null ? "not_checked" : observed === "verified" ? "verified" : "invalid");
+    if (expected !== null) expectedByName.set(name, expected);
     if (expected === null) {
       // Mixed families with no pinned per-file expectation stay not checked.
       same.unclassified += 1;
@@ -380,7 +391,7 @@ function runCorpus() {
   const rows = [...families.values()];
   const sum = (k) => rows.reduce((n, r) => n + r[k], 0);
   const kit = loadKitColumn();
-  const kitJoin = buildKitJoin(kit, observedByName, runIdBinding());
+  const kitJoin = buildKitJoin(kit, observedByName, runIdBinding(), expectedByName);
   const kitPerVector = [...kitJoin.perVector.values()];
   const kitCompared = kitPerVector.filter((r) => r.compared);
   for (const o of observations) {
