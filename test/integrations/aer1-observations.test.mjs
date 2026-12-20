@@ -287,7 +287,7 @@ test("the committed page is generated from the pinned subject and is current", (
   const page = readFileSync(join(ROOT, "docs/AER1-OBSERVATION-LEDGER.md"), "utf8");
   // The real corpus subject, recomputed at generation time.
   assert.match(page, /sha256:0492c18e09059aa2e30ba0864f6aada2ef08475a5b35944cbf2a9ce46d12b9f1/);
-  assert.match(page, /kit \*\*1\.5\.7\*\*/);
+  assert.match(page, /kit \*\*1\.6\.2\*\*/);
   // The page publishes the refusals, not only the happy path.
   assert.match(page, /NOT_CHECKED_WITHOUT_REASON/);
   assert.match(page, /READ_BEFORE_ACTION/);

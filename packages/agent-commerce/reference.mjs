@@ -146,6 +146,69 @@ function checkUrlAllowed(url, allowInsecureLoopback) {
   return u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "::1" || u.hostname === "[::1]";
 }
 
+function isPrivateOrReservedHost(hostname) {
+  const h = String(hostname ?? "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  if (h.includes(":")) {
+    if (h === "::1" || h === "::") return true;
+    if (/^fe[89ab]/.test(h)) return true; // link-local fe80::/10
+    if (/^f[cd]/.test(h)) return true; // unique-local fc00::/7 (fc.. fd..)
+    return true; // any other IPv6 literal: treat as non-public by default
+  }
+  return false;
+}
+
+/**
+ * validateFetchUrl(url, { allowInsecureLoopback, allowPrivateHosts })
+ *
+ * Minimum fetch-target contract a caller-supplied fetchImpl must satisfy
+ * before this library hands it an untrusted receipt_id-derived URL:
+ * https only (http only for loopback with explicit opt-in), no embedded
+ * credentials, no non-standard ports, and no private/reserved/loopback
+ * IP-literal or *.localhost/*.local/*.internal hosts unless the caller
+ * explicitly allows private hosts. DNS names are NOT resolved here:
+ * rebinding resistance (resolve-pin-connect, redirect revalidation) is the
+ * fetchImpl's documented responsibility — see CG-REF/1 §SSRF. Redirects are
+ * never followed by this module; a fetchImpl that follows them must
+ * re-validate every hop against this predicate.
+ * Returns { ok, reason } — refuse by name, never by exception.
+ */
+export function validateFetchUrl(url, { allowInsecureLoopback = false, allowPrivateHosts = false } = {}) {
+  let u;
+  try { u = new URL(url); } catch { return Object.freeze({ ok: false, reason: "invalid_url" }); }
+  if (u.username || u.password) return Object.freeze({ ok: false, reason: "credentials_in_url" });
+  if (u.protocol === "http:") {
+    if (!allowInsecureLoopback) return Object.freeze({ ok: false, reason: "insecure_http" });
+    const loop = u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "::1" || u.hostname === "[::1]";
+    if (!loop) return Object.freeze({ ok: false, reason: "insecure_http" });
+  } else if (u.protocol !== "https:") {
+    return Object.freeze({ ok: false, reason: "unsupported_scheme" });
+  }
+  // Loopback hosts explicitly opted into (allowInsecureLoopback, the test/dev
+  // server case) are exempt from port/private refusal: the caller has already
+  // accepted loopback reachability, and ephemeral ports are how local servers
+  // bind. Non-loopback private/reserved targets stay refused by default.
+  const hostLc = String(u.hostname ?? "").toLowerCase();
+  const isLoopback = hostLc === "127.0.0.1" || hostLc === "localhost" || hostLc === "::1" || hostLc === "[::1]";
+  if (u.port && u.port !== "443" && !(allowInsecureLoopback && u.port === "80") && !allowPrivateHosts && !(allowInsecureLoopback && isLoopback)) {
+    return Object.freeze({ ok: false, reason: "nonstandard_port" });
+  }
+  if (!allowPrivateHosts && isPrivateOrReservedHost(u.hostname) && !(allowInsecureLoopback && isLoopback)) {
+    return Object.freeze({ ok: false, reason: "private_or_reserved_host" });
+  }
+  return Object.freeze({ ok: true, reason: null });
+}
+
 /**
  * resolveReceipt({ reference, inline, registry, expectedDigest, fetchImpl, … })
  *
@@ -168,6 +231,7 @@ export async function resolveReceipt({
   maxBytes = DEFAULT_MAX_BYTES,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   allowInsecureLoopback = false,
+  allowPrivateHosts = false,
 } = {}) {
   if (!reference || typeof reference !== "object") throw new TypeError("reference must be an object with receiptId");
   const id = classifyReceiptId(reference.receiptId);
@@ -276,8 +340,9 @@ export async function resolveReceipt({
     });
   }
   for (const url of candidates) {
-    if (!checkUrlAllowed(url, allowInsecureLoopback)) {
-      tried.push({ tier: "locator", url, ok: false, reason: "url refused by policy" });
+    const verdict = validateFetchUrl(url, { allowInsecureLoopback, allowPrivateHosts });
+    if (!verdict.ok) {
+      tried.push({ tier: "locator", url, ok: false, reason: "url refused by policy", detail: verdict.reason });
       continue;
     }
     const ctrl = new AbortController();

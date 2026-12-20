@@ -9,13 +9,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { parseAer1Record, findDuplicateMembers, KNOWN_PROVENANCE_CLASSES } from "../../packages/agent-commerce/aer1.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const CORPUS = join(here, "../fixtures/aer1-corpus-v1.5.7/base/test-vectors");
+const CORPUS = join(here, "../fixtures/aer1-corpus-v1.6.2/base/test-vectors");
+const CORPUS_157 = join(here, "../fixtures/aer1-corpus-v1.5.7/base/test-vectors");
 const vector = (p) => JSON.parse(readFileSync(join(CORPUS, p), "utf8"));
+const vector157 = (p) => JSON.parse(readFileSync(join(CORPUS_157, p), "utf8"));
 
 test("canonical base64: unpadded and pad-bit encodings are refused", () => {
   for (const name of ["invalid/ax-base64-unpadded.json", "invalid/base64-unpadded.json", "invalid/base64-pad-bit.json"]) {
@@ -70,7 +73,7 @@ test("created_at: a real calendar, not just a timestamp-shaped string", () => {
 
   // A bare record with no created_at stays acceptable: the rule judges a
   // claim, it does not invent one.
-  const bare = parseAer1Record(vector("valid/legacy-real-2.json"));
+  const bare = parseAer1Record(vector157("valid/legacy-real-2.json"));
   assert.equal(bare.structure.find((c) => c.name.startsWith("created_at"))?.ok, true);
 });
 
@@ -87,7 +90,7 @@ test("tool: a verified record must name a structured descriptor", () => {
 
   // The legacy bare record carries `tool` as a string and makes no
   // verification claim: refusing it would be a false reject.
-  const legacy = parseAer1Record(vector("valid/legacy-real-2.json"));
+  const legacy = parseAer1Record(vector157("valid/legacy-real-2.json"));
   assert.equal(legacy.structure.find((c) => c.name.startsWith("tool"))?.ok, true);
   assert.equal(legacy.verdict, "pass");
 
@@ -146,7 +149,9 @@ test("an execution payload must commit an inputs object", () => {
 
   // Legacy artifacts commit neither inputs nor outputs; refusing them would be
   // a false reject, so the rule applies only to canonical execution payloads.
-  const legacy = load("valid/legacy-real-2.json");
+  // (legacy-real-2 exists only in the historical 1.5.7 pin.)
+  const legacyText = readFileSync(join(CORPUS_157, "valid/legacy-real-2.json"), "utf8");
+  const legacy = { text: legacyText, record: JSON.parse(legacyText) };
   assert.equal(parseAer1Record(legacy.record, { rawText: legacy.text }).verdict, "pass");
 });
 
@@ -176,7 +181,7 @@ test("a provenance class with a trailing newline is a different class", () => {
 });
 
 test("the refusal checks do not convict valid canonical or legacy records", () => {
-  for (const name of ["valid/receipt-01.json", "valid/receipt-03-live.json", "valid/legacy-real-2.json", "valid/real-1-bare.json"]) {
+  for (const name of ["valid/receipt-01.json", "valid/receipt-03-live.json", "valid/real-1-bare.json"]) {
     const { text, record } = load(name);
     const parsed = parseAer1Record(record, { expectedId: record.id, rawText: text });
     assert.equal(parsed.verdict, "pass", `${name}: ${JSON.stringify(parsed.structure.filter((c) => !c.ok))}`);
@@ -191,12 +196,14 @@ const SCHEMA04_VALID = [
   "typographic-unicode.json", "uuid-v1-core.json",
 ];
 const SCHEMA04_INVALID = [
+  // payload-omits-issuer-claims.json was removed upstream in kit 1.6.2
+  // (the inner provenance member became optional — see D-01 above).
   "input-hash-key-order-20.json", "input-hash-mismatch.json", "lowercase-timestamp.json",
-  "nil-uuid.json", "payload-is-array.json", "payload-omits-issuer-claims.json",
+  "nil-uuid.json", "payload-is-array.json",
   "provenance-control-char.json", "tampered-provenance.json", "timestamp-no-timezone.json",
 ];
 
-test("schema 0.4: all 12 valid records verify, all 9 invalid records refuse by name", () => {
+test("schema 0.4: all 12 valid records verify, all 8 invalid records refuse by name", () => {
   for (const name of SCHEMA04_VALID) {
     const { text, record } = load(`valid/${name}`);
     const parsed = parseAer1Record(record, { expectedId: record.id, rawText: text });
@@ -226,13 +233,34 @@ test("schema 0.4: input_hash binds the canonical spelling, not the parsed object
 });
 
 test("schema 0.4: provenance is bound on both sides of the commitment", () => {
-  for (const name of ["tampered-provenance.json", "payload-omits-issuer-claims.json"]) {
+  // Kit 1.6.2 removed the payload-omits-issuer-claims vector (the record
+  // layer no longer requires the inner member); the tampered case still
+  // pins the mismatch direction.
+  for (const name of ["tampered-provenance.json"]) {
     const { text, record } = load(`invalid/${name}`);
     const parsed = parseAer1Record(record, { rawText: text });
     assert.ok(refusedBy(parsed, "provenance_class matches the committed issuer_claims"), name);
   }
   const good = load("valid/bound-04.json");
   assert.equal(parseAer1Record(good.record, { rawText: good.text }).verdict, "pass");
+  // D-01 (kit 1.6.2): a valid 0.4 record whose committed payload carries no
+  // inner provenance member must verify — absence is never tampering. A
+  // present-but-different inner class still refuses (synthetic mutation).
+  const noInner = "valid/optional-inner-provenance.json";
+  const parsedNoInner = parseAer1Record(vector(noInner));
+  assert.equal(parsedNoInner.verdict, "pass", `${noInner} must verify without an inner provenance member`);
+  const mutated = vector("valid/bound-04.json");
+  const payload = JSON.parse(Buffer.from(mutated.canonical_bytes, "base64").toString("utf8"));
+  payload.issuer_claims.provenance_class = "LOGGED BY AGENT";
+  const innerBytes = Buffer.from(JSON.stringify(payload), "utf8");
+  // Recompute the commitment so only the provenance binding can fail.
+  const forged = {
+    ...mutated,
+    canonical_bytes: innerBytes.toString("base64"),
+    output_hash: `sha256:${createHash("sha256").update(innerBytes).digest("hex")}`,
+  };
+  const parsedForged = parseAer1Record(forged);
+  assert.ok(refusedBy(parsedForged, "provenance_class matches the committed issuer_claims"), "a present-but-different inner class must still refuse");
 });
 
 test("schema 0.4: nil uuid and lowercase timestamps are refused, older drafts still pass", () => {

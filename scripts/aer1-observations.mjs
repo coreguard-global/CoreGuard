@@ -8,7 +8,7 @@
  *   node scripts/aer1-observations.mjs --check    # exit 1 if the committed page is stale
  *   node scripts/aer1-observations.mjs --json     # machine-readable ledger + accrual
  *
- * The subject of the ledger is `receipt-03-live` from the pinned kit 1.5.7
+ * The subject of the ledger is `receipt-03-live` from the pinned kit 1.6.2
  * corpus, read through CG-AER1/1 so the digest on the page is recomputed from
  * the bytes at generation time. The three observers are declared synthetic: no
  * PSP, no file service, no real 403 was involved. What is real is the shape —
@@ -35,10 +35,10 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
-const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.5.7");
+const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.6.2");
 const OUT = join(ROOT, "docs/AER1-OBSERVATION-LEDGER.md");
-const KIT = "1.5.7";
-const SET_DIGEST = "sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2";
+const KIT = "1.6.2";
+const SET_DIGEST = "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d";
 const LIVE = join(CORPUS, "base/test-vectors/valid/receipt-03-live.json");
 const PARSER_FILE = join(ROOT, "packages/agent-commerce/aer1.mjs");
 const OBS_FILE = join(ROOT, "packages/agent-commerce/observations.mjs");

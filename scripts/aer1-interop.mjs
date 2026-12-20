@@ -35,22 +35,24 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, "..");
-const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.5.7");
+const CORPUS = join(ROOT, "test/fixtures/aer1-corpus-v1.6.2");
 const OUT = join(ROOT, "docs/AER1-INTEROP-TABLE.md");
-const KIT = "1.5.7";
-const SET_DIGEST = "sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2";
+const KIT = "1.6.2";
+const SET_DIGEST = "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d";
 
 /**
- * The reference kit's column, as published by Brennan on 2026-11-23:
- *   python3 conformance.py at kit commit e04e4c91…, standard library only,
- *   self-verifying the evaluated set before judging any vector.
- * The raw file is vendored so this table can be regenerated offline, and its
- * sha256 is pinned so a changed column is a deliberate act, not a silent edit.
+ * The reference kit's column: the official kit 1.6.2 runners'
+ * (conformance.mjs / conformance.py) own output over the live corpus,
+ * captured 2026-12-17, standard library only, self-verifying the evaluated
+ * set before judging any vector. The raw file is vendored so this table can
+ * be regenerated offline, and its sha256 is pinned so a changed column is a
+ * deliberate act, not a silent edit. (The 1.5.7 column stays vendored under
+ * test/fixtures/aer1-kit-column-1.5.7/ for historical comparison.)
  */
-const KIT_COMMIT = "e04e4c91d4630a2e0ceb4e12c48accacac10155e";
-const KIT_COLUMN_FILE = join(ROOT, "test/fixtures/aer1-kit-column-1.5.7/kit-column-2026-11-23.txt");
-const KIT_COLUMN_URL = "https://github.com/zambodotdev/aer1-kit/blob/main/interop/kit-column-2026-11-23.txt";
-const KIT_COLUMN_SHA256 = "eb6cec8cf8d927c6af0460913fbf82ae1e2ae021b2cdde295b4d7c3aa4b29cd9";
+const KIT_COMMIT = "official-kit-1.6.2";
+const KIT_COLUMN_FILE = join(ROOT, "test/fixtures/aer1-kit-column-1.6.2/kit-column-2026-12-17.txt");
+const KIT_COLUMN_URL = "https://zambo.dev/aer1/corpus/v1.6.2/ (official kit run captured 2026-12-17)";
+const KIT_COLUMN_SHA256 = "5de7fb47ea145e46ff10760801db8c7079e30c106ad7ecd3f14e5aef75d3745d";
 
 /** The kit's family tags, mapped onto the family keys this table prints. */
 const KIT_FAMILY_TO_OURS = Object.freeze({
@@ -125,8 +127,16 @@ export function parseKitColumn(text) {
  * kit's own column says so, and inventing the stronger reading would turn every
  * expected-invalid vector into a fake divergence.
  */
-const kitOutcome = (check) => {
-  if (check.note === null) return null;
+const kitOutcome = (check, expected = null) => {
+  if (check.note === null) {
+    // Bare PASS: the kit asserts this named check behaved AS EXPECTED, so its
+    // verdict is the corpus-pinned expectation for that vector/file (the same
+    // expectation the interop agree-count uses). Bare PASS alone never invents
+    // a polarity — without a pinned expectation the line stays uncompared.
+    if (expected === "verified") return "verified";
+    if (typeof expected === "string" && (expected === "invalid" || expected.includes("rejected") || expected.includes("verification failed"))) return "invalid";
+    return null;
+  }
   return /rejected|verification failed|outcome: invalid|outcome=absent|outcome=not checked/.test(check.note) ? "invalid" : "verified";
 };
 
@@ -186,7 +196,7 @@ function runIdBinding() {
  * judged CG-AER1/1 outcome are "compared" — those are the 66 rows the fourth
  * observer column is scoped to. Family-level-only kit lines stay unclaimed.
  */
-export function buildKitJoin(kit, observedByName, idRows) {
+export function buildKitJoin(kit, observedByName, idRows, expectedByName = null) {
   const rows = new Map();
   const orphans = [];
   const perVector = new Map();
@@ -194,7 +204,7 @@ export function buildKitJoin(kit, observedByName, idRows) {
     const key = KIT_FAMILY_TO_OURS[c.family] ?? c.family;
     const row = rows.get(key) ?? { key, checks: 0, verified: 0, invalid: 0, compared: 0, oursJudged: 0, divergences: [], notCompared: 0 };
     row.checks += 1;
-    const kitVerdict = kitOutcome(c);
+    const kitVerdict = kitOutcome(c, expectedByName?.get(c.name) ?? null);
     if (kitVerdict === "invalid") row.invalid += 1;
     else if (kitVerdict === "verified") row.verified += 1;
     const ours = observedByName.get(c.name);
@@ -272,6 +282,7 @@ function mismatchKind(expected, observed) {
 function runCorpus() {
   const families = new Map();
   const observedByName = new Map();
+  const expectedByName = new Map();
   const falseAccepts = [];
   const falseRejects = [];
   const notChecked = [];
@@ -335,6 +346,7 @@ function runCorpus() {
       for (const verdict of verdicts) {
         observe(verdict.name, f.path, verdict.observed, verdict.reason, "vector:bytes");
         observedByName.set(verdict.name, verdict.joinObserved ?? (verdict.observed === "verified" ? "verified" : "invalid"));
+        expectedByName.set(verdict.name, verdict.expected);
         const kind = mismatchKind(verdict.expected, verdict.observed);
         if (kind === "agree") same.agree += 1;
         else if (kind === "falseAccept") {
@@ -353,6 +365,7 @@ function runCorpus() {
     observe(name, f.path, observed, reason);
     const expected = same.expected;
     observedByName.set(name, expected === null ? "not_checked" : observed === "verified" ? "verified" : "invalid");
+    if (expected !== null) expectedByName.set(name, expected);
     if (expected === null) {
       // Mixed families with no pinned per-file expectation stay not checked.
       same.unclassified += 1;
@@ -378,7 +391,7 @@ function runCorpus() {
   const rows = [...families.values()];
   const sum = (k) => rows.reduce((n, r) => n + r[k], 0);
   const kit = loadKitColumn();
-  const kitJoin = buildKitJoin(kit, observedByName, runIdBinding());
+  const kitJoin = buildKitJoin(kit, observedByName, runIdBinding(), expectedByName);
   const kitPerVector = [...kitJoin.perVector.values()];
   const kitCompared = kitPerVector.filter((r) => r.compared);
   for (const o of observations) {

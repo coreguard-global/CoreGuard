@@ -2,7 +2,7 @@
  * AER-1 observation join — the observation family built on the same pinned set
  * the interop table judges, and the guard that keeps its rows honest.
  *
- * These tests pin three things: the join covers the same 143 vectors and the
+ * These tests pin three things: the join covers the same 144 vectors and the
  * same digest, every row speaks the layer's five-word vocabulary with a frozen
  * reason where a reason is allowed, and the published page is byte-current. The
  * three negative controls are the point of the guard: a row with an invented
@@ -26,10 +26,10 @@ const report = build();
 
 test("observation join: the same set, the same digest, the same family keys", () => {
   assert.equal(OBSERVATION_VERSION, "CG-OBS/1");
-  assert.equal(report.report.vectorTotal, 143);
-  assert.equal(report.report.setDigest, "sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2");
+  assert.equal(report.report.vectorTotal, 144);
+  assert.equal(report.report.setDigest, "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d");
   const covered = report.rows.reduce((n, r) => n + r.vectors, 0);
-  assert.equal(covered, 143, "every vector in the pinned set must land in exactly one family row");
+  assert.equal(covered, 144, "every vector in the pinned set must land in exactly one family row");
   const familyPaths = new Set(report.report.families.map((f) => f.path));
   assert.ok(familyPaths.size > 0);
   for (const row of report.rows) {
@@ -40,8 +40,8 @@ test("observation join: the same set, the same digest, the same family keys", ()
 
 test("observation join: one immutable read per vector, in the five-word vocabulary", () => {
   const observations = report.observations;
-  assert.equal(observations.length, 143);
-  assert.equal(new Set(observations.map((o) => o.name)).size, 143, "a vector name may not be recorded twice");
+  assert.equal(observations.length, 144);
+  assert.equal(new Set(observations.map((o) => o.name)).size, 144, "a vector name may not be recorded twice");
   for (const row of observations) {
     assert.ok(CHECK_OUTCOMES.includes(row.outcome), `unexpected outcome ${row.outcome}`);
     assert.equal(row.observer, "cg-aer1:parser");
@@ -53,13 +53,13 @@ test("observation join: one immutable read per vector, in the five-word vocabula
   }
   assert.deepEqual(
     { verified: report.parserTotals.verified, failed: report.parserTotals.verification_failed, unresolvable: report.parserTotals.unresolvable_record, notChecked: report.parserTotals.not_checked, absent: report.parserTotals.absent },
-    { verified: 50, failed: 87, unresolvable: 3, notChecked: 1, absent: 2 },
+    { verified: 52, failed: 86, unresolvable: 3, notChecked: 1, absent: 2 },
   );
 });
 
 test("observation join: the bytes reader verifies every pinned file, and claims nothing else", () => {
-  assert.equal(report.bytesTotals.files, 72);
-  assert.equal(report.bytesTotals.verified, 72);
+  assert.equal(report.bytesTotals.files, 73);
+  assert.equal(report.bytesTotals.verified, 73);
   assert.equal(report.bytesTotals.verification_failed, 0);
   assert.deepEqual([...new Set(report.bytes.map((b) => b.scope))], ["file:sha256"]);
   for (const row of report.bytes) assert.match(row.expected, /^sha256:[0-9a-f]{64}$/);
@@ -68,27 +68,32 @@ test("observation join: the bytes reader verifies every pinned file, and claims 
 test("observation join: adding reads does not move the joined verdict", () => {
   assert.deepEqual(report.divergences, [], "the observation family must not change a divergence");
   assert.equal(report.report.totals.falseAccept, 0);
-  assert.equal(report.report.totals.agree, 143);
+  assert.equal(report.report.totals.agree, 144);
   const compared = report.rows.reduce((n, r) => n + r.kit.compared, 0);
   assert.ok(compared > 0, "the kit join must actually compare vectors, not print an empty column");
 });
 
-test("observation join: fourth observer is scoped to 66 compared rows with zero divergences", () => {
+test("observation join: fourth observer is scoped to 144 compared rows with zero divergences", () => {
   const rows = JSON.parse(readFileSync(ROWS, "utf8"));
   assert.equal(rows.kitObserver.observer, "aer1-kit:per-vector");
-  assert.equal(rows.kitObserver.comparedRows, 66);
+  assert.equal(rows.kitObserver.comparedRows, 144);
   assert.equal(rows.kitObserver.comparedDivergences, 0);
   const compared = rows.rows.filter((r) => r.kitObserver);
-  assert.equal(compared.length, 66);
+  assert.equal(compared.length, 144);
   const byFamily = {};
   for (const r of compared) byFamily[r.family] = (byFamily[r.family] ?? 0) + 1;
   assert.deepEqual(byFamily, {
     anchor: 8,
     anchored: 6,
+    chain: 35,
+    commitment: 8,
     "id-binding": 6,
-    invalid: 36,
+    invalid: 35,
     "invalid-profile": 1,
-    valid: 9,
+    merkle: 9,
+    unicode: 5,
+    valid: 23,
+    "workflow-merkle-seq-output-v1": 8,
   });
   for (const r of compared) {
     assert.equal(r.kitObserver.observer, "aer1-kit:per-vector");
@@ -96,7 +101,7 @@ test("observation join: fourth observer is scoped to 66 compared rows with zero 
   }
   const page = readFileSync(OUT, "utf8");
   assert.match(page, /aer1-kit:per-vector.*compared only/);
-  assert.match(page, /66 compared rows/);
+  assert.match(page, /144 compared rows/);
   assert.match(page, /divergence count is \*\*0\*\*/);
 });
 
@@ -105,7 +110,7 @@ test("observation join: the published page and rows are byte-current", () => {
   const rows = JSON.parse(readFileSync(ROWS, "utf8"));
   assert.equal(rows.format, "aer1-observation-rows/1");
   assert.equal(rows.joinKey, "name");
-  assert.equal(rows.rows.length, 143);
+  assert.equal(rows.rows.length, 144);
   assert.equal(rows.setDigest, report.report.setDigest);
   assert.equal(rows.rows[0].observer, "cg-aer1:parser");
 });
@@ -141,9 +146,9 @@ test("ACP interop fixture manifest is present and scoped honestly", () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, "docs/aer1-acp-interop-fixture.json"), "utf8"));
   assert.equal(manifest.schema, "coreguard.aer1-acp-interop-fixture/v1");
   assert.equal(manifest.corpus.joinKey, "name");
-  assert.equal(manifest.corpus.vectorTotal, 143);
+  assert.equal(manifest.corpus.vectorTotal, 144);
   assert.deepEqual(manifest.observationLayer.outcomes, ["verified","verification_failed","not_checked","absent","unresolvable_record"]);
-  assert.equal(manifest.observers.find((o) => o.observer === "aer1-kit:per-vector").comparedRows, 66);
+  assert.equal(manifest.observers.find((o) => o.observer === "aer1-kit:per-vector").comparedRows, 144);
   assert.equal(manifest.observers.find((o) => o.observer === "aer1-kit:per-vector").comparedDivergences, 0);
   assert.match(manifest.contract.wideningRule, /widens on evidence/);
   const spec = readFileSync(join(ROOT, "docs/AER1-ACP-INTEROP-FIXTURE.md"), "utf8");

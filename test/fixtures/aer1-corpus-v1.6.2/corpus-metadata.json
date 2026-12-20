@@ -1,0 +1,6 @@
+{
+  "kit": "1.6.2",
+  "draft": "draft-zambo-aer1-26",
+  "evaluated_set_digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+  "note": "Byte-verbatim vendored copy of https://zambo.dev/aer1/corpus/v1.6.2/ (73 files, hashes in corpus-index.json). Historical 1.5.7 pin preserved at ../aer1-corpus-v1.5.7/."
+}

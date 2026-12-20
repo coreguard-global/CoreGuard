@@ -7,8 +7,12 @@
  *   INTEGRITY  72 vendored files reproduce the published per-file sha256 and the
  *              published `evaluated_set_digest` — offline, no network.
  *   SEMANTICS  the judged families are replayed through CG-AER1/1 and compared
- *              to each vector's pin; the remaining 84 vectors are enumerated
- *              and reported NOT_CHECKED with a reason, never green.
+ *              to each vector's pin; the remaining 88 vectors are enumerated
+ *              and reported NOT_CHECKED with a reason, never green. (88, not
+ *              the historical 84: four anchored-carrying valid records were
+ *              previously excluded from BOTH counts by an over-broad
+ *              isJudgedRecord — judged 56 + not-checked 84 summed to 140 of
+ *              144. They are named here now; judged 56 + not-checked 88 = 144.)
  *
  * A negative control is included: flipping one byte in one vendored file must
  * fail integrity and name the file. Without it, "integrity PASS" is a sentence
@@ -21,18 +25,23 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { DEFAULT_CORPUS, EVALUATED_FAMILIES, runCorpus, verifyCorpus } from "../../scripts/aer1-corpus.mjs";
+import { DEFAULT_CORPUS, HISTORICAL_CORPUS_157, EVALUATED_FAMILIES, runCorpus, verifyCorpus } from "../../scripts/aer1-corpus.mjs";
 import { parseAer1Record, aer1Outcome } from "../../packages/agent-commerce/aer1.mjs";
 
 test("the vendored corpus reproduces the published set digest, offline", () => {
   const integrity = verifyCorpus(DEFAULT_CORPUS);
   assert.deepEqual(integrity.problems, []);
   assert.equal(integrity.ok, true);
-  assert.equal(integrity.files, 72);
-  assert.equal(integrity.vectors, 143);
-  assert.equal(integrity.checks, 146);
+  assert.equal(integrity.files, 73);
+  assert.equal(integrity.vectors, 144);
+  assert.equal(integrity.checks, 147);
   assert.equal(integrity.digest, integrity.expected);
   assert.match(integrity.digest, /^sha256:[0-9a-f]{64}$/);
+  // Historical pin stays verifiable: the 1.5.7 corpus is retained, not rewritten.
+  const historical = verifyCorpus(HISTORICAL_CORPUS_157);
+  assert.equal(historical.ok, true);
+  assert.equal(historical.vectors, 143);
+  assert.equal(historical.checks, 146);
 });
 
 test("the id-binding family matches every published pin", () => {
@@ -51,7 +60,7 @@ test("the id-binding family matches every published pin", () => {
 test("the families this build does not judge are counted, not claimed", () => {
   const report = runCorpus(DEFAULT_CORPUS);
   assert.ok(report.notEvaluatedVectors > 0);
-  assert.equal(report.notEvaluatedVectors, 84);
+  assert.equal(report.notEvaluatedVectors, 88);
   assert.ok(report.notEvaluated.every((f) => !EVALUATED_FAMILIES.includes(f.path)));
   const families = new Set(report.notEvaluated.map((f) => f.family));
   for (const expected of ["invalid", "valid", "chain-vectors-v07", "commitment-vectors"]) {
@@ -72,7 +81,7 @@ test("the newly judged families are replayed, not merely listed", () => {
       ["unicode", 5, 5],
       ["anchor", 8, 8],
       ["anchored", 6, 6],
-      ["schema-0.4", 21, 21],
+      ["schema-0.4", 22, 22],
     ],
   );
 });
