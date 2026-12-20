@@ -633,7 +633,11 @@ function nonEmptyString(value) {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-const POSITION_PATTERN = /^(0|[1-9][0-9]*)( [a-z][a-z0-9-]*)?$/;
+// The (?! [\s\S]) tail (written below without the space) is deliberate:
+// JavaScript's $ also matches just before a trailing newline, so "123456\n"
+// passed /^...$/ while a Python port rejected it. Anchoring the end this way
+// keeps both runtimes on the canonical form: a trailing newline is malformed.
+const POSITION_PATTERN = /^(0|[1-9][0-9]*)( [a-z][a-z0-9-]*)?(?![\s\S])/;
 
 /**
  * Parse a position token. A canonical position is a non-negative decimal
