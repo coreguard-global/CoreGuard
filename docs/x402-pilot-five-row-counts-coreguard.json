@@ -1,0 +1,59 @@
+{
+  "format": "x402-five-row-counts/1",
+  "system": "coreguard",
+  "pin": "83d20d31e8d76fdb9fbf7c314d0917fa8f0694d7",
+  "rows": [
+    {
+      "rowId": "row-1",
+      "reservations": 1,
+      "signerPermits": 1,
+      "paidShapedRequests": 1,
+      "gatewayOutcome": {
+        "reserved": 1
+      },
+      "rowsCreated": 1
+    },
+    {
+      "rowId": "row-2",
+      "reservations": 1,
+      "signerPermits": 1,
+      "paidShapedRequests": 1,
+      "gatewayOutcome": {
+        "replay": 20,
+        "reserved": 1,
+        "pending": 11
+      },
+      "rowsCreated": 1
+    },
+    {
+      "rowId": "row-3",
+      "reservations": 0,
+      "signerPermits": 0,
+      "paidShapedRequests": 0,
+      "gatewayOutcome": {
+        "receipt_replay": 1
+      },
+      "rowsCreated": 0
+    },
+    {
+      "rowId": "row-4",
+      "reservations": 0,
+      "signerPermits": 0,
+      "paidShapedRequests": 0,
+      "gatewayOutcome": {
+        "intent_mismatch": 2
+      },
+      "rowsCreated": 0
+    },
+    {
+      "rowId": "row-5",
+      "reservations": 1,
+      "signerPermits": 1,
+      "paidShapedRequests": 1,
+      "gatewayOutcome": {
+        "reserved": 1
+      },
+      "rowsCreated": 1
+    }
+  ]
+}
