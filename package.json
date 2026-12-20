@@ -77,6 +77,7 @@
     "x402:offer-race:unit": "python3 -m unittest discover -s implementations/python -p test_x402_offer_race.py",
     "x402:vectors": "node scripts/x402-idem-vectors.mjs",
     "x402:pilot": "node scripts/x402-one-purchase-one-permit.mjs",
+    "x402:pilot:counts:validate": "node scripts/x402-pilot-counts-validate.mjs",
     "x402:outcome:v0.6:matrix": "node scripts/x402-outcome-v0.6-matrix.mjs",
     "x402:outcome:v0.6:matrix:python": "python3 implementations/python/x402_settlement_outcome_v06.py",
     "quickstart": "node examples/platform-quickstart/quickstart.mjs",
