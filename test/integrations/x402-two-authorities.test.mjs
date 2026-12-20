@@ -183,3 +183,86 @@ test("x402 two authorities: a mutated expectation fails identically in both legs
   const missing = run("python3", [PY_LEG, "--packet", join(work, "missing.json")]);
   assert.equal(missing.status, 2);
 });
+
+test("x402 two authorities: malformed JSON shapes do not crash either leg and both print identical bytes", () => {
+  const base = JSON.parse(readFileSync(PACKET, "utf8"));
+  const tx = "0.0.1234@1766188800.000000000";
+  const storeBase = base.vectors[0].store;
+  const railBase = base.vectors[0].rail;
+  const noRail = { railTransactionId: null, railResult: null, railFeeCharged: null };
+  const noStoreNoRail = { verdict: "no_purchase", reason: "no_store", storeState: null, storeTransactionId: null, ...noRail };
+  const noStoreWithRail = {
+    verdict: "no_purchase",
+    reason: "no_store",
+    storeState: null,
+    storeTransactionId: null,
+    railTransactionId: tx,
+    railResult: "SUCCESS",
+    railFeeCharged: 100,
+  };
+  const receiptMissing = {
+    verdict: "settlement_pending",
+    reason: "store_receipt_missing",
+    storeState: "SETTLED",
+    storeTransactionId: null,
+    railTransactionId: tx,
+    railResult: "SUCCESS",
+    railFeeCharged: 100,
+  };
+  const malformed = (over = {}) => ({
+    verdict: "settlement_pending",
+    reason: "rail_malformed",
+    storeState: "SETTLED",
+    storeTransactionId: tx,
+    railTransactionId: tx,
+    railResult: "SUCCESS",
+    railFeeCharged: 100,
+    ...over,
+  });
+  const shape = (id, store, rail, expected) => ({ id, store, rail, expected });
+  const vectors = [
+    shape("store-array", [], structuredClone(railBase), noStoreWithRail),
+    shape("store-string", "SETTLED", null, noStoreNoRail),
+    shape("store-number-state", { ...structuredClone(storeBase), state: 7 }, structuredClone(railBase), noStoreWithRail),
+    shape("store-bool-state", { ...structuredClone(storeBase), state: true }, null, noStoreNoRail),
+    shape("store-receipt-array", { ...structuredClone(storeBase), receipt: [tx] }, structuredClone(railBase), receiptMissing),
+    shape("rail-string", structuredClone(storeBase), "SUCCESS", malformed(noRail)),
+    shape("rail-array", structuredClone(storeBase), [], malformed(noRail)),
+    shape("rail-number", structuredClone(storeBase), 7, malformed(noRail)),
+    shape("rail-bool", structuredClone(storeBase), true, malformed(noRail)),
+    shape("rail-result-bool", structuredClone(storeBase), { ...structuredClone(railBase), result: true }, malformed({ railResult: null })),
+    shape("rail-result-null", structuredClone(storeBase), { ...structuredClone(railBase), result: null }, malformed({ railResult: null })),
+    shape("rail-result-number", structuredClone(storeBase), { ...structuredClone(railBase), result: 7 }, malformed({ railResult: null })),
+    shape("rail-consumed-string", structuredClone(storeBase), { ...structuredClone(railBase), consumed: "true" }, malformed()),
+    shape("rail-consumed-number", structuredClone(storeBase), { ...structuredClone(railBase), consumed: 1 }, malformed()),
+    shape("rail-fee-fraction", structuredClone(storeBase), { ...structuredClone(railBase), feeCharged: 1.5 }, malformed({ railFeeCharged: null })),
+    shape("rail-fee-negative", structuredClone(storeBase), { ...structuredClone(railBase), feeCharged: -1 }, malformed({ railFeeCharged: null })),
+    shape("rail-fee-string", structuredClone(storeBase), { ...structuredClone(railBase), feeCharged: "100" }, malformed({ railFeeCharged: null })),
+    shape("rail-fee-bool", structuredClone(storeBase), { ...structuredClone(railBase), feeCharged: true }, malformed({ railFeeCharged: null })),
+    shape("rail-tx-number", structuredClone(storeBase), { ...structuredClone(railBase), transactionId: 7 }, malformed({ railTransactionId: null })),
+    shape("rail-tx-array", structuredClone(storeBase), { ...structuredClone(railBase), transactionId: [] }, malformed({ railTransactionId: null })),
+    shape("rail-consensus-number", structuredClone(storeBase), { ...structuredClone(railBase), consensusTimestamp: 7 }, malformed()),
+    shape("rail-owner-number", structuredClone(storeBase), { ...structuredClone(railBase), owner: 7 }, malformed()),
+    shape("rail-intent-array", structuredClone(storeBase), { ...structuredClone(railBase), intentDigest: [] }, malformed()),
+    shape("rail-purchase-object", structuredClone(storeBase), { ...structuredClone(railBase), purchaseId: {} }, malformed()),
+    { id: "missing-store-key", rail: structuredClone(railBase), expected: noStoreWithRail },
+    { id: "missing-both-keys", expected: noStoreNoRail },
+  ];
+  const shapePath = join(work, "malformed-shapes.json");
+  writeFileSync(shapePath, JSON.stringify({ ...base, vectors }, null, 2) + "\n");
+
+  const nodeRun = run(process.execPath, [NODE_LEG, "--packet", shapePath]);
+  const pyRun = run("python3", [PY_LEG, "--packet", shapePath]);
+  assert.equal(nodeRun.signal, null, "Node leg must not be killed by a signal");
+  assert.equal(pyRun.signal, null, "Python leg must not be killed by a signal");
+  assert.doesNotMatch(nodeRun.stderr, /Error|Traceback/);
+  assert.doesNotMatch(pyRun.stderr, /Traceback|Error/);
+  assert.equal(nodeRun.status, 0, nodeRun.stdout + nodeRun.stderr);
+  assert.equal(pyRun.status, 0, pyRun.stdout + pyRun.stderr);
+  assert.equal(nodeRun.stdout, pyRun.stdout, "both legs must print identical bytes on malformed JSON shapes");
+  const report = JSON.parse(nodeRun.stdout);
+  assert.equal(report.passed, vectors.length);
+  assert.equal(report.failed, 0);
+  assert.ok(report.cases.every((c) => c.ok));
+  assert.deepEqual(report.cases.map((c) => c.id), vectors.map((v) => v.id));
+});
