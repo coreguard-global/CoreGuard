@@ -58,6 +58,54 @@ class NachweisFixtureTest(unittest.TestCase):
         )
         self.assertEqual(nachweis_v1.resolve_nachweis_export({"records": []}, PINNED_IDS[2])["codes"], ["NO_RECORDS"])
 
+    def test_null_own_intent_is_absence_and_non_object_intent_is_a_mismatch(self):
+        doc = json.loads(json.dumps(self.doc))
+        execution = next(r for r in doc["records"] if r["kind"] == "execution")
+        execution["intent"] = None
+        execution["hash"] = nachweis_v1.record_hash(execution)
+        self.assertTrue(nachweis_v1.resolve_nachweis_export(doc, execution["hash"])["ok"])
+
+        for own in ("intent", [], 7, True):
+            edited = json.loads(json.dumps(self.doc))
+            execution = next(r for r in edited["records"] if r["kind"] == "execution")
+            execution["intent"] = own
+            execution["hash"] = nachweis_v1.record_hash(execution)
+            res = nachweis_v1.resolve_nachweis_export(edited, execution["hash"])
+            self.assertIn("INTENT_HASH_MISMATCH", res["codes"], repr(own))
+
+    def test_ref_to_non_decision_is_unexpected_ref_kind(self):
+        doc = json.loads(json.dumps(self.doc))
+        execution = next(r for r in doc["records"] if r["kind"] == "execution")
+        pay = next(r for r in doc["records"] if r["kind"] == "pay")
+        copy = json.loads(json.dumps(pay))
+        copy["id"] = "ex_copy"
+        copy["kind"] = "execution"
+        copy["decision"] = None
+        copy["reasons"] = None
+        copy.pop("refId", None)
+        copy["hash"] = nachweis_v1.record_hash(copy)
+        doc["records"].append(copy)
+        execution["refId"] = "ex_copy"
+        execution["hash"] = nachweis_v1.record_hash(execution)
+        res = nachweis_v1.resolve_nachweis_export(doc, execution["hash"])
+        self.assertEqual(res["codes"], ["UNEXPECTED_REF_KIND"])
+        self.assertEqual(res["decision"]["kind"], "execution")
+
+        copy["reasons"] = ["EDITED"]
+        res = nachweis_v1.resolve_nachweis_export(doc, execution["hash"])
+        self.assertEqual(res["codes"], ["UNEXPECTED_REF_KIND", "REF_HASH_MISMATCH"])
+
+        kindless = json.loads(json.dumps(pay))
+        kindless["id"] = "ev_1"
+        kindless.pop("kind", None)
+        kindless.pop("refId", None)
+        kindless["hash"] = nachweis_v1.record_hash(kindless)
+        execution["refId"] = "ev_1"
+        execution["hash"] = nachweis_v1.record_hash(execution)
+        doc["records"].append(kindless)
+        res = nachweis_v1.resolve_nachweis_export(doc, execution["hash"])
+        self.assertIn("UNEXPECTED_REF_KIND", res["codes"])
+
 
 if __name__ == "__main__":
     unittest.main()

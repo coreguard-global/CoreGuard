@@ -1,0 +1,487 @@
+{
+  "id": "x402-outcome-v0.6-precedence",
+  "description": "Multi-fault indexer_lag evidence for the v0.6 comparability rule. Each case carries more than one candidate fault, so the first applicable rule in the fixed precedence (positions_missing -> position_malformed -> position_unit_mismatch -> rail_missing -> rail_mismatch) must decide the printed downgrade in every runtime. Expected values also pin the invariants: outcome stays settlement_pending, a downgrade never rejects or errors, a claimed bound never earns the observed bound hint, unknown distance is never zero, and only both-present-and-equal rail labels with comparable positions earn observed_by_client. This fixture is not a new packet; it is an additive evidence ladder for x402-settlement-outcome-v0.6.",
+  "cases": [
+    {
+      "id": "missing-beats-malformed-unit-and-rail-mismatch",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "indexedPosition": "0x1e240",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "eigenlayer-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "positions_missing"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "malformed-beats-unit-and-rail-mismatch",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456 seconds",
+        "indexedPosition": "0x1e240",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "eigenlayer-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456 seconds",
+          "indexedPosition": "0x1e240",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "eigenlayer-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_malformed"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "trailing-newline-position-is-malformed",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456\n",
+        "indexedPosition": "123454",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456\n",
+          "indexedPosition": "123454",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_malformed"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "unit-mismatch-beats-one-sided-rail-missing",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456 seconds",
+        "indexedPosition": "123456000 milliseconds",
+        "consensusRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456 seconds",
+          "indexedPosition": "123456000 milliseconds",
+          "consensusRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_unit_mismatch"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "one-sided-unit-is-unit-mismatch",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456",
+        "indexedPosition": "123454 blocks",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456",
+          "indexedPosition": "123454 blocks",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_unit_mismatch"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "rail-missing-beats-other-side-rail-label",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456",
+        "indexedPosition": "123454",
+        "indexedRail": "eigenlayer-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456",
+          "indexedPosition": "123454",
+          "indexedRail": "eigenlayer-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "rail_missing"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "both-rails-present-different-is-rail-mismatch",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456 blocks",
+        "indexedPosition": "123454 blocks",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "eigenlayer-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456 blocks",
+          "indexedPosition": "123454 blocks",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "eigenlayer-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "rail_mismatch"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "leading-zero-position-is-malformed",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "0123",
+        "indexedPosition": "123",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "0123",
+          "indexedPosition": "123",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_malformed"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "decimal-position-is-malformed",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123.0",
+        "indexedPosition": "123",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123.0",
+          "indexedPosition": "123",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_malformed"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "uppercase-unit-is-malformed",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456 Blocks",
+        "indexedPosition": "123454 Blocks",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456 Blocks",
+          "indexedPosition": "123454 Blocks",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "position_malformed"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "empty-string-position-is-missing",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "",
+        "indexedPosition": "0x1e240",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "positions_missing"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "both-rails-absent-is-rail-missing",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456",
+        "indexedPosition": "123454",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456",
+          "indexedPosition": "123454",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer",
+          "lagBoundProvenanceDowngrade": "rail_missing"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "comparable-positions-equal-rails-earns-observed",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456 blocks",
+        "indexedPosition": "123454 blocks",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456 blocks",
+          "indexedPosition": "123454 blocks",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "observed_by_client"
+        },
+        "nextCheckHint": "recheck_after_lag_bound"
+      }
+    },
+    {
+      "id": "claimed-with-comparable-positions-stays-claimed",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456",
+        "indexedPosition": "123454",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "claimed_by_indexer"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456",
+          "indexedPosition": "123454",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "claimed-with-lagseconds-gets-observed-lag-hint",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456",
+        "indexedPosition": "123454",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagSeconds": 2,
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "claimed_by_indexer"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456",
+          "indexedPosition": "123454",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagSeconds": 2,
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer"
+        },
+        "nextCheckHint": "recheck_after_observed_lag"
+      }
+    },
+    {
+      "id": "unknown-distance-with-no-measurement-stays-unknown",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": false
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "unknown-distance-rejects-negative-and-string-measurements",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "lagSeconds": -1,
+        "lagBoundSeconds": "5"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": false
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "observed-bound-with-lagseconds-keeps-bound-hint",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "consensusPosition": "123456",
+        "indexedPosition": "123454",
+        "consensusRail": "hedera-mainnet",
+        "indexedRail": "hedera-mainnet",
+        "lagSeconds": 2,
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "observed_by_client"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "consensusPosition": "123456",
+          "indexedPosition": "123454",
+          "consensusRail": "hedera-mainnet",
+          "indexedRail": "hedera-mainnet",
+          "lagSeconds": 2,
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "observed_by_client"
+        },
+        "nextCheckHint": "recheck_after_lag_bound"
+      }
+    },
+    {
+      "id": "both-absent-never-asserted-claimed-no-downgrade",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "claimed_by_indexer"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    },
+    {
+      "id": "unrecognized-provenance-is-claimed-default",
+      "evidence": {
+        "kind": "indexer_lag",
+        "lagKnown": true,
+        "lagBoundSeconds": 5,
+        "lagBoundProvenance": "trust_me"
+      },
+      "expected": {
+        "outcome": "settlement_pending",
+        "lag": {
+          "known": true,
+          "lagBoundSeconds": 5,
+          "lagBoundProvenance": "claimed_by_indexer"
+        },
+        "nextCheckHint": "recheck_after_next_consensus_observation"
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "packetId": "x402-intent-fence-v0.1",
+  "spec": "CG-X402-INTENT-FENCE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-17",
+  "separateContract": true,
+  "claimBoundary": "A separate opt-in contract for the cross-purchase intent boundary named in x402 #4198. It defines a fence keyed by owner + intentDigest, its own retention rule, and the decisions that keep a new purchase id from entering the signer while an earlier purchase over the same intent is unresolved. No implementation of a facilitator, signer or settlement; no conformance claim, no interop result, no statement about safety, correctness under adversarial load, or production readiness. Frozen means: the fence key, decisions, retention rule, rules and vectors do not change without a new packetId and a new digest.",
+  "purchaseIdentity": "purchaseId remains the purchase identity in CG-X402-IDEM/1; the fence key is never accepted as a purchaseId, never merges two purchases, and never changes replay, receipt or artifact semantics",
+  "fenceKey": "owner + intentDigest; never a purchaseId",
+  "decisions": [
+    {
+      "name": "FENCE_OPENED",
+      "meaning": "no active fence for this owner and intent, or a released or expired fence is replaced; the new purchase may reserve and the fence points at it"
+    },
+    {
+      "name": "FENCE_SAME_PURCHASE",
+      "meaning": "the active fence points at the same purchaseId; the purchase gate decides pending, replay or mismatch as before"
+    },
+    {
+      "name": "FENCE_HELD",
+      "meaning": "a different purchaseId holds the fence while unresolved and inside fenceRetentionSeconds; the new purchase does not reserve and is not merged"
+    },
+    {
+      "name": "FENCE_RELEASED",
+      "meaning": "the holding purchase reached a terminal outcome; a later purchaseId over the same intent may reserve as a separate purchase"
+    }
+  ],
+  "retention": {
+    "rule": "openedAt + fenceRetentionSeconds; fenceRetentionSeconds must be a positive integer >= max(reservationTtlSeconds + maxTimeoutSeconds, artifactRetentionSeconds)",
+    "field": "fenceRetentionSeconds",
+    "floor": "max(reservationTtlSeconds + maxTimeoutSeconds, artifactRetentionSeconds)",
+    "expiryDecision": "FENCE_OPENED with replacedExpiredPurchaseId; an expired fence never blocks forever and never merges the old purchase",
+    "never": [
+      "inherit silently from artifact retention",
+      "extend a fence on every check",
+      "turn fence expiry into refused or no_record"
+    ]
+  },
+  "rules": [
+    "the fence is opt-in and separate; without it the purchase gate keeps its purchase-id-only boundary",
+    "the fence is keyed by owner + intentDigest and stores the holding purchaseId; it is never a purchaseId",
+    "a held fence does not call the purchase gate and creates no row for the blocked purchaseId",
+    "a different purchaseId is held only while the holding purchase is unresolved and now < retainedUntil",
+    "a released or expired fence may be replaced by a new purchaseId, which reserves as a separate purchase",
+    "releasing the fence requires the holding purchaseId and the same owner and intent",
+    "the fence never changes a purchase outcome: it only says whether a new purchase may enter the gate"
+  ],
+  "vectors": [
+    {
+      "id": "cross-purchase-intent-fence",
+      "description": "Two different purchase ids, same owner and intent, with the first unresolved: the second is held while the fence is active, stays held at retainedUntil - 1, and reserves as a separate purchase when the fence expires at retainedUntil. The purchase id remains the identity and the fence key is never a purchase id.",
+      "cases": [
+        {
+          "name": "held-while-unresolved",
+          "at": 1000,
+          "purchaseId": "fence-A-0001",
+          "expected": {
+            "code": "FENCE_OPENED",
+            "retainedUntil": 1200
+          }
+        },
+        {
+          "name": "second-purchase-held",
+          "at": 1000,
+          "purchaseId": "fence-B-0002",
+          "expected": {
+            "code": "FENCE_HELD",
+            "heldByPurchaseId": "fence-A-0001",
+            "retainedUntil": 1200
+          }
+        },
+        {
+          "name": "still-held-before-retention-end",
+          "at": 1199,
+          "purchaseId": "fence-B-0002",
+          "expected": {
+            "code": "FENCE_HELD",
+            "heldByPurchaseId": "fence-A-0001",
+            "retainedUntil": 1200
+          }
+        },
+        {
+          "name": "expired-fence-allows-separate-purchase",
+          "at": 1200,
+          "purchaseId": "fence-B-0002",
+          "expected": {
+            "code": "FENCE_OPENED",
+            "retainedUntil": 1400,
+            "replacedExpiredPurchaseId": "fence-A-0001"
+          }
+        }
+      ]
+    }
+  ],
+  "notClaimed": [
+    "that any implementation passes these cases",
+    "that the fence key is a purchase identity",
+    "any statement about safety, correctness under adversarial load, or production readiness"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}

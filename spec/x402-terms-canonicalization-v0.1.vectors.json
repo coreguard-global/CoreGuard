@@ -1,0 +1,270 @@
+{
+  "packetId": "x402-terms-canonicalization-v0.1",
+  "status": "DRAFT_FOR_DISCUSSION",
+  "measuredAtUtc": "2026-12-08T00:00:00Z",
+  "runtime": "v24.22.1",
+  "claimBoundary": "Vectors and named outcomes only. Matching a digest means two sides canonicalized identically; it is not a statement that the terms are sound, that any implementation passes, or that settlement is safe. VERIFIED != SAFE. PASS != SAFE.",
+  "trimSet": [
+    "U+0009",
+    "U+000A",
+    "U+000B",
+    "U+000C",
+    "U+000D",
+    "U+0020",
+    "U+0085",
+    "U+00A0",
+    "U+1680",
+    "U+2000",
+    "U+2001",
+    "U+2002",
+    "U+2003",
+    "U+2004",
+    "U+2005",
+    "U+2006",
+    "U+2007",
+    "U+2008",
+    "U+2009",
+    "U+200A",
+    "U+2028",
+    "U+2029",
+    "U+202F",
+    "U+205F",
+    "U+3000"
+  ],
+  "excludedFromTrim": {
+    "U+001C-U+001F": "CPython str.isspace adds them",
+    "U+FEFF": "ECMAScript trim removes it",
+    "U+200B": "in no reference set",
+    "U+180E": "no longer White_Space"
+  },
+  "encoding": "tag (1 byte) || length (4 bytes, uint32 BE) || payload, ascending tag order, behind the domain prefix \"x402-terms-v0.1\" + NUL. Tags: 1 network, 2 asset, 3 payTo, 4 amount, 5 resource. Absent omits the tag; present-and-empty keeps the tag with length 0; duplicates are rejected, not last-wins.",
+  "domainPrefix": "x402-terms-v0.1",
+  "vectors": [
+    {
+      "vectorId": "collapse-payTo-upper",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886E0F7030069857D2E4169EE7",
+        "amount": "100000",
+        "resource": "https://api.example.com/v1/quote"
+      },
+      "outcome": "digest",
+      "digest": "d32d10d8682bd991f033088790b1058fe15958f79c87ff5b9f16019affd6a3b0"
+    },
+    {
+      "vectorId": "collapse-payTo-lower",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "100000",
+        "resource": "https://api.example.com/v1/quote"
+      },
+      "outcome": "digest",
+      "digest": "d32d10d8682bd991f033088790b1058fe15958f79c87ff5b9f16019affd6a3b0"
+    },
+    {
+      "vectorId": "collapse-amount-leading-zeros",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "0100000",
+        "resource": "https://api.example.com/v1/quote"
+      },
+      "outcome": "digest",
+      "digest": "d32d10d8682bd991f033088790b1058fe15958f79c87ff5b9f16019affd6a3b0"
+    },
+    {
+      "vectorId": "collapse-amount-leading-zeros-2",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "000100000",
+        "resource": "https://api.example.com/v1/quote"
+      },
+      "outcome": "digest",
+      "digest": "d32d10d8682bd991f033088790b1058fe15958f79c87ff5b9f16019affd6a3b0"
+    },
+    {
+      "vectorId": "collision-tagged-12-3",
+      "input": {
+        "resource": "12",
+        "amount": "3"
+      },
+      "outcome": "digest",
+      "digest": "5046befa1c078e8cbf6c272687ee171384820d6266abe6e23b845bc98307fa76"
+    },
+    {
+      "vectorId": "collision-tagged-1-23",
+      "input": {
+        "resource": "1",
+        "amount": "23"
+      },
+      "outcome": "digest",
+      "digest": "9df2dd8f27a1c28e8dc9eec3bae54819ed8d221a5cba73b63605fd7765e7a2c2"
+    },
+    {
+      "vectorId": "collision-raw-concatenation",
+      "input": {
+        "concatenatedText": "123"
+      },
+      "outcome": "digest",
+      "digest": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
+      "note": "raw concatenation of resource=12, amount=3 — identical for resource=1, amount=23; the encoding this packet rejects"
+    },
+    {
+      "vectorId": "trim-interior-FEFF",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "100000",
+        "resource": "https://api.example.com/v1/﻿quote"
+      },
+      "outcome": "digest",
+      "digest": "5b28b2970feefca922d543ea4ee476f8499b6b4a83360bb6d8fd54fe299b5f68"
+    },
+    {
+      "vectorId": "veto-payTo-not-20-bytes",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee",
+        "amount": "100000",
+        "resource": "https://api.example.com/v1/quote"
+      },
+      "outcome": "veto",
+      "code": "not 20 bytes"
+    },
+    {
+      "vectorId": "veto-amount-decimal",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "1000.00",
+        "resource": "https://api.example.com/v1/quote"
+      },
+      "outcome": "veto",
+      "code": "not an integer string"
+    },
+    {
+      "vectorId": "veto-resource-empty-after-trim",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "100000",
+        "resource": "　"
+      },
+      "outcome": "veto",
+      "code": "P0_VETO: url_empty_after_trim"
+    },
+    {
+      "vectorId": "veto-resource-NEL-only",
+      "input": {
+        "network": "eip155:8453",
+        "asset": {
+          "kind": "erc20",
+          "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+        },
+        "payTo": "0x52908400098527886e0f7030069857d2e4169ee7",
+        "amount": "100000",
+        "resource": ""
+      },
+      "outcome": "veto",
+      "code": "P0_VETO: url_empty_after_trim"
+    }
+  ],
+  "controlRows": [
+    {
+      "codePoint": "U+001C",
+      "afterTrim": "accepts",
+      "refusedAt": "host_resolution",
+      "catches": "CPython",
+      "observed": "accepts",
+      "digest": "b1f03b2aa37315327ef381b83f81a2f0f734aaa6d81af19cce179298c03b1272",
+      "code": null
+    },
+    {
+      "codePoint": "U+FEFF",
+      "afterTrim": "accepts",
+      "refusedAt": "host_resolution",
+      "catches": "Node",
+      "observed": "accepts",
+      "digest": "21bfc7341780f82c81d7603c8d05d6add9ad23de4f778f46cca74517c145fd31",
+      "code": null
+    },
+    {
+      "codePoint": "U+0085",
+      "afterTrim": "stripped -> url_empty_after_trim",
+      "refusedAt": "p0_parse",
+      "catches": "Node",
+      "observed": "veto",
+      "digest": null,
+      "code": "P0_VETO: url_empty_after_trim"
+    },
+    {
+      "codePoint": "U+200B",
+      "afterTrim": "accepts",
+      "refusedAt": "host_resolution",
+      "catches": "none — not a trim divergence",
+      "observed": "accepts",
+      "digest": "71220e195100310c6c438bebaa1278e34fda6f019d81e436359f227ac9fb8fd1",
+      "code": null
+    },
+    {
+      "codePoint": "U+00A0",
+      "afterTrim": "stripped -> url_empty_after_trim",
+      "refusedAt": "p0_parse",
+      "catches": "none — agreement row",
+      "observed": "veto",
+      "digest": null,
+      "code": "P0_VETO: url_empty_after_trim"
+    },
+    {
+      "codePoint": "U+3000",
+      "afterTrim": "stripped -> url_empty_after_trim",
+      "refusedAt": "p0_parse",
+      "catches": "none — agreement row",
+      "observed": "veto",
+      "digest": null,
+      "code": "P0_VETO: url_empty_after_trim"
+    }
+  ],
+  "rulesNotVectored": [
+    "network: uppercase namespace is refused by the field table but NOT by the reference below — a vector for it would be a claim the shipped code does not implement."
+  ],
+  "corrections": [
+    "The concatenation digest published in the thread as a665e459… is a665a459… (sha256 of \"123\"); one character was wrong.",
+    "The tagged digests published as 6aad0d41… and dcab069e… are not reproducible from the published reference in any of 2,240 checked encodings (domain present/absent, tags 1-8 either order, 1/2/4-byte and big/little-endian lengths). Replaced by the measured values in vectors collision-tagged-12-3 and collision-tagged-1-23."
+  ],
+  "reproduce": "sha256 over the encoding described above, using the reference implementation in spec/x402-terms-canonicalization-v0.1.md §10, on the runtime named in this file."
+}

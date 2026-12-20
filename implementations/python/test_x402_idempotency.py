@@ -62,6 +62,28 @@ class X402IdempotencyPythonTest(unittest.TestCase):
         self.assertEqual(other["code"], "PAYER_CONFLICT")
         self.assertIsNone(other["result"])
 
+    def test_competing_terminal_receipts_are_named_not_silently_overwritten(self):
+        gate = idem.create_purchase_gate(
+            authenticate=lambda ctx: {"owner": "buyer-A"},
+            clock=lambda: 1000,
+            max_timeout_seconds=60,
+            reservation_ttl_seconds=90,
+        )
+        ctx = {"token": "ok"}
+        gate["reserve"](ctx=ctx, purchase_id="purchase-race", intent_digest=D500)
+        gate["attachArtifact"](ctx=ctx, purchase_id="purchase-race", intent_digest=D500,
+                                artifact={"id": "artifact-race"})
+        first = gate["markSettled"](ctx=ctx, purchase_id="purchase-race", intent_digest=D500,
+                                    receipt={"id": "receipt-A", "outcome": "OBSERVED"})
+        same = gate["markSettled"](ctx=ctx, purchase_id="purchase-race", intent_digest=D500,
+                                   receipt={"id": "receipt-A", "outcome": "OBSERVED"})
+        other = gate["markSettled"](ctx=ctx, purchase_id="purchase-race", intent_digest=D500,
+                                    receipt={"id": "receipt-B", "outcome": "OBSERVED"})
+        self.assertEqual(first["code"], "SETTLED")
+        self.assertEqual(same["code"], "SETTLED")
+        self.assertEqual(other["code"], "RECEIPT_CONFLICT")
+        self.assertEqual(other["storedReceipt"]["id"], "receipt-A")
+
     def test_the_shared_matrix_pins_all_fourteen_cases_in_python(self):
         doc = json.loads(MATRIX.read_text(encoding="utf-8"))
         out = idem.run_matrix(doc)

@@ -42,3 +42,24 @@ test("both implementations return the same codes for an edited amount", { skip: 
   assert.deepEqual(view(out.resolve), view(expected));
   assert.deepEqual(out.resolve.codes, ["HASH_MISMATCH", "AMOUNT_DRIFT"]);
 });
+
+test("both implementations agree on the pinned #17 edge fixtures", { skip: hasPython ? false : "python3 not installed" }, () => {
+  const script = [
+    "import json, sys",
+    `sys.path.insert(0, ${JSON.stringify(ROOT + "/implementations/python")})`,
+    "import nachweis_v1",
+    "d = json.load(open(sys.argv[1], encoding='utf-8'))",
+    "print(json.dumps(nachweis_v1.resolve_nachweis_export(d['export'], d['receipt_id'])))",
+  ].join("\n");
+  for (const file of ["prokura-execution-intent-null.json", "prokura-ref-not-decision.json"]) {
+    const path = fileURLToPath(new URL(`../fixtures/nachweis/${file}`, import.meta.url));
+    const fixture = JSON.parse(readFileSync(path, "utf8"));
+    const run = spawnSync("python3", ["-c", script, path], { cwd: ROOT, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    const py = JSON.parse(run.stdout);
+    const js = resolveNachweisExport(fixture.export, fixture.receipt_id);
+    assert.deepEqual(view(py), view(js), file);
+    assert.equal(py.ok, fixture.expect.ok, file);
+    assert.deepEqual(py.codes, fixture.expect.codes, file);
+  }
+});

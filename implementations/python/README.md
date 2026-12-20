@@ -9,6 +9,21 @@ Both read `test/fixtures/nachweis/demo-allow-reduced.json` (Apache-2.0, from `pr
 
 `test/integrations/nachweis-python-parity.test.mjs` runs both implementations and compares them on the fixture, including the codes for the edited amount. The Python side has no dependencies outside the standard library.
 
+## x402 second harnesses
+
+- `x402_idempotency.py` is the Python leg of CG-X402-IDEM/1; it reads the shared
+  `test/fixtures/x402/idempotency-matrix.json` with `scripts/x402-matrix-run.mjs`.
+- `x402_offer_race.py` ports the CG-X402-OFFER-RACE/1 A10a/A10b battery, and
+  `x402_offer_race_sync.py` / `x402_offer_race_prereg.py` mirror the Node sync
+  and prereg links on the same frozen `spec/x402-identical-offer-v0.1.json`
+  packet (byte-identical reports and cross-verifying seals).
+- `x402_settlement_outcome_v06.py` ports the x402-settlement-outcome-v0.6
+  rules for the x402 #4253 comparability ladder; it reads the frozen
+  `spec/x402-settlement-outcome-v0.6.json` and
+  `test/fixtures/x402/outcome-v0.6-precedence.json` and must print the same
+  bytes as `scripts/x402-outcome-v0.6-matrix.mjs` (22 vector cases, 20
+  precedence cases, 7 invariants).
+
 ## What this establishes, and what it does not
 
 - It establishes that the record layout is not tied to one language's JSON or hashing behaviour: two independent runtime stacks re-derive the same seven ids and the same drift codes from the committed bytes.

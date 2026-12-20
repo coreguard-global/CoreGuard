@@ -1,0 +1,119 @@
+{
+  "packetId": "x402-identical-offer-v0.1",
+  "spec": "CG-X402-OFFER-RACE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-18",
+  "thread": "https://github.com/x402-foundation/x402/issues/4198",
+  "preRegistered": true,
+  "sealed": "the run report is serialized deterministically and sealed under sha256; --seal writes the sealed envelope and --verify recomputes the digest offline",
+  "boundary": "VERIFIED != SAFE — a deterministic in-process race battery for the optional fenced gate wrapper; no network, no keys, no settlement, no conformance claim",
+  "claimBoundary": "Two pre-registered in-process cases (A10a explicit expectation, A10b first-accepted) and their gate-only controls only. No wall-clock network race, no interop run, no safety, conformance or production-readiness claim. VERIFIED != SAFE and PASS != SAFE.",
+  "dispatch": "two identical offers started back-to-back in one dispatch; both reservations execute before either signer call resolves",
+  "clock": "fixed logical clock at 1000; no wall-clock time, runtime version or network data in the report",
+  "owner": "buyer-A",
+  "intent": {
+    "resource": "/v1/verify",
+    "amountCents": 500,
+    "currency": "USD",
+    "offer": "identical"
+  },
+  "parameters": {
+    "maxTimeoutSeconds": 60,
+    "reservationTtlSeconds": 90,
+    "artifactRetentionSeconds": 150,
+    "fenceRetentionSeconds": 200
+  },
+  "cases": [
+    {
+      "id": "A10a-explicit-expectation",
+      "title": "identical offers, one caller-supplied key",
+      "description": "Two identical concurrent offers carry the same caller-supplied idempotency key (explicit expectation). One reservation, one signer call, one commitment; the twin reads PENDING while the winner signs and REPLAY afterwards.",
+      "purchaseIds": [
+        "offer-A10a-0001",
+        "offer-A10a-0001"
+      ]
+    },
+    {
+      "id": "A10b-first-accepted",
+      "title": "identical offers, a fresh key per acceptance",
+      "description": "Two identical concurrent offers each carry their own fresh purchase id (first-accepted: the key is minted at acceptance, so the twin cannot be seen by key). The purchase gate alone reserves both; the fence wrapper holds the second with INTENT_FENCE_HELD before the gate creates any row.",
+      "purchaseIds": [
+        "offer-A10b-0001",
+        "offer-A10b-0002"
+      ]
+    }
+  ],
+  "expectations": {
+    "A10a-explicit-expectation": {
+      "withFence": {
+        "signerCalls": 1,
+        "maxSignerInFlight": 1,
+        "commitments": 1,
+        "gateRows": 1,
+        "rowlessOffers": 0,
+        "outcomes": [
+          "PENDING",
+          "SIGNED"
+        ],
+        "replayCode": "REPLAY",
+        "settled": "SETTLED",
+        "fenceAfterSettle": "RELEASED"
+      },
+      "gateOnly": {
+        "signerCalls": 1,
+        "maxSignerInFlight": 1,
+        "commitments": 1,
+        "gateRows": 1,
+        "rowlessOffers": 0,
+        "outcomes": [
+          "PENDING",
+          "SIGNED"
+        ],
+        "replayCode": "REPLAY",
+        "settled": "SETTLED",
+        "fenceAfterSettle": null
+      }
+    },
+    "A10b-first-accepted": {
+      "withFence": {
+        "signerCalls": 1,
+        "maxSignerInFlight": 1,
+        "commitments": 1,
+        "gateRows": 1,
+        "rowlessOffers": 1,
+        "outcomes": [
+          "INTENT_FENCE_HELD",
+          "SIGNED"
+        ],
+        "replayCode": "REPLAY",
+        "settled": "SETTLED",
+        "fenceAfterSettle": "RELEASED"
+      },
+      "gateOnly": {
+        "signerCalls": 2,
+        "maxSignerInFlight": 2,
+        "commitments": 2,
+        "gateRows": 2,
+        "rowlessOffers": 0,
+        "outcomes": [
+          "SIGNED",
+          "SIGNED"
+        ],
+        "replayCode": "REPLAY",
+        "settled": "SETTLED",
+        "fenceAfterSettle": null
+      }
+    }
+  },
+  "reading": [
+    "A10a is closed by the caller-supplied key itself: one row and one signer call with or without the fence. The fence only keeps its FENCE_SAME_PURCHASE path.",
+    "A10b is the duplicate-payment window: without the fence both offers reserve and call the signer (2 calls, 2 commitments); with the fence wrapper the second is held before the gate (1 call, 1 commitment, no row for the loser).",
+    "A green run is agreement with this frozen packet, not a safety claim."
+  ],
+  "notClaimed": [
+    "that any implementation passes these cases",
+    "a wall-clock network race, a load test, or an interop run against another harness",
+    "any statement about safety, correctness under adversarial load, settlement finality, or production readiness"
+  ],
+  "reproduce": "sha256 over UTF-8 bytes of JSON.stringify(parsedPacket, null, 2) + '\\n'"
+}

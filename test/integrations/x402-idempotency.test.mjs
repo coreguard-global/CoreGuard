@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   IDEMPOTENCY_SPEC, IDEMPOTENCY_BOUNDARY, createMemoryStore,
   createPurchaseGate, createFacilitatorDedup, intentDigestOf,
+  classifyIdempotencyKey, httpStatusFor, HTTP_STATUS_MAP,
 } from "../../packages/x402/idempotency.mjs";
 
 const SOURCE = fileURLToPath(new URL("../../packages/x402/idempotency.mjs", import.meta.url));
@@ -220,4 +221,110 @@ test("distinct purchase ids over an identical quote stay independent", () => {
   const b = g.reserve({ ctx, purchaseId: "purchase-0011", intentDigest: d });
   assert.equal(a.code, "RESERVED");
   assert.equal(b.code, "RESERVED");
+});
+
+test("intent identity: the same purchase id waits; a new purchase id over the same intent is a separate purchase", () => {
+  const store = createMemoryStore();
+  const { g } = gate({ store });
+  const d = digest(500);
+  const first = g.reserve({ ctx, purchaseId: "purchase-identity-1", intentDigest: d });
+  const sameWhileUnresolved = g.reserve({ ctx, purchaseId: "purchase-identity-1", intentDigest: d });
+  const freshId = g.reserve({ ctx, purchaseId: "purchase-identity-2", intentDigest: d });
+  assert.equal(first.code, "RESERVED");
+  assert.equal(sameWhileUnresolved.code, "PENDING");
+  assert.equal(sameWhileUnresolved.replay, true);
+  assert.equal(freshId.code, "RESERVED");
+  assert.equal(freshId.purchaseId, "purchase-identity-2");
+  assert.equal(store.size(), 2);
+});
+
+test("retention expiry: the same purchase id expires; a fresh purchase id over the same intent reserves independently", () => {
+  const store = createMemoryStore();
+  const { g, tick } = gate({ store, maxTimeoutSeconds: 10, reservationTtlSeconds: 10, artifactRetentionSeconds: 30 });
+  const d = digest(500);
+  assert.equal(g.reserve({ ctx, purchaseId: "purchase-retain-1", intentDigest: d }).code, "RESERVED");
+  assert.equal(g.attachArtifact({ ctx, purchaseId: "purchase-retain-1", intentDigest: d, artifact: { id: "artifact-retain" } }).code, "SIGNED");
+  tick(15);
+  assert.equal(g.reserve({ ctx, purchaseId: "purchase-retain-1", intentDigest: d }).code, "REPLAY");
+  tick(16);
+  const expired = g.reserve({ ctx, purchaseId: "purchase-retain-1", intentDigest: d });
+  assert.equal(expired.code, "EXPIRED");
+  assert.equal(expired.artifact, null);
+  const fresh = g.reserve({ ctx, purchaseId: "purchase-retain-2", intentDigest: d });
+  assert.equal(fresh.code, "RESERVED");
+  assert.equal(fresh.purchaseId, "purchase-retain-2");
+  assert.equal(store.size(), 2);
+});
+
+test("competing terminal writes: a stale competing write gets RECEIPT_CONFLICT or ARTIFACT_ALREADY_ATTACHED, never a silent overwrite", () => {
+  const base = createMemoryStore();
+  let stale = null;
+  const racingStore = {
+    insertIfAbsent: (key, makeRow) => base.insertIfAbsent(key, makeRow),
+    get: (key) => (stale ? structuredClone(stale) : base.get(key)),
+    compareAndSet: (key, expectedState, nextRow) => base.compareAndSet(key, expectedState, nextRow),
+    size: () => base.size(),
+  };
+  const { g: baseGate } = gate({ store: base });
+  const { g: racingGate } = gate({ store: racingStore });
+  const d = digest(500);
+
+  const key = "buyer-A\u0000purchase-race-settle";
+  assert.equal(baseGate.reserve({ ctx, purchaseId: "purchase-race-settle", intentDigest: d }).code, "RESERVED");
+  assert.equal(baseGate.attachArtifact({ ctx, purchaseId: "purchase-race-settle", intentDigest: d, artifact: { id: "artifact-race" } }).code, "SIGNED");
+  stale = structuredClone(base.get(key));
+  assert.equal(baseGate.markSettled({ ctx, purchaseId: "purchase-race-settle", intentDigest: d, receipt: { id: "receipt-A", outcome: "OBSERVED" } }).code, "SETTLED");
+  const conflict = racingGate.markSettled({ ctx, purchaseId: "purchase-race-settle", intentDigest: d, receipt: { id: "receipt-B", outcome: "OBSERVED" } });
+  assert.equal(conflict.code, "RECEIPT_CONFLICT");
+  assert.equal(conflict.receipt, null);
+  assert.equal(conflict.storedReceipt.id, "receipt-A");
+  const same = racingGate.markSettled({ ctx, purchaseId: "purchase-race-settle", intentDigest: d, receipt: { id: "receipt-A", outcome: "OBSERVED" } });
+  assert.equal(same.code, "SETTLED");
+  assert.equal(same.receipt.id, "receipt-A");
+  assert.equal(base.get(key).receipt.id, "receipt-A");
+
+  const attachKey = "buyer-A\u0000purchase-race-attach";
+  assert.equal(baseGate.reserve({ ctx, purchaseId: "purchase-race-attach", intentDigest: d }).code, "RESERVED");
+  stale = structuredClone(base.get(attachKey));
+  assert.equal(baseGate.attachArtifact({ ctx, purchaseId: "purchase-race-attach", intentDigest: d, artifact: { id: "artifact-A" } }).code, "SIGNED");
+  const attachConflict = racingGate.attachArtifact({ ctx, purchaseId: "purchase-race-attach", intentDigest: d, artifact: { id: "artifact-B" } });
+  assert.equal(attachConflict.code, "ARTIFACT_ALREADY_ATTACHED");
+  assert.equal(base.get(attachKey).artifact.id, "artifact-A");
+});
+
+test("malformed identifier is its own named answer, never absent", () => {
+  const missing = classifyIdempotencyKey(undefined);
+  assert.equal(missing.code, "absent");
+  assert.equal(missing.present, false);
+
+  const short = classifyIdempotencyKey("short");
+  assert.equal(short.code, "malformed_identifier");
+  assert.equal(short.present, true);
+  assert.equal(short.key, null);
+
+  const badChars = classifyIdempotencyKey("not a valid key at all!!");
+  assert.equal(badChars.code, "malformed_identifier");
+
+  const tooLong = classifyIdempotencyKey("a".repeat(129));
+  assert.equal(tooLong.code, "malformed_identifier");
+
+  const valid = classifyIdempotencyKey("a".repeat(16));
+  assert.equal(valid.code, "ok");
+  assert.equal(valid.key, "a".repeat(16));
+
+  assert.deepEqual({ ...httpStatusFor("MALFORMED_IDENTIFIER") }, { status: 400, code: "malformed_identifier" });
+});
+
+test("CG-X402-IDEM/1 codes map to 200/409/503 settlement_unknown and never 402", () => {
+  assert.deepEqual({ ...httpStatusFor("REPLAY") }, { status: 200, code: "replay" });
+  assert.deepEqual({ ...httpStatusFor("RECEIPT_REPLAY") }, { status: 200, code: "replay" });
+  assert.deepEqual({ ...httpStatusFor("INTENT_MISMATCH") }, { status: 409, code: "intent_mismatch" });
+  assert.deepEqual({ ...httpStatusFor("PENDING") }, { status: 503, code: "settlement_pending", retryAfterSeconds: 1 });
+  assert.deepEqual({ ...httpStatusFor("UNKNOWN_RECONCILE_REQUIRED") }, { status: 503, code: "settlement_unknown" });
+  assert.deepEqual({ ...httpStatusFor("MALFORMED_IDENTIFIER") }, { status: 400, code: "malformed_identifier" });
+  assert.deepEqual({ ...httpStatusFor("RECEIPT_CONFLICT") }, { status: 409, code: "receipt_conflict" });
+  for (const [code, response] of Object.entries(HTTP_STATUS_MAP)) {
+    assert.notEqual(response.status, 402, `${code} must never answer a fresh 402 after a settle attempt`);
+  }
+  assert.throws(() => httpStatusFor("NOT_A_CODE"), /unknown CG-X402-IDEM\/1 code/);
 });

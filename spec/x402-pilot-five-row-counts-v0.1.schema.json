@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "coreguard://x402/pilot-five-row-counts/1",
+  "title": "x402 five-row pilot counts (draft)",
+  "$comment": "Draft for the joint Boundra/CoreGuard pilot. Not posted to the x402 thread. One file is one run on one pin; zero means counted zero, not missing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "system", "pin", "rows"],
+  "properties": {
+    "format": { "const": "x402-five-row-counts/1" },
+    "system": { "enum": ["boundra", "coreguard"] },
+    "pin": { "type": "string", "minLength": 7, "description": "Commit or release the run used." },
+    "rows": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "$ref": "#/$defs/row" },
+      "allOf": [
+        { "contains": { "type": "object", "required": ["rowId"], "properties": { "rowId": { "const": "row-1" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rowId"], "properties": { "rowId": { "const": "row-2" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rowId"], "properties": { "rowId": { "const": "row-3" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rowId"], "properties": { "rowId": { "const": "row-4" } } }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "type": "object", "required": ["rowId"], "properties": { "rowId": { "const": "row-5" } } }, "minContains": 1, "maxContains": 1 }
+      ]
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rowId", "reservations", "signerPermits", "paidShapedRequests", "gatewayOutcome", "rowsCreated"],
+      "properties": {
+        "rowId": { "enum": ["row-1", "row-2", "row-3", "row-4", "row-5"] },
+        "reservations": { "type": "integer", "minimum": 0, "description": "Attempts that got a reservation or hold." },
+        "signerPermits": { "type": "integer", "minimum": 0, "description": "Times the signer produced a signature or permit." },
+        "paidShapedRequests": { "type": "integer", "minimum": 0, "description": "Requests sent with payment-shaped headers." },
+        "gatewayOutcome": {
+          "type": "object",
+          "description": "Count per gateway answer, lower snake case. Sums to requests that reached the gateway.",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "rowsCreated": { "type": "integer", "minimum": 0, "description": "New rows written to the ledger." }
+      }
+    }
+  }
+}

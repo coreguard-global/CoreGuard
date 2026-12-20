@@ -20,6 +20,7 @@
 [![Stellar](https://img.shields.io/badge/Stellar-Mainnet%20evidenced-F5F7FA?style=for-the-badge&logo=stellar&logoColor=0B0F14&labelColor=FF8A00)](https://coreguard-trust-and-defense.lovable.app/stellar)
 [![Core DAO](https://img.shields.io/badge/Core%20DAO-Live%20on%20Mainnet-FF8A00?style=for-the-badge&labelColor=0B0F14)](https://coreguard-trust-and-defense.lovable.app/networks/core-dao)
 [![SCF](https://img.shields.io/badge/SCF%20%2346-%24150K%20requested-4A5568?style=for-the-badge&labelColor=0B0F14)](docs/SCF-BUILD-APPLICATION-V3.md)
+[![EgyptInnovate](https://img.shields.io/badge/EgyptInnovate-Approved%20%26%20Published%20Entity-FF8A00?style=for-the-badge&labelColor=0B0F14)](https://egyptinnovate.com/en/entities/profile/coreguard)
 
 [![CI](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci.yml)
 [![CI Fast](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci-fast.yml/badge.svg?branch=main)](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci-fast.yml)
@@ -32,7 +33,7 @@
 [![Release](https://github.com/coreguard-global/CoreGuard/actions/workflows/release.yml/badge.svg)](https://github.com/coreguard-global/CoreGuard/actions/workflows/release.yml)
 
 
-[**Website**](https://coreguard-trust-and-defense.lovable.app/) · [**Product**](docs/PRODUCT.md) · [**Investor readiness**](COREGUARD-INVESTMENT-READINESS.md) · [**Stellar review**](https://coreguard-trust-and-defense.lovable.app/stellar) · [**Docs & catalog**](https://coreguard-global.github.io/CoreGuard/) · [**Pipeline map**](docs/CI.md) · [**Roadmap**](ROADMAP.md) · [**Brand kit**](brand/)
+[**Website**](https://coreguard-trust-and-defense.lovable.app/) · [**Product**](docs/PRODUCT.md) · [**Investor readiness**](COREGUARD-INVESTMENT-READINESS.md) · [**Stellar review**](https://coreguard-trust-and-defense.lovable.app/stellar) · [**Docs & catalog**](https://coreguard-global.github.io/CoreGuard/) · [**Pipeline map**](docs/CI.md) · [**Roadmap**](ROADMAP.md) · [**EgyptInnovate**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Brand kit**](brand/)
 
 </div>
 
@@ -56,6 +57,30 @@ The listing is free, runs locally from the publisher's package, and is not hoste
 
 **VERIFY • PROTECT • EMPOWER.** Directory discovery is not adoption evidence. `VERIFIED ≠ SAFE`.
 <!-- COREGUARD:MCPRUSH:END -->
+
+---
+
+<!-- COREGUARD:EGYPTINNOVATE:BEGIN -->
+## 🇪🇬 EgyptInnovate (إبداع مصر) — Approved & Published Entity
+
+<div align="center">
+
+[![EgyptInnovate Official Profile](https://img.shields.io/badge/EgyptInnovate%20%E2%80%94%20%D8%A5%D8%A8%D8%AF%D8%A7%D8%B9%20%D9%85%D8%B5%D8%B1-APPROVED%20%C2%B7%20PUBLISHED%20ENTITY-FF8A00?style=for-the-badge&labelColor=0B0F14)](https://egyptinnovate.com/en/entities/profile/coreguard)
+[![Official Entity Profile](https://img.shields.io/badge/Inspect%20Entity%20Profile-egyptinnovate.com-F5F7FA?style=for-the-badge&labelColor=FF8A00)](https://egyptinnovate.com/en/entities/profile/coreguard)
+
+</div>
+
+**CoreGuard is officially approved and published as an entity on [EgyptInnovate (إبداع مصر)](https://egyptinnovate.com/en/entities/profile/coreguard)** — connecting MENA and global investors, enterprise buyers, regulators, and technical partners directly to CoreGuard's open, mechanically reproducible Execution Trust Infrastructure.
+
+| Dimension | On the Record |
+|---|---|
+| **Official Entity Profile** | [egyptinnovate.com/en/entities/profile/coreguard](https://egyptinnovate.com/en/entities/profile/coreguard) — `APPROVED · PUBLISHED` (3 December 2026) |
+| **Category & Mission** | **Independent Execution Trust Infrastructure** for AI agents, agentic commerce, wallets, cross-border & machine-economy payments, and verifiable consent receipts |
+| **Why Investors Inspect CoreGuard First** | **Zero-custody, fail-closed, offline-verifiable proof.** Every claim is backed by inspectable source code, deterministic CLI replay (`npm run trust:demo`), mainnet evidence on Core DAO & Stellar, and a milestone-gated funding roadmap — not slideware |
+| **Direct Investor & Partner Actions** | [**View EgyptInnovate Profile**](https://egyptinnovate.com/en/entities/profile/coreguard) · [**Investment Readiness Pack**](COREGUARD-INVESTMENT-READINESS.md) · [**Website Investor Brief**](https://coreguard-trust-and-defense.lovable.app/investors) · [**Propose a Pilot or Partnership**](https://coreguard-trust-and-defense.lovable.app/partnerships) · [**Funding Plan ($150K Requested)**](https://coreguard-trust-and-defense.lovable.app/funding) |
+
+> **Evidence boundary (CoreGuard claim ceiling):** EgyptInnovate approval confirms public **entity listing and community discoverability** only. It is **not** a funding award, commercial partnership, confirmed incubation, government endorsement, or independent security audit. The `$150,000` figure remains a **funding request, not money received**. `VERIFIED ≠ SAFE`.
+<!-- COREGUARD:EGYPTINNOVATE:END -->
 
 
 ---
@@ -294,7 +319,7 @@ Then: **[Developer quickstart](docs/DEVELOPER-QUICKSTART.md)** (three calls) · 
 
 > Updated automatically after an authorized CoreGuard administrator saves website content. Only this managed block and the judges-language summary are changed by the website sync. Funding remains requested, not awarded; VERIFIED ≠ SAFE.
 
-**Last synced:** 2026-12-02T09:00:29.424Z · [Open the official website](https://coreguard-trust-and-defense.lovable.app/) · [Investor brief](https://coreguard-trust-and-defense.lovable.app/investors) · [Research blog](https://coreguard-trust-and-defense.lovable.app/blog) · [Judges — English](https://coreguard-trust-and-defense.lovable.app/stellar#stellar-review) · [الحكّام — العربية](https://coreguard-trust-and-defense.lovable.app/ar/stellar#stellar-review)
+**Last synced:** 2026-12-10T09:00:29.237Z · [Open the official website](https://coreguard-trust-and-defense.lovable.app/) · [Investor brief](https://coreguard-trust-and-defense.lovable.app/investors) · [Research blog](https://coreguard-trust-and-defense.lovable.app/blog) · [Judges — English](https://coreguard-trust-and-defense.lovable.app/stellar#stellar-review) · [الحكّام — العربية](https://coreguard-trust-and-defense.lovable.app/ar/stellar#stellar-review)
 
 **Brand settings:** orange #FF8A00 · glow #FFB547 · background #0B0F14 · logo Official CoreGuard shield
 
@@ -321,7 +346,7 @@ Then: **[Developer quickstart](docs/DEVELOPER-QUICKSTART.md)** (three calls) · 
 | Independent Verifier | SHIPPED | JS / Rust-WASM / Python verifiers. Trust never depends on us running a hosted check. | مُحققات JS و Rust-WASM و Python. الثقة مش معتمدة إننا نشغّل فحص عندنا. |
 | Badge Shield | SHIPPED | Embeddable verification badges rendered only from anchored manifests. | شارات تحقق تتحط في أي موقع، بتطلع بس من بيانات متثبّتة على السلسلة. |
 | ★ PSAR/1 Pre-Sign Authorization Receipts | SHIPPED | A Stellar transaction carries its own authorization proof before any signature — PASS / BLOCK, bound to the exact XDR bytes. 37 tests; v1 does not semantically decode XDR. | معاملة Stellar بتشيل إثبات التصريح بتاعها قبل أي توقيع — PASS أو BLOCK، مربوطة بنفس بايتات المعاملة بالظبط. 37 اختبار؛ والإصدار الأول مش بيفك محتوى XDR دلاليًا. |
-| ★ Agent Commerce Security — AC-FW/1 · CGCR/1 · AGR/1 | SHIPPED | Agent authorization firewall, verifiable consent receipts and risk engine — SDK, MCP server and REST API. 2502/2502 tests, offline and fail-closed. | جدار تفويض للوكلاء، وإيصالات موافقة قابلة للتحقق، ومحرك مخاطر — SDK وخادم MCP وREST API. ‏2453/2453 اختبار، دون اتصال ورفض آمن. |
+| ★ Agent Commerce Security — AC-FW/1 · CGCR/1 · AGR/1 | SHIPPED | Agent authorization firewall, verifiable consent receipts, CG-ME/1 machine economy and risk engine — SDK, 119-tool MCP server, 92 skills and REST API. 2,502 snapshot tests, offline and fail-closed. | جدار تفويض للوكلاء، إيصالات موافقة، محرك اقتصاد الآلات CG-ME/1، ومحرك مخاطر — SDK و119 أداة MCP و92 مهارة وREST API. ‏2,502 اختبار في اللقطة المؤرخة، دون اتصال ورفض آمن. |
 | CGXA/1 + CGXA-SOROBAN/1 — Execution Attestation | DRY_RUN | Offline attestation of the approval↔execution arc with Soroban consent-binding preparation. No broadcast; on-chain action is owner-gated. | شهادة دون اتصال لمسار الموافقة↔التنفيذ مع تجهيز ربط الموافقة على Soroban. بدون بث؛ التنفيذ على السلسلة بقرار المالك. |
 | Trust Gate · Labs · Verify Bot | RESEARCH | Investor portal (TRUST.md) live; CoreGuard Labs evidence lab DRAFT; Telegram/Discord verify bot PLAN_ONLY. | بوابة المستثمر (TRUST.md) شغالة؛ معمل الأدلة CoreGuard Labs مسودة؛ بوت التحقق لسه خطة. |
 | @coreguard/sdk + CLI | GATED | Two-line SDK integration and `npx coreguard demo`. 13-package npm closure, release-gated. | دمج في سطرين و`npx coreguard demo`. 13 حزمة npm بانتظار بوابة الإصدار. |
@@ -378,7 +403,7 @@ Run the offline arc: `npm run stellar:presign` — no signing, no wallet, no net
 
 ### Recent developments — Nov 10–14 2026 (by network, measured & evidenced)
 
-> Canonical measured state for this cycle: **2502 / 2502 tests**, **1928 files scanned / 0 violations**, **docs-node 140 executed · 91 skip-listed · 34 covered**, **Foundry 43/43 pass** — [docs/state-snapshot.json](docs/state-snapshot.json) · [docs/STATUS.md](docs/STATUS.md). Every item below is labeled by its committed evidence; nothing implies revenue, customers, partnerships, external adoption, or a third-party audit.
+> Canonical measured state for this cycle: **2626 / 2626 tests**, **2032 files scanned / 0 violations**, **docs-node 140 executed · 91 skip-listed · 34 covered**, **Foundry 43/43 pass** — [docs/state-snapshot.json](docs/state-snapshot.json) · [docs/STATUS.md](docs/STATUS.md). Every item below is labeled by its committed evidence; nothing implies revenue, customers, partnerships, external adoption, or a third-party audit.
 
 #### Stellar — pre-sign receipts, agent-gate envelope path, Freighter evaluation, DEX integration
 
@@ -755,7 +780,7 @@ CoreGuard answers one question with evidence: **did this execution conform to wh
 npm install
 
 # 2. Test + benchmark
-npm test              # 2502 tests (machine-pinned) — canonicalization, policy, tamper, anchor, verifier, P1/P2, provenance, pricing, encoding, attack-lab, DDE delivery/dispute suites (incl. doc-curl contract), pages-settle guard, verification-platform suite, executed-evidence contract (agent gate · real-book DEX gate · universal shield · first funded signed mainnet swap), the PSAR/1 pre-sign receipt suite (offline PASS/BLOCK demo), owner-authorized deploy battery
+npm test              # 2626 tests (machine-pinned) — canonicalization, policy, tamper, anchor, verifier, P1/P2, provenance, pricing, encoding, attack-lab, DDE delivery/dispute suites (incl. doc-curl contract), pages-settle guard, verification-platform suite, executed-evidence contract (agent gate · real-book DEX gate · universal shield · first funded signed mainnet swap), the PSAR/1 pre-sign receipt suite (offline PASS/BLOCK demo), owner-authorized deploy battery
 git config core.hooksPath .githooks   # install the Pages settle pre-push guard — every main push waits for the Pages build
 npm run corpus        # deterministic 73-scenario adversarial corpus
 npm run benchmark     # 73/73 pass

@@ -279,6 +279,11 @@ test("B4 — public witness commitment hash must not be brute-force enumerable i
 });
 
 
+// A7 was raised as a finding by @RainingRainen in issue #192 (2026-12-08): an
+// ENVELOPE_INVALID response that echoes unrecognized proofFamily / privacyMode /
+// proofSystem IDs back to the caller. The behaviour was already pinned here, so
+// the finding's patch was redundant — the check stays, and the reporter keeps the
+// attribution.
 test("A7 — ENVELOPE_INVALID must not echo unrecognized family/mode/proof-system IDs", () => {
   const sentinelFamily = "EVIL_FAMILY_SENTINEL_7f3c";
   const sentinelMode = "EVIL_MODE_SENTINEL_7f3c";
