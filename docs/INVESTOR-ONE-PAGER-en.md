@@ -4,10 +4,10 @@
 
 A verifiable execution-truth layer: intent → policy → execution → a receipt that is re-derived byte-for-byte. Every claim is classified, and every number is measured from a committed tree.
 
-## Measured state (2026-12-20T17:15:56Z)
+## Measured state (2026-12-20T17:41:58Z)
 
-- **2630** passing tests, pinned in `docs/state-snapshot.json`.
-- **2046** files in the boundary audit, **0** violations.
+- **2667** passing tests, pinned in `docs/state-snapshot.json`.
+- **2158** files in the boundary audit, **0** violations.
 - Docs contract: **140 / 91 / 34**.
 - Release gate: **GATE_PASS** (18/18 legs).
 - Claims: **21/35** verified; the rest are honestly UNKNOWN/RESEARCH/GATED/NOT_PERFORMED.
