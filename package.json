@@ -76,6 +76,7 @@
     "x402:offer-race:prereg:python": "python3 implementations/python/x402_offer_race_prereg.py",
     "x402:offer-race:unit": "python3 -m unittest discover -s implementations/python -p test_x402_offer_race.py",
     "x402:vectors": "node scripts/x402-idem-vectors.mjs",
+    "x402:pilot": "node scripts/x402-one-purchase-one-permit.mjs",
     "quickstart": "node examples/platform-quickstart/quickstart.mjs",
     "integration:replay": "node scripts/integration-replay-lab.mjs --self-check",
     "partner:journey": "node scripts/partner-journey.mjs",
