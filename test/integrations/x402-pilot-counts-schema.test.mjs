@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -133,4 +134,32 @@ test("x402 pilot counts schema: the validator rejects malformed count documents 
   const usage = spawnSync(process.execPath, [VALIDATOR], { cwd: ROOT, encoding: "utf8" });
   assert.equal(usage.status, 2);
   assert.match(usage.stderr, /usage:/);
+});
+
+test("x402 pilot counts schema: the published CoreGuard counts file validates and keeps its pinned counts", () => {
+  const PUBLIC_COUNTS = join(ROOT, "docs/x402-pilot-five-row-counts-coreguard.json");
+  const raw = readFileSync(PUBLIC_COUNTS);
+  assert.equal(createHash("sha256").update(raw).digest("hex"), "1a3f16ab2e3dca20f27b96fa5bbdff23d84392bc80d6dfed323f982eddf57260");
+  const doc = JSON.parse(raw.toString("utf8"));
+
+  const result = validateCounts(doc);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.ok, true);
+
+  const cli = spawnSync(process.execPath, [VALIDATOR, PUBLIC_COUNTS], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(cli.status, 0, `${cli.stderr}\n${cli.stdout}`);
+  assert.match(cli.stdout, /X402-PILOT-COUNTS OK — 5 rows · system coreguard · pin 83d20d31e8d76fdb9fbf7c314d0917fa8f0694d7/);
+
+  assert.deepEqual(doc, {
+    format: "x402-five-row-counts/1",
+    system: "coreguard",
+    pin: "83d20d31e8d76fdb9fbf7c314d0917fa8f0694d7",
+    rows: [
+      { rowId: "row-1", reservations: 1, signerPermits: 1, paidShapedRequests: 1, gatewayOutcome: { reserved: 1 }, rowsCreated: 1 },
+      { rowId: "row-2", reservations: 1, signerPermits: 1, paidShapedRequests: 1, gatewayOutcome: { replay: 20, reserved: 1, pending: 11 }, rowsCreated: 1 },
+      { rowId: "row-3", reservations: 0, signerPermits: 0, paidShapedRequests: 0, gatewayOutcome: { receipt_replay: 1 }, rowsCreated: 0 },
+      { rowId: "row-4", reservations: 0, signerPermits: 0, paidShapedRequests: 0, gatewayOutcome: { intent_mismatch: 2 }, rowsCreated: 0 },
+      { rowId: "row-5", reservations: 1, signerPermits: 1, paidShapedRequests: 1, gatewayOutcome: { reserved: 1 }, rowsCreated: 1 },
+    ],
+  });
 });
