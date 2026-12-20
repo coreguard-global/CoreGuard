@@ -10,6 +10,7 @@ Usage:
 Exit: 0 all vectors agree, 1 a vector disagreed, 2 usage/read error.
 """
 import json
+import math
 import os
 import sys
 
@@ -17,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_PACKET = os.path.join(HERE, "..", "..", "spec", "x402-two-authorities-v0.1.json")
 VALID_STATES = {"RESERVED", "SIGNED", "SETTLED"}
 VALID_RESULTS = {"SUCCESS", "FAILED"}
+MAX_SAFE_INTEGER = 9007199254740991
 
 
 def is_object(value):
@@ -33,9 +35,17 @@ def rail_info(rail):
     tx = rail.get("transactionId") if non_empty(rail.get("transactionId")) else None
     result_value = rail.get("result")
     result = result_value if isinstance(result_value, str) and result_value in VALID_RESULTS else None
-    fee = rail.get("feeCharged")
-    if not (isinstance(fee, int) and not isinstance(fee, bool) and fee >= 0):
-        fee = None
+    fee_value = rail.get("feeCharged")
+    fee = None
+    if not isinstance(fee_value, bool):
+        if isinstance(fee_value, int):
+            candidate = fee_value
+        elif isinstance(fee_value, float) and math.isfinite(fee_value) and fee_value.is_integer():
+            candidate = int(fee_value)
+        else:
+            candidate = None
+        if candidate is not None and 0 <= candidate <= MAX_SAFE_INTEGER:
+            fee = candidate
     return {"tx": tx, "result": result, "fee": fee}
 
 

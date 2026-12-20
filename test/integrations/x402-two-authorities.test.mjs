@@ -266,3 +266,234 @@ test("x402 two authorities: malformed JSON shapes do not crash either leg and bo
   assert.ok(report.cases.every((c) => c.ok));
   assert.deepEqual(report.cases.map((c) => c.id), vectors.map((v) => v.id));
 });
+
+test("x402 two authorities: seeded differential fuzz on malformed shapes and numeric edges keeps both legs alive and byte-identical", () => {
+  const RAW_NUMBER = Symbol("rawNumber");
+  const rawNumber = (text) => ({ [RAW_NUMBER]: text });
+  const toJson = (value) => {
+    if (value !== null && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, RAW_NUMBER)) return value[RAW_NUMBER];
+    if (value === null) return "null";
+    if (Array.isArray(value)) return "[" + value.map(toJson).join(",") + "]";
+    if (typeof value === "string") return JSON.stringify(value);
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new Error("non-finite number in fuzz value");
+      return JSON.stringify(value);
+    }
+    if (typeof value === "boolean") return value ? "true" : "false";
+    if (typeof value === "object") {
+      return "{" + Object.keys(value).map((k) => JSON.stringify(k) + ":" + toJson(value[k])).join(",") + "}";
+    }
+    throw new Error("unsupported fuzz value: " + typeof value);
+  };
+  const makeRng = (seed) => {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  const base = JSON.parse(readFileSync(PACKET, "utf8"));
+  const tx = base.vectors[0].rail.transactionId;
+  const baseStore = base.vectors[0].store;
+  const baseRail = base.vectors[0].rail;
+  const rng = makeRng(0x5eed2026);
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  const chance = (p) => rng() < p;
+  const rawNumbers = [
+    rawNumber("100.0"),
+    rawNumber("1e2"),
+    rawNumber("-0.0"),
+    rawNumber("9007199254740992"),
+    rawNumber("9007199254740993"),
+    rawNumber("1e30"),
+    rawNumber("1e400"),
+  ];
+  const scalar = () => {
+    const r = rng();
+    if (r < 0.15) return null;
+    if (r < 0.3) return pick([true, false]);
+    if (r < 0.45) return pick([0, 7, -1, 1.5, 100, 100.5]);
+    if (r < 0.65) return pick(rawNumbers);
+    if (r < 0.85) return pick(["", "SETTLED", "SUCCESS", "FAILED", "purchase-0001", "buyer-A", tx]);
+    return pick([[], ["SETTLED"], [1, "SUCCESS"], {}, { x: 1 }, { value: "SUCCESS" }]);
+  };
+  const anyValue = () => {
+    const r = rng();
+    if (r < 0.55) return scalar();
+    if (r < 0.75) return [scalar(), scalar()];
+    if (r < 0.9) return { state: scalar(), receipt: scalar() };
+    return { nested: { value: scalar() } };
+  };
+  const randomStore = () => {
+    const r = rng();
+    if (r < 0.12) return anyValue();
+    if (r < 0.2) return null;
+    const store = structuredClone(baseStore);
+    if (chance(0.35)) store.state = pick(["SETTLED", "SETTLED", "SIGNED", "RESERVED", anyValue()]);
+    if (chance(0.35)) store.owner = chance(0.5) ? baseStore.owner : anyValue();
+    if (chance(0.35)) store.intentDigest = chance(0.5) ? baseStore.intentDigest : anyValue();
+    if (chance(0.35)) store.purchaseId = chance(0.5) ? baseStore.purchaseId : anyValue();
+    if (chance(0.5)) {
+      const rr = rng();
+      if (rr < 0.25) store.receipt = anyValue();
+      else if (rr < 0.5) store.receipt = { id: "receipt-fuzz" };
+      else if (rr < 0.75) store.receipt = { id: "receipt-fuzz", transactionId: chance(0.5) ? tx : anyValue() };
+      else delete store.receipt;
+    }
+    if (chance(0.1)) store["extra_" + Math.floor(rng() * 5)] = anyValue();
+    return store;
+  };
+  const randomRail = () => {
+    const r = rng();
+    if (r < 0.12) return null;
+    if (r < 0.22) return anyValue();
+    const rail = { ...structuredClone(baseRail) };
+    if (chance(0.35)) rail.transactionId = chance(0.5) ? tx : anyValue();
+    if (chance(0.35)) rail.consumed = chance(0.65) ? true : anyValue();
+    if (chance(0.35)) rail.result = chance(0.65) ? pick(["SUCCESS", "FAILED"]) : anyValue();
+    if (chance(0.45)) {
+      rail.feeCharged = chance(0.55)
+        ? pick([0, 100, 100, 9007199254740991, rawNumber("100.0"), rawNumber("1e2"), rawNumber("-0.0")])
+        : pick([
+            -1,
+            1.5,
+            100.5,
+            "100",
+            true,
+            null,
+            [],
+            {},
+            rawNumber("9007199254740992"),
+            rawNumber("9007199254740993"),
+            rawNumber("1e30"),
+            rawNumber("1e400"),
+          ]);
+    }
+    if (chance(0.35)) rail.consensusTimestamp = chance(0.5) ? baseRail.consensusTimestamp : anyValue();
+    if (chance(0.35)) rail.owner = chance(0.5) ? baseRail.owner : anyValue();
+    if (chance(0.35)) rail.intentDigest = chance(0.5) ? baseRail.intentDigest : anyValue();
+    if (chance(0.35)) rail.purchaseId = chance(0.5) ? baseRail.purchaseId : anyValue();
+    if (chance(0.08)) {
+      delete rail[pick(["owner", "intentDigest", "purchaseId", "feeCharged", "result", "consumed", "consensusTimestamp", "transactionId"])];
+    }
+    return rail;
+  };
+
+  const withFee = (id, feeCharged) => ({
+    id,
+    store: structuredClone(baseStore),
+    rail: { ...structuredClone(baseRail), feeCharged },
+  });
+  const edgeVectors = [
+    withFee("edge-fee-100.0", rawNumber("100.0")),
+    withFee("edge-fee-1e2", rawNumber("1e2")),
+    withFee("edge-fee-neg-zero", rawNumber("-0.0")),
+    withFee("edge-fee-fraction", 100.5),
+    withFee("edge-fee-max-safe", 9007199254740991),
+    withFee("edge-fee-above-safe", rawNumber("9007199254740992")),
+    withFee("edge-fee-large-int", rawNumber("9007199254740993")),
+    withFee("edge-fee-1e30", rawNumber("1e30")),
+    withFee("edge-fee-overflow", rawNumber("1e400")),
+    {
+      id: "edge-tx-large-int",
+      store: structuredClone(baseStore),
+      rail: { ...structuredClone(baseRail), transactionId: rawNumber("9007199254740993") },
+    },
+    {
+      id: "edge-consensus-large-int",
+      store: structuredClone(baseStore),
+      rail: { ...structuredClone(baseRail), consensusTimestamp: rawNumber("9007199254740993") },
+    },
+    {
+      id: "edge-state-large-int",
+      store: { ...structuredClone(baseStore), state: rawNumber("9007199254740993") },
+      rail: structuredClone(baseRail),
+    },
+  ];
+  const fuzzVectors = [];
+  for (let i = 0; i < 120; i += 1) {
+    fuzzVectors.push({ id: "fuzz-" + String(i).padStart(3, "0"), store: randomStore(), rail: randomRail() });
+  }
+  const vectors = [...edgeVectors, ...fuzzVectors].map((v) => ({ ...v, expected: { __fuzz_placeholder__: true } }));
+  const placeholderPath = join(work, "fuzz-placeholder.json");
+  writeFileSync(placeholderPath, toJson({ ...base, vectors }) + "\n");
+
+  const firstNode = run(process.execPath, [NODE_LEG, "--packet", placeholderPath]);
+  const firstPy = run("python3", [PY_LEG, "--packet", placeholderPath]);
+  assert.equal(firstNode.signal, null, "Node leg must not be killed by a signal");
+  assert.equal(firstPy.signal, null, "Python leg must not be killed by a signal");
+  assert.doesNotMatch(firstNode.stderr, /Error|Traceback/);
+  assert.doesNotMatch(firstPy.stderr, /Traceback|Error/);
+  assert.equal(firstNode.status, 1);
+  assert.equal(firstPy.status, 1);
+  assert.equal(firstNode.stdout, firstPy.stdout, "placeholder pass must print identical bytes");
+  const firstReport = JSON.parse(firstNode.stdout);
+  assert.equal(firstReport.cases.length, vectors.length);
+  assert.equal(firstReport.failed, vectors.length);
+  assert.deepEqual(firstReport.cases.map((c) => c.id), vectors.map((v) => v.id));
+
+  const filled = vectors.map((v, i) => ({ ...v, expected: firstReport.cases[i].view }));
+  const filledPath = join(work, "fuzz-filled.json");
+  writeFileSync(filledPath, toJson({ ...base, vectors: filled }) + "\n");
+  const nodeRun = run(process.execPath, [NODE_LEG, "--packet", filledPath]);
+  const pyRun = run("python3", [PY_LEG, "--packet", filledPath]);
+  assert.equal(nodeRun.signal, null);
+  assert.equal(pyRun.signal, null);
+  assert.doesNotMatch(nodeRun.stderr, /Error|Traceback/);
+  assert.doesNotMatch(pyRun.stderr, /Traceback|Error/);
+  assert.equal(nodeRun.status, 0, nodeRun.stdout + nodeRun.stderr);
+  assert.equal(pyRun.status, 0, pyRun.stdout + pyRun.stderr);
+  assert.equal(nodeRun.stdout, pyRun.stdout, "both legs must print identical bytes on all fuzz cases");
+  const report = JSON.parse(nodeRun.stdout);
+  assert.equal(report.passed, vectors.length);
+  assert.equal(report.failed, 0);
+  assert.ok(report.cases.every((c) => c.ok));
+
+  const views = new Map(report.cases.map((c) => [c.id, c.view]));
+  const observed = (fee) => ({
+    verdict: "settlement_observed",
+    reason: "records_agree",
+    storeState: "SETTLED",
+    storeTransactionId: tx,
+    railTransactionId: tx,
+    railResult: "SUCCESS",
+    railFeeCharged: fee,
+  });
+  const malformed = (over = {}) => ({
+    verdict: "settlement_pending",
+    reason: "rail_malformed",
+    storeState: "SETTLED",
+    storeTransactionId: tx,
+    railTransactionId: tx,
+    railResult: "SUCCESS",
+    railFeeCharged: 100,
+    ...over,
+  });
+  assert.deepEqual(views.get("edge-fee-100.0"), observed(100));
+  assert.deepEqual(views.get("edge-fee-1e2"), observed(100));
+  assert.deepEqual(views.get("edge-fee-neg-zero"), observed(0));
+  assert.deepEqual(views.get("edge-fee-max-safe"), observed(9007199254740991));
+  for (const id of [
+    "edge-fee-fraction",
+    "edge-fee-above-safe",
+    "edge-fee-large-int",
+    "edge-fee-1e30",
+    "edge-fee-overflow",
+  ]) {
+    assert.deepEqual(views.get(id), malformed({ railFeeCharged: null }), id);
+  }
+  assert.deepEqual(views.get("edge-tx-large-int"), malformed({ railTransactionId: null }));
+  assert.deepEqual(views.get("edge-consensus-large-int"), malformed());
+  assert.deepEqual(views.get("edge-state-large-int"), {
+    verdict: "no_purchase",
+    reason: "no_store",
+    storeState: null,
+    storeTransactionId: null,
+    railTransactionId: tx,
+    railResult: "SUCCESS",
+    railFeeCharged: 100,
+  });
+});

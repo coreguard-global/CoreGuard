@@ -33,7 +33,7 @@ function railInfo(rail) {
   const tx = nonEmpty(rail.transactionId) ? rail.transactionId : null;
   const result = VALID_RESULTS.has(rail.result) ? rail.result : null;
   const fee =
-    typeof rail.feeCharged === "number" && Number.isInteger(rail.feeCharged) && rail.feeCharged >= 0
+    typeof rail.feeCharged === "number" && Number.isSafeInteger(rail.feeCharged) && rail.feeCharged >= 0
       ? rail.feeCharged
       : null;
   return { tx, result, fee };
