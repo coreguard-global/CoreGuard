@@ -10,5 +10,5 @@
 
 - Platform level: **L0** — PUBLIC / REPRODUCIBLE / OFFLINE
 - Conformance suite: **CG-CS/1**
-- Tests: **2635** · boundary files: **2052** · violations: **0**
+- Tests: **2638** · boundary files: **2061** · violations: **0**
 - Docs contract: **140 / 91 / 34**

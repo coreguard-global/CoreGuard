@@ -3,15 +3,19 @@
  * x402-pilot-counts-validate.mjs — small validator for the draft five-row
  * counts schema (spec/x402-pilot-five-row-counts-v0.1.schema.json).
  *
- * It reads a counts document, or derives one from a CoreGuard pilot
- * evidence pack (`coreguard-x402-pilot-evidence/1`) with --from-pack.
- * It never writes to the pack and never edits pilot results.
+ * It reads a counts document, derives one from a CoreGuard pilot evidence
+ * pack (`coreguard-x402-pilot-evidence/1`) with --from-pack, or recounts a
+ * CoreGuard counts document against that pack with --recount. Without a
+ * packed set of attempt records the check is SHAPE ONLY: a schema-valid
+ * counts file is not a semantic verification, and the OK line says so.
+ * It never writes to a pack and never edits pilot results.
  *
  * Usage:
  *   node scripts/x402-pilot-counts-validate.mjs <counts.json> [--json]
  *   node scripts/x402-pilot-counts-validate.mjs --from-pack <pack.json> [--json]
+ *   node scripts/x402-pilot-counts-validate.mjs --recount <pack.json> <counts.json> [--json]
  *
- * Exit: 0 valid, 1 invalid, 2 usage or read error.
+ * Exit: 0 valid, 1 invalid/mismatch, 2 usage or read error.
  * VERIFIED != SAFE, PASS != SAFE.
  */
 import { readFileSync } from "node:fs";
@@ -177,6 +181,38 @@ export function countsFromCoreGuardPack(pack) {
   return { format: "x402-five-row-counts/1", system: "coreguard", pin, rows };
 }
 
+function diffCounts(expected, actual) {
+  const errors = [];
+  const fmt = (v) => JSON.stringify(v);
+  if (expected.system !== actual.system) {
+    errors.push({ path: "$.system", message: `recount from pack gives ${fmt(expected.system)}, document has ${fmt(actual.system)}` });
+  }
+  if (expected.pin !== actual.pin) {
+    errors.push({ path: "$.pin", message: `recount from pack gives ${fmt(expected.pin)}, document has ${fmt(actual.pin)}` });
+  }
+  for (const exp of expected.rows) {
+    const idx = actual.rows.findIndex((r) => r.rowId === exp.rowId);
+    if (idx < 0) {
+      errors.push({ path: "$.rows", message: `recount from pack expects row ${exp.rowId}` });
+      continue;
+    }
+    const act = actual.rows[idx];
+    for (const field of ["reservations", "signerPermits", "paidShapedRequests", "rowsCreated"]) {
+      if (exp[field] !== act[field]) {
+        errors.push({ path: `$.rows[${idx}].${field}`, message: `recount from pack gives ${exp[field]}, document has ${act[field]}` });
+      }
+    }
+    const eo = exp.gatewayOutcome ?? {};
+    const ao = act.gatewayOutcome ?? {};
+    for (const label of new Set([...Object.keys(eo), ...Object.keys(ao)])) {
+      if (eo[label] !== ao[label]) {
+        errors.push({ path: `$.rows[${idx}].gatewayOutcome.${label}`, message: `recount from pack gives ${fmt(eo[label])}, document has ${fmt(ao[label])}` });
+      }
+    }
+  }
+  return errors;
+}
+
 function summarize(doc) {
   const rows = doc.rows.map((r) => {
     const outcomes = Object.entries(r.gatewayOutcome).map(([k, v]) => `${k}:${v}`).join(",") || "none";
@@ -202,7 +238,13 @@ function main(argv) {
   try {
     let doc;
     let source;
-    if (rest.length === 2 && rest[0] === "--from-pack") {
+    let mode = "shape";
+    if (rest.length === 3 && rest[0] === "--recount") {
+      mode = "recount";
+      const pack = readJson(rest[1]);
+      doc = readJson(rest[2]);
+      source = `pack ${rest[1]} + ${rest[2]}`;
+    } else if (rest.length === 2 && rest[0] === "--from-pack") {
       const pack = readJson(rest[1]);
       doc = countsFromCoreGuardPack(pack);
       source = `pack ${rest[1]}`;
@@ -210,14 +252,27 @@ function main(argv) {
       doc = readJson(rest[0]);
       source = rest[0];
     } else {
-      process.stderr.write("usage: node scripts/x402-pilot-counts-validate.mjs <counts.json> [--json]\n       node scripts/x402-pilot-counts-validate.mjs --from-pack <pack.json> [--json]\n");
+      process.stderr.write("usage: node scripts/x402-pilot-counts-validate.mjs <counts.json> [--json]\n       node scripts/x402-pilot-counts-validate.mjs --from-pack <pack.json> [--json]\n       node scripts/x402-pilot-counts-validate.mjs --recount <pack.json> <counts.json> [--json]\n");
       return 2;
     }
     const result = validateCounts(doc);
+    if (mode === "recount" && result.ok) {
+      const expected = countsFromCoreGuardPack(readJson(rest[1]));
+      const mismatch = diffCounts(expected, doc);
+      if (mismatch.length) {
+        result.ok = false;
+        result.errors = mismatch;
+      }
+    }
     if (asJson) {
-      process.stdout.write(JSON.stringify({ ok: result.ok, errors: result.errors, counts: doc }, null, 2) + "\n");
+      process.stdout.write(JSON.stringify({ ok: result.ok, mode, semantic: mode === "recount", errors: result.errors, counts: doc }, null, 2) + "\n");
+    } else if (result.ok && mode === "recount") {
+      process.stdout.write(`X402-PILOT-COUNTS RECOUNT OK — 5 rows match pack · system ${doc.system} · pin ${doc.pin}\n${summarize(doc)}\n`);
     } else if (result.ok) {
-      process.stdout.write(`X402-PILOT-COUNTS OK — 5 rows · system ${doc.system} · pin ${doc.pin}\n${summarize(doc)}\n`);
+      process.stdout.write(`X402-PILOT-COUNTS OK — 5 rows · system ${doc.system} · pin ${doc.pin}\n${summarize(doc)}\nshape only — no semantic recount; use --recount <pack.json> <counts.json> against an evidence pack\n`);
+    } else if (mode === "recount") {
+      process.stdout.write(`X402-PILOT-COUNTS RECOUNT MISMATCH — ${result.errors.length} disagreement(s) from ${source}\n`);
+      for (const e of result.errors) process.stdout.write(`- ${e.path}: ${e.message}\n`);
     } else {
       process.stdout.write(`X402-PILOT-COUNTS INVALID — ${result.errors.length} error(s) from ${source}\n`);
       for (const e of result.errors) process.stdout.write(`- ${e.path}: ${e.message}\n`);
