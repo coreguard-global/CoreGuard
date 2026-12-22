@@ -1,10 +1,10 @@
 {
   "fixture": "VF-CG-01",
-  "title": "Vaultfire x CoreGuard offline invoice interoperability fixture",
+  "title": "Vaultfire x CoreGuard offline invoice conformance fixture (independent conformance exercise; no exchange with Vaultfire code or systems)",
   "synthetic": true,
   "network": "offline",
   "funds": "none - no wallet, no keys, no live payment, no broadcast",
-  "boundary": "synthetic offline interoperability evidence only; VERIFIED does not mean SAFE; execution verification does not decide delivery conformity (DDE/1); no commercial commitment, integration access, data sharing, introductions or funds are implied",
+  "boundary": "synthetic offline independent conformance exercise over the proposed VF-CG-01 values only; no exchange with Vaultfire code or systems, not a live or bilateral integration; standalone re-verification uses CoreGuard's published verification implementation, not an independent third-party implementation; proves approval-to-execution data binding and drift detection only, not invoice confidentiality or a cryptographic equality proof; VERIFIED does not mean SAFE; execution verification does not decide delivery conformity (DDE/1); no commercial commitment, integration access, data sharing, introductions or funds are implied",
   "invoice": {
     "invoiceId": "VF-CG-01",
     "revision": 2,

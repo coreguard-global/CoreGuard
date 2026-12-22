@@ -1,14 +1,16 @@
 /**
  * VF-CG-01 standalone re-verifier (offline - synthetic - zero keys)
  *
- * Reads the committed artifacts.json and independently re-derives the result
- * using the CoreGuard public surface only:
+ * Reads the committed artifacts.json and re-derives the result using
+ * CoreGuard's published verification implementation:
  *   verifyConsent   - re-derives every commitment in the approval record
  *   verifyExecution - compares an execution record against the approval binding
  *
- * It does not regenerate the fixture and does not trust the recorded verdicts:
- * it recomputes them and fails closed on any disagreement. No network, no
- * keys, no wall clock, no funds.
+ * It is standalone in execution from the fixture generator and does not trust
+ * the recorded verdicts: it recomputes them and fails closed on any
+ * disagreement. It uses CoreGuard's own implementation, so it is not an
+ * independent third-party implementation. No network, no keys, no wall clock,
+ * no funds.
  *
  * Exit 0 only when every re-derived outcome equals the recorded outcome and
  * the expected outcome for that case.

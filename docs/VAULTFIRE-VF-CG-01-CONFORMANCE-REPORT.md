@@ -1,14 +1,15 @@
-# Vaultfire x CoreGuard — VF-CG-01 offline interoperability report
+# Vaultfire x CoreGuard — VF-CG-01 offline invoice conformance report
 
 **Fixture:** VF-CG-01 · **Status:** executed and re-verifiable offline · **Date:** 2026-12-22
 **Synthetic:** yes · **Network:** offline · **Funds / wallets / keys:** none
 
-## 1. What this exercise proves
+## 1. What this exercise proves, and what it does not prove
 
-An invented invoice is approved by a human, then a mock prepare-payment
-operation is executed. A third party can determine whether the executed invoice
-is the one that was approved, using only the two records and the public
-CoreGuard verifier. The comparison distinguishes:
+An invented invoice using the values proposed by Vaultfire (`VF-CG-01`,
+revision `2`, treasury `T-4`, payee `V-7` / `V-8`, asset `TEST`, amount `4200`
+minor units, operation `mock-prepare-payment`) is approved by a human bindings
+record, then a mock prepare-payment execution record is compared against that
+approval. The comparison distinguishes:
 
 - **MATCH** — the executed record is byte-identical to the approved binding.
 - **MISMATCH** — the binding is valid, but the executed record differs; the
@@ -17,6 +18,22 @@ CoreGuard verifier. The comparison distinguishes:
   is issued.
 - **INVALID** — the approval record is present but its own binding does not
   re-derive (fail closed).
+
+**Scope boundaries (stated explicitly):**
+
+- This is an **independent conformance exercise** built from the VF-CG-01
+  values that Vaultfire proposed. No data, code, endpoint or message was
+  exchanged with Vaultfire. It is **not** a live integration, a bilateral
+  interoperability test, or a Vaultfire endorsement.
+- The standalone re-verifier (`verify.mjs`) runs without the fixture generator
+  and reads only the committed artifact, but it uses **CoreGuard's own
+  published verification implementation** (`verifyConsent`, `verifyExecution`).
+  It is **not** an independent third-party implementation.
+- The fixture proves **approval-to-execution data binding and drift
+  detection** over canonical bytes. It does **not** prove invoice
+  confidentiality, does **not** provide a zero-knowledge or cryptographic
+  equality proof that hides the invoice values, and does **not** prove that a
+  verified receipt means the invoice was safe or delivered.
 
 ## 2. Fixture values (the exact invented record)
 
@@ -80,10 +97,10 @@ approval returns `INVALID` with `RECIPIENT_SUBSTITUTION`.
 
 The full records, receipt ids, failed checks, violation codes and drift text are
 in `examples/vaultfire-vf-cg-01/artifacts.json`. The committed artifact embeds
-the complete approval record and altered trace so a third party can re-derive
-the result without running the generator.
+the complete approval record and altered trace so the recorded outcomes can be
+re-derived without running the generator.
 
-## 6. Reproduce and independently re-verify
+## 6. Reproduce and re-verify standalone
 
 Run the fixture generator:
 
@@ -98,12 +115,15 @@ Run the standalone re-verifier over the committed artifact:
 
 It recomputes each case with `verifyConsent` and `verifyExecution` only, and
 fails closed if any re-derived outcome disagrees with the recorded or expected
-outcome.
+outcome. "Standalone" means it runs without the generator and reads only the
+committed artifact. It uses CoreGuard's published verification implementation;
+it is **not** an independent third-party implementation and exchanges no data
+with Vaultfire.
 
 ## 7. Privacy boundary (stated explicitly)
 
-- Canonical commitments bind exact canonical fields and allow independent
-  re-derivation. They do **not** hide those fields.
+- Canonical commitments bind exact canonical fields and allow re-derivation.
+  They do **not** hide those fields.
 - A plain digest over guessable invoice values is **not** a confidentiality
   mechanism; a brute-force guess can be confirmed against the digest.
 - This exercise establishes the **binding semantics** first.
@@ -113,9 +133,10 @@ outcome.
 
 ## 8. Standing limits
 
-- The fixture is synthetic offline evidence only. It implies no commercial
-  commitment, integration access, data sharing, introductions, funding or
-  partnership.
+- The fixture is synthetic offline conformance evidence only. No exchange with
+  Vaultfire code or systems occurred. It implies no commercial commitment,
+  integration access, data sharing, introductions, funding, partnership or
+  endorsement.
 - `VERIFIED` does not mean `SAFE`. Execution verification does not decide
   delivery conformity (`DDE/1`).
 - The actor is declared, never detected.

@@ -1,16 +1,22 @@
 /**
- * VF-CG-01 - Vaultfire x CoreGuard offline invoice interoperability fixture
+ * VF-CG-01 - Vaultfire x CoreGuard offline invoice conformance fixture
  * (offline - synthetic - zero keys - zero network - no funds)
  *
- * One invented invoice, exactly the values proposed by Vaultfire:
+ * Independent conformance exercise built from the fixture values proposed by
+ * Vaultfire:
  *   invoice VF-CG-01 - revision 2 - treasury T-4 - payee V-7 / V-8
  *   amount 4,200 TEST minor units - operation mock prepare-payment
  *
- * The question under test: can a third party tell whether the invoice the
- * human approved is the one the agent acted on, without seeing the invoice?
- * This first exercise establishes the BINDING SEMANTICS. It does not claim a
- * zero-knowledge equality proof, and no confidentiality claim is made for a
- * plain canonical digest over guessable invoice values.
+ * No data, code, endpoint or message is exchanged with Vaultfire. This is not
+ * a live integration, a bilateral interoperability test, or an endorsement.
+ *
+ * The question under test: can a third party tell whether the execution record
+ * matches the invoice the human approved, using only the two records and the
+ * published CoreGuard verifier? This exercise establishes the BINDING
+ * SEMANTICS and drift detection. It does not prove invoice confidentiality or
+ * a cryptographic equality proof that hides the invoice, and no
+ * confidentiality claim is made for a plain canonical digest over guessable
+ * invoice values.
  *
  * Cases:
  *   CASE 1  EXACT MATCH            approved V-7, executed V-7  -> MATCH    (VERIFIED)
@@ -363,12 +369,12 @@ async function main() {
 
   const artifacts = {
     fixture: "VF-CG-01",
-    title: "Vaultfire x CoreGuard offline invoice interoperability fixture",
+    title: "Vaultfire x CoreGuard offline invoice conformance fixture (independent conformance exercise; no exchange with Vaultfire code or systems)",
     synthetic: true,
     network: "offline",
     funds: "none - no wallet, no keys, no live payment, no broadcast",
     boundary:
-      "synthetic offline interoperability evidence only; VERIFIED does not mean SAFE; execution verification does not decide delivery conformity (DDE/1); no commercial commitment, integration access, data sharing, introductions or funds are implied",
+      "synthetic offline independent conformance exercise over the proposed VF-CG-01 values only; no exchange with Vaultfire code or systems, not a live or bilateral integration; standalone re-verification uses CoreGuard's published verification implementation, not an independent third-party implementation; proves approval-to-execution data binding and drift detection only, not invoice confidentiality or a cryptographic equality proof; VERIFIED does not mean SAFE; execution verification does not decide delivery conformity (DDE/1); no commercial commitment, integration access, data sharing, introductions or funds are implied",
     invoice: INVOICE,
     schemaVersions: {
       canonical: "CGEP/1",
