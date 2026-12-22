@@ -1,0 +1,58 @@
+{
+  "format": "x402-five-row-counts/1",
+  "system": "boundra",
+  "pin": "62e63c515e8183cb06814d512a299b8b7f762999",
+  "rows": [
+    {
+      "rowId": "row-1",
+      "reservations": 1,
+      "signerPermits": 1,
+      "paidShapedRequests": 1,
+      "gatewayOutcome": {
+        "reserved": 1
+      },
+      "rowsCreated": 1
+    },
+    {
+      "rowId": "row-2",
+      "reservations": 1,
+      "signerPermits": 1,
+      "paidShapedRequests": 1,
+      "gatewayOutcome": {
+        "replay": 31,
+        "reserved": 1
+      },
+      "rowsCreated": 1
+    },
+    {
+      "rowId": "row-3",
+      "reservations": 0,
+      "signerPermits": 0,
+      "paidShapedRequests": 0,
+      "gatewayOutcome": {
+        "replay": 1
+      },
+      "rowsCreated": 0
+    },
+    {
+      "rowId": "row-4",
+      "reservations": 0,
+      "signerPermits": 0,
+      "paidShapedRequests": 0,
+      "gatewayOutcome": {
+        "conflict": 2
+      },
+      "rowsCreated": 0
+    },
+    {
+      "rowId": "row-5",
+      "reservations": 1,
+      "signerPermits": 1,
+      "paidShapedRequests": 1,
+      "gatewayOutcome": {
+        "reserved": 1
+      },
+      "rowsCreated": 1
+    }
+  ]
+}

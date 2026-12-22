@@ -91,7 +91,34 @@ test("x402 pilot counts schema: the draft schema validates the counts derived fr
   assert.equal(cli.status, 0, `${cli.stderr}\n${cli.stdout}`);
   const out = JSON.parse(cli.stdout);
   assert.equal(out.ok, true);
+  assert.equal(out.semantic, false);
   assert.deepEqual(out.counts, counts);
+
+  const countsPath = join(work, "derived-counts.json");
+  writeFileSync(countsPath, JSON.stringify(counts, null, 2) + "\n");
+  const shapeCli = spawnSync(process.execPath, [VALIDATOR, countsPath], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(shapeCli.status, 0, `${shapeCli.stderr}\n${shapeCli.stdout}`);
+  assert.match(shapeCli.stdout, /shape only — no semantic recount/);
+
+  const recount = spawnSync(process.execPath, [VALIDATOR, "--recount", packPath, countsPath, "--json"], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(recount.status, 0, `${recount.stderr}\n${recount.stdout}`);
+  const recounted = JSON.parse(recount.stdout);
+  assert.equal(recounted.ok, true);
+  assert.equal(recounted.mode, "recount");
+  assert.equal(recounted.semantic, true);
+  assert.deepEqual(recounted.errors, []);
+  assert.deepEqual(recounted.counts, counts);
+
+  // Boundra's mutation: signerPermits 2 passes the shape check but must fail a semantic recount.
+  const mutated = clone(counts);
+  mutated.rows[1].signerPermits = 2;
+  assert.equal(validateCounts(mutated).ok, true, "shape-only validation accepts signerPermits 2 (known boundary)");
+  const mutatedPath = join(work, "derived-counts-signer-permits-2.json");
+  writeFileSync(mutatedPath, JSON.stringify(mutated, null, 2) + "\n");
+  const recountMutated = spawnSync(process.execPath, [VALIDATOR, "--recount", packPath, mutatedPath], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(recountMutated.status, 1, `${recountMutated.stderr}\n${recountMutated.stdout}`);
+  assert.match(recountMutated.stdout, /X402-PILOT-COUNTS RECOUNT MISMATCH/);
+  assert.match(recountMutated.stdout, /\$\.rows\[1\]\.signerPermits: recount from pack gives 1, document has 2/);
 
   assert.ok(before.equals(readFileSync(packPath)), "the pilot pack bytes must not change");
 });
@@ -162,4 +189,23 @@ test("x402 pilot counts schema: the published CoreGuard counts file validates an
       { rowId: "row-5", reservations: 1, signerPermits: 1, paidShapedRequests: 1, gatewayOutcome: { reserved: 1 }, rowsCreated: 1 },
     ],
   });
+
+  const BOUNDRA_COUNTS = join(ROOT, "docs/x402-pilot-five-row-counts-boundra.json");
+  const rawBoundra = readFileSync(BOUNDRA_COUNTS);
+  assert.equal(createHash("sha256").update(rawBoundra).digest("hex"), "f6526eb56f35d86995358afbeba73aafd2479cd9f1a84e04bd333654c870d7c3");
+  const boundra = JSON.parse(rawBoundra.toString("utf8"));
+  assert.equal(validateCounts(boundra).ok, true);
+  assert.deepEqual(boundra.rows[1].gatewayOutcome, { replay: 31, reserved: 1 });
+  assert.deepEqual(boundra.rows[3].gatewayOutcome, { conflict: 2 });
+  assert.equal(Object.values(boundra.rows[1].gatewayOutcome).reduce((a, b) => a + b, 0), 32);
+
+  const cliBoundra = spawnSync(process.execPath, [VALIDATOR, BOUNDRA_COUNTS], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(cliBoundra.status, 0, `${cliBoundra.stderr}\n${cliBoundra.stdout}`);
+  assert.match(cliBoundra.stdout, /X402-PILOT-COUNTS OK — 5 rows · system boundra · pin 62e63c515e8183cb06814d512a299b8b7f762999/);
+  assert.match(cliBoundra.stdout, /shape only — no semantic recount/);
+
+  const crossRecount = spawnSync(process.execPath, [VALIDATOR, "--recount", join(packDir, "pack.json"), BOUNDRA_COUNTS], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(crossRecount.status, 1, `${crossRecount.stderr}\n${crossRecount.stdout}`);
+  assert.match(crossRecount.stdout, /X402-PILOT-COUNTS RECOUNT MISMATCH/);
+  assert.match(crossRecount.stdout, /\$\.system: recount from pack gives "coreguard", document has "boundra"/);
 });
