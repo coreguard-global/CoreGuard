@@ -45,7 +45,8 @@
       "default": "./smart-account-adapter.mjs"
     },
     "./profiles/nachweis-v1.mjs": "./profiles/nachweis-v1.mjs",
-    "./stellar-gate.mjs": "./stellar-gate.mjs"
+    "./stellar-gate.mjs": "./stellar-gate.mjs",
+    "./first-seen.mjs": "./first-seen.mjs"
   },
   "bin": {
     "coreguard-agent-commerce-mcp": "./bin/mcp.mjs",
@@ -67,6 +68,8 @@
     "control-plane.mjs",
     "decision.mjs",
     "firewall.mjs",
+    "first-seen.mjs",
+    "first-seen-cli.mjs",
     "http.mjs",
     "identity.mjs",
     "index.d.ts",
