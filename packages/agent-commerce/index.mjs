@@ -474,3 +474,17 @@ export {
   revokeConsent,
   auditTransaction,
 } from "./cgcp-mcp-tools.mjs";
+
+// CG-FS/1 — grant-scope FIRST_SEEN check: a grant for tool set A must not
+// silently cover a tool the server adds or changes later. Offline, structural,
+// caller-supplied manifests only.
+export {
+  FIRST_SEEN_SPEC,
+  FIRST_SEEN_BOUNDARY,
+  FIRST_SEEN_CODES,
+  normalizeGrantManifest,
+  createGrantSnapshot,
+  checkFirstSeen,
+  verifyGrantFirstSeen,
+  selfCheck as firstSeenSelfCheck,
+} from "./first-seen.mjs";

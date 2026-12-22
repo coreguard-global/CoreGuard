@@ -289,6 +289,10 @@ supplied evidence matches the challenge — not that the chain was consulted.
 
 **Wave 3 boundary:** every answer is arithmetic over caller-supplied JSON. A finding is evidence for a human decision, not a verdict on a third party; the manifest and description audits do not execute the server. `VERIFIED ≠ SAFE`.
 
+### Grant-scope FIRST_SEEN check (CG-FS/1)
+
+`coreguard_diff_tool_surface` diffs two surfaces; the grant-level rule is stricter: a grant made for tool set A must not silently cover tools added, removed or changed later. `createGrantSnapshot({ grantId, tools })` binds the approved `tools/list` digest and normalized tool list; `verifyGrantFirstSeen({ grant, current })` returns `MATCH` only for the same manifest and `FIRST_SEEN` with `requiresReconsent: true` for any addition, removal, description, schema or unknown-field change. Malformed or duplicate entries and a tampered snapshot fail closed. The CLI accepts raw `tools/list`, `{ tools }` or a JSON-RPC response; `check` exits `0` on match, `2` on drift, `1` on invalid input. See [docs/FIRST-SEEN.md](../../docs/FIRST-SEEN.md). Structural only: it never fetches `tools/list` or executes a tool; `VERIFIED ≠ SAFE`.
+
 ## Errors
 
 Failures are tool results, never exceptions and never a process exit:
