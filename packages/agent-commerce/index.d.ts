@@ -1312,3 +1312,76 @@ export declare function verifyCgcpReceipt(input?: any): any;
 export declare function checkLimits(input?: any): any;
 export declare function revokeConsent(input?: any): any;
 export declare function auditTransaction(input?: any): any;
+
+// ---------------------------------------------------------------------------
+// CG-FS/1 — grant-scope FIRST_SEEN check (from ./first-seen.mjs).
+// A grant for tool set A must not silently cover tools the server adds or
+// changes later; structural comparison over caller-supplied tools/list only.
+// ---------------------------------------------------------------------------
+
+export const FIRST_SEEN_SPEC: "CG-FS/1";
+export const FIRST_SEEN_BOUNDARY: string;
+export const FIRST_SEEN_CODES: Readonly<{
+  MATCH: "MATCH";
+  FIRST_SEEN: "FIRST_SEEN";
+  MALFORMED_MANIFEST: "MALFORMED_MANIFEST";
+  DUPLICATE_TOOL_NAME: "DUPLICATE_TOOL_NAME";
+  GRANT_SNAPSHOT_MISSING: "GRANT_SNAPSHOT_MISSING";
+  GRANT_DIGEST_MISMATCH: "GRANT_DIGEST_MISMATCH";
+}>;
+
+export interface FirstSeenTool {
+  name: string;
+  description?: unknown;
+  inputSchema?: unknown;
+  [key: string]: unknown;
+}
+
+export interface FirstSeenChangedTool {
+  name: string;
+  driftedFields: string[];
+  oldDigest: string;
+  newDigest: string;
+}
+
+export interface FirstSeenResult {
+  ok: boolean;
+  spec: "CG-FS/1";
+  type?: "grant_first_seen";
+  grantId?: string | null;
+  verdict: string;
+  code: string;
+  requiresReconsent: boolean;
+  grantedManifestDigest?: string;
+  currentManifestDigest?: string;
+  toolCounts?: {
+    granted: number | null;
+    current: number;
+    added: number | null;
+    removed: number | null;
+    changed: number | null;
+  };
+  changes?: {
+    added: string[];
+    removed: string[];
+    changed: FirstSeenChangedTool[];
+  } | null;
+  changesNamed?: boolean;
+  detail?: string;
+  note?: string;
+  boundary: string;
+  [key: string]: unknown;
+}
+
+export declare function normalizeGrantManifest(tools: unknown): FirstSeenResult;
+export declare function createGrantSnapshot(input?: unknown): FirstSeenResult;
+export declare function checkFirstSeen(input?: unknown): FirstSeenResult;
+export declare function verifyGrantFirstSeen(input?: unknown): FirstSeenResult;
+export declare function firstSeenSelfCheck(): Readonly<{
+  ok: boolean;
+  spec: "CG-FS/1";
+  passed: number;
+  total: number;
+  checks: ReadonlyArray<{ id: string; pass: boolean }>;
+  boundary: string;
+}>;
