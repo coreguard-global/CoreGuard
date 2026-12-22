@@ -1,0 +1,1493 @@
+{
+  "packetId": "x402-two-authorities-v0.2",
+  "spec": "CG-X402-TWO-AUTHORITIES/2",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-22",
+  "scope": "A frozen record-comparison rule and its vectors for one purchase with two separate authorities: a reservation-gate store row and a caller-supplied observation shaped like a Hedera mirror-node transaction response list. It adds case coverage to v0.1 without changing v0.1: list entries, explicit entry grading, result codes and fees, exact integer amounts, split/payee checking, valid-window coverage for absence, and asserted-not-observed binding.",
+  "claimBoundary": "A frozen record-comparison rule and its vectors only. The rail observation is supplied by the caller; this packet does not call a mirror node, a facilitator, a signer or a settlement network, and it is not a finality oracle. settlement_observed means the two supplied records agree, nothing more. Binding fields (owner, intentDigest, purchaseId), the entry selector, the lookup coverage statement and the expected split are caller-asserted, not observed on the mirror record; every view prints railBinding=caller_asserted_not_observed so records_agree cannot be read as the rail attesting intent. It does not change x402-settlement-outcome-v0.6, x402-two-authorities-v0.1 or any gate outcome. No conformance, safety, legal-finality or production-readiness claim.",
+  "precedence": [
+    "no_store",
+    "expected_split_malformed",
+    "rail_absent",
+    "rail_absent_after_coverage",
+    "rail_malformed",
+    "rail_unbound",
+    "rail_ambiguous",
+    "rail_entry_missing",
+    "store_receipt_missing",
+    "rail_transaction_mismatch",
+    "store_not_settled / rail_failed",
+    "rail_payee_mismatch",
+    "records_agree"
+  ],
+  "rules": [
+    "the store row has owner, intentDigest, purchaseId and state RESERVED, SIGNED or SETTLED; a SETTLED row may carry receipt.transactionId; an optional expectedSplit is caller-asserted",
+    "the rail observation is a caller-supplied envelope { source, response: { transactions: [...] }, asserted: { owner, intentDigest, purchaseId, grade: { nonce, scheduled } }, lookup? }; response.transactions is a list, not one observation object",
+    "binding fields owner, intentDigest and purchaseId are asserted by the caller, NOT observed on the mirror record; every view prints railBinding=caller_asserted_not_observed",
+    "the graded entry is the single entry whose nonce and scheduled fields equal asserted.grade; zero matching entries is rail_entry_missing and more than one matching entry is rail_ambiguous, never a silent first pick",
+    "a non-empty mirror-shaped list requires every entry to carry transaction_id, nonce and scheduled for selection; the graded entry must also carry a non-empty result status string, charged_tx_fee, consensus_timestamp, valid_start_timestamp, valid_duration_seconds and transfers",
+    "result is any non-empty status code string; SUCCESS is success and every other code is a landed failure; charged_tx_fee and transfers amounts are decimal integer strings in tinybars (transfers signed), computed with exact integer arithmetic",
+    "a missing or malformed charged_tx_fee is rail_malformed with railFeeCharged null, never zero; a fee that is present is printed as its exact decimal string, including 0",
+    "transfers is a list of { account, amount } with signed decimal string amount; any malformed transfer entry makes the graded entry malformed",
+    "an optional expectedSplit has totalTinybars (positive decimal string), sellerAccount, sellerShareBps, platformAccount and platformShareBps with integer bps in 0..10000 summing to 10000; sellerExpected = floor(total * sellerBps / 10000) and platformExpected = total - sellerExpected; observed amounts are exact sums of the graded entry's transfers to those accounts",
+    "when the store is SETTLED and the graded entry result is SUCCESS, a supplied expectedSplit must match both accounts or the view is settlement_conflict with reason rail_payee_mismatch; when expectedSplit is absent the view prints railSplitCheck=not_supplied instead of claiming a split check ran",
+    "an empty mirror response list is absence; with a valid lookup overlay (validStartTimestamp, validDurationSeconds decimal string in 1..180, coveredThroughConsensusTimestamp) coverage passes only when coveredThrough >= validStart + validDuration",
+    "rail_absent is settlement_pending and prints the coverage bound; rail_absent_after_coverage is settlement_conflict against a SETTLED store row and settlement_pending otherwise, and prints the coverage bound",
+    "rail_unbound is checked after rail_malformed and before rail_ambiguous, rail_entry_missing, store receipt checks and split checks",
+    "for a SETTLED store row with a selected entry: store_receipt_missing, then rail_transaction_mismatch, then rail_failed for any non-SUCCESS result, then rail_payee_mismatch when expectedSplit does not match, then records_agree",
+    "for a non-SETTLED store row with a selected entry: a rail SUCCESS is settlement_conflict with reason store_not_settled; any non-SUCCESS rail result is settlement_pending with reason rail_failed",
+    "settlement_observed is returned only when the store is SETTLED, binding matches, a single valid entry is graded, its transaction_id equals the store receipt transactionId, its result is SUCCESS, and a supplied expectedSplit matches (otherwise rail_payee_mismatch)"
+  ],
+  "vectors": [
+    {
+      "id": "store-settled-top-level-split-observed",
+      "title": "Top-level mirror entry, result SUCCESS, exact 98/2 split matches",
+      "description": "One landed mirror-shaped entry (nonce 0) for the store receipt transaction. The expected split uses floor(total * 9800 / 10000) for the seller and the exact remainder for the platform: 1,000,001 tinybars gives seller 980,000 and platform 20,001. result SUCCESS and the split check both pass; settlement_observed means the two supplied records agree, nothing more.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": "matched",
+        "railSellerTinybars": "980000",
+        "railPlatformTinybars": "20001",
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_observed",
+        "reason": "records_agree"
+      }
+    },
+    {
+      "id": "store-settled-child-entry-split-observed",
+      "title": "Contract-call response list: caller grades child entry nonce 1",
+      "description": "The mirror response carries two entries with the same transaction_id: parent nonce 0 (fee transfers) and child nonce 1 (the 98/2 transfer). The caller states the graded entry as nonce 1, scheduled false. The parent success and the child split are separate facts; grading the child entry is explicit, not inferred.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-216695"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            },
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 1,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "0",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1000001"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 1,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "0",
+        "railEntryNonce": 1,
+        "railEntryScheduled": false,
+        "railEntryCount": 2,
+        "railMatchedEntries": 1,
+        "railSplitCheck": "matched",
+        "railSellerTinybars": "980000",
+        "railPlatformTinybars": "20001",
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_observed",
+        "reason": "records_agree"
+      }
+    },
+    {
+      "id": "store-settled-duplicate-entries-ambiguous",
+      "title": "Two entries match the selector: rail_ambiguous, not a silent first pick",
+      "description": "The same transaction_id appears twice at nonce 0, scheduled false (for example one successful entry and one duplicate submission entry). The selector matches two entries, so no single entry is graded. The view stays settlement_pending with reason rail_ambiguous and prints entryCount 2 and matchedEntries 2. A model that picked the first entry with result SUCCESS would be guessing.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            },
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "DUPLICATE_TRANSACTION",
+              "charged_tx_fee": "0",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": []
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null,
+        "railEntryNonce": null,
+        "railEntryScheduled": null,
+        "railEntryCount": 2,
+        "railMatchedEntries": 2,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_ambiguous"
+      }
+    },
+    {
+      "id": "store-settled-rail-absent-within-window",
+      "title": "Empty mirror response before valid_start + valid_duration: pending, bound printed",
+      "description": "The mirror-shaped response list is empty and lookup coverage reaches 1766188900.000000000, which is before valid_start 1766188800.000000000 plus valid_duration_seconds 120 (1766188920.000000000). Absence does not prove never-landed yet: settlement_pending, reason rail_absent, with railAbsentCoveragePassed false and both bounds printed.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": []
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        },
+        "lookup": {
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120",
+          "coveredThroughConsensusTimestamp": "1766188900.000000000"
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null,
+        "railEntryNonce": null,
+        "railEntryScheduled": null,
+        "railEntryCount": 0,
+        "railMatchedEntries": null,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": false,
+        "railAbsentValidUntil": "1766188920.000000000",
+        "railAbsentCoveredThrough": "1766188900.000000000",
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_absent"
+      }
+    },
+    {
+      "id": "store-settled-rail-absent-after-coverage",
+      "title": "Empty mirror response past valid window with coverage: proven never landed",
+      "description": "Lookup coverage reaches 1766188920.000000001, one nanosecond past valid_start plus valid_duration_seconds (1766188920.000000000). With the store claiming SETTLED, an empty lookup with coverage is a conflict: settlement_conflict, reason rail_absent_after_coverage, railAbsentCoveragePassed true. The fee is null, never 0.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": []
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        },
+        "lookup": {
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120",
+          "coveredThroughConsensusTimestamp": "1766188920.000000001"
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null,
+        "railEntryNonce": null,
+        "railEntryScheduled": null,
+        "railEntryCount": 0,
+        "railMatchedEntries": null,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": true,
+        "railAbsentValidUntil": "1766188920.000000000",
+        "railAbsentCoveredThrough": "1766188920.000000001",
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_conflict",
+        "reason": "rail_absent_after_coverage"
+      }
+    },
+    {
+      "id": "store-signed-rail-absent-after-coverage",
+      "title": "Proven absence against a SIGNED row stays pending, not conflict",
+      "description": "Same proven-never-landed lookup as the previous vector, but the store row is SIGNED rather than SETTLED. Nothing contradicts a settled claim because the store makes none; the view stays settlement_pending with reason rail_absent_after_coverage and the coverage bound printed.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SIGNED"
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": []
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        },
+        "lookup": {
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120",
+          "coveredThroughConsensusTimestamp": "1766188920.000000001"
+        }
+      },
+      "expected": {
+        "storeState": "SIGNED",
+        "storeTransactionId": null,
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null,
+        "railEntryNonce": null,
+        "railEntryScheduled": null,
+        "railEntryCount": 0,
+        "railMatchedEntries": null,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": true,
+        "railAbsentValidUntil": "1766188920.000000000",
+        "railAbsentCoveredThrough": "1766188920.000000001",
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_absent_after_coverage"
+      }
+    },
+    {
+      "id": "store-settled-payee-mismatch-floor-edge",
+      "title": "SUCCESS result but split off by one tinybar: rail_payee_mismatch",
+      "description": "The mirror entry is well formed, bound and reports SUCCESS for the right transaction, but the transfers pay seller 980,001 and platform 20,000 while the pinned floor rule expects seller 980,000 and platform 20,001. Result code alone must not pass: settlement_conflict, reason rail_payee_mismatch, splitCheck mismatch, both observed amounts printed.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980001"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20000"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": "mismatch",
+        "railSellerTinybars": "980001",
+        "railPlatformTinybars": "20000",
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_conflict",
+        "reason": "rail_payee_mismatch"
+      }
+    },
+    {
+      "id": "store-settled-payee-wrong-account",
+      "title": "SUCCESS result but seller payee is another account: rail_payee_mismatch",
+      "description": "The same total is transferred, but the seller account 0.0.1002 receives nothing and 0.0.9001 receives 980,000 instead. The platform receives the expected 20,001. This is the payee-binding failure in observation form: settlement_conflict, reason rail_payee_mismatch, observed seller tinybars 0.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.9001",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": "mismatch",
+        "railSellerTinybars": "0",
+        "railPlatformTinybars": "20001",
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_conflict",
+        "reason": "rail_payee_mismatch"
+      }
+    },
+    {
+      "id": "store-settled-rail-failed-consensus-fee",
+      "title": "Landed failure code against SETTLED: conflict, fee printed never zero",
+      "description": "The mirror entry reached consensus with result INSUFFICIENT_ACCOUNT_BALANCE and charged_tx_fee 216695. A failed transaction still consumed its transaction ID and paid fees. Against a local SETTLED row this is settlement_conflict, reason rail_failed, exact result code and fee string printed. The split check is not reached.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "INSUFFICIENT_ACCOUNT_BALANCE",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-216695"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "INSUFFICIENT_ACCOUNT_BALANCE",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_conflict",
+        "reason": "rail_failed"
+      }
+    },
+    {
+      "id": "store-signed-rail-failed-pending",
+      "title": "Landed failure code against SIGNED: pending, fee still printed",
+      "description": "Same consensus failure entry against a SIGNED store row. The store makes no settled claim, so rail_failed is pending rather than conflict, and the fee and failure result code are still printed rather than defaulted to zero or success.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SIGNED"
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "INSUFFICIENT_ACCOUNT_BALANCE",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-216695"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SIGNED",
+        "storeTransactionId": null,
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "INSUFFICIENT_ACCOUNT_BALANCE",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_failed"
+      }
+    },
+    {
+      "id": "store-settled-large-amount-exact-split",
+      "title": "Amount above 2^53 stays exact with decimal strings and integer math",
+      "description": "Total 9007199254740993 tinybars is one above Number.MAX_SAFE_INTEGER. The floor split and the remainder are computed exactly in both runtimes and printed as decimal strings, so neither the multiplication by 9800 nor the transfer comparison touches floating point.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "9007199254740993",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-9007199254957688"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "8827055269646173"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "180143985094820"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": "matched",
+        "railSellerTinybars": "8827055269646173",
+        "railPlatformTinybars": "180143985094820",
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_observed",
+        "reason": "records_agree"
+      }
+    },
+    {
+      "id": "rail-unbound-other-intent",
+      "title": "Asserted intent binding names another intent: rail_unbound",
+      "description": "The mirror-shaped entry is well formed and selected, but the caller-asserted overlay names a different intentDigest. The binding fields are asserted, not observed; a mismatch is settlement_conflict, reason rail_unbound, before any split check.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_conflict",
+        "reason": "rail_unbound"
+      }
+    },
+    {
+      "id": "rail-malformed-fee-missing",
+      "title": "Missing charged_tx_fee: rail_malformed with fee null, never zero",
+      "description": "The selected entry omits charged_tx_fee. The observation is settlement_pending with reason rail_malformed and railFeeCharged null. Absence of a fee is not a zero fee; the result code and selected entry identity are still printed for triage.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": null,
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_malformed"
+      }
+    },
+    {
+      "id": "multi-fault-malformed-beats-unbound-and-failed",
+      "title": "Multi-fault row: malformed beats unbound binding and a failure code",
+      "description": "One entry has no charged_tx_fee, a failure result code, and an asserted purchaseId that does not match the store row. The pinned ladder prints rail_malformed first, with fee null and the result code visible. Later faults are not silently promoted.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "INSUFFICIENT_ACCOUNT_BALANCE",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-216695"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-9999",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "INSUFFICIENT_ACCOUNT_BALANCE",
+        "railFeeCharged": null,
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_malformed"
+      }
+    },
+    {
+      "id": "multi-fault-ambiguous-beats-receipt-missing",
+      "title": "Multi-fault row: ambiguity beats a missing store receipt",
+      "description": "The store row is SETTLED without a receipt transactionId, and the mirror list has two matching entries for the selector. The pinned ladder puts rail_malformed and rail_unbound first (both pass here), then rail_ambiguous before store_receipt_missing. The view stays settlement_pending with reason rail_ambiguous.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            },
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "DUPLICATE_TRANSACTION",
+              "charged_tx_fee": "0",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": []
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": null,
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null,
+        "railEntryNonce": null,
+        "railEntryScheduled": null,
+        "railEntryCount": 2,
+        "railMatchedEntries": 2,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_ambiguous"
+      }
+    },
+    {
+      "id": "rail-entry-missing-selector",
+      "title": "Selector matches no entry: rail_entry_missing, not a silent fallback",
+      "description": "The response contains only child entry nonce 1 while the caller-asserted selector asks for nonce 0 scheduled false. No entry is graded: settlement_pending, reason rail_entry_missing, entryCount 1 and matchedEntries 0 printed.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SETTLED",
+        "receipt": {
+          "id": "receipt-0001",
+          "transactionId": "0.0.1234-1766188800-000000000"
+        },
+        "expectedSplit": {
+          "totalTinybars": "1000001",
+          "sellerAccount": "0.0.1002",
+          "sellerShareBps": 9800,
+          "platformAccount": "0.0.1003",
+          "platformShareBps": 200
+        }
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 1,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "0",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SETTLED",
+        "storeTransactionId": "0.0.1234-1766188800-000000000",
+        "railTransactionId": null,
+        "railResult": null,
+        "railFeeCharged": null,
+        "railEntryNonce": null,
+        "railEntryScheduled": null,
+        "railEntryCount": 1,
+        "railMatchedEntries": 0,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_pending",
+        "reason": "rail_entry_missing"
+      }
+    },
+    {
+      "id": "store-signed-rail-success-observed",
+      "title": "Rail SUCCESS cannot upgrade a SIGNED store row: store_not_settled",
+      "description": "The mirror entry and binding look right, but the store row is only SIGNED. A well-formed rail SUCCESS never promotes another authority's row: settlement_conflict, reason store_not_settled.",
+      "store": {
+        "owner": "buyer-A",
+        "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "purchaseId": "purchase-0001",
+        "state": "SIGNED"
+      },
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": "SIGNED",
+        "storeTransactionId": null,
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "settlement_conflict",
+        "reason": "store_not_settled"
+      }
+    },
+    {
+      "id": "rail-success-without-store-row",
+      "title": "Rail entry without a store row never creates a purchase",
+      "description": "The caller supplies a valid mirror-shaped entry but no store row. The result stays no_purchase, reason no_store; the observed entry fields print so the reader can see what the rail record said without the store creating anything.",
+      "store": null,
+      "rail": {
+        "source": "hedera-mirror-shape",
+        "response": {
+          "transactions": [
+            {
+              "transaction_id": "0.0.1234-1766188800-000000000",
+              "nonce": 0,
+              "scheduled": false,
+              "result": "SUCCESS",
+              "charged_tx_fee": "216695",
+              "consensus_timestamp": "1766188801.690177614",
+              "valid_start_timestamp": "1766188800.000000000",
+              "valid_duration_seconds": "120",
+              "transfers": [
+                {
+                  "account": "0.0.1234",
+                  "amount": "-1216696"
+                },
+                {
+                  "account": "0.0.1002",
+                  "amount": "980000"
+                },
+                {
+                  "account": "0.0.1003",
+                  "amount": "20001"
+                },
+                {
+                  "account": "0.0.802",
+                  "amount": "216695"
+                }
+              ]
+            }
+          ]
+        },
+        "asserted": {
+          "owner": "buyer-A",
+          "intentDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "purchaseId": "purchase-0001",
+          "grade": {
+            "nonce": 0,
+            "scheduled": false
+          }
+        }
+      },
+      "expected": {
+        "storeState": null,
+        "storeTransactionId": null,
+        "railTransactionId": "0.0.1234-1766188800-000000000",
+        "railResult": "SUCCESS",
+        "railFeeCharged": "216695",
+        "railEntryNonce": 0,
+        "railEntryScheduled": false,
+        "railEntryCount": 1,
+        "railMatchedEntries": 1,
+        "railSplitCheck": null,
+        "railSellerTinybars": null,
+        "railPlatformTinybars": null,
+        "railAbsentCoveragePassed": null,
+        "railAbsentValidUntil": null,
+        "railAbsentCoveredThrough": null,
+        "railBinding": "caller_asserted_not_observed",
+        "verdict": "no_purchase",
+        "reason": "no_store"
+      }
+    }
+  ],
+  "notClaimed": [
+    "no mirror-node call, facilitator call, signer call or settlement execution",
+    "no finality oracle: settlement_observed is agreement of two supplied records, nothing more",
+    "no claim that binding fields owner, intentDigest or purchaseId were observed by the rail",
+    "no claim that a split rule is universal: the packet pins seller floor plus platform remainder and prints both amounts",
+    "no conformance, safety, legal-finality or production-readiness claim; VERIFIED != SAFE, PASS != SAFE"
+  ],
+  "reproduce": {
+    "node": "node packages/x402/two-authorities-v0.2.mjs",
+    "python": "python3 implementations/python/x402_two_authorities_v02.py",
+    "sync": "node scripts/x402-two-authorities-v02-sync.mjs"
+  }
+}
