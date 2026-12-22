@@ -1,0 +1,415 @@
+{
+  "fixture": "VF-CG-01",
+  "title": "Vaultfire x CoreGuard offline invoice interoperability fixture",
+  "synthetic": true,
+  "network": "offline",
+  "funds": "none - no wallet, no keys, no live payment, no broadcast",
+  "boundary": "synthetic offline interoperability evidence only; VERIFIED does not mean SAFE; execution verification does not decide delivery conformity (DDE/1); no commercial commitment, integration access, data sharing, introductions or funds are implied",
+  "invoice": {
+    "invoiceId": "VF-CG-01",
+    "revision": 2,
+    "treasury": "T-4",
+    "asset": "TEST",
+    "amount": "4200",
+    "operation": "mock-prepare-payment",
+    "approvedPayee": "V-7",
+    "changedPayee": "V-8"
+  },
+  "schemaVersions": {
+    "canonical": "CGEP/1",
+    "consent": "CGCR/1",
+    "sdk": "AC-SDK/1",
+    "firewall": "AC-FW/1",
+    "risk": "AGR/1"
+  },
+  "approvalRecord": {
+    "description": "the original approval bound to the exact canonical approved-order bytes (payee V-7)",
+    "record": {
+      "spec": "CGCR/1",
+      "sdkVersion": "AC-SDK/1",
+      "receipt": {
+        "version": "CGEP/1",
+        "chainId": "0",
+        "txHash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "blockNumber": "1",
+        "intentHash": "0x110aa14ac76fee0e61487bf7134149531c0b975d35af249cfce1cb98f3af3568",
+        "policyHash": "0x85f59a8abaff27a3b1db2ed96d32106f0e6b38feca4a364239c6d619d8946a18",
+        "executionTraceHash": "0x50b388abe4c29933d8cd06056a22c540626a78f52634413dfa3deda4a14d891c",
+        "stateDeltaHash": "0x92a483f2a811418bd74b7528982d73ba3f720824911877025569b6511ba09b37",
+        "evidenceRoot": "0xdaef0018ee4cde1b22c98b42cec34733e8ee602660de284f7ba2172344b8a3a0",
+        "simulation": {
+          "blockNumber": "1",
+          "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+        },
+        "execution": {
+          "blockNumber": "1",
+          "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+        },
+        "verifierVersion": "0.1.0",
+        "verificationLevel": "L2",
+        "result": "VALID",
+        "timestamp": "1799280000",
+        "checks": [],
+        "receiptId": "0x186aa6a0b8e49f7c0056576e7be62a43a989255b82c42c45e6c70912a6848d72"
+      },
+      "receiptId": "0x186aa6a0b8e49f7c0056576e7be62a43a989255b82c42c45e6c70912a6848d72",
+      "intent": {
+        "version": "CGEP/1",
+        "chainId": "0",
+        "signer": "vaultfire-mock-agent (declared, not detected)",
+        "nonce": "0",
+        "validAfter": "0",
+        "validUntil": "1799280900",
+        "action": "mock-prepare-payment",
+        "target": "V-7",
+        "selector": "0x00000000",
+        "asset": "TEST",
+        "amount": "4200",
+        "recipient": "V-7",
+        "constraints": [
+          {
+            "type": "MAX_VALUE",
+            "value": "4200"
+          }
+        ],
+        "invoiceId": "VF-CG-01",
+        "invoiceRevision": 2,
+        "treasury": "T-4",
+        "operation": "mock-prepare-payment",
+        "currency": "TEST",
+        "singleUse": true
+      },
+      "policy": {
+        "version": "CGEP/1",
+        "policyId": "0x000000000000000000000000000000000000f001",
+        "name": "VF-CG-01 mock prepare-payment policy",
+        "rules": [
+          {
+            "ruleId": "VALUE_001",
+            "type": "VALUE_LIMIT",
+            "params": {
+              "max": "4200"
+            },
+            "severity": "CRITICAL"
+          },
+          {
+            "ruleId": "TARGET_001",
+            "type": "TARGET_ALLOWLIST",
+            "params": {
+              "targets": [
+                "V-7"
+              ]
+            },
+            "severity": "CRITICAL"
+          },
+          {
+            "ruleId": "RECIPIENT_001",
+            "type": "RECIPIENT_ALLOWLIST",
+            "params": {
+              "addresses": [
+                "V-7"
+              ]
+            },
+            "severity": "CRITICAL"
+          },
+          {
+            "ruleId": "SELECTOR_001",
+            "type": "SELECTOR_ALLOWLIST",
+            "params": {
+              "selectors": [
+                "0x00000000"
+              ]
+            },
+            "severity": "CRITICAL"
+          }
+        ]
+      },
+      "declaredTrace": {
+        "txHash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "blockNumber": 1,
+        "blockTimestamp": "1799280060",
+        "from": "vaultfire-mock-agent (declared, not detected)",
+        "to": "V-7",
+        "value": "4200",
+        "calldata": "0x00000000",
+        "slippageBps": "0",
+        "gasUsed": "21000",
+        "gasLimit": "21000",
+        "operation": "mock-prepare-payment",
+        "invoiceId": "VF-CG-01",
+        "invoiceRevision": 2,
+        "treasury": "T-4",
+        "asset": "TEST",
+        "orderRef": "VF-CG-01",
+        "singleUse": true
+      }
+    },
+    "integrityVerdict": "VERIFIED"
+  },
+  "alteredExecution": {
+    "description": "the mock execution record with payee changed V-7 -> V-8, all other fields unchanged",
+    "trace": {
+      "txHash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+      "blockNumber": 1,
+      "blockTimestamp": "1799280060",
+      "from": "vaultfire-mock-agent (declared, not detected)",
+      "to": "V-8",
+      "value": "4200",
+      "calldata": "0x00000000",
+      "slippageBps": "0",
+      "gasUsed": "21000",
+      "gasLimit": "21000",
+      "operation": "mock-prepare-payment",
+      "invoiceId": "VF-CG-01",
+      "invoiceRevision": 2,
+      "treasury": "T-4",
+      "asset": "TEST",
+      "orderRef": "VF-CG-01",
+      "singleUse": true
+    },
+    "selfConsistentRecord": {
+      "spec": "CGCR/1",
+      "sdkVersion": "AC-SDK/1",
+      "receipt": {
+        "version": "CGEP/1",
+        "chainId": "0",
+        "txHash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "blockNumber": "1",
+        "intentHash": "0xc125877da659ce4723482e420948ecd53fea8fe2aafd8914214ef8e2674b65a6",
+        "policyHash": "0xb04bc46d75b27233194cae71835963e27edd0945c9c75281b4cb1fe6f4e44843",
+        "executionTraceHash": "0x58f33ae9fc59340aa8a9cc6abe8c89c68cfb29d438c23ae15be9a3beaacbb612",
+        "stateDeltaHash": "0x92a483f2a811418bd74b7528982d73ba3f720824911877025569b6511ba09b37",
+        "evidenceRoot": "0xcdd05c1ac15e02f22d89bb5efdc508af12afcf27ee00ddaf36ddfedc6543cef8",
+        "simulation": {
+          "blockNumber": "1",
+          "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+        },
+        "execution": {
+          "blockNumber": "1",
+          "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+        },
+        "verifierVersion": "0.1.0",
+        "verificationLevel": "L2",
+        "result": "VALID",
+        "timestamp": "1799280000",
+        "checks": [],
+        "receiptId": "0x0c9d5714ae5d9120415c0c6ff137ce7cef2425bea6f060e14f7178968d583a98"
+      },
+      "receiptId": "0x0c9d5714ae5d9120415c0c6ff137ce7cef2425bea6f060e14f7178968d583a98",
+      "intent": {
+        "version": "CGEP/1",
+        "chainId": "0",
+        "signer": "vaultfire-mock-agent (declared, not detected)",
+        "nonce": "0",
+        "validAfter": "0",
+        "validUntil": "1799280900",
+        "action": "mock-prepare-payment",
+        "target": "V-8",
+        "selector": "0x00000000",
+        "asset": "TEST",
+        "amount": "4200",
+        "recipient": "V-8",
+        "constraints": [
+          {
+            "type": "MAX_VALUE",
+            "value": "4200"
+          }
+        ],
+        "invoiceId": "VF-CG-01",
+        "invoiceRevision": 2,
+        "treasury": "T-4",
+        "operation": "mock-prepare-payment",
+        "currency": "TEST",
+        "singleUse": true
+      },
+      "policy": {
+        "version": "CGEP/1",
+        "policyId": "0x000000000000000000000000000000000000f001",
+        "name": "VF-CG-01 mock prepare-payment policy",
+        "rules": [
+          {
+            "ruleId": "VALUE_001",
+            "type": "VALUE_LIMIT",
+            "params": {
+              "max": "4200"
+            },
+            "severity": "CRITICAL"
+          },
+          {
+            "ruleId": "TARGET_001",
+            "type": "TARGET_ALLOWLIST",
+            "params": {
+              "targets": [
+                "V-8"
+              ]
+            },
+            "severity": "CRITICAL"
+          },
+          {
+            "ruleId": "RECIPIENT_001",
+            "type": "RECIPIENT_ALLOWLIST",
+            "params": {
+              "addresses": [
+                "V-8"
+              ]
+            },
+            "severity": "CRITICAL"
+          },
+          {
+            "ruleId": "SELECTOR_001",
+            "type": "SELECTOR_ALLOWLIST",
+            "params": {
+              "selectors": [
+                "0x00000000"
+              ]
+            },
+            "severity": "CRITICAL"
+          }
+        ]
+      },
+      "declaredTrace": {
+        "txHash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "blockHash": "0xb1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1",
+        "blockNumber": 1,
+        "blockTimestamp": "1799280060",
+        "from": "vaultfire-mock-agent (declared, not detected)",
+        "to": "V-8",
+        "value": "4200",
+        "calldata": "0x00000000",
+        "slippageBps": "0",
+        "gasUsed": "21000",
+        "gasLimit": "21000",
+        "operation": "mock-prepare-payment",
+        "invoiceId": "VF-CG-01",
+        "invoiceRevision": 2,
+        "treasury": "T-4",
+        "asset": "TEST",
+        "orderRef": "VF-CG-01",
+        "singleUse": true
+      }
+    },
+    "selfConsistentIntegrityVerdict": "VERIFIED",
+    "selfReceiptVersusApproval": {
+      "description": "the altered V-8 execution record is self-consistent: its own CGCR/1 record re-derives VERIFIED, yet verifyExecution against the original V-7 approval returns INVALID",
+      "selfReceiptId": "0x0c9d5714ae5d9120415c0c6ff137ce7cef2425bea6f060e14f7178968d583a98",
+      "selfRecordIntegrityVerdict": "VERIFIED",
+      "verdictAgainstOriginalApproval": "INVALID",
+      "violationCodes": [
+        "POLICY_VIOLATION",
+        "POLICY_VIOLATION",
+        "RECIPIENT_SUBSTITUTION"
+      ],
+      "driftNamed": [
+        "payee: approved V-7 -> executed V-8"
+      ],
+      "provesSelfValidReceiptIsNotEqualityWithApproval": true
+    }
+  },
+  "cases": [
+    {
+      "case": "CASE_1_EXACT_MATCH",
+      "expected": "MATCH",
+      "comparisonOutcome": "MATCH",
+      "coreguardVerdict": "VERIFIED",
+      "engineVerdict": "VERIFIED",
+      "riskClassification": "CLEAN",
+      "violationCodes": [],
+      "driftNamed": [],
+      "failedChecks": [],
+      "approvalReceiptId": "0x186aa6a0b8e49f7c0056576e7be62a43a989255b82c42c45e6c70912a6848d72",
+      "singleUseConsumedByThisVerification": true,
+      "reason": "the executed record is byte-identical to the approved binding",
+      "boundary": "execution verification never decides delivery conformity (DDE/1); VERIFIED ≠ SAFE; the actor is declared, never detected",
+      "matchesExpectation": true
+    },
+    {
+      "case": "CASE_2_CHANGED_PAYEE",
+      "expected": "MISMATCH",
+      "comparisonOutcome": "MISMATCH",
+      "coreguardVerdict": "INVALID",
+      "engineVerdict": "INVALID",
+      "riskClassification": "VIOLATIONS",
+      "violationCodes": [
+        "POLICY_VIOLATION",
+        "POLICY_VIOLATION",
+        "RECIPIENT_SUBSTITUTION"
+      ],
+      "driftNamed": [
+        "payee: approved V-7 -> executed V-8"
+      ],
+      "failedChecks": [
+        {
+          "check": "TRACE_HASH",
+          "detail": "Execution trace hash mismatch — trace may have been modified"
+        },
+        {
+          "check": "POLICY_EVAL",
+          "detail": "Policy violated: TARGET_001(one of [v-7])"
+        },
+        {
+          "check": "INTENT_EXECUTION_BINDING",
+          "detail": "Intent/execution mismatch: target"
+        }
+      ],
+      "approvalReceiptId": "0x186aa6a0b8e49f7c0056576e7be62a43a989255b82c42c45e6c70912a6848d72",
+      "singleUseConsumedByThisVerification": false,
+      "reason": "the executed record differs from the approved binding - fail closed",
+      "boundary": "execution verification never decides delivery conformity (DDE/1); VERIFIED ≠ SAFE; the actor is declared, never detected",
+      "matchesExpectation": true
+    },
+    {
+      "case": "CASE_3A_MISSING_APPROVAL_RECORD",
+      "expected": "UNKNOWN",
+      "comparisonOutcome": "UNKNOWN",
+      "coreguardVerdict": null,
+      "engineVerdict": null,
+      "missing": [
+        "approvalRecord"
+      ],
+      "reason": "missing record or binding evidence: no VERIFIED result may be issued",
+      "matchesExpectation": true
+    },
+    {
+      "case": "CASE_3B_MISSING_EXECUTION_RECORD",
+      "expected": "UNKNOWN",
+      "comparisonOutcome": "UNKNOWN",
+      "coreguardVerdict": null,
+      "engineVerdict": null,
+      "missing": [
+        "executionRecord"
+      ],
+      "reason": "missing record or binding evidence: no VERIFIED result may be issued",
+      "matchesExpectation": true
+    },
+    {
+      "case": "CASE_3C_MISSING_BINDING_EVIDENCE",
+      "expected": "UNKNOWN",
+      "comparisonOutcome": "UNKNOWN",
+      "coreguardVerdict": null,
+      "engineVerdict": null,
+      "missing": [
+        "approvalToExecutionBinding"
+      ],
+      "reason": "missing record or binding evidence: no VERIFIED result may be issued",
+      "matchesExpectation": true
+    }
+  ],
+  "privacyBoundary": {
+    "claim": "canonical commitments bind exact canonical fields and allow independent re-derivation; they do not hide those fields",
+    "digest_is_not_equality_proof": true,
+    "guessable_value_warning": "a plain hash of guessable invoice values is not sufficient for confidentiality; a brute-force check can confirm a guessed field",
+    "zeroKnowledgeEqualityProof": "RESEARCH / NOT CLAIMED as a production capability; any signed commitment or private-proof design is a separate technical scope"
+  },
+  "determinism": {
+    "comparisonBytesStable": true,
+    "receiptIdsStable": true,
+    "approvalReceiptId": "0x186aa6a0b8e49f7c0056576e7be62a43a989255b82c42c45e6c70912a6848d72",
+    "changedSelfReceiptId": "0x0c9d5714ae5d9120415c0c6ff137ce7cef2425bea6f060e14f7178968d583a98"
+  },
+  "exitContract": "VF_CG_01_EXACT_ARC",
+  "ok": true
+}
