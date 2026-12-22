@@ -1,0 +1,112 @@
+{
+  "check": "x402-issue-4293-wire-check",
+  "coreLabel": "x402@9265d777 (PR #4308 head)",
+  "generatedBy": "examples/x402-issue-4293/wire-check.ts",
+  "control": {
+    "verificationAbort": {
+      "status": 402,
+      "headers": {
+        "cache-control": "no-store",
+        "payment-required": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJwYXltZW50X2luX3Byb2dyZXNzIiwicmVzb3VyY2UiOnsidXJsIjoiaHR0cHM6Ly9leGFtcGxlLmNvbS9idXkiLCJkZXNjcmlwdGlvbiI6IiIsIm1pbWVUeXBlIjoiIn0sImFjY2VwdHMiOlt7InNjaGVtZSI6ImV4YWN0IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiYW1vdW50IjoiMTAwMDAwMCIsImFzc2V0IjoiVVNEQyIsInBheVRvIjoiMHhhYmMiLCJtYXhUaW1lb3V0U2Vjb25kcyI6MzAwLCJleHRyYSI6e319XX0=",
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": "payment_in_progress"
+      },
+      "hasPaymentRequiredChallenge": true,
+      "hasRetryAfter": false,
+      "receiptTransaction": null
+    },
+    "settlementFailure": {
+      "status": 402,
+      "headers": {
+        "cache-control": "no-store",
+        "payment-response": "eyJzdWNjZXNzIjpmYWxzZSwidHJhbnNhY3Rpb24iOiIweHN1Ym1pdHRlZCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImVycm9yUmVhc29uIjoicGF5bWVudF91bnJlc29sdmVkIn0=",
+        "content-type": "application/json"
+      },
+      "body": {},
+      "hasPaymentRequiredChallenge": false,
+      "hasRetryAfter": false,
+      "receiptTransaction": "0xsubmitted"
+    }
+  },
+  "candidateCallbacks": {
+    "verificationAbort": {
+      "status": 409,
+      "headers": {
+        "retry-after": "2",
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": "operation_in_flight",
+        "reason": "payment_in_progress",
+        "retry": "same_payment"
+      },
+      "hasPaymentRequiredChallenge": false,
+      "hasRetryAfter": true,
+      "receiptTransaction": null
+    },
+    "settlementFailure": {
+      "status": 503,
+      "headers": {
+        "cache-control": "no-store",
+        "payment-response": "eyJzdWNjZXNzIjpmYWxzZSwidHJhbnNhY3Rpb24iOiIweHN1Ym1pdHRlZCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImVycm9yUmVhc29uIjoicGF5bWVudF91bnJlc29sdmVkIn0=",
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": "payment_unresolved",
+        "reason": "payment_unresolved",
+        "retry": "same_payment",
+        "transaction": "0xsubmitted"
+      },
+      "hasPaymentRequiredChallenge": false,
+      "hasRetryAfter": false,
+      "receiptTransaction": "0xsubmitted"
+    },
+    "ordinaryInvalidKeeps402": {
+      "status": 402,
+      "headers": {
+        "cache-control": "no-store",
+        "payment-required": "eyJ4NDAyVmVyc2lvbiI6MiwiZXJyb3IiOiJpbnZhbGlkX3NpZ25hdHVyZSIsInJlc291cmNlIjp7InVybCI6Imh0dHBzOi8vZXhhbXBsZS5jb20vYnV5IiwiZGVzY3JpcHRpb24iOiIiLCJtaW1lVHlwZSI6IiJ9LCJhY2NlcHRzIjpbeyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFtb3VudCI6IjEwMDAwMDAiLCJhc3NldCI6IlVTREMiLCJwYXlUbyI6IjB4YWJjIiwibWF4VGltZW91dFNlY29uZHMiOjMwMCwiZXh0cmEiOnt9fV19",
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": "invalid_signature"
+      },
+      "hasPaymentRequiredChallenge": true,
+      "hasRetryAfter": false,
+      "receiptTransaction": null
+    }
+  },
+  "observations": {
+    "readmeExample503": {
+      "status": 503,
+      "headers": {
+        "retry-after": "5",
+        "cache-control": "no-store",
+        "payment-response": "eyJzdWNjZXNzIjpmYWxzZSwidHJhbnNhY3Rpb24iOiIweHN1Ym1pdHRlZCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImVycm9yUmVhc29uIjoicGF5bWVudF91bnJlc29sdmVkIn0="
+      },
+      "body": {
+        "error": "payment_unresolved",
+        "transaction": "0xsubmitted"
+      },
+      "hasPaymentRequiredChallenge": false,
+      "hasRetryAfter": true,
+      "receiptTransaction": "0xsubmitted"
+    },
+    "readmeExampleFindings": [
+      "PR #4308 README example emits Retry-After on 503 payment_unresolved; recovery extension section 5.1(7) says the 503 MUST NOT carry Retry-After"
+    ]
+  },
+  "assertions": {
+    "custom 409 survives an afterVerify abort": true,
+    "custom 503 survives a settlement failure with no Retry-After": true,
+    "custom settlement failure preserves the settlement response header": true,
+    "custom failure is no-store": true,
+    "ordinary invalid verification still gets 402": true,
+    "control still reproduces the issue on stock code (abort gets 402)": true,
+    "control still reproduces the issue on stock code (settlement failure gets 402)": true
+  },
+  "ok": true
+}
