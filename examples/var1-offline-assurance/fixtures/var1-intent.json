@@ -1,0 +1,20 @@
+{
+  "currency": "USD",
+  "items": [
+    {
+      "name": "The Honest Ledger",
+      "qty": 1,
+      "sku": "BOOK-001",
+      "unit_minor": 8900
+    },
+    {
+      "name": "Proof of Work",
+      "qty": 1,
+      "sku": "BOOK-002",
+      "unit_minor": 4000
+    }
+  ],
+  "merchant_id": "merchant-sandbox-books",
+  "payee": "acct_sandbox_books",
+  "total_minor": 12900
+}

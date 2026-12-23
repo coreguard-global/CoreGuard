@@ -1,0 +1,285 @@
+{
+  "tool": "CoreGuard offline assurance baseline",
+  "version": "VAR1-OFFLINE-ASSURANCE/1",
+  "supplied_now": "2026-06-01T00:00:00Z",
+  "boundary": "Offline checks establish mechanical and cryptographic consistency between the supplied bytes, a pinned key and the verifier's own copy of the intent. They do not establish who the key holder is, that a policy was effective, that the record existed before any particular time, that an approval was spent only once across all systems, or that goods, services or funds moved. No network, no wall clock, no account, no key server.",
+  "what_this_is_not": "Not a Metrecept report, not an NDA-scoped assurance engagement, not a certification, not a legal opinion, and not evidence of delivery, settlement or authority.",
+  "source_pins": {
+    "var1_fixture": "examples/var1-offline-assurance/fixtures/var1-receipt.json (synthetic var1-pilot-kit key, seed 1111...1111, clock 2026-06-01T00:00:00Z)",
+    "nachweis_fixture": {
+      "repo": "prokura-network/prokura-verify",
+      "commit": "eecab7b86ed5f1b66ed40837866602cc8537ed29",
+      "file": "fixtures/nachweis-demo-allow.json",
+      "license": "Apache-2.0",
+      "local": "test/fixtures/nachweis/demo-allow-reduced.json",
+      "note": "Apache-2.0 fixture from Prokura's public demo (Mollie test mode), reduced to the fields covered by the record hash. Values are unchanged. Signature, credential and proof material are not in the reduced copy and are not checked here."
+    }
+  },
+  "records": {
+    "var1": {
+      "profile": "VAR/1",
+      "subject": {
+        "receipt_id": "urn:sha256:5ef764922585a8dd51672a289b0503673d8e5c69864688d9b0c6d491e65cdb00",
+        "fixture_receipt_id": "urn:sha256:5ef764922585a8dd51672a289b0503673d8e5c69864688d9b0c6d491e65cdb00",
+        "body_digest": "sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
+        "intent_digest": "sha256:7785488116d1a6ce728a64a1a2d6bda5ec981e36788832cdd614d7e4837a876d",
+        "issuer_key_id": "503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "pinned_key_id": "503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "supplied_now": "2026-06-01T00:00:00Z"
+      },
+      "offline_result": "VERIFIED",
+      "established_offline": [
+        {
+          "fact": "The receipt body has canonical bytes and its digest recomputes.",
+          "evidence": "body_digest=sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90"
+        },
+        {
+          "fact": "The Ed25519 attestation signature verifies over canonical JSON and binds the body digest.",
+          "evidence": "subject=var1-receipt sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90"
+        },
+        {
+          "fact": "The issuer key id is pinned by the verifier and trusted at the signed issuedAt.",
+          "evidence": "key_id=503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874, key_status=trusted"
+        },
+        {
+          "fact": "The approval intent digest recomputes, and the receipt names the exact intent the verifier holds.",
+          "evidence": "intent_digest=sha256:7785488116d1a6ce728a64a1a2d6bda5ec981e36788832cdd614d7e4837a876d"
+        },
+        {
+          "fact": "Executed fields equal the approved fields, and the executed total equals the sum of its lines.",
+          "evidence": "drift=[], total_minor=12900, line_sum=12900"
+        },
+        {
+          "fact": "The content-addressed id equals SHA-256 over the canonical envelope bytes.",
+          "evidence": "receipt_id=urn:sha256:5ef764922585a8dd51672a289b0503673d8e5c69864688d9b0c6d491e65cdb00"
+        }
+      ],
+      "not_established_offline": [
+        {
+          "code": "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+          "gap": "A pinned key identifies a key, not a legal entity, a person or an authority.",
+          "why": "The key id and the self-published public key are inside the record; the pin came from the verifier, and the identity behind it is outside the bytes.",
+          "needs": "External corroboration of key ownership (contract, registry, DNS, signed key directory) and a defined authority scope."
+        },
+        {
+          "code": "CLOCK_ANCHOR_MISSING",
+          "gap": "The offline check does not prove when the record existed, or that its signed issued_at is true.",
+          "why": "The supplied verifier clock is not consulted by the check, and issued_at is chosen and signed by the issuer. The future_dated_receipt probe verifies while dated 2027-01-01 at a supplied clock of 2026-06-01.",
+          "needs": "An append-only clock or witness that commits to the record digest at a time the issuer does not control, plus a verifier policy for accepting only anchored records."
+        },
+        {
+          "code": "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED",
+          "gap": "Key validity and revocation are only as fresh as the keyring snapshot the verifier supplied.",
+          "why": "The pin_outside_validity probe changes the verdict by changing the keyring window; a key revoked after the snapshot looks trusted until a newer revocation statement is supplied.",
+          "needs": "A trusted, time-anchored key-status feed or revocation log, and a rule for how fresh the snapshot must be."
+        },
+        {
+          "code": "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+          "gap": "The record does not prove that any policy, control or limit was effective at execution time.",
+          "why": "A receipt records what the merchant signed; it is not a policy decision log and contains no enforcement evidence.",
+          "needs": "A separate policy-decision record from the enforcing system, or a control test, corroborated independently."
+        },
+        {
+          "code": "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+          "gap": "The receipt alone does not prove the approval was not consumed elsewhere.",
+          "why": "Single use is only as global as the logs a verifier can see; the pilot kit shows logs and conflicts, not a public ledger.",
+          "needs": "A shared consumption log or witness that the verifier trusts, or an on-chain marker, or an explicit statement that single use is observed locally only."
+        },
+        {
+          "code": "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+          "gap": "Nothing here proves that goods or services were delivered or that funds moved on a payment rail.",
+          "why": "The signature covers the receipt body; delivery and settlement happen in other systems.",
+          "needs": "Rail settlement evidence and a delivery-conformity check (for example, the DDE/1 gate) from their respective systems."
+        }
+      ],
+      "probes": [
+        {
+          "name": "baseline_receipt",
+          "question": "Does the committed receipt verify offline against the pinned key and the verifier's own intent?",
+          "expected": "VERIFIED",
+          "actual": "VERIFIED",
+          "ok": true,
+          "note": "checks=12, key_status=trusted"
+        },
+        {
+          "name": "future_dated_receipt",
+          "question": "Does a receipt signed by the same pinned key for 2027-01-01 verify when the verifier's supplied clock is 2026-06-01?",
+          "expected": "VERIFIED (the offline check consults no clock; issued_at is the signer's claim)",
+          "actual": "VERIFIED",
+          "ok": true,
+          "note": "This is the clock gap named as CLOCK_ANCHOR_MISSING, shown as a result rather than an assertion."
+        },
+        {
+          "name": "unsigned_tamper_total",
+          "question": "Does changing the executed total on the supplied bytes fail?",
+          "expected": "VERIFICATION_FAILED with the body-binding check failing",
+          "actual": "VERIFICATION_FAILED [the attestation's subject is the receipt body; executed fields equal the approved fields; the executed total equals the sum of its lines]",
+          "ok": true
+        },
+        {
+          "name": "resigned_drift_total",
+          "question": "Does a valid signature over a surcharged execution pass?",
+          "expected": "VERIFICATION_FAILED with drift naming total_minor",
+          "actual": "VERIFICATION_FAILED drift=[total_minor]",
+          "ok": true,
+          "note": "A correct signature is not a correct execution."
+        },
+        {
+          "name": "unpinned_issuer",
+          "question": "What is a valid receipt from a key the verifier has not pinned?",
+          "expected": "NOT_CHECKED (key_status=unknown)",
+          "actual": "NOT_CHECKED (key_status=unknown)",
+          "ok": true,
+          "note": "No pin, no opinion: unknown is not forged."
+        },
+        {
+          "name": "pin_outside_validity",
+          "question": "What does a pin whose validity starts after the signed issued_at say?",
+          "expected": "VERIFICATION_FAILED (key_status=not-yet-valid)",
+          "actual": "VERIFICATION_FAILED (key_status=not-yet-valid)",
+          "ok": true,
+          "note": "Key status is evaluated at the signed issued_at, so the keyring snapshot is part of the answer."
+        },
+        {
+          "name": "wrong_expected_intent",
+          "question": "Does a valid receipt still verify when the verifier holds a different intent?",
+          "expected": "VERIFICATION_FAILED",
+          "actual": "VERIFICATION_FAILED [the receipt names the intent the verifier holds; executed fields equal the approved fields]",
+          "ok": true
+        }
+      ]
+    },
+    "nachweis_v1": {
+      "profile": "nachweis/v1",
+      "source": {
+        "repo": "prokura-network/prokura-verify",
+        "commit": "eecab7b86ed5f1b66ed40837866602cc8537ed29",
+        "file": "fixtures/nachweis-demo-allow.json",
+        "license": "Apache-2.0",
+        "local": "test/fixtures/nachweis/demo-allow-reduced.json",
+        "note": "Apache-2.0 fixture from Prokura's public demo (Mollie test mode), reduced to the fields covered by the record hash. Values are unchanged. Signature, credential and proof material are not in the reduced copy and are not checked here."
+      },
+      "subject": {
+        "receipt_id": "3cbb6b2c1031230eb49f3f7169812d2cc9ffd9123ec140287739334bb4136e6b",
+        "record_id": "01M8C9B7AAHJBZ2CQJ2F708YGN",
+        "record_kind": "execution",
+        "record_hash": "MATCH",
+        "decision_id": "01M8C9B5F57A16FPSDZP8G8M31",
+        "decision_kind": "pay",
+        "decision": "allow",
+        "reasons": [
+          "OK"
+        ],
+        "intent": "MATCH",
+        "drift": []
+      },
+      "offline_result": "ok",
+      "established_offline": [
+        {
+          "fact": "The id names an execution record and the record hash recomputes to receipt_id under the nachweis/v1 record-hash rule.",
+          "evidence": "receipt_id=3cbb6b2c1031230eb49f3f7169812d2cc9ffd9123ec140287739334bb4136e6b, record=01M8C9B7AAHJBZ2CQJ2F708YGN"
+        },
+        {
+          "fact": "Every record reached through refId is recomputed; the decision record hash recomputes.",
+          "evidence": "reached=pay:MATCH"
+        },
+        {
+          "fact": "intentHash is derived from decision.intent on the records that carry an intent, not compared as two stored strings.",
+          "evidence": "intent=MATCH, intent_hash=sha256:74d1ba1ccf8d3faa260b402fda1faa83ecc86bc8225bfbc053487d6d1ebf400f"
+        },
+        {
+          "fact": "The optional drift layer finds no amount, currency, rail or payee drift between execution and approved intent.",
+          "evidence": "drift=[]"
+        },
+        {
+          "fact": "The recomputed decision record reads allow with reason OK.",
+          "evidence": "decision=allow, reasons=[OK]"
+        }
+      ],
+      "not_established_offline": [
+        {
+          "code": "SIGNATURE_NOT_CHECKED_BY_RESOLVER",
+          "gap": "This resolver recomputes hashes; it does not verify the Ed25519 server signature or the mandate credential.",
+          "why": "Recomputation catches an edited record, not one rewritten with a fresh hash by someone who can sign or alter the export.",
+          "needs": "A signature verifier with a pinned server key (Prokura's or an independent one), plus credential proof verification."
+        },
+        {
+          "code": "REVOCATION_STATUS_NOT_CHECKED",
+          "gap": "The credential's revocation status is not consulted.",
+          "why": "credentialStatus points at a remote status list; an offline check of this export does not fetch or validate it.",
+          "needs": "A fetched and verified status-list snapshot, with freshness anchored or stated."
+        },
+        {
+          "code": "LOOKUP_ORIGIN_NOT_ESTABLISHED",
+          "gap": "The holder supplies the export; offline verification cannot confirm the issuer still serves this record or that the export is complete.",
+          "why": "There is no public lookup by hash in this path, and completeness is relative to the set the issuer publishes.",
+          "needs": "An issuer-served, signed or anchored export, or a lookup response with a stated freshness bound."
+        },
+        {
+          "code": "CLOCK_ANCHOR_MISSING",
+          "gap": "createdAt and exportedAt are issuer-asserted strings; nothing offline proves the records existed at those times.",
+          "why": "The export contains no Merkle/OTS or witness proof in the reduced copy, and the resolver consults no clock.",
+          "needs": "An append-only clock or witness over the export or its records, with inclusion checked by the verifier."
+        },
+        {
+          "code": "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+          "gap": "The export names DIDs, a mandate and a principal, but not who is accountable for the signing key.",
+          "why": "A DID or key identifies a key; authority and legal responsibility need corroboration outside the record.",
+          "needs": "A pinned key directory or mandate credential tied to an accountable legal entity."
+        },
+        {
+          "code": "POLICY_AND_DELIVERY_NOT_ESTABLISHED",
+          "gap": "The decision field records what the gate answered; it does not prove policy effectiveness, delivery, or rail settlement.",
+          "why": "gateState and rail fields are assertions inside the issuer's export; delivery and money movement happen elsewhere.",
+          "needs": "Separate policy/control evidence, delivery conformity evidence and rail settlement records."
+        }
+      ],
+      "probes": [
+        {
+          "name": "baseline_resolution",
+          "question": "Does the committed export resolve the receipt_id and recompute every record reached?",
+          "expected": "ok=true codes=[]",
+          "actual": "ok=true codes=[]",
+          "ok": true,
+          "note": "decision=allow reasons=[OK] intent=MATCH"
+        },
+        {
+          "name": "edited_amount",
+          "question": "Does an execution amount changed from the approved intent fail?",
+          "expected": "ok=false codes=[HASH_MISMATCH, AMOUNT_DRIFT]",
+          "actual": "ok=false codes=[HASH_MISMATCH, AMOUNT_DRIFT]",
+          "ok": true
+        },
+        {
+          "name": "swapped_payee",
+          "question": "Does a payee value swapped on the execution fail?",
+          "expected": "ok=false codes=[HASH_MISMATCH, PAYEE_DRIFT]",
+          "actual": "ok=false codes=[HASH_MISMATCH, PAYEE_DRIFT]",
+          "ok": true
+        },
+        {
+          "name": "tampered_decision",
+          "question": "Does rewriting the decision record reached through refId fail even though the execution hash still matches its id?",
+          "expected": "ok=false codes=[REF_HASH_MISMATCH]",
+          "actual": "ok=false codes=[REF_HASH_MISMATCH]",
+          "ok": true,
+          "note": "A resolver that trusted the record landed on through refId would return ok=true here."
+        },
+        {
+          "name": "unknown_receipt_id",
+          "question": "Does an id that names no record fail closed?",
+          "expected": "ok=false codes=[RECORD_NOT_FOUND]",
+          "actual": "ok=false codes=[RECORD_NOT_FOUND]",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "summary": {
+    "profiles": 2,
+    "probes_total": 12,
+    "probes_as_expected": 12,
+    "established_offline_facts": 11,
+    "named_gaps": 12
+  }
+}
