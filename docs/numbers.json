@@ -2,8 +2,8 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-23T13:25:01Z",
-  "measuredOnCommit": "13678d4a61029b6f4c08fdc92bc73522f2531457",
+  "measuredAtUtc": "2026-12-23T13:34:00Z",
+  "measuredOnCommit": "ad2271fda7ddd60274021a745476e1f814c1c32e",
   "metrics": [
     {
       "id": "tests",
