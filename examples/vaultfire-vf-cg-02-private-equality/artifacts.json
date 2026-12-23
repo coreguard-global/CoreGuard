@@ -26,15 +26,15 @@
     ],
     "public_scope_field": "operation",
     "witness_leak_check": "passed: withheld invoice values (id, revision, treasury, asset, amount, payee), invoice digest, blindings and proof nonces are absent from this file",
-    "note": "The withheld invoice values and digest appear only in the generator; they are not present in this file. The operation string is public because it is the authority scope."
+    "note": "The withheld invoice values, invoice digest, blindings and proof nonces are generated at runtime from the CSPRNG and are not present in this file or any public file. The operation string is public because it is the authority scope."
   },
   "trust": {
     "root": {
       "role": "TREASURY_ROOT",
-      "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
-      "keyId": "sha256:10ba682c8ad13513971e8b56881aab8bd702bb807796eca81932c735a94d6e6d",
-      "pinnedIn": "examples/vaultfire-vf-cg-02-private-equality/verify_independent.py PINNED_ROOT_PUBLIC_KEY_HEX",
-      "note": "The root is a synthetic offline key. Pinning its public key out of band is what makes the grants meaningful; a real deployment distributes this pin through the organisation's trust channel."
+      "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63",
+      "keyId": "sha256:f89548d40abdd6b299cd4c78186adff7b5f9767ae1c9d810c57ce061ec13b3cc",
+      "anchorFile": "trust-anchor.json",
+      "note": "The root is a synthetic offline key. Its public key is published in trust-anchor.json next to this artifact; the independent verifiers compare this trust section and the grant issuer against that anchor, not against the artifact alone. A real deployment distributes the anchor through the organisation's trust channel."
     }
   },
   "crypto": {
@@ -49,8 +49,7 @@
       "hDerivation": "first non-1 square mod p of SHA-512('CoreGuard/Vaultfire/VF-CG-02/Pedersen/h/v1:' + counter), counter from 0; log_g(h) is unknown"
     },
     "signatures": "Ed25519 over RFC 8785 canonical statement body, signature excluded",
-    "deterministicSyntheticNonces": true,
-    "nonceWarning": "All blindings, proof nonces and Ed25519 keys are fixed public test vectors for reproducibility. Never reuse them in production; production requires fresh CSPRNG blindings and proof nonces."
+    "keyGeneration": "Ed25519 keys, hidden invoice values, Pedersen blindings and Fiat-Shamir proof nonces are generated at runtime from the CSPRNG; none is stored in this artifact"
   },
   "evaluationEpoch": 1799280060,
   "bundle": {
@@ -60,12 +59,12 @@
         "grantId": "VF-CG-02-GRANT-APPROVER-001",
         "issuer": {
           "role": "TREASURY_ROOT",
-          "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+          "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
         },
         "subject": {
           "principal": "human:vf-operator-7",
           "role": "TREASURY_APPROVER",
-          "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+          "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
         },
         "scope": {
           "operation": "mock-prepare-payment",
@@ -74,19 +73,19 @@
         "validFrom": 1799280000,
         "validUntil": 1799280900,
         "note": "synthetic authority grant for an offline conformance fixture",
-        "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+        "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
       },
       "agent": {
         "schema": "vf.authority-grant/1",
         "grantId": "VF-CG-02-GRANT-AGENT-001",
         "issuer": {
           "role": "TREASURY_ROOT",
-          "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+          "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
         },
         "subject": {
           "principal": "agent:vaultfire-mock-agent",
           "role": "PAYMENT_PREPARER",
-          "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+          "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
         },
         "scope": {
           "operation": "mock-prepare-payment",
@@ -95,7 +94,7 @@
         "validFrom": 1799280000,
         "validUntil": 1799280900,
         "note": "synthetic authority grant for an offline conformance fixture",
-        "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+        "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
       }
     },
     "approvalStatement": {
@@ -104,17 +103,17 @@
       "approvalId": "VF-CG-02-APR-001",
       "executionId": "VF-CG-02-EXE-001",
       "operation": "mock-prepare-payment",
-      "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-      "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+      "commitment": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+      "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
       "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-      "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+      "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
       "approvalEpoch": 1799280000,
       "signer": {
         "principal": "human:vf-operator-7",
         "role": "TREASURY_APPROVER",
-        "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+        "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
       },
-      "signature": "0znvxgQvWNz/3GKp+fd0AdU2i9ZGDo98J2bMs0QRruiacmjiaHnL8sYDjmiVUn5Bcoynj+3aeAPlvivyarOuAA=="
+      "signature": "kQzTDtrldZdwPH8WmB3ew77X4ZjQMOwG00qVJXFYiMw0jP1urvkpYBWdCRg4y5UHvVtO0SQza47tYDn6W/CHAw=="
     },
     "executionStatement": {
       "schema": "vf.execution-statement/1",
@@ -122,16 +121,16 @@
       "approvalId": "VF-CG-02-APR-001",
       "executionId": "VF-CG-02-EXE-001",
       "operation": "mock-prepare-payment",
-      "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+      "commitment": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2",
       "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-      "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+      "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
       "executionEpoch": 1799280060,
       "signer": {
         "principal": "agent:vaultfire-mock-agent",
         "role": "PAYMENT_PREPARER",
-        "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+        "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
       },
-      "signature": "KbwIIlD0yNcfmw/7+XmWjV51DBHg8rIWIreuIcdMxuxtzduzP/cNX+EhzHqG0VH+4JS6VW0ps6oN/TWsyCxLBg=="
+      "signature": "xwafI+pzBzki/K3oE97i0Vrxmb8Ha2rYkFJW9qogAGuQ4rNKoivW9o968+Sd0St8JSINEIWucEZntIZhznWyBw=="
     },
     "equalityProof": {
       "profile": "VF/EQ-PROOF/v1",
@@ -140,13 +139,13 @@
       "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
       "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
       "commitments": {
-        "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-        "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+        "approved": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+        "executed": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2"
       },
-      "challenge": "bb31fa8eb3edd154336b72689366241f6fdf0cbe32c912b623531375b5f30f70",
-      "responseMessage": "8da26f52f2ad616a80e5c7a95351f8693db9e7e8dc64885094ecd4512be1b6f172cb5a3931de3175d38bd4503bcd6d41b947f78c18fc07ee619d986babf3c70c",
-      "responseBlindApproved": "b1ef8cfcb19617afa8220f7c7762b46a75e88defeeeca7f63c77a09a18967186c02bbc15319548b72ad9780ad667b071e8945901697c7135b519b1cbdbcd4eaf8ce58a081eb7c4a6f6dd6e7237e10d25bcad706bc124b609bb18e4cf699c1604",
-      "responseBlindExecuted": "7943086539f35a9ff058f5fc54c403397c572c39ac849cf679a07426667519adafa288611d5206399ad79e1ce6e7e62db881850663dd1219f8200877d9c157e344b7557f062e3859476e48ce76c12f94b094ee33b658633f72305c2061ec46e4",
+      "challenge": "dbc320d5622974789c3083adc0467c654f02d463a52fa8988fe571e8d1319c46",
+      "responseMessage": "cb7abcb11e8c08a374316a996773f77ff6869a4bbd7db3cc8a7a62d33f6c2151cb6d0fba4adc6bc06f0c3c4b68780a8a75b5e830e17f1c9d91d3345f108a43e0",
+      "responseBlindApproved": "471cb3fcc670c435456b7684ca98c1bc31919a6faeda71ada835990742f386bdf5b9d80524099162e0bc481de32092df249346960ce2c3ebd82e6c1679e458cf",
+      "responseBlindExecuted": "8c6d3b2af77a24a6e4e869d882be169019bb4f344de89d66ca86b2b2f26d77a491fda971d6a8a474a70fd6df70371bf3cf91d4a116e8124539b52edfea9649ba",
       "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
     }
   },
@@ -167,12 +166,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -181,19 +180,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -202,7 +201,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -211,17 +210,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280000,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
           },
-          "signature": "0znvxgQvWNz/3GKp+fd0AdU2i9ZGDo98J2bMs0QRruiacmjiaHnL8sYDjmiVUn5Bcoynj+3aeAPlvivyarOuAA=="
+          "signature": "kQzTDtrldZdwPH8WmB3ew77X4ZjQMOwG00qVJXFYiMw0jP1urvkpYBWdCRg4y5UHvVtO0SQza47tYDn6W/CHAw=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -229,16 +228,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+          "commitment": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280060,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "KbwIIlD0yNcfmw/7+XmWjV51DBHg8rIWIreuIcdMxuxtzduzP/cNX+EhzHqG0VH+4JS6VW0ps6oN/TWsyCxLBg=="
+          "signature": "xwafI+pzBzki/K3oE97i0Vrxmb8Ha2rYkFJW9qogAGuQ4rNKoivW9o968+Sd0St8JSINEIWucEZntIZhznWyBw=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -247,13 +246,13 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+            "approved": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+            "executed": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2"
           },
-          "challenge": "bb31fa8eb3edd154336b72689366241f6fdf0cbe32c912b623531375b5f30f70",
-          "responseMessage": "8da26f52f2ad616a80e5c7a95351f8693db9e7e8dc64885094ecd4512be1b6f172cb5a3931de3175d38bd4503bcd6d41b947f78c18fc07ee619d986babf3c70d",
-          "responseBlindApproved": "b1ef8cfcb19617afa8220f7c7762b46a75e88defeeeca7f63c77a09a18967186c02bbc15319548b72ad9780ad667b071e8945901697c7135b519b1cbdbcd4eaf8ce58a081eb7c4a6f6dd6e7237e10d25bcad706bc124b609bb18e4cf699c1604",
-          "responseBlindExecuted": "7943086539f35a9ff058f5fc54c403397c572c39ac849cf679a07426667519adafa288611d5206399ad79e1ce6e7e62db881850663dd1219f8200877d9c157e344b7557f062e3859476e48ce76c12f94b094ee33b658633f72305c2061ec46e4",
+          "challenge": "dbc320d5622974789c3083adc0467c654f02d463a52fa8988fe571e8d1319c46",
+          "responseMessage": "cb7abcb11e8c08a374316a996773f77ff6869a4bbd7db3cc8a7a62d33f6c2151cb6d0fba4adc6bc06f0c3c4b68780a8a75b5e830e17f1c9d91d3345f108a43e1",
+          "responseBlindApproved": "471cb3fcc670c435456b7684ca98c1bc31919a6faeda71ada835990742f386bdf5b9d80524099162e0bc481de32092df249346960ce2c3ebd82e6c1679e458cf",
+          "responseBlindExecuted": "8c6d3b2af77a24a6e4e869d882be169019bb4f344de89d66ca86b2b2f26d77a491fda971d6a8a474a70fd6df70371bf3cf91d4a116e8124539b52edfea9649ba",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -274,12 +273,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -288,19 +287,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -309,7 +308,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -318,17 +317,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "cd1c7f8ad89e0f2892d15e8afa74321b7c23e8760ccd881c32165071b3fd553ec58ebd9d1a544dd6a039c5d6df6addfe36ef30a66e2620a136ce9ed2337ee57b94a29b7301e4758d92a386293608142d407edb17794fb85050ace4f4a50fefc6672a1480c7e6d4fb3d17498b2524b43233e673bdcab9d992b6c6c69ff7e7e5570ac6e3dacbfbbf4c07dee9214975fb6325c0232ba2026eb81bd258f9e7a7213faeda8f7fc094649fd6a0a945b0baf87d08088d06f358ba5369da677c761aab512d2777afa6b3e73a5b6f953e06d1e06ca128e063519df24e90767ffb05d9701d301e1fc899812baba51b8c6ea883871a41762f410b1cbce79e53db3639d902f7",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280000,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
           },
-          "signature": "0znvxgQvWNz/3GKp+fd0AdU2i9ZGDo98J2bMs0QRruiacmjiaHnL8sYDjmiVUn5Bcoynj+3aeAPlvivyarOuAA=="
+          "signature": "hIzxtU6w9WRUDlDpa1MTcDf7a3Zn0iYVFdYfjZreV/1iMkqL1oLNGfgUzq0TAP42IEr2KpGq7ZAljkoa6UgtDg=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -336,16 +335,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "960eccdb22eab82628dee602b03b856e85b69d827e940b1c31d71b03f5c023d3b4039316e6f73f85fc1a4ef9714a23e50cabef3697c022e5a0a2f77f95052fc763c250eae3fc3b32bc74ce02a9b96e78b84a39eb0aa921ac2b0e61bf5088949d148e01d059e5cbdab1ca349b7390735298b6813e22e2a77914a3aba08c48d4918715e33b29b06125dd950469b28600cc11dd50a06b12d19a2c94f1e3a2bf17089dce9cd4c781bc40ffc45373b5a5841081d9463febbd358da05d7e0ecabf94331fce0ad35957acf74a5ed7c0489e984be64d466e4958ef64ca7a85e9531f86d007b5f825bfd47f55440f4005c4a01ee64853597dccfd976a89d7fff068dd857b",
+          "commitment": "571fa87d849b2aaf8e10793bec4f09b56556b781b8b7fa22d8284b71d3b21b0e78b97460c22003710cb53cd4ae4d28cd10cfcc109d3bbac68b1ba268edf10153b09ac6f8a323dc4c013f9bc4a70a86b600ec81336b2f7c7c51093dbb06386702a263c35768ccf2c20238c6e65b0a80459e61c15f833fb8aa1c611a03e3844161bf50a594518a32306e8d8fb3591f823198dec9e12861e44b5824d7bd4b04a902182e7d05bb051d77ab9a93b5a2b0f4b6586a47f74b4947f87e4890024659684cd2a93c24c2cd2b710f0ecdf23fb2331cd75c1daa990b938996c1a29c7fc61f28061d84b172cc412f3adac32483b82f1e21661d87f09d9118b01d80a947ae383c",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280060,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "h5QCPGJ4lOjXvzJ8yZxnRPA/ZYL45r789NLRHw2pQUFuPAJH0LnFKWCm5HW0r77Zq95YFPwnmfsTd51wzvxWDg=="
+          "signature": "Bq1eRKTZrw7Jcy/I9FTFuTXB2pl2tOMS5JQuF0ISXga5i1JVni7Bk8hB3y7aX2ux5HUcjbtdIVZwbG1yr3rUBA=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -354,13 +353,13 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "960eccdb22eab82628dee602b03b856e85b69d827e940b1c31d71b03f5c023d3b4039316e6f73f85fc1a4ef9714a23e50cabef3697c022e5a0a2f77f95052fc763c250eae3fc3b32bc74ce02a9b96e78b84a39eb0aa921ac2b0e61bf5088949d148e01d059e5cbdab1ca349b7390735298b6813e22e2a77914a3aba08c48d4918715e33b29b06125dd950469b28600cc11dd50a06b12d19a2c94f1e3a2bf17089dce9cd4c781bc40ffc45373b5a5841081d9463febbd358da05d7e0ecabf94331fce0ad35957acf74a5ed7c0489e984be64d466e4958ef64ca7a85e9531f86d007b5f825bfd47f55440f4005c4a01ee64853597dccfd976a89d7fff068dd857b"
+            "approved": "cd1c7f8ad89e0f2892d15e8afa74321b7c23e8760ccd881c32165071b3fd553ec58ebd9d1a544dd6a039c5d6df6addfe36ef30a66e2620a136ce9ed2337ee57b94a29b7301e4758d92a386293608142d407edb17794fb85050ace4f4a50fefc6672a1480c7e6d4fb3d17498b2524b43233e673bdcab9d992b6c6c69ff7e7e5570ac6e3dacbfbbf4c07dee9214975fb6325c0232ba2026eb81bd258f9e7a7213faeda8f7fc094649fd6a0a945b0baf87d08088d06f358ba5369da677c761aab512d2777afa6b3e73a5b6f953e06d1e06ca128e063519df24e90767ffb05d9701d301e1fc899812baba51b8c6ea883871a41762f410b1cbce79e53db3639d902f7",
+            "executed": "571fa87d849b2aaf8e10793bec4f09b56556b781b8b7fa22d8284b71d3b21b0e78b97460c22003710cb53cd4ae4d28cd10cfcc109d3bbac68b1ba268edf10153b09ac6f8a323dc4c013f9bc4a70a86b600ec81336b2f7c7c51093dbb06386702a263c35768ccf2c20238c6e65b0a80459e61c15f833fb8aa1c611a03e3844161bf50a594518a32306e8d8fb3591f823198dec9e12861e44b5824d7bd4b04a902182e7d05bb051d77ab9a93b5a2b0f4b6586a47f74b4947f87e4890024659684cd2a93c24c2cd2b710f0ecdf23fb2331cd75c1daa990b938996c1a29c7fc61f28061d84b172cc412f3adac32483b82f1e21661d87f09d9118b01d80a947ae383c"
           },
-          "challenge": "d79101e7de4d0867ad9dd7e2630a1eb51f75ec4c78ada94f4d17d55e7f9fe82a",
-          "responseMessage": "9e9995b8a2d67e4f72610e1fcd68cccafef3268ec87f4c95042b28447af1ea03c4c3eeceebedd94ff16c766501c7e041c6f3752c0c84cb74a9ea2b387e03fdd0",
-          "responseBlindApproved": "cce7519475d8a1b95deeae456ed0f0a407a5bdff401db5cc9fd041fcbcaa7822dfc2569aeed6a9bb3a6725dc09c8ac79e1ecf66e07b088fc483f7b15b08d3cb068c539986021becf05d9670161afb986d6d04d00fd2c5e6386ec8c7be7fac46e",
-          "responseBlindExecuted": "8ba3e5d2ca95b751eef6428f904dd536a8b67f277c1e1e2cb3e157fd4321018fa2a594a7745ed1dddfef86867f3c4bd649b102bde8ee5cb663fe14c89fe0228a91e77b7682849fa665a3a05976da2f7b163eba54881832a8d3a60d1bb423e170",
+          "challenge": "e7d20965c47e2dbce1460b89963ab48a44ec412e685f4c60354924eb85f82402",
+          "responseMessage": "34200481c7dd6fb280b6f8385a280aa72730300649403e6d67a55145143e639f2444e3c99ddf5f0ab1d3a123e744ec5dd314d0026acab498551e5d1997cddeb1",
+          "responseBlindApproved": "d30d6616a8f7b57a2452b63ec1b43a203ea49d5a79a86f92a1352c2ff5e81d18ebaf7a766b9b1d638a38d97963e7d3a6083aee8989c5e4722005172dd87db18b",
+          "responseBlindExecuted": "4178a3e45ef4fe46830e374edd9f8208f32ed3f7beed96b3f92151654390bf91259872c193f3bf91365ef7ced3190d4ee726f05ff72c4c4cd046058b0aebde95",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -381,12 +380,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -395,19 +394,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -416,7 +415,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -425,17 +424,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280000,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
           },
-          "signature": "0jnvxgQvWNz/3GKp+fd0AdU2i9ZGDo98J2bMs0QRruiacmjiaHnL8sYDjmiVUn5Bcoynj+3aeAPlvivyarOuAA=="
+          "signature": "kAzTDtrldZdwPH8WmB3ew77X4ZjQMOwG00qVJXFYiMw0jP1urvkpYBWdCRg4y5UHvVtO0SQza47tYDn6W/CHAw=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -443,16 +442,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+          "commitment": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280060,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "KbwIIlD0yNcfmw/7+XmWjV51DBHg8rIWIreuIcdMxuxtzduzP/cNX+EhzHqG0VH+4JS6VW0ps6oN/TWsyCxLBg=="
+          "signature": "xwafI+pzBzki/K3oE97i0Vrxmb8Ha2rYkFJW9qogAGuQ4rNKoivW9o968+Sd0St8JSINEIWucEZntIZhznWyBw=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -461,13 +460,13 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+            "approved": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+            "executed": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2"
           },
-          "challenge": "bb31fa8eb3edd154336b72689366241f6fdf0cbe32c912b623531375b5f30f70",
-          "responseMessage": "8da26f52f2ad616a80e5c7a95351f8693db9e7e8dc64885094ecd4512be1b6f172cb5a3931de3175d38bd4503bcd6d41b947f78c18fc07ee619d986babf3c70c",
-          "responseBlindApproved": "b1ef8cfcb19617afa8220f7c7762b46a75e88defeeeca7f63c77a09a18967186c02bbc15319548b72ad9780ad667b071e8945901697c7135b519b1cbdbcd4eaf8ce58a081eb7c4a6f6dd6e7237e10d25bcad706bc124b609bb18e4cf699c1604",
-          "responseBlindExecuted": "7943086539f35a9ff058f5fc54c403397c572c39ac849cf679a07426667519adafa288611d5206399ad79e1ce6e7e62db881850663dd1219f8200877d9c157e344b7557f062e3859476e48ce76c12f94b094ee33b658633f72305c2061ec46e4",
+          "challenge": "dbc320d5622974789c3083adc0467c654f02d463a52fa8988fe571e8d1319c46",
+          "responseMessage": "cb7abcb11e8c08a374316a996773f77ff6869a4bbd7db3cc8a7a62d33f6c2151cb6d0fba4adc6bc06f0c3c4b68780a8a75b5e830e17f1c9d91d3345f108a43e0",
+          "responseBlindApproved": "471cb3fcc670c435456b7684ca98c1bc31919a6faeda71ada835990742f386bdf5b9d80524099162e0bc481de32092df249346960ce2c3ebd82e6c1679e458cf",
+          "responseBlindExecuted": "8c6d3b2af77a24a6e4e869d882be169019bb4f344de89d66ca86b2b2f26d77a491fda971d6a8a474a70fd6df70371bf3cf91d4a116e8124539b52edfea9649ba",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -488,12 +487,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -502,19 +501,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -523,7 +522,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -532,17 +531,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280000,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
           },
-          "signature": "0znvxgQvWNz/3GKp+fd0AdU2i9ZGDo98J2bMs0QRruiacmjiaHnL8sYDjmiVUn5Bcoynj+3aeAPlvivyarOuAA=="
+          "signature": "kQzTDtrldZdwPH8WmB3ew77X4ZjQMOwG00qVJXFYiMw0jP1urvkpYBWdCRg4y5UHvVtO0SQza47tYDn6W/CHAw=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -550,16 +549,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+          "commitment": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280060,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "KLwIIlD0yNcfmw/7+XmWjV51DBHg8rIWIreuIcdMxuxtzduzP/cNX+EhzHqG0VH+4JS6VW0ps6oN/TWsyCxLBg=="
+          "signature": "xgafI+pzBzki/K3oE97i0Vrxmb8Ha2rYkFJW9qogAGuQ4rNKoivW9o968+Sd0St8JSINEIWucEZntIZhznWyBw=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -568,13 +567,13 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+            "approved": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+            "executed": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2"
           },
-          "challenge": "bb31fa8eb3edd154336b72689366241f6fdf0cbe32c912b623531375b5f30f70",
-          "responseMessage": "8da26f52f2ad616a80e5c7a95351f8693db9e7e8dc64885094ecd4512be1b6f172cb5a3931de3175d38bd4503bcd6d41b947f78c18fc07ee619d986babf3c70c",
-          "responseBlindApproved": "b1ef8cfcb19617afa8220f7c7762b46a75e88defeeeca7f63c77a09a18967186c02bbc15319548b72ad9780ad667b071e8945901697c7135b519b1cbdbcd4eaf8ce58a081eb7c4a6f6dd6e7237e10d25bcad706bc124b609bb18e4cf699c1604",
-          "responseBlindExecuted": "7943086539f35a9ff058f5fc54c403397c572c39ac849cf679a07426667519adafa288611d5206399ad79e1ce6e7e62db881850663dd1219f8200877d9c157e344b7557f062e3859476e48ce76c12f94b094ee33b658633f72305c2061ec46e4",
+          "challenge": "dbc320d5622974789c3083adc0467c654f02d463a52fa8988fe571e8d1319c46",
+          "responseMessage": "cb7abcb11e8c08a374316a996773f77ff6869a4bbd7db3cc8a7a62d33f6c2151cb6d0fba4adc6bc06f0c3c4b68780a8a75b5e830e17f1c9d91d3345f108a43e0",
+          "responseBlindApproved": "471cb3fcc670c435456b7684ca98c1bc31919a6faeda71ada835990742f386bdf5b9d80524099162e0bc481de32092df249346960ce2c3ebd82e6c1679e458cf",
+          "responseBlindExecuted": "8c6d3b2af77a24a6e4e869d882be169019bb4f344de89d66ca86b2b2f26d77a491fda971d6a8a474a70fd6df70371bf3cf91d4a116e8124539b52edfea9649ba",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -595,12 +594,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -609,19 +608,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "K4Qcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "Rou7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -630,7 +629,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -639,17 +638,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280000,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
           },
-          "signature": "0znvxgQvWNz/3GKp+fd0AdU2i9ZGDo98J2bMs0QRruiacmjiaHnL8sYDjmiVUn5Bcoynj+3aeAPlvivyarOuAA=="
+          "signature": "kQzTDtrldZdwPH8WmB3ew77X4ZjQMOwG00qVJXFYiMw0jP1urvkpYBWdCRg4y5UHvVtO0SQza47tYDn6W/CHAw=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -657,16 +656,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+          "commitment": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280060,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "KbwIIlD0yNcfmw/7+XmWjV51DBHg8rIWIreuIcdMxuxtzduzP/cNX+EhzHqG0VH+4JS6VW0ps6oN/TWsyCxLBg=="
+          "signature": "xwafI+pzBzki/K3oE97i0Vrxmb8Ha2rYkFJW9qogAGuQ4rNKoivW9o968+Sd0St8JSINEIWucEZntIZhznWyBw=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -675,13 +674,13 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+            "approved": "191906ef8761b957e8e0c0d17c6cfc42e5e7a39897a39d0cd17c14d48823ba7fe8a711a0ea9f5ad20472216d87afbb77abcdff3271eaceb7e9082bc0e1611b765aceade333c7c86ade4c5bd9df3950585f41972803ffc5cb0b1cdce30d069bb0480eeb956bb56ee401bc9f84151bb9677d2a5e029539ede06ec0d812cea7376c3df7d2bf44ac928a9f333a7d42bd4e0cdd020928adc56aa6b0ea57c0a9e599e647580dba689b68e258c81da57013f28d46d15135fe1a1807f6a79ef302138456c1133434ae5deec124a728bfbff91669a499a55dee49717d2105846c8270336a3f06d79d22a0eaa113c855bb65d77f14854a1292df6a1aa796beda49094d841e",
+            "executed": "3645816480041d92f99c38132b6289036cf0c3b32b3473a6fe4ec7470f8906120bde759fdde54998cabd4c037530cf6aa1f934a05c0cefee8bd6b6d98e63e8ccb0b8172c369006889d39cdf040514049ed2c31cef52451cd82c17d165597c6ad5a7dc4902cec796dddd3b4048431abb81bd2632f7655843c9bd37aa0015ae771d61dd60412c5edc332c08306d1ea65e546271c4db8b0541f1b9bc3b0250dee036ebd73306d578e8bd317e5e1f876b62ba2e5926cc36e594e6afc492b0c3c828070f1f404dc5e05b388b9009383fd03e321e72291b9831a1dba8c522c3eb858f501b2f7611b186c612bf5254ac2f81453ed445a8233ee85a037cae1624eecc1a2"
           },
-          "challenge": "bb31fa8eb3edd154336b72689366241f6fdf0cbe32c912b623531375b5f30f70",
-          "responseMessage": "8da26f52f2ad616a80e5c7a95351f8693db9e7e8dc64885094ecd4512be1b6f172cb5a3931de3175d38bd4503bcd6d41b947f78c18fc07ee619d986babf3c70c",
-          "responseBlindApproved": "b1ef8cfcb19617afa8220f7c7762b46a75e88defeeeca7f63c77a09a18967186c02bbc15319548b72ad9780ad667b071e8945901697c7135b519b1cbdbcd4eaf8ce58a081eb7c4a6f6dd6e7237e10d25bcad706bc124b609bb18e4cf699c1604",
-          "responseBlindExecuted": "7943086539f35a9ff058f5fc54c403397c572c39ac849cf679a07426667519adafa288611d5206399ad79e1ce6e7e62db881850663dd1219f8200877d9c157e344b7557f062e3859476e48ce76c12f94b094ee33b658633f72305c2061ec46e4",
+          "challenge": "dbc320d5622974789c3083adc0467c654f02d463a52fa8988fe571e8d1319c46",
+          "responseMessage": "cb7abcb11e8c08a374316a996773f77ff6869a4bbd7db3cc8a7a62d33f6c2151cb6d0fba4adc6bc06f0c3c4b68780a8a75b5e830e17f1c9d91d3345f108a43e0",
+          "responseBlindApproved": "471cb3fcc670c435456b7684ca98c1bc31919a6faeda71ada835990742f386bdf5b9d80524099162e0bc481de32092df249346960ce2c3ebd82e6c1679e458cf",
+          "responseBlindExecuted": "8c6d3b2af77a24a6e4e869d882be169019bb4f344de89d66ca86b2b2f26d77a491fda971d6a8a474a70fd6df70371bf3cf91d4a116e8124539b52edfea9649ba",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -702,12 +701,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -716,19 +715,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -737,7 +736,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -746,17 +745,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "6a683c52b7e3a541bce63a26ea1e41d41e75fef59a4d56839629e665ece2d5bcd178ebd321680c3e10e7740060f8bd6a10dbfde6b706d120b34c552dddef9291f72552ea2fd2ca84ff7bb5276f405c598ebe9a47508b7a34edb6877cb606e47970b4b399d87d5a55aaebc6f000fb14d081b6c819263081c6d10d9b963b1b2ad06f40374b584579488079aca9e444908bda933e2e4af2b29ea28b8e473109814b943101c6f9c68f10d91b4796d31ac5c4b9c9ad770bb5e252672340b3fd0c4aabd5090a9cbf080687f9431500d0ab58b3f902546857a830ba0d07525051df54d90500268dfc59b68f92360219d2beea1f53f1f72f7a72edbbdb3a7c8c5067ebb8",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280000,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "d759793bbc13a2819a827c76adb6fba8a49aee007f49f2d0992d99b825ad2c48"
+            "publicKeyHex": "132d22f3597da50b0551b141078775280310d1016208eb13c4bbc75da38a201c"
           },
-          "signature": "74Nk1kdmsxXVY/hcu4f0hAqo1LPPBsAVNY8Gr3QqYOsBjHG75I2R4E3j8bzjtPjd/ASd/9tHfAJsitSID2g0DQ=="
+          "signature": "2FsABiq7khJyUoYk1jgzk1CAITS9U9KmbeV7EyYML0TeXtVWuRpo1k6Vyo+IXCjOC1xrm6rjXr1vK5tINKDuDw=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -764,16 +763,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+          "commitment": "87976b001ffb078fe7359c9163fbdb29f255679a18e548acf2495d8104559bd050339ed0525e96cfedf25ad0c4a04e024f765c7201d45cf956483390d095047af6cb5ef4cf0bb485eb63c1b55decaefc696b2cf29339fcdd2d7f0fcb9970a905525212047026df0988be48441205cb629cfe0907859a90051aaf0a0e864c8e76f551a4a575429e27abd28beda1b3371ae4c6c33feb041da2d3a3d56898bb0e182db2d54afb4af7f0bd41245f5e8b00f7e8f3fecba991ebf95de8c60b796a8d9f046c61bf5544b3417bebcbd0dcc44954612f211ae444f2e42549c184d00707ef1ca42309352f130b1b2e39daf5b447c624e24311117da53ed65ee8811b448e75",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280060,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "KbwIIlD0yNcfmw/7+XmWjV51DBHg8rIWIreuIcdMxuxtzduzP/cNX+EhzHqG0VH+4JS6VW0ps6oN/TWsyCxLBg=="
+          "signature": "Qaa1lCJifYNPRLqhIAfNKg2BKmMSD1fw74L3FY4sCYIvE1xdbXfctgTQ+nqZ2AT//XLT0joeWVtTI13R79pcCQ=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -782,13 +781,13 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+            "approved": "6a683c52b7e3a541bce63a26ea1e41d41e75fef59a4d56839629e665ece2d5bcd178ebd321680c3e10e7740060f8bd6a10dbfde6b706d120b34c552dddef9291f72552ea2fd2ca84ff7bb5276f405c598ebe9a47508b7a34edb6877cb606e47970b4b399d87d5a55aaebc6f000fb14d081b6c819263081c6d10d9b963b1b2ad06f40374b584579488079aca9e444908bda933e2e4af2b29ea28b8e473109814b943101c6f9c68f10d91b4796d31ac5c4b9c9ad770bb5e252672340b3fd0c4aabd5090a9cbf080687f9431500d0ab58b3f902546857a830ba0d07525051df54d90500268dfc59b68f92360219d2beea1f53f1f72f7a72edbbdb3a7c8c5067ebb8",
+            "executed": "87976b001ffb078fe7359c9163fbdb29f255679a18e548acf2495d8104559bd050339ed0525e96cfedf25ad0c4a04e024f765c7201d45cf956483390d095047af6cb5ef4cf0bb485eb63c1b55decaefc696b2cf29339fcdd2d7f0fcb9970a905525212047026df0988be48441205cb629cfe0907859a90051aaf0a0e864c8e76f551a4a575429e27abd28beda1b3371ae4c6c33feb041da2d3a3d56898bb0e182db2d54afb4af7f0bd41245f5e8b00f7e8f3fecba991ebf95de8c60b796a8d9f046c61bf5544b3417bebcbd0dcc44954612f211ae444f2e42549c184d00707ef1ca42309352f130b1b2e39daf5b447c624e24311117da53ed65ee8811b448e75"
           },
-          "challenge": "5d2ef4cf9b017f2809fe9f6fe93a7a5bee4989ee1d8211b2ed8604b5006c1133",
-          "responseMessage": "556ad2bff9dcdc0a4df6db26a7d508809e808b5e41e83d859d2d40c72db915cf4a3c616af111a231a8b8c5947cc911e4dd59ac15c23fd4678aeda348a4a0d0ea",
-          "responseBlindApproved": "5892fcb5583c70afefe9f5fb8a4701900e9edca825713961c75f94f23d143064d714ca3f614bc3aa04bb76c0ad1a0bc04d3d8080a0b99335ea6c4e9a26a4dd0eabaa5fb9c15bdb7011ac4e7ae1ad87f4f311bf0f183d70868629be56a5d853ef",
-          "responseBlindExecuted": "3c5cd47a93d64cbf4157c4b54b28f581ba59094483db791a4767bc57857ed85a9dab17f9e1b0dcff889b9855386b4f10363570093245030945da34b0341fc02cc8840fcded80e3f37226f2671c7626ec994d5eb2829b7a31d82d2979fdb15d5e",
+          "challenge": "af5c2a4121d33ba6815b63d9fc140fb4393455abb4f6af663b04f6b54655184f",
+          "responseMessage": "6f76c15fbe34e077abb255005486a8917d147de988d97c01c79e2cac9460ce6c71e35fca512c11ef2ead25cf46b70a12c621a66759c0f5d0e56014a84ea9d278",
+          "responseBlindApproved": "a3e973a23f209cb7b60c2bd391d6f60391bd42506291073cc846e2f05b53d06fe1ecd23d5c87e6383192a36af6116cdfb7cc20ef014184570a70fcdbefb4374d",
+          "responseBlindExecuted": "62d46b24445f1a1be96a89d06a2929e78a018b7e53b826e556ee1d676c29ef7ce3318b277797f51cf17c3e77d3cde286a0ace474078a3b30df4dd69f961befed",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -809,12 +808,12 @@
             "grantId": "VF-CG-02-GRANT-APPROVER-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "human:vf-operator-7",
               "role": "TREASURY_APPROVER",
-              "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -823,19 +822,19 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KoQcp8WgmEExUsVh1l6uXQStWwJoxCbN3D32ChrU5p9qKc705K8NvJFRTb+lbvANEcRnafwnb3LPdTcanNrXBQ=="
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
           },
           "agent": {
             "schema": "vf.authority-grant/1",
             "grantId": "VF-CG-02-GRANT-AGENT-001",
             "issuer": {
               "role": "TREASURY_ROOT",
-              "publicKeyHex": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
             },
             "subject": {
               "principal": "agent:vaultfire-mock-agent",
               "role": "PAYMENT_PREPARER",
-              "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
             },
             "scope": {
               "operation": "mock-prepare-payment",
@@ -844,7 +843,7 @@
             "validFrom": 1799280000,
             "validUntil": 1799280900,
             "note": "synthetic authority grant for an offline conformance fixture",
-            "signature": "KnXw+Ne09rYcRH2K2F9670qpmxZjUoglNe5ZduXRJVy7UnG1PBrwUbHsQwIUtNSRB+DnPxO4y5tPstVb6oDFDQ=="
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
           }
         },
         "approvalStatement": {
@@ -853,17 +852,17 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-          "approvedExecutorPublicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+          "commitment": "bd7078efce7ed302b39518f3f104f51ec8896a2c186cb4b5d016abeb2e2e89fd29420e970129d5a806fe06efa8724fcdc02a940af24964af6d2039b62c054439d6ff26762ec1da665f6033e34772c06e2aedf0139b04531472a5492d80595c208270173a1a953b96706ab20a228ef869323eac4dd42e6d02e55be39a41b72b072213a12139e1bdd1f065fdc7a2b7f9e49eb03a3cc2f3d014a06497a56043fd670b86c419aa8d1f6fb55a7c83cfaa0a871b61a0367bf1695b0f78938c7050b304e23ae30c706c68bdd985f9ab947f6dc60ce98d4e257e38616c9c607aec10aabdf3168edb41523ada372292d0034ed1e84d27954adb696564bd4664334479cb77",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
           "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
-          "authorityGrantDigest": "sha256:4f9b6acefa76ffde54f85935e9128e07adb8a86f5fd1cfd214a63cc8cee9b51c",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
           "approvalEpoch": 1799280901,
           "signer": {
             "principal": "human:vf-operator-7",
             "role": "TREASURY_APPROVER",
-            "publicKeyHex": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0"
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
           },
-          "signature": "f4FhJqJviR2IEEd41NsosvVAJ+Ki+OGBWzgAaW1isqZaWi/1vd1VuvFyYQUiefefUuUFebJ/94Yx7kDDS6YnAQ=="
+          "signature": "KWTF7+tvsh7ElrGaCoLwMNWmCi20cS11x/1/BBddVeq5VrHmh4HWXpdd88+sNzIcd/jp9p1izZ1cqmiriRlqBA=="
         },
         "executionStatement": {
           "schema": "vf.execution-statement/1",
@@ -871,16 +870,16 @@
           "approvalId": "VF-CG-02-APR-001",
           "executionId": "VF-CG-02-EXE-001",
           "operation": "mock-prepare-payment",
-          "commitment": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946",
+          "commitment": "1d2a0597087087af76be6e937cddc21a735f8ae404599049d48f12acbe529f5d5584ffd038b403ec66de801f37912df56b735d902e7ddbd5047d1375ab209baaef68b2dba8a8398876f9d0b405a5e1369c01531a45e9b0106b23cce29f12d43a1cc1cc7c5972f882ec4e703debdcb3177e7b72ca4c8e90a1c2ce9e9bb831e17e41b9c20e8f117fb3b5ea04f1b18e5771200fcb5a097475ccd3f670a88690e1b749e3ca2cc8f8b0b7b4c6f0208d6cf6807897bb2aa163d9aa151caada7f424aa00425df77d4be50775155cb6425ad69a4fb5081a0d1d427717c273c0bfcfe88f94b1014d087554eec6d87509fcfc05f5a73db5733d12b3d5880f94d2fd8a16491",
           "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
-          "authorityGrantDigest": "sha256:b0bc2d6bd26ba4d26831d7212762af2f956bca504fe74c80198427581b526418",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
           "executionEpoch": 1799280961,
           "signer": {
             "principal": "agent:vaultfire-mock-agent",
             "role": "PAYMENT_PREPARER",
-            "publicKeyHex": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
           },
-          "signature": "c1/nXgnkCt3jbcRZytpaIJEDAIDrXOB4wQ6zsPGf6qWrl9H+lTE51ayOO2O3/YPJ6x+6y+U34KvvubJoMvJ5Dw=="
+          "signature": "hbWoYG24AySjtNGsmV/Xhr+8LpbjDArO8keldn1L6fcnoV2qh0PJzKzWqPJzoAHudP6jB2xV5vvexbQCNoW8DQ=="
         },
         "equalityProof": {
           "profile": "VF/EQ-PROOF/v1",
@@ -889,13 +888,441 @@
           "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
           "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
           "commitments": {
-            "approved": "1d825bfba1a77c318be081b77e4fd2a7f0931e870f44213908fac9f8f967bc611512ba5270a9b3f6d06b1e6e6a5a14f06f54797782815e59e007cc2be9da38301dac2df538fb6270d09e0ce9f0145793387abd7e2ef8396763fcd7a9c7dc7b62980a028b842b566f3484b3413406d4c7d1a388e4c9f1d2153e9fded6a2bd94084616e08e279b542dbbd3545a656dc9521b021ea9df40e1fcae8a122f5746fb1b42aed548520c0be080be37799e31eccfbab5abbb76a7d8dfbc2ba140eb4a8348307436c50d6aef38a770b3ebd88d359d17ca8bb12b7c0df6ba33bd9d743014aa8ffed6b442aa816f7a6d15d8216004cf2c82acf4ab47a16b4fe76dc3bb993a9d",
-            "executed": "3b526204f2e8ee51f14a7fbe37f91ab8b7a1f46b8dd81fef69982d3e39001a3555a101f465726932dc3642b654ba827e1e45712de07cb60c3ff5402db31e8243b488ee830490ec33ce57950c496da201eea54cc3750ffb9557f86eeb8bcda691c8f06903ebca7123bc9d7b385738723b6d64b70bb3fe30a511a60890434321d3adf557ba5ba908f9c222d0d1888513aed8fa768d7af436a15b83430967ec0797e787c07ef13e60ec5280ea8a4df97459a1393427e13ed1a37b09e694077aafc8d0ee0ee3c4ccdd817d72fd16e42ebe77f070ca95fe77d3fd9772f980d042a7de684480581d25931499f218f3342dcb6ce1d46c9854dfd7443efe38dece98e946"
+            "approved": "bd7078efce7ed302b39518f3f104f51ec8896a2c186cb4b5d016abeb2e2e89fd29420e970129d5a806fe06efa8724fcdc02a940af24964af6d2039b62c054439d6ff26762ec1da665f6033e34772c06e2aedf0139b04531472a5492d80595c208270173a1a953b96706ab20a228ef869323eac4dd42e6d02e55be39a41b72b072213a12139e1bdd1f065fdc7a2b7f9e49eb03a3cc2f3d014a06497a56043fd670b86c419aa8d1f6fb55a7c83cfaa0a871b61a0367bf1695b0f78938c7050b304e23ae30c706c68bdd985f9ab947f6dc60ce98d4e257e38616c9c607aec10aabdf3168edb41523ada372292d0034ed1e84d27954adb696564bd4664334479cb77",
+            "executed": "1d2a0597087087af76be6e937cddc21a735f8ae404599049d48f12acbe529f5d5584ffd038b403ec66de801f37912df56b735d902e7ddbd5047d1375ab209baaef68b2dba8a8398876f9d0b405a5e1369c01531a45e9b0106b23cce29f12d43a1cc1cc7c5972f882ec4e703debdcb3177e7b72ca4c8e90a1c2ce9e9bb831e17e41b9c20e8f117fb3b5ea04f1b18e5771200fcb5a097475ccd3f670a88690e1b749e3ca2cc8f8b0b7b4c6f0208d6cf6807897bb2aa163d9aa151caada7f424aa00425df77d4be50775155cb6425ad69a4fb5081a0d1d427717c273c0bfcfe88f94b1014d087554eec6d87509fcfc05f5a73db5733d12b3d5880f94d2fd8a16491"
           },
-          "challenge": "7014a28d6ca5523087345f3108ad5166d17570cc20a573248a73848018c3db2c",
-          "responseMessage": "60b7a93b1a05f3723df4dee1cc41b7fcfdb3bc543bd0d3e9219ad748227ab6f7b67a4859b798b66cebc1d7dde8d63ba175a2e8a0bd220373553c5b1968968164",
-          "responseBlindApproved": "6a895f93558e1083f2218961de0735cc2e0e822def411cbf65656a8b8e56a59de72c78f388cff6eabc6873158cb487e18608895bab90021feccb7ae2eeb36e1fef1318f25c433d216d017afcbeb2d21c4537f6004decb539e603d8b343dab0e0",
-          "responseBlindExecuted": "489a984f10d807037055f9c44d3e5063554dea0c8a38efdaacc265a80d55567042fdfb9726f61b3988dd53096892c68147555be61ab5103cccba3be36b0800228094105c6c4d31bc90ed0d269fc3dd8a074795cf43737bca39c7815bccb7b76c",
+          "challenge": "b765e18b253d43893240e5dcb6737a8ea51893dbfd2c1877fff8c15ffbc2ce04",
+          "responseMessage": "6066b658a3bfdbd44010c05fc8243c3c604fd28d397b22a21330344d5110bbfa9f6a588f310d7db875794a368bf3982da40c96c6e04cce11ebbc25a2cc5ed9c",
+          "responseBlindApproved": "7ecd278c3636ee2947d844b6032d5c5a4c8262ec03a0046c223403aeca2135a316dba0687812dd128c3f1445ba0185005f2ea1990c8bc28d97cb411ddfefd57c",
+          "responseBlindExecuted": "7f457e975bc36d714672622e109f2b245f2a561665303316866e5035d88a5ba521a73b0a9be60a949c868c8b18cdbddc78538cd4d761c82a5c6408b530006296",
+          "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
+        }
+      }
+    },
+    {
+      "name": "executor_not_approved",
+      "description": "the approval is validly signed and names a different executor key than the one that signed the execution statement",
+      "expect": {
+        "outcome": "FAILED",
+        "codes": [
+          "EXECUTOR_NOT_APPROVED"
+        ]
+      },
+      "bundle": {
+        "authorityGrants": {
+          "approver": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-APPROVER-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "human:vf-operator-7",
+              "role": "TREASURY_APPROVER",
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
+          },
+          "agent": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-AGENT-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "agent:vaultfire-mock-agent",
+              "role": "PAYMENT_PREPARER",
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
+          }
+        },
+        "approvalStatement": {
+          "schema": "vf.approval-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-payment",
+          "commitment": "50de8800e377351541f3b8e9137bbeb99a42f696542e35ed6720cf9565ffe19d56db1c78433d3b47ea2f1e0b10993300bcb857332f9a3ce505e5489b3fc4d648b7344aa93002542af01da8a0f456d3a22e787317782de1d5ba847b2bdb11d00827311e2ac3f2c308373bf9230262e10afb9401d576c996a1885783d915bd9e1a486fac43722393046a363501b038541ef6e085c46e4ad85f0a3603a6f0a26372065b4984565ad14a8ea60bbbb5fbba6be559c583c633c4bc0e53ad4b3d3769b430c1f3553726e6c1aba886b1f2fd5fbe7dbfa8f217e245cbda3f685ba8bc7a7c9e3b7404f4588d5e3dc3113135bcb1d3ae053e6a69fd7708665e9018760e1c54",
+          "approvedExecutorPublicKeyHex": "132d22f3597da50b0551b141078775280310d1016208eb13c4bbc75da38a201c",
+          "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
+          "approvalEpoch": 1799280000,
+          "signer": {
+            "principal": "human:vf-operator-7",
+            "role": "TREASURY_APPROVER",
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+          },
+          "signature": "YY2pmnEwj6+7CCqyRfoVot4UH5x9eh0++9rYbzfWB1qiGgJ5bXsizuradehvt6AWAumCA6mcp0dDyMCPF6vHDw=="
+        },
+        "executionStatement": {
+          "schema": "vf.execution-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-payment",
+          "commitment": "69a0dd955a5a4369892572908c048cd303c33e7e110375cbc1c4907487f41af6043c91d4d4ae019c5b5c7c152524e7e1a8f5088c582da703ccafea60afb062b9cd1400d1dc88323439cd8623026b63303bd68ff80769c8e3f015f65380bfd5fcac67a8b428c668073c2910446ad0d2877c44a916755c607697fd5956d606c8483005223ad2808409d9d0fd1fbf39c00d0717bca8e661a0e6756ab01dbed3bc15bcbc5f343519438d608468d90a2331bed66e0b175c9e19d76511d86e07335fcb75b4e6aefda3f50c2b011bebd6a70334ff1cf277116c4fd7df54a444081dfc5ec8c2d1f767ad5965fe770b9288231e15674374610a4d542edda720ae5febf19c",
+          "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
+          "executionEpoch": 1799280060,
+          "signer": {
+            "principal": "agent:vaultfire-mock-agent",
+            "role": "PAYMENT_PREPARER",
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+          },
+          "signature": "IfvR4iObiYQ3AsLOMPg2oNqaaitp6T6t4hRarBN98vR4U1eoJmvJDvxnwp2QiAr7UDpjkrG8H8gBru4nXV4ADQ=="
+        },
+        "equalityProof": {
+          "profile": "VF/EQ-PROOF/v1",
+          "group": "RFC3526-2048-MODP-14",
+          "hash": "SHA-256",
+          "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
+          "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
+          "commitments": {
+            "approved": "50de8800e377351541f3b8e9137bbeb99a42f696542e35ed6720cf9565ffe19d56db1c78433d3b47ea2f1e0b10993300bcb857332f9a3ce505e5489b3fc4d648b7344aa93002542af01da8a0f456d3a22e787317782de1d5ba847b2bdb11d00827311e2ac3f2c308373bf9230262e10afb9401d576c996a1885783d915bd9e1a486fac43722393046a363501b038541ef6e085c46e4ad85f0a3603a6f0a26372065b4984565ad14a8ea60bbbb5fbba6be559c583c633c4bc0e53ad4b3d3769b430c1f3553726e6c1aba886b1f2fd5fbe7dbfa8f217e245cbda3f685ba8bc7a7c9e3b7404f4588d5e3dc3113135bcb1d3ae053e6a69fd7708665e9018760e1c54",
+            "executed": "69a0dd955a5a4369892572908c048cd303c33e7e110375cbc1c4907487f41af6043c91d4d4ae019c5b5c7c152524e7e1a8f5088c582da703ccafea60afb062b9cd1400d1dc88323439cd8623026b63303bd68ff80769c8e3f015f65380bfd5fcac67a8b428c668073c2910446ad0d2877c44a916755c607697fd5956d606c8483005223ad2808409d9d0fd1fbf39c00d0717bca8e661a0e6756ab01dbed3bc15bcbc5f343519438d608468d90a2331bed66e0b175c9e19d76511d86e07335fcb75b4e6aefda3f50c2b011bebd6a70334ff1cf277116c4fd7df54a444081dfc5ec8c2d1f767ad5965fe770b9288231e15674374610a4d542edda720ae5febf19c"
+          },
+          "challenge": "54f9f0fa2e686cb59696d8a6bdde90b9f7f02590fc68f5c4978f11afde3db345",
+          "responseMessage": "4e995fa0d15d75731e39cec8f0f9988433179252b0fea5ba7cd8e55cfad91a7fd2faa383a9b0195055a781da1e9cb749f03086763b6db2cd47e14483972dc99",
+          "responseBlindApproved": "13ce1a59ed99500bde76a90f05945893e7bf067365e0efe61c5512bc43e33944d0f5d4447bd5cf6949e7e5cbae7ca0860e5255074c766e94416b3e44f23c27cb",
+          "responseBlindExecuted": "1f1ed1682917cb5959ecc1bb37988795dd88005960e2db44bfbdcf858537b4010ebd487ba9a46c66e64a5c2c7d7569705d2f46dc5d0ffa6a479c743c9c59d6df",
+          "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
+        }
+      }
+    },
+    {
+      "name": "authority_scope_mismatch",
+      "description": "both statements name an operation outside the scope granted by the root",
+      "expect": {
+        "outcome": "FAILED",
+        "codes": [
+          "AUTHORITY_SCOPE_MISMATCH"
+        ]
+      },
+      "bundle": {
+        "authorityGrants": {
+          "approver": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-APPROVER-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "human:vf-operator-7",
+              "role": "TREASURY_APPROVER",
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
+          },
+          "agent": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-AGENT-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "agent:vaultfire-mock-agent",
+              "role": "PAYMENT_PREPARER",
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
+          }
+        },
+        "approvalStatement": {
+          "schema": "vf.approval-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-other",
+          "commitment": "de0809da5f7638ba4e0ba9d9d233e7cf3080527d0560a302844d9d340046151bf206c213ba3f02ef35bcf95e352b3e81fac3143dce67dbdd80f08a3460aff3ed6499c30fa3fef8fcbc13944df51a9f621ad60ef5844e061f30649e41f6a8cf9baf29608cb50fa681720fa769823f0bcc8b9b2072158fe1b17cd2e29b7f0400f98333f4d36c0d3a8956c8a7260d74bc5a0f6d67c9c2186ea4d3db74a958bb53e303b8035f4297147d108783d9d006e3a835ffc82b1f18a15e53f7d246194d7cac9d1aeb42e9a30bf0cd32f734a1fce071d8117c639142c071aaba1d8d3345814c1623cc48e80aace310c09b930b4c31dc72216f9d54d5a53fff89514eaa446599",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
+          "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
+          "approvalEpoch": 1799280000,
+          "signer": {
+            "principal": "human:vf-operator-7",
+            "role": "TREASURY_APPROVER",
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+          },
+          "signature": "wANIVS1Ca5sFChfbef7rIHXI9yQEdI5lGzXBZp2gkGAXpQT2Sj5eqAgnlln6WUN2W7tWgkH5iCsrEbuWG37pBg=="
+        },
+        "executionStatement": {
+          "schema": "vf.execution-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-other",
+          "commitment": "beefc207edffc49b3d45a998378b80a254904cecd7a784f2f1042f73c64a732e14d808d8e0e939efda97b6a252071320ccbbd7aca17f8fb7dc4999c3bb0c4ad948affc26b2a2cf4d9ad5c27238c4ead285eacc99bb1b3ee5ffd62bce4bf21cdb6768e335ac781ff000edaad45033d35f3ccd93135503f7f495bc603de18525874bc4fd748ec923d58d92c022db0e6ee3eb686cf0fc566c07ab3b2d13bdb376e1aa83992f6a111658cd646ff967068b470637c9c9e561c2e3c7796964db1dcef2edfcdd82d621253561cf6fe8a75b716b2c8983a6450dcc318934b601636c242212214088e9bbda4998190dd3b599da9c559e442f8d116a8e60f664efc55c4756",
+          "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
+          "executionEpoch": 1799280060,
+          "signer": {
+            "principal": "agent:vaultfire-mock-agent",
+            "role": "PAYMENT_PREPARER",
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+          },
+          "signature": "oW5MDRKbTD58U51GGX3reMl31+XXNd43V8/naVhXB1qBatlvZOEBgzljQOU+aCS28nZltAQjUpbh5E6FGnclDA=="
+        },
+        "equalityProof": {
+          "profile": "VF/EQ-PROOF/v1",
+          "group": "RFC3526-2048-MODP-14",
+          "hash": "SHA-256",
+          "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
+          "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
+          "commitments": {
+            "approved": "de0809da5f7638ba4e0ba9d9d233e7cf3080527d0560a302844d9d340046151bf206c213ba3f02ef35bcf95e352b3e81fac3143dce67dbdd80f08a3460aff3ed6499c30fa3fef8fcbc13944df51a9f621ad60ef5844e061f30649e41f6a8cf9baf29608cb50fa681720fa769823f0bcc8b9b2072158fe1b17cd2e29b7f0400f98333f4d36c0d3a8956c8a7260d74bc5a0f6d67c9c2186ea4d3db74a958bb53e303b8035f4297147d108783d9d006e3a835ffc82b1f18a15e53f7d246194d7cac9d1aeb42e9a30bf0cd32f734a1fce071d8117c639142c071aaba1d8d3345814c1623cc48e80aace310c09b930b4c31dc72216f9d54d5a53fff89514eaa446599",
+            "executed": "beefc207edffc49b3d45a998378b80a254904cecd7a784f2f1042f73c64a732e14d808d8e0e939efda97b6a252071320ccbbd7aca17f8fb7dc4999c3bb0c4ad948affc26b2a2cf4d9ad5c27238c4ead285eacc99bb1b3ee5ffd62bce4bf21cdb6768e335ac781ff000edaad45033d35f3ccd93135503f7f495bc603de18525874bc4fd748ec923d58d92c022db0e6ee3eb686cf0fc566c07ab3b2d13bdb376e1aa83992f6a111658cd646ff967068b470637c9c9e561c2e3c7796964db1dcef2edfcdd82d621253561cf6fe8a75b716b2c8983a6450dcc318934b601636c242212214088e9bbda4998190dd3b599da9c559e442f8d116a8e60f664efc55c4756"
+          },
+          "challenge": "84a5190003e181419763ec78deab5ecafbea72edd8ed01a78062f2a8565d4998",
+          "responseMessage": "638b7df5ba876e753748280ba69e223fcf753569c2d16212df9e0140ba6ed959b09fd3c87678854648725abea45adc76f8b1672a50eafc4750a07230b0cdc47d",
+          "responseBlindApproved": "307ab3f62219199eb56443d96c3eb24fc5a0ff5215830d76f8980a6b60eafc6dac5e1442df5675686169846616e8e465bdc294ce1d1aa34ac2308f0d1d87112e",
+          "responseBlindExecuted": "6ffc27261a3bf486a2ba02438a5217fea9ae4f520f79ba1f0c540437abe81e2835c87d11228960cfa09100351d0243ee802e2b71ca39d30bf0e748d0181a59cc",
+          "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
+        }
+      }
+    },
+    {
+      "name": "authority_not_yet_valid",
+      "description": "all signatures and the equality proof are valid, but both epochs are before the grant validity window",
+      "expect": {
+        "outcome": "FAILED",
+        "codes": [
+          "AUTHORITY_NOT_YET_VALID"
+        ]
+      },
+      "bundle": {
+        "authorityGrants": {
+          "approver": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-APPROVER-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "human:vf-operator-7",
+              "role": "TREASURY_APPROVER",
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
+          },
+          "agent": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-AGENT-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "agent:vaultfire-mock-agent",
+              "role": "PAYMENT_PREPARER",
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
+          }
+        },
+        "approvalStatement": {
+          "schema": "vf.approval-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-payment",
+          "commitment": "acf9015579693896550346debe12b27dbbdb40e88f146aac3208ab9a4671b0af1da57e9879b55dabcbb9b709bb47bdcabb98a56a12ec29e28d1c97cf1c4bcc2a04d4f3da83e604ed5d58fd67c5a45f1c18089856162992affef895a56b50bb78ebd36b1f88bc732f42f179f3a67d595f7dcc0a95c66842ced8140d6276170d65bec5d1fae999a84cdf72fb88c773888ed4688ddfa478fa612c1675c5bb44073674a4211ef831b977c06d88a7a040d8cb1abd8c880009c2cdb54c374f4b1ae40e25e515705616dfc3d788aa37ccd70b077a7da941875449a821de5ec13a8c62e25966cff53e6dbae69ca034a3b3f526bf6ccfae96fe3a6f3ccb408238203f70cf",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
+          "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
+          "approvalEpoch": 1799279980,
+          "signer": {
+            "principal": "human:vf-operator-7",
+            "role": "TREASURY_APPROVER",
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+          },
+          "signature": "0w0J8FujJRBXjIBfVzq/uBjNCBxGllv2BvNfdI5ODnBv9ocgDY6s1CbX34c+4UFyqABtQZSqD56qvTW/0KrXDA=="
+        },
+        "executionStatement": {
+          "schema": "vf.execution-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-payment",
+          "commitment": "2f1c22e0c4bfce9da040e639698789788d2f2c27c5d6095f5cf0f7e2ef4ef609cf9a5e459e7ad7d115c977ecc688564e1065523d20b3cbf320d94ca720d10d7ea6c34b401bdd0c316228f745ee9318f53923fdb858af1c6c444713e6e2d38a836a7d843a60dfbc82b957423b46350f931b5a3af2a3d7aa3fe0a4fc93e37cef0900f2f47f1a575c8d14ac6011203ecd846c5530a18955200c415ac6d0dda9dd6ba971a26be0f32f539fcfc1795b129523b8c3c36c998eb03e88d27b9a9c2335bc2b64a33889e6bb9ab4c205f414df3d56a657f8d2018bd72e79483d974b3f87c049920adf6a24f76d8f5b06143d4fed4845aa9d2b7e123e98f95845bb768db51b",
+          "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
+          "executionEpoch": 1799279990,
+          "signer": {
+            "principal": "agent:vaultfire-mock-agent",
+            "role": "PAYMENT_PREPARER",
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+          },
+          "signature": "pmr2cE7HHmJbuH8N2ujimbcCAsgeSgogTwWbqo3TlIv8LyMiWuET9eLyfhc2NM7PnEEFcLF8o9hl19HtBpL9Bw=="
+        },
+        "equalityProof": {
+          "profile": "VF/EQ-PROOF/v1",
+          "group": "RFC3526-2048-MODP-14",
+          "hash": "SHA-256",
+          "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
+          "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
+          "commitments": {
+            "approved": "acf9015579693896550346debe12b27dbbdb40e88f146aac3208ab9a4671b0af1da57e9879b55dabcbb9b709bb47bdcabb98a56a12ec29e28d1c97cf1c4bcc2a04d4f3da83e604ed5d58fd67c5a45f1c18089856162992affef895a56b50bb78ebd36b1f88bc732f42f179f3a67d595f7dcc0a95c66842ced8140d6276170d65bec5d1fae999a84cdf72fb88c773888ed4688ddfa478fa612c1675c5bb44073674a4211ef831b977c06d88a7a040d8cb1abd8c880009c2cdb54c374f4b1ae40e25e515705616dfc3d788aa37ccd70b077a7da941875449a821de5ec13a8c62e25966cff53e6dbae69ca034a3b3f526bf6ccfae96fe3a6f3ccb408238203f70cf",
+            "executed": "2f1c22e0c4bfce9da040e639698789788d2f2c27c5d6095f5cf0f7e2ef4ef609cf9a5e459e7ad7d115c977ecc688564e1065523d20b3cbf320d94ca720d10d7ea6c34b401bdd0c316228f745ee9318f53923fdb858af1c6c444713e6e2d38a836a7d843a60dfbc82b957423b46350f931b5a3af2a3d7aa3fe0a4fc93e37cef0900f2f47f1a575c8d14ac6011203ecd846c5530a18955200c415ac6d0dda9dd6ba971a26be0f32f539fcfc1795b129523b8c3c36c998eb03e88d27b9a9c2335bc2b64a33889e6bb9ab4c205f414df3d56a657f8d2018bd72e79483d974b3f87c049920adf6a24f76d8f5b06143d4fed4845aa9d2b7e123e98f95845bb768db51b"
+          },
+          "challenge": "a61e67c34db8c6eda85ab5c35441f7c4488f92abc21a90f6a1e4574ba9cd3bfe",
+          "responseMessage": "c12fbec81cffff618dd80183cc9156af34b9bb3293cf3707e2ade9a65f0ead7a08a5b1d74f11807b24dd138b1b04449d54fa5265b9e745f5ceb1aed9d9d84e1",
+          "responseBlindApproved": "7a723a5a1e979cf2d385f5689a79c4f365df74d8cd954fb6389f368ac9e1480845f302672565f4c6594c5c505760c33f9798a5ff8cd0126e9a99338f322bdc97",
+          "responseBlindExecuted": "60a710310cb487bf254d02863732e4f507e33f8f00d6bd7c69fdf976e03db4e3238b79e44b7d351a0ec373a54862da21a0637e6149547b60931e24c987663f1a",
+          "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
+        }
+      }
+    },
+    {
+      "name": "time_order_inverted",
+      "description": "both epochs are inside the grant window, but execution is dated before approval",
+      "expect": {
+        "outcome": "FAILED",
+        "codes": [
+          "TIME_ORDER_INVALID"
+        ]
+      },
+      "bundle": {
+        "authorityGrants": {
+          "approver": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-APPROVER-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "human:vf-operator-7",
+              "role": "TREASURY_APPROVER",
+              "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "R4u7TIaYvThcl7ryh6x8w2YWvthCTAV2swSJEpwm8Xgz4SEWFXjviA9ak0OgAICWczx34ipyla7leqSfIPkzAg=="
+          },
+          "agent": {
+            "schema": "vf.authority-grant/1",
+            "grantId": "VF-CG-02-GRANT-AGENT-001",
+            "issuer": {
+              "role": "TREASURY_ROOT",
+              "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63"
+            },
+            "subject": {
+              "principal": "agent:vaultfire-mock-agent",
+              "role": "PAYMENT_PREPARER",
+              "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+            },
+            "scope": {
+              "operation": "mock-prepare-payment",
+              "singleApproval": true
+            },
+            "validFrom": 1799280000,
+            "validUntil": 1799280900,
+            "note": "synthetic authority grant for an offline conformance fixture",
+            "signature": "u6JKzO0oUw4ggF98H6A7HBf3s2IWHYLmjgXgfM+Jmf6a5aD+W/X/gkHsQVk/yDGRpH7a2jMk7t5uQOZCqYABBQ=="
+          }
+        },
+        "approvalStatement": {
+          "schema": "vf.approval-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-payment",
+          "commitment": "b55bd5308917566b4a4fde4aa3d45a10bd236639b984948a4c757c94516d2593218767703e02eba60d40a8bcb302fda5d43a39e6e876ef6dff1d0752a73187114e20a4dc59bf9ddbead96b2eefc616c5ceeec1d927f884c6999ad0b734b8b126663c88fe308240efd9d373f122d308ecb7dda7c8319505213b814b7b5fbbfacddef3952eb5023895bef4ed475e2447bc60a0dc563caadfe498a3f70a0ad96d051d7bb732457cc7a64698f5a02e2947dfefab417afab67f6a5c518c5cbe6d3898490969fa57720a031461f6cb85282f1fe2baa9b8737f3f611f81c24d79065fcba97659a0f235238bde62ec50afc00ec360653fae3e159979e1479fa7549b375d",
+          "approvedExecutorPublicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31",
+          "authorityGrantId": "VF-CG-02-GRANT-APPROVER-001",
+          "authorityGrantDigest": "sha256:fa9dc456344478e2ee886f57f7f12a0d13ada9e8b46477e6f3bb50b654c7576d",
+          "approvalEpoch": 1799280100,
+          "signer": {
+            "principal": "human:vf-operator-7",
+            "role": "TREASURY_APPROVER",
+            "publicKeyHex": "0ca2303fcd7df27dfb758e5e7eca9b06feed6db1186285f3797011ef6cad4b56"
+          },
+          "signature": "LBRaUfKHs4T3o8s9yKGHsF1PPEZDWy/miZqvQQ7jKkfwj/bM8BGYyE4iDFfl3+ehUMxkvbWmr4ECaGl6XLEKCw=="
+        },
+        "executionStatement": {
+          "schema": "vf.execution-statement/1",
+          "profile": "VAR/1",
+          "approvalId": "VF-CG-02-APR-001",
+          "executionId": "VF-CG-02-EXE-001",
+          "operation": "mock-prepare-payment",
+          "commitment": "420ff973e18a788f633205dcf5b06c18d267b17773ebf95078ba8f4c5cc6544621f278819795a5e4e6ca1b255ee4b20550ef0799478fb5e8827a62c3409728a0d42d4b7ac2241646fdcb0d011cac74a02347041d7f0a848be8afbee05587e0194be72854697e94275edb8a438399898127e8900bf93fc04cbe43f85f3be4020c54dbaa1c0bedbe5ef582262f1ddcdd934078d8f1cea9cb5c9fa83178f4cc8bbaf5cc2e9cfddb5abb2d73d0425d7779a1c8c85e089200ac43bd147819b1db5ca665a5c7cd91d5aa572f9b48332961098583088210bb5fd31e0c0f2d5612d846ef391757b5d9824869e3372c307cdd2455fcec99aeb9ea3f27911726009f4f3170",
+          "authorityGrantId": "VF-CG-02-GRANT-AGENT-001",
+          "authorityGrantDigest": "sha256:875ac00274db59d3225cf057309344bac73109cddc144b70fc06faec645cb222",
+          "executionEpoch": 1799280050,
+          "signer": {
+            "principal": "agent:vaultfire-mock-agent",
+            "role": "PAYMENT_PREPARER",
+            "publicKeyHex": "0d03b6fd056a8b159d45167018fcb03c1ef8a74f95521aba08f64c26e3468d31"
+          },
+          "signature": "VjsP96j4TyIyDBTZtHsgMdnNxE93Rhp1TdXpHpHxT/3QQS8m8q8c8nmyvc+/lx7gqP5y9+gGQOi0x0kOurUaAA=="
+        },
+        "equalityProof": {
+          "profile": "VF/EQ-PROOF/v1",
+          "group": "RFC3526-2048-MODP-14",
+          "hash": "SHA-256",
+          "proofSystem": "Fiat-Shamir Schnorr equality of Pedersen openings",
+          "statement": "C_a = g^m h^r_a and C_e = g^m h^r_e for the same hidden message m",
+          "commitments": {
+            "approved": "b55bd5308917566b4a4fde4aa3d45a10bd236639b984948a4c757c94516d2593218767703e02eba60d40a8bcb302fda5d43a39e6e876ef6dff1d0752a73187114e20a4dc59bf9ddbead96b2eefc616c5ceeec1d927f884c6999ad0b734b8b126663c88fe308240efd9d373f122d308ecb7dda7c8319505213b814b7b5fbbfacddef3952eb5023895bef4ed475e2447bc60a0dc563caadfe498a3f70a0ad96d051d7bb732457cc7a64698f5a02e2947dfefab417afab67f6a5c518c5cbe6d3898490969fa57720a031461f6cb85282f1fe2baa9b8737f3f611f81c24d79065fcba97659a0f235238bde62ec50afc00ec360653fae3e159979e1479fa7549b375d",
+            "executed": "420ff973e18a788f633205dcf5b06c18d267b17773ebf95078ba8f4c5cc6544621f278819795a5e4e6ca1b255ee4b20550ef0799478fb5e8827a62c3409728a0d42d4b7ac2241646fdcb0d011cac74a02347041d7f0a848be8afbee05587e0194be72854697e94275edb8a438399898127e8900bf93fc04cbe43f85f3be4020c54dbaa1c0bedbe5ef582262f1ddcdd934078d8f1cea9cb5c9fa83178f4cc8bbaf5cc2e9cfddb5abb2d73d0425d7779a1c8c85e089200ac43bd147819b1db5ca665a5c7cd91d5aa572f9b48332961098583088210bb5fd31e0c0f2d5612d846ef391757b5d9824869e3372c307cdd2455fcec99aeb9ea3f27911726009f4f3170"
+          },
+          "challenge": "866b5101eb2d8b4d22c499f52b2a096d7d315cb7ba2a47f7349ac49cfd79b404",
+          "responseMessage": "5449bf19721039e05ddf1eac2b09fe505730edd9feea43f772669589fe373ac37eb0e7142c404f6c3dc28e999ecad4fd0442522a7bcca291dbede210573412c1",
+          "responseBlindApproved": "2fdfd325f7b336c439561eeba5694438228f6ac7e26e7b0e2e3c536801173d4d04a8276a1b73dc523dace13a5a5cfde0c5d2ce43eff4a87866220e756489575e",
+          "responseBlindExecuted": "5af8372b8a9f18c78eb851e3a3405ff7ecd9f4eb98dd1e07130fa84b70516f94a8c4f12f1a132516c670290e5ec4faa38fa074b2a7cc02209374c5f800252a72",
           "transcriptDomain": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1"
         }
       }
@@ -955,8 +1382,36 @@
         "codes": [
           "AUTHORITY_EXPIRED"
         ]
+      },
+      {
+        "name": "executor_not_approved",
+        "outcome": "FAILED",
+        "codes": [
+          "EXECUTOR_NOT_APPROVED"
+        ]
+      },
+      {
+        "name": "authority_scope_mismatch",
+        "outcome": "FAILED",
+        "codes": [
+          "AUTHORITY_SCOPE_MISMATCH"
+        ]
+      },
+      {
+        "name": "authority_not_yet_valid",
+        "outcome": "FAILED",
+        "codes": [
+          "AUTHORITY_NOT_YET_VALID"
+        ]
+      },
+      {
+        "name": "time_order_inverted",
+        "outcome": "FAILED",
+        "codes": [
+          "TIME_ORDER_INVALID"
+        ]
       }
     ]
   },
-  "boundary": "Synthetic offline conformance fixture. No exchange with Vaultfire. The proof establishes equality of two commitments, key-bound authority from a pinned synthetic root, and timestamp ordering inside the grant window. It does not establish a real natural person's identity, real-world authority, invoice safety, delivery, settlement, global single use, or hidden-value policy limits. VERIFIED is not SAFE."
+  "boundary": "Synthetic offline conformance fixture. No exchange with Vaultfire. The proof establishes equality of two commitments, key-bound authority from a public trust anchor, and timestamp ordering inside the grant window. It does not establish a real natural person's identity, real-world authority, invoice safety, delivery, settlement, global single use, or hidden-value policy limits. VERIFIED is not SAFE."
 }

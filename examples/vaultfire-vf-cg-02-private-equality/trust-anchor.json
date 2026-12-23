@@ -1,0 +1,10 @@
+{
+  "schema": "coreguard.vf-cg-02.trust-anchor/1",
+  "fixture": "VF-CG-02",
+  "root": {
+    "role": "TREASURY_ROOT",
+    "publicKeyHex": "6907c6b82768dff9751943cd5e2cdb09811b95c8f166479894663c8293356e63",
+    "keyId": "sha256:f89548d40abdd6b299cd4c78186adff7b5f9767ae1c9d810c57ce061ec13b3cc"
+  },
+  "note": "Public trust anchor for this VF-CG-02 sample. The private key is generated from the CSPRNG at runtime and is never written anywhere. Verifiers must compare artifact.trust.root and the grant issuer against this anchor file."
+}

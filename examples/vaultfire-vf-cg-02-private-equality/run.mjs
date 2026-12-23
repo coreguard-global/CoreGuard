@@ -29,23 +29,22 @@
  *      equality proof transcript, so statements, grants and proof cannot be
  *      swapped independently.
  *
- * Synthetic offline conformance fixture built from the VF-CG-01 values. No
+ * Synthetic offline conformance fixture. No
  * data, code, endpoint or message is exchanged with Vaultfire. Not a live
  * integration, not a Vaultfire endorsement. No funds, wallets or broadcast.
  *
- * Deterministic by construction: all keys, blindings and proof nonces come
- * from fixed public test labels so the artifact reproduces byte for byte.
- * Those values are test vectors only and must never be used in production;
- * production requires a CSPRNG for blindings and proof nonces.
+ * Secrets are generated at runtime from the CSPRNG: the Ed25519 keys, the
+ * hidden invoice, the Pedersen blindings and the Fiat-Shamir proof nonces.
+ * None of those values is written to artifacts.json; the artifact carries
+ * only commitments, proofs, signatures and the result.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHash, createPublicKey, sign as edSign, verify as edVerify } from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, randomBytes, sign as edSign, verify as edVerify } from "node:crypto";
 
 import { canonicalize } from "../../packages/canonical/index.js";
-import { seededKey } from "../var1-pilot-kit/lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -103,8 +102,18 @@ function hex(n) {
   return n.toString(16);
 }
 
-function scalar(label, seed) {
-  return (BigInt("0x" + sha512Hex(label + ":" + seed)) % (Q - 1n)) + 1n;
+function randomScalar() {
+  // CSPRNG scalar in [1, Q-1]; rejection sampling keeps the loop rare.
+  for (;;) {
+    let x = 0n;
+    for (const byte of randomBytes(32)) x = (x << 8n) | BigInt(byte);
+    x %= Q;
+    if (x >= 1n) return x;
+  }
+}
+
+function randomHexBytes(n) {
+  return randomBytes(n).toString("hex");
 }
 
 function commit(message, blinding) {
@@ -132,26 +141,23 @@ function challengeFor({ cAHex, cEHex, approvalDigest, executionDigest, aAHex, aE
 // Keys, statements and grants
 // ---------------------------------------------------------------------------
 
-const SEEDS = {
-  root: "11".repeat(32),
-  approver: "22".repeat(32),
-  agent: "33".repeat(32),
-  rogue: "44".repeat(32),
-};
-
-function keyFromSeed(seed) {
-  const pair = seededKey(seed);
-  const jwk = createPublicKey(pair.privateKeyPem).export({ format: "jwk" });
+function randomKey() {
+  // OpenSSL CSPRNG key generation. No seed, label or test vector is derived
+  // from source code: every run produces unrelated Ed25519 keys.
+  const { privateKey } = generateKeyPairSync("ed25519");
+  const jwk = createPublicKey(privateKey).export({ format: "jwk" });
   const raw = Buffer.from(jwk.x, "base64url");
   if (raw.length !== 32) throw new Error("unexpected Ed25519 public key length");
   return {
-    privateKeyPem: pair.privateKeyPem,
+    privateKeyPem: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
     publicKeyHex: raw.toString("hex"),
     keyId: "sha256:" + sha256Hex(raw),
   };
 }
 
-const KEYS = Object.fromEntries(Object.entries(SEEDS).map(([name, seed]) => [name, keyFromSeed(seed)]));
+const KEYS = Object.fromEntries(
+  ["root", "approver", "agent", "rogue"].map((name) => [name, randomKey()]),
+);
 
 function bodyOf(record) {
   const { signature, ...body } = record;
@@ -171,23 +177,36 @@ function signRecord(body, key) {
   return { ...body, signature };
 }
 
-// The hidden invoice. These values exist only in this generator and are never
-// written to artifacts.json.
-const HIDDEN_INVOICE_BASE = Object.freeze({
-  invoiceId: "VF-CG-01",
-  revision: 2,
-  treasury: "T-4",
-  asset: "TEST",
-  amount: "4200",
-  operation: "mock-prepare-payment",
-});
-
-function hiddenInvoice(payee) {
-  return { ...HIDDEN_INVOICE_BASE, payee };
+// The hidden invoice. Its values are generated at runtime from the CSPRNG
+// and are never written to artifacts.json.
+function hiddenInvoiceBase() {
+  return {
+    invoiceId: "INV-" + randomHexBytes(8),
+    revision: "R" + randomHexBytes(4),
+    treasury: "T-" + randomHexBytes(4),
+    asset: randomHexBytes(4),
+    amount: "A" + randomHexBytes(6),
+  };
 }
 
-function invoiceMessage(payee) {
-  return BigInt("0x" + sha256Hex(canonicalBytes(hiddenInvoice(payee))));
+function hiddenInvoice(base, payee) {
+  return { ...base, payee };
+}
+
+function invoiceMessage(base, payee) {
+  const invoice = hiddenInvoice(base, payee);
+  return BigInt("0x" + sha256Hex(canonicalBytes(invoice)));
+}
+
+function randomPayee() {
+  return "V-" + randomHexBytes(4);
+}
+
+function distinctPayees() {
+  let a = randomPayee();
+  let b = randomPayee();
+  while (b === a) b = randomPayee();
+  return { payeeApproved: a, payeeExecuted: b };
 }
 
 const APPROVAL_EPOCH = 1799280000;
@@ -240,19 +259,24 @@ function grants() {
 // ---------------------------------------------------------------------------
 
 function buildBundle({
-  payeeApproved = "V-7",
-  payeeExecuted = "V-7",
+  payeeApproved,
+  payeeExecuted,
   approvalEpoch = APPROVAL_EPOCH,
   executionEpoch = EXECUTION_EPOCH,
   approvalSigner = KEYS.approver,
   executionSigner = KEYS.agent,
+  approvedExecutorPublicKeyHex = KEYS.agent.publicKeyHex,
+  statementOperation = OPERATION,
 } = {}) {
+  const base = hiddenInvoiceBase();
+  const payeeA = payeeApproved !== undefined ? payeeApproved : randomPayee();
+  const payeeE = payeeExecuted !== undefined ? payeeExecuted : payeeA;
   const g = grants();
-  const mA = invoiceMessage(payeeApproved);
-  const mE = invoiceMessage(payeeExecuted);
+  const mA = invoiceMessage(base, payeeA);
+  const mE = invoiceMessage(base, payeeE);
 
-  const rA = scalar("VF-CG-02/blind/approved/v1", "synthetic-deterministic");
-  const rE = scalar("VF-CG-02/blind/executed/v1", "synthetic-deterministic");
+  const rA = randomScalar();
+  const rE = randomScalar();
   const cA = commit(mA, rA);
   const cE = commit(mE, rE);
   const cAHex = hex(cA);
@@ -264,9 +288,9 @@ function buildBundle({
       profile: "VAR/1",
       approvalId: APPROVAL_ID,
       executionId: EXECUTION_ID,
-      operation: OPERATION,
+      operation: statementOperation,
       commitment: cAHex,
-      approvedExecutorPublicKeyHex: KEYS.agent.publicKeyHex,
+      approvedExecutorPublicKeyHex,
       authorityGrantId: g.approver.grantId,
       authorityGrantDigest: digestOf(g.approver),
       approvalEpoch,
@@ -285,7 +309,7 @@ function buildBundle({
       profile: "VAR/1",
       approvalId: APPROVAL_ID,
       executionId: EXECUTION_ID,
-      operation: OPERATION,
+      operation: statementOperation,
       commitment: cEHex,
       authorityGrantId: g.agent.grantId,
       authorityGrantDigest: digestOf(g.agent),
@@ -302,9 +326,9 @@ function buildBundle({
   const approvalDigest = digestOf(approval);
   const executionDigest = digestOf(execution);
 
-  const kM = scalar("VF-CG-02/nonce/message/v1", "synthetic-deterministic");
-  const kA = scalar("VF-CG-02/nonce/approved/v1", "synthetic-deterministic");
-  const kE = scalar("VF-CG-02/nonce/executed/v1", "synthetic-deterministic");
+  const kM = randomScalar();
+  const kA = randomScalar();
+  const kE = randomScalar();
 
   const aA = (modPow(G, kM, P) * modPow(H, kA, P)) % P;
   const aE = (modPow(G, kM, P) * modPow(H, kE, P)) % P;
@@ -343,7 +367,11 @@ function buildBundle({
     },
   };
 
-  return { bundle, witness: { mA, mE, rA, rE, kM, kA, kE } };
+  return {
+    bundle,
+    witness: { mA, mE, rA, rE, kM, kA, kE },
+    invoice: { base, payeeApproved: payeeA, payeeExecuted: payeeE },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -375,7 +403,7 @@ function buildArtifact() {
     bundle: tamperedProof,
   });
 
-  const mismatched = buildBundle({ payeeApproved: "V-7", payeeExecuted: "V-8" });
+  const mismatched = buildBundle(distinctPayees());
   controls.push({
     name: "mismatched_invoice_commitment",
     description: "approved and executed invoices differ (the payee-substitution case from the prior fixture); signatures and grants are valid, but no equality proof exists",
@@ -435,6 +463,44 @@ function buildArtifact() {
     bundle: expired.bundle,
   });
 
+  const notApproved = buildBundle({ approvedExecutorPublicKeyHex: KEYS.rogue.publicKeyHex });
+  controls.push({
+    name: "executor_not_approved",
+    description: "the approval is validly signed and names a different executor key than the one that signed the execution statement",
+    expect: { outcome: "FAILED", codes: ["EXECUTOR_NOT_APPROVED"] },
+    bundle: notApproved.bundle,
+  });
+
+  const scopeMismatch = buildBundle({ statementOperation: "mock-prepare-other" });
+  controls.push({
+    name: "authority_scope_mismatch",
+    description: "both statements name an operation outside the scope granted by the root",
+    expect: { outcome: "FAILED", codes: ["AUTHORITY_SCOPE_MISMATCH"] },
+    bundle: scopeMismatch.bundle,
+  });
+
+  const notYetValid = buildBundle({
+    approvalEpoch: VALID_FROM - 20,
+    executionEpoch: VALID_FROM - 10,
+  });
+  controls.push({
+    name: "authority_not_yet_valid",
+    description: "all signatures and the equality proof are valid, but both epochs are before the grant validity window",
+    expect: { outcome: "FAILED", codes: ["AUTHORITY_NOT_YET_VALID"] },
+    bundle: notYetValid.bundle,
+  });
+
+  const invertedTime = buildBundle({
+    approvalEpoch: APPROVAL_EPOCH + 100,
+    executionEpoch: APPROVAL_EPOCH + 50,
+  });
+  controls.push({
+    name: "time_order_inverted",
+    description: "both epochs are inside the grant window, but execution is dated before approval",
+    expect: { outcome: "FAILED", codes: ["TIME_ORDER_INVALID"] },
+    bundle: invertedTime.bundle,
+  });
+
   const artifact = {
     schema: "coreguard.vf-cg-02.artifact/1",
     fixture: "VF-CG-02",
@@ -457,15 +523,15 @@ function buildArtifact() {
       hidden_fields: ["invoiceId", "revision", "treasury", "asset", "amount", "payee"],
       public_scope_field: "operation",
       witness_leak_check: "passed: withheld invoice values (id, revision, treasury, asset, amount, payee), invoice digest, blindings and proof nonces are absent from this file",
-      note: "The withheld invoice values and digest appear only in the generator; they are not present in this file. The operation string is public because it is the authority scope.",
+      note: "The withheld invoice values, invoice digest, blindings and proof nonces are generated at runtime from the CSPRNG and are not present in this file or any public file. The operation string is public because it is the authority scope.",
     },
     trust: {
       root: {
         role: "TREASURY_ROOT",
         publicKeyHex: KEYS.root.publicKeyHex,
         keyId: KEYS.root.keyId,
-        pinnedIn: "examples/vaultfire-vf-cg-02-private-equality/verify_independent.py PINNED_ROOT_PUBLIC_KEY_HEX",
-        note: "The root is a synthetic offline key. Pinning its public key out of band is what makes the grants meaningful; a real deployment distributes this pin through the organisation's trust channel.",
+        anchorFile: "trust-anchor.json",
+        note: "The root is a synthetic offline key. Its public key is published in trust-anchor.json next to this artifact; the independent verifiers compare this trust section and the grant issuer against that anchor, not against the artifact alone. A real deployment distributes the anchor through the organisation's trust channel.",
       },
     },
     crypto: {
@@ -480,9 +546,8 @@ function buildArtifact() {
         hDerivation: "first non-1 square mod p of SHA-512('" + H_SEED + ":' + counter), counter from 0; log_g(h) is unknown",
       },
       signatures: "Ed25519 over RFC 8785 canonical statement body, signature excluded",
-      deterministicSyntheticNonces: true,
-      nonceWarning:
-        "All blindings, proof nonces and Ed25519 keys are fixed public test vectors for reproducibility. Never reuse them in production; production requires fresh CSPRNG blindings and proof nonces.",
+      keyGeneration:
+        "Ed25519 keys, hidden invoice values, Pedersen blindings and Fiat-Shamir proof nonces are generated at runtime from the CSPRNG; none is stored in this artifact",
     },
     evaluationEpoch: EXECUTION_EPOCH,
     bundle: valid.bundle,
@@ -492,17 +557,21 @@ function buildArtifact() {
       controls: controls.map((c) => ({ name: c.name, ...c.expect })),
     },
     boundary:
-      "Synthetic offline conformance fixture. No exchange with Vaultfire. The proof establishes equality of two commitments, key-bound authority from a pinned synthetic root, and timestamp ordering inside the grant window. It does not establish a real natural person's identity, real-world authority, invoice safety, delivery, settlement, global single use, or hidden-value policy limits. VERIFIED is not SAFE.",
+      "Synthetic offline conformance fixture. No exchange with Vaultfire. The proof establishes equality of two commitments, key-bound authority from a public trust anchor, and timestamp ordering inside the grant window. It does not establish a real natural person's identity, real-world authority, invoice safety, delivery, settlement, global single use, or hidden-value policy limits. VERIFIED is not SAFE.",
   };
 
-  // Leak check: strip long hex/base64 runs (group elements, signatures,
-  // digests) and assert no withheld invoice value appears as readable text.
+  // Leak check: assert no withheld invoice value appears in the artifact.
   const serialized = JSON.stringify(artifact);
-  const readable = serialized.replace(/[0-9a-f]{32,}/g, "").replace(/[A-Za-z0-9+/]{32,}={0,2}/g, "");
-  const forbidden = ["V-7", "V-8", "4200", "T-4", "VF-CG-01"];
-  for (const token of forbidden) {
-    if (readable.includes(token)) {
-      throw new Error("artifact leaks hidden invoice value or token: " + token);
+  const invoiceValues = [];
+  for (const value of Object.values(valid.invoice.base)) {
+    if (typeof value === "string") invoiceValues.push(value);
+  }
+  for (const value of [valid.invoice.payeeApproved, valid.invoice.payeeExecuted]) {
+    if (typeof value === "string") invoiceValues.push(value);
+  }
+  for (const token of invoiceValues) {
+    if (token.length > 0 && serialized.includes(token)) {
+      throw new Error("artifact leaks hidden invoice value: " + token);
     }
   }
   const w = valid.witness;
@@ -513,6 +582,19 @@ function buildArtifact() {
     }
   }
   return artifact;
+}
+
+function buildTrustAnchor() {
+  return {
+    schema: "coreguard.vf-cg-02.trust-anchor/1",
+    fixture: "VF-CG-02",
+    root: {
+      role: "TREASURY_ROOT",
+      publicKeyHex: KEYS.root.publicKeyHex,
+      keyId: KEYS.root.keyId,
+    },
+    note: "Public trust anchor for this VF-CG-02 sample. The private key is generated from the CSPRNG at runtime and is never written anywhere. Verifiers must compare artifact.trust.root and the grant issuer against this anchor file.",
+  };
 }
 
 function verifyWithNode(artifact) {
@@ -569,9 +651,14 @@ const HEADER = Buffer.from("302a300506032b6570032100", "hex");
 function main(argv) {
   const outIdx = argv.indexOf("--out");
   const outPath = outIdx >= 0 && argv[outIdx + 1] ? path.resolve(argv[outIdx + 1]) : path.join(HERE, "artifacts.json");
+  const trustIdx = argv.indexOf("--trust-out");
+  const trustPath = trustIdx >= 0 && argv[trustIdx + 1]
+    ? path.resolve(argv[trustIdx + 1])
+    : path.join(path.dirname(outPath), "trust-anchor.json");
   const quiet = argv.includes("--quiet");
 
   const artifact = buildArtifact();
+  const anchor = buildTrustAnchor();
   const codes = verifyWithNode(artifact);
   if (codes.length > 0) {
     console.error("VF-CG-02 baseline bundle failed Node self-check: " + codes.join(", "));
@@ -583,21 +670,27 @@ function main(argv) {
   // default path; --out goes to a temp location for determinism tests.
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const text = JSON.stringify(artifact, null, 2) + "\n";
+  const anchorText = JSON.stringify(anchor, null, 2) + "\n";
+  fs.mkdirSync(path.dirname(trustPath), { recursive: true });
   fs.writeFileSync(outPath, text, "utf8");
+  fs.writeFileSync(trustPath, anchorText, "utf8");
 
   if (!quiet) {
-    console.log("FIXTURE        VF-CG-02 - private equality of the hidden VF-CG-01 invoice without disclosure");
+    console.log("FIXTURE        VF-CG-02 - private equality of the hidden invoice without disclosure");
     console.log("GROUP          " + GROUP_ID + " - subgroup order " + Q.toString(2).length + " bits - g=" + hex(G) + " h=" + hex(H).slice(0, 16) + "...");
     console.log("COMMITMENTS    approved=" + artifact.bundle.approvalStatement.commitment.slice(0, 16) + "... executed=" + artifact.bundle.executionStatement.commitment.slice(0, 16) + "... (invoice not disclosed)");
-    console.log("APPROVER       " + artifact.bundle.approvalStatement.signer.principal + " (" + artifact.bundle.approvalStatement.signer.role + ") keyId " + KEYS.approver.keyId);
-    console.log("EXECUTOR       " + artifact.bundle.executionStatement.signer.principal + " (" + artifact.bundle.executionStatement.signer.role + ") keyId " + KEYS.agent.keyId);
-    console.log("ROOT           " + KEYS.root.keyId + " (pinned in the independent verifier)");
-    console.log("LEAK CHECK     passed: no withheld invoice value or witness scalar appears in artifacts.json");
+    console.log("APPROVER       " + artifact.bundle.approvalStatement.signer.principal + " (" + artifact.bundle.approvalStatement.signer.role + ")");
+    console.log("EXECUTOR       " + artifact.bundle.executionStatement.signer.principal + " (" + artifact.bundle.executionStatement.signer.role + ")");
+    console.log("TRUST ANCHOR   " + anchor.root.keyId + " -> " + path.relative(process.cwd(), trustPath));
+    console.log("LEAK CHECK     passed: no withheld invoice value or witness scalar appears in the artifact or anchor");
     for (const c of artifact.negativeControls) {
       console.log("CONTROL        " + c.name + " -> expects " + c.expect.codes.join(","));
     }
     console.log("WROTE          " + path.relative(process.cwd(), outPath));
+    console.log("ARTIFACT SHA   " + sha256Hex(Buffer.from(text, "utf8")));
+    console.log("ANCHOR SHA256  " + sha256Hex(Buffer.from(anchorText, "utf8")));
     console.log("VERIFY NEXT    python3 examples/vaultfire-vf-cg-02-private-equality/verify_independent.py");
+    console.log("VERIFY NEXT    node examples/vaultfire-vf-cg-02-private-equality/verify_independent_openssl.mjs");
     console.log("RESULT: VF-CG-02 GENERATED - exit 0");
   }
   process.exitCode = 0;

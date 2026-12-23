@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coreguard.example/schemas/vaultfire-vf-cg-02/wire-format-v1.schema.json",
+  "title": "VF-CG-02 shared record format (public artifact)",
+  "description": "Public-only shape for the Vaultfire x CoreGuard joint test. No private key, hidden invoice field, invoice digest, blinding or proof nonce is part of this format.",
+  "type": "object",
+  "required": ["schema", "fixture", "disclosure", "trust", "crypto", "evaluationEpoch", "bundle", "expected", "boundary"],
+  "properties": {
+    "schema": { "const": "coreguard.vf-cg-02.artifact/1" },
+    "fixture": { "const": "VF-CG-02" },
+    "synthetic": { "type": "boolean" },
+    "disclosure": {
+      "type": "object",
+      "required": ["invoice_disclosed", "invoice_digest_disclosed", "blindings_disclosed", "shown", "hidden_fields"],
+      "properties": {
+        "invoice_disclosed": { "const": false },
+        "invoice_digest_disclosed": { "const": false },
+        "blindings_disclosed": { "const": false },
+        "shown": { "type": "array", "items": { "type": "string" } },
+        "hidden_fields": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "required": ["root"],
+      "properties": {
+        "root": {
+          "type": "object",
+          "required": ["role", "publicKeyHex", "keyId"],
+          "properties": {
+            "role": { "const": "TREASURY_ROOT" },
+            "publicKeyHex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "keyId": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+          }
+        }
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "required": ["authorityGrants", "approvalStatement", "executionStatement", "equalityProof"],
+      "properties": {
+        "authorityGrants": {
+          "type": "object",
+          "required": ["approver", "agent"],
+          "properties": {
+            "approver": { "$ref": "#/$defs/grant" },
+            "agent": { "$ref": "#/$defs/grant" }
+          }
+        },
+        "approvalStatement": { "$ref": "#/$defs/approvalStatement" },
+        "executionStatement": { "$ref": "#/$defs/executionStatement" },
+        "equalityProof": { "$ref": "#/$defs/equalityProof" }
+      }
+    },
+    "negativeControls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "expect", "bundle"],
+        "properties": {
+          "name": { "type": "string" },
+          "expect": {
+            "type": "object",
+            "required": ["outcome", "codes"],
+            "properties": {
+              "outcome": { "type": "string" },
+              "codes": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "bundle": { "$ref": "#/$defs/bundle" }
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["bundle"],
+      "properties": {
+        "bundle": {
+          "type": "object",
+          "required": ["outcome", "codes"],
+          "properties": {
+            "outcome": { "type": "string" },
+            "codes": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "boundary": { "type": "string" }
+  },
+  "$defs": {
+    "hex64": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "groupElementHex": { "type": "string", "pattern": "^[0-9a-f]{2,514}$" },
+    "canonicalScalarHex": { "type": "string", "pattern": "^[0-9a-f]{1,514}$" },
+    "signatureBase64": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" },
+    "signer": {
+      "type": "object",
+      "required": ["principal", "role", "publicKeyHex"],
+      "properties": {
+        "principal": { "type": "string" },
+        "role": { "type": "string" },
+        "publicKeyHex": { "$ref": "#/$defs/hex64" }
+      }
+    },
+    "grant": {
+      "type": "object",
+      "required": ["schema", "grantId", "issuer", "subject", "scope", "validFrom", "validUntil", "signature"],
+      "properties": {
+        "schema": { "const": "vf.authority-grant/1" },
+        "grantId": { "type": "string" },
+        "issuer": {
+          "type": "object",
+          "required": ["role", "publicKeyHex"],
+          "properties": {
+            "role": { "const": "TREASURY_ROOT" },
+            "publicKeyHex": { "$ref": "#/$defs/hex64" }
+          }
+        },
+        "subject": {
+          "type": "object",
+          "required": ["principal", "role", "publicKeyHex"],
+          "properties": {
+            "principal": { "type": "string" },
+            "role": { "enum": ["TREASURY_APPROVER", "PAYMENT_PREPARER"] },
+            "publicKeyHex": { "$ref": "#/$defs/hex64" }
+          }
+        },
+        "scope": {
+          "type": "object",
+          "required": ["operation", "singleApproval"],
+          "properties": {
+            "operation": { "type": "string" },
+            "singleApproval": { "type": "boolean" }
+          }
+        },
+        "validFrom": { "type": "integer" },
+        "validUntil": { "type": "integer" },
+        "signature": { "$ref": "#/$defs/signatureBase64" }
+      }
+    },
+    "approvalStatement": {
+      "type": "object",
+      "required": ["schema", "profile", "approvalId", "executionId", "operation", "commitment", "approvedExecutorPublicKeyHex", "authorityGrantId", "authorityGrantDigest", "approvalEpoch", "signer", "signature"],
+      "properties": {
+        "schema": { "const": "vf.approval-statement/1" },
+        "profile": { "const": "VAR/1" },
+        "approvalId": { "type": "string" },
+        "executionId": { "type": "string" },
+        "operation": { "type": "string" },
+        "commitment": { "$ref": "#/$defs/groupElementHex" },
+        "approvedExecutorPublicKeyHex": { "$ref": "#/$defs/hex64" },
+        "authorityGrantId": { "type": "string" },
+        "authorityGrantDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "approvalEpoch": { "type": "integer" },
+        "signer": { "$ref": "#/$defs/signer" },
+        "signature": { "$ref": "#/$defs/signatureBase64" }
+      }
+    },
+    "executionStatement": {
+      "type": "object",
+      "required": ["schema", "profile", "approvalId", "executionId", "operation", "commitment", "authorityGrantId", "authorityGrantDigest", "executionEpoch", "signer", "signature"],
+      "properties": {
+        "schema": { "const": "vf.execution-statement/1" },
+        "profile": { "const": "VAR/1" },
+        "approvalId": { "type": "string" },
+        "executionId": { "type": "string" },
+        "operation": { "type": "string" },
+        "commitment": { "$ref": "#/$defs/groupElementHex" },
+        "authorityGrantId": { "type": "string" },
+        "authorityGrantDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "executionEpoch": { "type": "integer" },
+        "signer": { "$ref": "#/$defs/signer" },
+        "signature": { "$ref": "#/$defs/signatureBase64" }
+      }
+    },
+    "equalityProof": {
+      "type": "object",
+      "required": ["profile", "group", "hash", "commitments", "challenge", "responseMessage", "responseBlindApproved", "responseBlindExecuted", "transcriptDomain"],
+      "properties": {
+        "profile": { "const": "VF/EQ-PROOF/v1" },
+        "group": { "const": "RFC3526-2048-MODP-14" },
+        "hash": { "const": "SHA-256" },
+        "commitments": {
+          "type": "object",
+          "required": ["approved", "executed"],
+          "properties": {
+            "approved": { "$ref": "#/$defs/groupElementHex" },
+            "executed": { "$ref": "#/$defs/groupElementHex" }
+          }
+        },
+        "challenge": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "responseMessage": { "$ref": "#/$defs/canonicalScalarHex" },
+        "responseBlindApproved": { "$ref": "#/$defs/canonicalScalarHex" },
+        "responseBlindExecuted": { "$ref": "#/$defs/canonicalScalarHex" },
+        "transcriptDomain": { "const": "CoreGuard/Vaultfire/VF-CG-02/EQ/v1" }
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "required": ["authorityGrants", "approvalStatement", "executionStatement", "equalityProof"],
+      "properties": {
+        "authorityGrants": {
+          "type": "object",
+          "required": ["approver", "agent"],
+          "properties": {
+            "approver": { "$ref": "#/$defs/grant" },
+            "agent": { "$ref": "#/$defs/grant" }
+          }
+        },
+        "approvalStatement": { "$ref": "#/$defs/approvalStatement" },
+        "executionStatement": { "$ref": "#/$defs/executionStatement" },
+        "equalityProof": { "$ref": "#/$defs/equalityProof" }
+      }
+    }
+  }
+}

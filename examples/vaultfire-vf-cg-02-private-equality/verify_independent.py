@@ -3,8 +3,10 @@
 VF-CG-02 independent third-party verifier.
 
 This file is a standalone, stdlib-only Python implementation. It imports
-nothing from CoreGuard and requires no pip packages, no network, no keys and no
-funds. It carries its own:
+nothing from CoreGuard and requires no pip packages, no network and no funds.
+It reads the root public key from the public trust anchor file that ships next
+to the artifact (`trust-anchor.json`, or `--trust PATH`), never from the
+artifact under test alone. It carries its own:
 
   - RFC 3526 2048-bit MODP group 14 arithmetic and nothing-up-my-sleeve
     generator derivation (g = 4, h = first non-1 square of SHA-512 labels);
@@ -14,7 +16,7 @@ funds. It carries its own:
   - pure-Python RFC 8032 Ed25519 signature verification.
 
 Usage:
-    python3 verify_independent.py [artifacts.json] [--json]
+    python3 verify_independent.py [artifacts.json] [--trust trust-anchor.json] [--json]
 
 Exit code 0 only when the main bundle reaches PRIVATE_EQUALITY_VERIFIED and
 every committed negative control fails with its exact expected code list.
@@ -27,9 +29,6 @@ import os
 import re
 import sys
 
-# Pinned out of band: the synthetic treasury root public key. A different root
-# in the artifact is a trust failure, not a warning.
-PINNED_ROOT_PUBLIC_KEY_HEX = "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737"
 
 GROUP_ID = "RFC3526-2048-MODP-14"
 H_SEED = "CoreGuard/Vaultfire/VF-CG-02/Pedersen/h/v1"
@@ -48,6 +47,13 @@ P = int(P_HEX, 16)
 Q = (P - 1) // 2
 G = 4
 HEX_RE = re.compile(r"^[0-9a-f]+$")
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _strict_int(value):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("expected integer")
+    return value
 
 
 def sha256_hex(data):
@@ -309,16 +315,23 @@ def verify_bundle(bundle, trust):
         return _result("FAILED", ["MALFORMED_BUNDLE"], [])
 
     root_info = trust.get("root") if isinstance(trust, dict) else None
-    if not isinstance(root_info, dict) or root_info.get("publicKeyHex") != PINNED_ROOT_PUBLIC_KEY_HEX:
+    expected_root = None
+    if (
+        not isinstance(root_info, dict)
+        or not isinstance(root_info.get("publicKeyHex"), str)
+        or not HEX64_RE.match(root_info["publicKeyHex"])
+    ):
         codes.add("TRUST_ROOT_MISMATCH")
+    else:
+        expected_root = root_info["publicKeyHex"]
 
-    # 1. Authority grants: pinned root signature, role labels and subject keys.
+    # 1. Authority grants: root signature, role labels and subject keys.
     for grant, expected_role in ((grant_a, "TREASURY_APPROVER"), (grant_e, "PAYMENT_PREPARER")):
         issuer = grant.get("issuer") if isinstance(grant.get("issuer"), dict) else {}
         subject = grant.get("subject") if isinstance(grant.get("subject"), dict) else {}
-        if issuer.get("publicKeyHex") != PINNED_ROOT_PUBLIC_KEY_HEX or issuer.get("role") != "TREASURY_ROOT":
+        if expected_root is None or issuer.get("publicKeyHex") != expected_root or issuer.get("role") != "TREASURY_ROOT":
             codes.add("TRUST_ROOT_MISMATCH")
-        if not ed_verify_record(grant, PINNED_ROOT_PUBLIC_KEY_HEX):
+        if expected_root is None or not ed_verify_record(grant, expected_root):
             codes.add("GRANT_SIGNATURE_INVALID")
         if subject.get("role") != expected_role:
             codes.add("AUTHORITY_ROLE_INVALID")
@@ -356,11 +369,11 @@ def verify_bundle(bundle, trust):
 
     # 5. Time ordering and grant validity at both events.
     try:
-        approval_epoch = int(approval["approvalEpoch"])
-        execution_epoch = int(execution["executionEpoch"])
+        approval_epoch = _strict_int(approval["approvalEpoch"])
+        execution_epoch = _strict_int(execution["executionEpoch"])
         for grant in (grant_a, grant_e):
-            valid_from = int(grant["validFrom"])
-            valid_until = int(grant["validUntil"])
+            valid_from = _strict_int(grant["validFrom"])
+            valid_until = _strict_int(grant["validUntil"])
             for epoch in (approval_epoch, execution_epoch):
                 if epoch < valid_from:
                     codes.add("AUTHORITY_NOT_YET_VALID")
@@ -392,7 +405,7 @@ def verify_bundle(bundle, trust):
     facts = [
         "Pedersen commitments hide the withheld invoice fields; no withheld field or invoice digest is in the artifact",
         "Fiat-Shamir equality proof verifies: both commitments open to one hidden invoice digest",
-        "root " + PINNED_ROOT_PUBLIC_KEY_HEX[:16] + "... authorizes " + str(signer_a.get("principal")) + " as " + str(signer_a.get("role")),
+        "root " + (expected_root[:16] if expected_root else "missing") + "... authorizes " + str(signer_a.get("principal")) + " as " + str(signer_a.get("role")),
         "root authorizes " + str(signer_e.get("principal")) + " as " + str(signer_e.get("role")),
         "approval statement is signed by the granted approver key; execution statement is signed by the approved executor key",
         "both statements are bound into the proof transcript by digest; both epochs are inside the grant window and ordered",
@@ -400,24 +413,115 @@ def verify_bundle(bundle, trust):
     return _result("PRIVATE_EQUALITY_VERIFIED", [], facts)
 
 
+def load_trust_anchor(artifact_path, trust_path):
+    with open(trust_path, "r", encoding="utf-8") as handle:
+        raw = handle.read()
+    anchor = json.loads(raw)
+    problems = []
+    if not isinstance(anchor, dict):
+        return {"root": {}}, ["TRUST_ROOT_MISMATCH"]
+    if anchor.get("schema") != "coreguard.vf-cg-02.trust-anchor/1":
+        problems.append("TRUST_ANCHOR_SCHEMA_INVALID")
+    if anchor.get("fixture") != "VF-CG-02":
+        problems.append("TRUST_ANCHOR_SCHEMA_INVALID")
+    root = anchor.get("root") if isinstance(anchor.get("root"), dict) else {}
+    key_hex = root.get("publicKeyHex")
+    if not isinstance(key_hex, str) or not HEX64_RE.match(key_hex):
+        problems.append("TRUST_ROOT_MISMATCH")
+    if root.get("role") != "TREASURY_ROOT":
+        problems.append("TRUST_ROOT_MISMATCH")
+    key_id = root.get("keyId")
+    if not isinstance(key_hex, str) or not HEX64_RE.match(key_hex):
+        problems.append("TRUST_ROOT_MISMATCH")
+    elif key_id != "sha256:" + sha256_hex(bytes.fromhex(key_hex)):
+        problems.append("TRUST_ROOT_MISMATCH")
+    return {"root": root, "sha256": sha256_hex(raw.encode("utf-8"))}, problems
+
+
+def artifact_anchor_problems(artifact, anchor):
+    problems = []
+    root = anchor.get("root") if isinstance(anchor, dict) else {}
+    trust = artifact.get("trust") if isinstance(artifact, dict) else {}
+    root_info = trust.get("root") if isinstance(trust, dict) else {}
+    if not isinstance(root_info, dict):
+        return ["TRUST_ROOT_MISMATCH"]
+    if root_info.get("publicKeyHex") != root.get("publicKeyHex"):
+        problems.append("TRUST_ROOT_MISMATCH")
+    if root_info.get("keyId") != root.get("keyId"):
+        problems.append("TRUST_ROOT_MISMATCH")
+    if root_info.get("role") != "TREASURY_ROOT":
+        problems.append("TRUST_ROOT_MISMATCH")
+    return problems
+
+
+def _with_codes(result, extra_codes):
+    if not extra_codes:
+        return result
+    codes = sorted(set(result.get("codes") or []) | set(extra_codes))
+    return {"outcome": "FAILED", "codes": codes, "facts": result.get("facts") or []}
+
+
+def _emit_error(as_json, message):
+    if as_json:
+        print(json.dumps({"ok": False, "error": message}, indent=2, sort_keys=True))
+    else:
+        print("VERIFY: VF-CG-02 PRIVATE EQUALITY - FAIL - " + message)
+    return 1
+
+
 def main(argv):
     as_json = "--json" in argv
-    positional = [arg for arg in argv if not arg.startswith("--")]
+    trust_path = None
+    if "--trust" in argv:
+        idx = argv.index("--trust")
+        trust_path = argv[idx + 1] if idx + 1 < len(argv) else None
+        if trust_path is None:
+            return _emit_error(as_json, "--trust requires a path")
+    positional = []
+    skip_next = False
+    for arg in argv:
+        if skip_next:
+            skip_next = False
+            continue
+        if arg == "--trust":
+            skip_next = True
+            continue
+        if not arg.startswith("--"):
+            positional.append(arg)
     path = positional[0] if positional else os.path.join(os.path.dirname(os.path.abspath(__file__)), "artifacts.json")
-    with open(path, "r", encoding="utf-8") as handle:
-        artifact = json.load(handle)
-    trust = artifact.get("trust") or {}
-    expected_bundle = (artifact.get("expected") or {}).get("bundle") or {}
-    bundle_result = verify_bundle(artifact.get("bundle"), trust)
+    if trust_path is None:
+        trust_path = os.path.join(os.path.dirname(os.path.abspath(path)), "trust-anchor.json")
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            artifact = json.load(handle)
+    except Exception as exc:
+        return _emit_error(as_json, "artifact unreadable or invalid JSON: " + str(exc))
+    if not isinstance(artifact, dict):
+        return _emit_error(as_json, "artifact root must be a JSON object")
+    try:
+        anchor, anchor_problems = load_trust_anchor(path, trust_path)
+    except Exception as exc:
+        return _emit_error(as_json, "trust anchor unreadable or invalid JSON: " + str(exc))
+    trust = {"root": anchor.get("root") if isinstance(anchor, dict) else {}}
+    all_anchor_problems = sorted(set(anchor_problems + artifact_anchor_problems(artifact, anchor)))
+
+    expected_root = artifact.get("expected") if isinstance(artifact.get("expected"), dict) else {}
+    expected_bundle = expected_root.get("bundle") if isinstance(expected_root.get("bundle"), dict) else {}
+    bundle_result = _with_codes(verify_bundle(artifact.get("bundle"), trust), all_anchor_problems)
     bundle_ok = (
         bundle_result["outcome"] == expected_bundle.get("outcome")
         and bundle_result["codes"] == sorted(expected_bundle.get("codes") or [])
     )
 
     control_results = []
-    for control in artifact.get("negativeControls") or []:
-        result = verify_bundle(control.get("bundle"), trust)
-        expected = control.get("expect") or {}
+    raw_controls = artifact.get("negativeControls")
+    if not isinstance(raw_controls, list):
+        return _emit_error(as_json, "artifact negativeControls must be a list")
+    for control in raw_controls:
+        if not isinstance(control, dict):
+            return _emit_error(as_json, "negativeControls entry must be an object")
+        expected = control.get("expect") if isinstance(control.get("expect"), dict) else {}
+        result = _with_codes(verify_bundle(control.get("bundle"), trust), all_anchor_problems)
         passed = (
             result["outcome"] == expected.get("outcome")
             and result["codes"] == sorted(expected.get("codes") or [])
@@ -433,12 +537,19 @@ def main(argv):
         )
 
     all_ok = bundle_ok and all(item["pass"] for item in control_results)
+    anchor_info = {
+        "path": trust_path,
+        "sha256": anchor.get("sha256") if isinstance(anchor, dict) else None,
+        "root_key_id": (anchor.get("root") or {}).get("keyId") if isinstance(anchor, dict) else None,
+        "problems": all_anchor_problems,
+    }
     if as_json:
         print(
             json.dumps(
                 {
                     "ok": all_ok,
                     "verifier": "VF-CG-02 independent Python verifier (stdlib only, no CoreGuard imports)",
+                    "trust_anchor": anchor_info,
                     "bundle": bundle_result,
                     "bundle_pass": bundle_ok,
                     "controls": control_results,
@@ -451,6 +562,7 @@ def main(argv):
 
     print("VF-CG-02 INDEPENDENT VERIFIER - stdlib-only Python, no CoreGuard imports")
     print("artifact: " + path)
+    print("trust anchor: " + trust_path + " (" + str(anchor_info["root_key_id"]) + ")")
     print(
         "bundle: "
         + bundle_result["outcome"]
