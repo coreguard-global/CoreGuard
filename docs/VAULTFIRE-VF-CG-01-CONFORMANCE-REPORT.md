@@ -128,8 +128,12 @@ with Vaultfire.
   mechanism; a brute-force guess can be confirmed against the digest.
 - This exercise establishes the **binding semantics** first.
 - A zero-knowledge equality proof, a signed private commitment, or any
-  privacy-preserving equality design is **research / not claimed** as a
-  production capability. It is a separate technical scope.
+  privacy-preserving equality design is **research / not claimed** in this
+  fixture. The follow-up fixture VF-CG-02 implements a privacy-preserving
+  equality proof, an independent stdlib-only Python verifier, and a pinned
+  synthetic authority chain: `docs/VAULTFIRE-VF-CG-02-PRIVATE-EQUALITY-REPORT.md`.
+  VF-CG-02 is still synthetic offline conformance evidence, not a production
+  capability and not an exchange with Vaultfire.
 
 ## 8. Standing limits
 

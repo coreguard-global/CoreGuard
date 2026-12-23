@@ -30,7 +30,13 @@ Run:
 Report: `docs/VAULTFIRE-VF-CG-01-CONFORMANCE-REPORT.md`.
 
 No network, keys, wallets, real payments or funds. `VERIFIED` does not mean
-`SAFE`. The fixture proves approval-to-execution data binding and drift
+`SAFE`. This fixture proves approval-to-execution data binding and drift
 detection; it does not prove invoice confidentiality or a cryptographic
 equality proof that hides the invoice values. A canonical digest is not a
 zero-knowledge equality proof.
+
+Those three gaps (privacy-preserving equality, an independent verifier, and
+approver identity and authority) are addressed by the follow-up fixture
+`examples/vaultfire-vf-cg-02-private-equality/` and its report
+`docs/VAULTFIRE-VF-CG-02-PRIVATE-EQUALITY-REPORT.md`. That fixture is also
+synthetic offline conformance evidence and exchanges nothing with Vaultfire.
