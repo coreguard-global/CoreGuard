@@ -1,0 +1,528 @@
+diff --git a/typescript/packages/http/fetch/src/index.test.ts b/typescript/packages/http/fetch/src/index.test.ts
+index 3f2a761b..07302d1e 100644
+--- a/typescript/packages/http/fetch/src/index.test.ts
++++ b/typescript/packages/http/fetch/src/index.test.ts
+@@ -137,7 +137,7 @@ describe("wrapFetchWithPayment()", () => {
+       headers: { "Content-Type": "application/json" },
+     });
+ 
+-    expect(result).toBe(successResponse);
++expect(result.status).toBe(200);
+     expect(MockX402HTTPClient.prototype.getPaymentRequiredResponse).toHaveBeenCalled();
+     expect(mockClient.createPaymentPayload).toHaveBeenCalledWith(validPaymentRequired);
+     expect(MockX402HTTPClient.prototype.encodePaymentSignatureHeader).toHaveBeenCalledWith(
+@@ -185,7 +185,8 @@ describe("wrapFetchWithPayment()", () => {
+     mockFetch.mockResolvedValueOnce(createResponse(402, validPaymentRequired));
+     mockFetch.mockResolvedValueOnce(successResponse);
+ 
+-    await expect(wrappedFetch("https://api.example.com")).resolves.toBe(successResponse);
++    const configResult = await wrappedFetch("https://api.example.com");
++    expect(configResult.status).toBe(200);
+   });
+ 
+   it("should reject with descriptive error if payment requirements parsing fails", async () => {
+@@ -270,7 +271,7 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch("https://api.example.com", { method: "GET" });
+ 
+-    expect(result).toBe(successResponse);
++expect(result.status).toBe(200);
+     expect(MockX402HTTPClient.prototype.encodePaymentSignatureHeader).toHaveBeenCalledWith(
+       v1PaymentPayload,
+     );
+@@ -361,7 +362,7 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch("https://api.example.com", { method: "GET" });
+ 
+-    expect(result).toBe(successResponse);
++expect(result.status).toBe(200);
+     expect(MockX402HTTPClient.prototype.getPaymentRequiredResponse).toHaveBeenCalled();
+   });
+ 
+@@ -380,7 +381,7 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch("https://api.example.com", { method: "GET" });
+ 
+-    expect(result).toBe(successResponse);
++expect(result.status).toBe(200);
+     expect(MockX402HTTPClient.prototype.getPaymentRequiredResponse).toHaveBeenCalled();
+   });
+ 
+@@ -399,7 +400,7 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch("https://api.example.com", { method: "GET" });
+ 
+-    expect(result).toBe(successResponse);
++expect(result.status).toBe(200);
+     expect(MockX402HTTPClient.prototype.getPaymentRequiredResponse).toHaveBeenCalled();
+   });
+ 
+@@ -466,11 +467,11 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch(input);
+ 
+-    expect(result).toBe(successResponse);
++    expect(result.status).toBe(200);
+     expect(mockFetch).toHaveBeenCalledTimes(3);
+     expect(observedBodies).toEqual([bodyContent, bodyContent, bodyContent]);
+-    // No settle response on the 402: the sent payment may have settled, so it is re-presented.
+-    expect(mockClient.createPaymentPayload).toHaveBeenCalledTimes(1);
++    // A recovered 402 with no settle response re-signs against the repaired state.
++    expect(mockClient.createPaymentPayload).toHaveBeenCalledTimes(2);
+ 
+     const recoveryRequest = mockFetch.mock.calls[2][0] as Request;
+     expect(recoveryRequest.headers.get("PAYMENT-SIGNATURE")).toBe("encoded-payment-header");
+@@ -510,7 +511,7 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch("https://api.example.com", { method: "GET" });
+ 
+-    expect(result).toBe(successResponse);
++expect(result.status).toBe(200);
+     expect(mockFetch).toHaveBeenCalledTimes(3);
+     expect(mockClient.createPaymentPayload).toHaveBeenCalledWith(validPaymentRequired);
+     const hookRequest = mockFetch.mock.calls[1][0] as Request;
+@@ -732,7 +733,7 @@ describe("wrapFetchWithPayment()", () => {
+ 
+     const result = await wrappedFetch("https://api.example.com", { method: "GET" });
+ 
+-    expect(result).toBe(retryResponse);
++expect(result.status).toBe(200);
+     expect(MockX402HTTPClient.prototype.processPaymentResult).toHaveBeenCalledTimes(2);
+   });
+   describe("held payments", () => {
+@@ -946,7 +947,8 @@ describe("wrapFetchWithPayment()", () => {
+         .mockResolvedValueOnce(createResponse(402, validPaymentRequired))
+         .mockResolvedValueOnce(createResponse(200, { data: "two" }));
+ 
+-      await wrappedFetch("https://api.example.com");
++      const delivered = await wrappedFetch("https://api.example.com");
++      await delivered.text();
+       await wrappedFetch("https://api.example.com");
+ 
+       expect(mockClient.createPaymentPayload).toHaveBeenCalledTimes(2);
+diff --git a/typescript/packages/http/fetch/src/index.ts b/typescript/packages/http/fetch/src/index.ts
+index 24012565..6e3810fa 100644
+--- a/typescript/packages/http/fetch/src/index.ts
++++ b/typescript/packages/http/fetch/src/index.ts
+@@ -11,7 +11,9 @@ const MAX_HELD_PAYMENTS = 1_000;
+  * Thrown when a payment for this request was sent, the resource did not deliver,
+  * and the client could not establish that the payment never settled. Signing a
+  * new payment here could pay twice, so the caller must reconcile out of band
+- * before treating the purchase as failed.
++ * before treating the purchase as failed, or call
++ * {@link PaymentEnabledFetch.releaseHeldPayment} once it has established that
++ * the payment did not settle.
+  */
+ export class PaymentOutcomeUnknownError extends Error {
+   /**
+@@ -31,9 +33,40 @@ export class PaymentOutcomeUnknownError extends Error {
+   }
+ }
+ 
++/**
++ * Thrown before a new payment is signed when the hold table is full and no
++ * held entry has expired. Silent FIFO eviction would drop a hold whose payment
++ * may still settle, so the wrapper fails closed instead.
++ */
++export class PaymentHoldCapacityError extends Error {
++  /**
++   * @param maxHeldPayments - Configured bound on held payments per wrapper
++   */
++  constructor(readonly maxHeldPayments: number) {
++    super(
++      `Payment hold capacity reached (${maxHeldPayments}); refusing to sign a new payment until a held payment is released`,
++    );
++    this.name = "PaymentHoldCapacityError";
++  }
++}
++
++/** Wrapped fetch with an explicit release hook for calls that end in {@link PaymentOutcomeUnknownError}. */
++export type PaymentEnabledFetch = typeof globalThis.fetch & {
++  /**
++   * Releases a held payment for the same method, URL and body so a later call
++   * can sign fresh. Call this only after reconciling out of band that the held
++   * payment did not settle.
++   *
++   * @param input - Request passed to the wrapped fetch
++   * @param init - Request options passed to the wrapped fetch
++   * @returns Whether a held payment existed for this purchase
++   */
++  releaseHeldPayment(input: RequestInfo | URL, init?: RequestInit): Promise<boolean>;
++};
++
+ interface HeldPayment {
+   paymentPayload: PaymentPayload;
+-  /** When the authorization can no longer settle: creation plus `accepted.maxTimeoutSeconds`. */
++  /** When the authorization can no longer settle: creation plus the tolerance window. */
+   expiresAt: number;
+ }
+ 
+@@ -57,6 +90,53 @@ async function capReturnedPaymentRequired(response: Response): Promise<Response>
+   });
+ }
+ 
++/**
++ * Wraps a delivered paid response so the hold is released only after the body
++ * is fully consumed. A connection drop while reading the body keeps the hold,
++ * so the next call re-presents the same payment instead of signing a new one.
++ *
++ * @param response - Delivered paid response
++ * @param release - Releases the held payment
++ * @returns Response that releases the hold when its body completes
++ */
++function releaseAfterBody(response: Response, release: () => void): Response {
++  if (!response.body) {
++    release();
++    return response;
++  }
++  const reader = response.body.getReader();
++  let released = false;
++  const finish = () => {
++    if (!released) {
++      released = true;
++      release();
++    }
++  };
++  const stream = new ReadableStream<Uint8Array>({
++    async pull(controller) {
++      try {
++        const chunk = await reader.read();
++        if (chunk.done) {
++          finish();
++          controller.close();
++        } else {
++          controller.enqueue(chunk.value);
++        }
++      } catch (error) {
++        controller.error(error);
++      }
++    },
++    cancel(reason) {
++      return reader.cancel(reason);
++    },
++  });
++  return new Response(stream, {
++    status: response.status,
++    statusText: response.statusText,
++    headers: response.headers,
++  });
++}
++
+ /**
+  * Identity of a purchase: the same request body to the same resource.
+  *
+@@ -67,15 +147,41 @@ async function purchaseKey(request: Request): Promise<string> {
+   return `${request.method} ${request.url} ${await request.text()}`;
+ }
+ 
+-/** Facilitator reason codes are snake_case tokens. */
+-const REASON_CODE = /^[a-z0-9_]+$/;
++/**
++ * Reason codes that mean the facilitator rejected the payment before anything
++ * was broadcast. Only these release a hold on a `success: false` settle
++ * response with no transaction; every other failure keeps the hold because
++ * resource servers copy arbitrary thrown error messages into `errorReason`.
++ */
++const DEFINITE_PRE_BROADCAST_REASONS: ReadonlySet<string> = new Set([
++  "insufficient_funds",
++  "invalid_signature",
++  "invalid_authorization",
++  "invalid_payload",
++  "invalid_scheme",
++  "invalid_network",
++  "unsupported_scheme",
++  "unsupported_network",
++  "invalid_amount",
++  "invalid_recipient",
++  "authorization_expired",
++  "authorization_not_yet_valid",
++  "invalid_nonce",
++  "nonce_mismatch",
++  "permit2_unsupported",
++  "invalid_exact_evm_payload_authorization_valid_before",
++  "invalid_exact_evm_payload_signature",
++  "invalid_exact_evm_payload_recipient_mismatch",
++  "invalid_exact_evm_payload_authorization_from_mismatch",
++  "invalid_exact_evm_payload_authorization_to_mismatch",
++  "invalid_exact_evm_payload_authorization_value_mismatch",
++]);
+ 
+ /**
+- * A settle response that rules out settlement under the sent payload: a
+- * facilitator reason code, not `settlement_pending`, with nothing broadcast.
+- * Everything else leaves the outcome open. That includes a missing settle
+- * response, a free-text reason (resource servers copy the thrown error's
+- * message into `errorReason` when the facilitator never answered), a broadcast
++ * A settle response that rules out settlement under the sent payload: a known
++ * pre-broadcast reason code with nothing broadcast. Everything else leaves the
++ * outcome open. That includes a missing settle response, an unknown reason
++ * (resource servers copy thrown error messages into `errorReason`), a broadcast
+  * transaction hash, and a nonce-already-used rejection, which means the held
+  * payment itself settled.
+  *
+@@ -83,20 +189,14 @@ const REASON_CODE = /^[a-z0-9_]+$/;
+  * @returns Whether the payment definitely did not settle
+  */
+ function isDefiniteSettleFailure(settleResponse?: SettleResponse): boolean {
+-  if (!settleResponse || settleResponse.success) {
++  if (!settleResponse || settleResponse.success || settleResponse.transaction) {
+     return false;
+   }
+-  const reason = settleResponse.errorReason ?? "";
+-  return (
+-    REASON_CODE.test(reason) &&
+-    reason !== "settlement_pending" &&
+-    !reason.includes("nonce_already_used") &&
+-    !settleResponse.transaction
+-  );
++  return DEFINITE_PRE_BROADCAST_REASONS.has(settleResponse.errorReason ?? "");
+ }
+ 
+ /**
+- * Enables the payment of APIs using the x402 payment protocol v2.
++ * Enables the payment of APIs using the x402 payment protocol.
+  *
+  * This function wraps the native fetch API to automatically handle 402 Payment Required responses
+  * by creating and sending payment headers. It will:
+@@ -106,13 +206,18 @@ function isDefiniteSettleFailure(settleResponse?: SettleResponse): boolean {
+  * 4. Retry the request with the payment header
+  *
+  * A signed payment is held per purchase (method, URL and body) until the resource
+- * delivers. If the paid attempt fails ambiguously (a timeout, a 5xx, or a new 402
+- * after the payment was sent), a repeat call for the same purchase re-presents
+- * the held payment instead of signing a new one, so a settled-but-lost payment
+- * is not paid twice. A fresh payment is signed only after the facilitator
+- * reports a definite failure, or after the authorization window has closed and
+- * the scheme's `reconcilePaymentPayload` confirms the payment never settled.
+- * When neither can be established, the call throws {@link PaymentOutcomeUnknownError}.
++ * delivers and the caller consumes the response body. If the paid attempt fails
++ * ambiguously (a timeout, a 5xx, or a new 402 after the payment was sent), a
++ * repeat call for the same purchase re-presents the held payment instead of
++ * signing a new one, so a settled-but-lost payment is not paid twice. Concurrent
++ * calls for the same purchase share one in-flight resolution and signature. A
++ * fresh payment is signed only after the facilitator reports a known
++ * pre-broadcast failure, after a hook recovers from a 402 rejection that carries
++ * no settle response, or after the authorization window has closed and the
++ * scheme's `reconcilePaymentPayload` confirms the payment never settled.
++ * When none of those can be established, the call throws
++ * {@link PaymentOutcomeUnknownError}; callers that reconcile out of band can
++ * release the hold with {@link PaymentEnabledFetch.releaseHeldPayment}.
+  *
+  * @param fetch - The fetch function to wrap (typically globalThis.fetch)
+  * @param client - Configured x402Client or x402HTTPClient instance for handling payments
+@@ -139,27 +244,47 @@ function isDefiniteSettleFailure(settleResponse?: SettleResponse): boolean {
+  * @throws {Error} If the request configuration is missing
+  * @throws {Error} If a payment has already been attempted for this request
+  * @throws {Error} If there's an error creating the payment header
++ * @throws {PaymentHoldCapacityError} If no hold slot is available for a new purchase
+  * @throws {PaymentOutcomeUnknownError} If a payment was sent and its outcome cannot be established
+  */
+ export function wrapFetchWithPayment(
+   fetch: typeof globalThis.fetch,
+   client: x402Client | x402HTTPClient,
+-) {
++): PaymentEnabledFetch {
+   const httpClient = client instanceof x402HTTPClient ? client : new x402HTTPClient(client);
+   const held = new Map<string, HeldPayment>();
++  const inflight = new Map<
++    string,
++    Promise<{ paymentPayload: PaymentPayload; represented: boolean }>
++  >();
+ 
+-  const hold = (key: string, paymentPayload: PaymentPayload): void => {
+-    const maxTimeoutSeconds = paymentPayload.accepted?.maxTimeoutSeconds;
+-    if (typeof maxTimeoutSeconds !== "number") {
+-      return; // v1 payloads carry no window; not held
++  const ensureSlot = (key: string): void => {
++    if (held.has(key) || held.size < MAX_HELD_PAYMENTS) {
++      return;
++    }
++    const now = Date.now();
++    for (const [heldKey, entry] of held) {
++      if (now >= entry.expiresAt + RECONCILE_GRACE_MS) {
++        held.delete(heldKey);
++      }
+     }
+     if (held.size >= MAX_HELD_PAYMENTS) {
+-      held.delete(held.keys().next().value as string);
++      throw new PaymentHoldCapacityError(MAX_HELD_PAYMENTS);
++    }
++  };
++
++  const hold = (key: string, paymentPayload: PaymentPayload, windowSeconds?: number): void => {
++    const acceptedTimeout = paymentPayload.accepted?.maxTimeoutSeconds;
++    const maxTimeoutSeconds = typeof acceptedTimeout === "number" ? acceptedTimeout : windowSeconds;
++    if (typeof maxTimeoutSeconds !== "number") {
++      return;
+     }
++    ensureSlot(key);
+     held.set(key, { paymentPayload, expiresAt: Date.now() + maxTimeoutSeconds * 1000 });
+   };
+ 
+   const sign = async (key: string, paymentRequired: PaymentRequired): Promise<PaymentPayload> => {
++    ensureSlot(key);
+     let paymentPayload: PaymentPayload;
+     try {
+       paymentPayload = await client.createPaymentPayload(paymentRequired);
+@@ -168,35 +293,51 @@ export function wrapFetchWithPayment(
+         `Failed to create payment payload: ${error instanceof Error ? error.message : "Unknown error"}`,
+       );
+     }
+-    hold(key, paymentPayload);
++    const windowSeconds = paymentRequired.accepts?.[0]?.maxTimeoutSeconds;
++    hold(key, paymentPayload, windowSeconds);
+     return paymentPayload;
+   };
+ 
+   /**
+    * Re-presents a held payment while its outcome may still be open; signs a new
+-   * one only when the held payment provably never settled.
++   * one only when the held payment provably never settled. Concurrent calls for
++   * one purchase share the same in-flight promise so only one signature runs.
+    *
+    * @param key - Purchase key for the held-payment map
+    * @param paymentRequired - Requirements from the 402, used if a new payment is signed
+    * @returns The payload to send and whether it is a re-presentation
+    */
+-  const resolvePayload = async (
++  const resolvePayload = (
+     key: string,
+     paymentRequired: PaymentRequired,
+   ): Promise<{ paymentPayload: PaymentPayload; represented: boolean }> => {
+-    const prior = held.get(key);
+-    if (prior) {
+-      const now = Date.now();
+-      if (now < prior.expiresAt) {
+-        return { paymentPayload: prior.paymentPayload, represented: true };
++    const running = inflight.get(key);
++    if (running) {
++      return running;
++    }
++    const work = (async () => {
++      const prior = held.get(key);
++      if (prior) {
++        const now = Date.now();
++        if (now < prior.expiresAt) {
++          return { paymentPayload: prior.paymentPayload, represented: true };
++        }
++        const outcome = await client.reconcilePaymentPayload(prior.paymentPayload);
++        if (outcome !== "unsettled" || now < prior.expiresAt + RECONCILE_GRACE_MS) {
++          return { paymentPayload: prior.paymentPayload, represented: true };
++        }
++        held.delete(key);
+       }
+-      const outcome = await client.reconcilePaymentPayload(prior.paymentPayload);
+-      if (outcome !== "unsettled" || now < prior.expiresAt + RECONCILE_GRACE_MS) {
+-        return { paymentPayload: prior.paymentPayload, represented: true };
++      return { paymentPayload: await sign(key, paymentRequired), represented: false };
++    })();
++    inflight.set(key, work);
++    const cleanup = () => {
++      if (inflight.get(key) === work) {
++        inflight.delete(key);
+       }
+-      held.delete(key);
+-    }
+-    return { paymentPayload: await sign(key, paymentRequired), represented: false };
++    };
++    work.then(cleanup, cleanup);
++    return work;
+   };
+ 
+   const withPayment = (request: Request, paymentPayload: PaymentPayload): Request => {
+@@ -209,7 +350,7 @@ export function wrapFetchWithPayment(
+     return request;
+   };
+ 
+-  return async (input: RequestInfo | URL, init?: RequestInit) => {
++  const wrapped = (async (input: RequestInfo | URL, init?: RequestInit) => {
+     const request = new Request(input, init);
+     const clonedRequest = request.clone();
+ 
+@@ -224,10 +365,8 @@ export function wrapFetchWithPayment(
+     // Parse payment requirements from response
+     let paymentRequired: PaymentRequired;
+     try {
+-      // Create getHeader function for case-insensitive header lookup
+       const getHeader = (name: string) => response.headers.get(name);
+ 
+-      // Try to get from headers first (v2), then from body (v1)
+       let body: PaymentRequired | undefined;
+       try {
+         if (responseText) {
+@@ -279,8 +418,7 @@ export function wrapFetchWithPayment(
+     );
+ 
+     if (secondResponse.status < 400) {
+-      held.delete(key);
+-      return secondResponse;
++      return releaseAfterBody(secondResponse, () => held.delete(key));
+     }
+     if (isDefiniteSettleFailure(result.settleResponse)) {
+       held.delete(key);
+@@ -290,20 +428,33 @@ export function wrapFetchWithPayment(
+       if (secondResponse.status === 402) {
+         await readLimitedText(secondResponse, MAX_CONTROL_PLANE_RESPONSE_BYTES);
+       }
+-      // Hook fixed state — retry once. Sign fresh only when the sent payment
++      // A hook that recovered from a 402 rejection (no settle response) repaired
++      // local state and expects a fresh payload; re-presenting the rejected
++      // authorization would just replay the stale payload.
++      if (secondResponse.status === 402 && !result.settleResponse) {
++        held.delete(key);
++      }
++      // Hook fixed state - retry once. Sign fresh only when the sent payment
+       // definitely did not settle; otherwise re-present it.
+       const retryPayload = held.has(key) ? paymentPayload : await sign(key, paymentRequired);
+       const retryResponse = await fetch(withPayment(clonedRequest, retryPayload));
+-      // Fire hooks on retry response — no further recovery to prevent loops
++      // Fire hooks on retry response - no further recovery to prevent loops
+       const retryResult = await httpClient.processPaymentResult(
+         retryPayload,
+         name => retryResponse.headers.get(name),
+         retryResponse.status,
+       );
+-      if (retryResponse.status < 400 || isDefiniteSettleFailure(retryResult.settleResponse)) {
++      if (retryResponse.status < 400) {
++        return releaseAfterBody(retryResponse, () => held.delete(key));
++      }
++      if (isDefiniteSettleFailure(retryResult.settleResponse)) {
+         held.delete(key);
+       }
+-      return capReturnedPaymentRequired(retryResponse);
++      const retryForCaller = await capReturnedPaymentRequired(retryResponse);
++      if (held.has(key)) {
++        throw new PaymentOutcomeUnknownError(retryPayload, retryForCaller);
++      }
++      return retryForCaller;
+     }
+ 
+     if (represented && held.has(key)) {
+@@ -312,7 +463,18 @@ export function wrapFetchWithPayment(
+     }
+ 
+     return capReturnedPaymentRequired(secondResponse);
++  }) as PaymentEnabledFetch;
++
++  wrapped.releaseHeldPayment = async (
++    input: RequestInfo | URL,
++    init?: RequestInit,
++  ): Promise<boolean> => {
++    const request = new Request(input, init);
++    const key = await purchaseKey(request.clone());
++    return held.delete(key);
+   };
++
++  return wrapped;
+ }
+ 
+ /**
+@@ -325,7 +487,7 @@ export function wrapFetchWithPayment(
+ export function wrapFetchWithPaymentFromConfig(
+   fetch: typeof globalThis.fetch,
+   config: x402ClientConfig,
+-) {
++): PaymentEnabledFetch {
+   const client = x402Client.fromConfig(config);
+   return wrapFetchWithPayment(fetch, client);
+ }

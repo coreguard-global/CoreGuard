@@ -1,0 +1,298 @@
+{
+  "project": "CoreGuard",
+  "target": "x402-foundation/x402 PR #4094",
+  "packages": {
+    "fetch": "@x402/fetch@2.29.0",
+    "core": "@x402/core@2.29.0"
+  },
+  "prHead": "f5b58455f1d352b6a6b52c08457c7b2df349fbf5",
+  "label": "pr4094-f5b58455",
+  "profile": "current",
+  "runtime": "v24.22.1",
+  "surface": "wrapFetchWithPayment (PR source) + x402Client/x402HTTPClient/header codecs (@x402/core source); fake transport; fake scheme; no network, no keys, no signer, no settlement",
+  "scenarioCount": 12,
+  "assertionCount": 48,
+  "assertionsPassed": 48,
+  "allAssertionsPass": true,
+  "scenarios": [
+    {
+      "id": "CONTROL_REPRESENT_THEN_DELIVER",
+      "title": "Control: a held payment is re-presented on retry and delivered once",
+      "observed": {
+        "firstStatus": 502,
+        "secondStatus": 200,
+        "signCalls": 1,
+        "presented": [
+          "pay-1",
+          "pay-1"
+        ]
+      },
+      "assertions": {
+        "first502": true,
+        "secondDelivered": true,
+        "oneSignature": true,
+        "samePayloadRePresented": true
+      }
+    },
+    {
+      "id": "CONTROL_DEFINITE_FAILURE_SIGNS_FRESH",
+      "title": "Control: a definite facilitator failure releases the hold and signs fresh",
+      "observed": {
+        "firstStatus": 500,
+        "secondStatus": 200,
+        "signCalls": 2,
+        "presented": [
+          "pay-1",
+          "pay-2"
+        ]
+      },
+      "assertions": {
+        "firstFailed": true,
+        "secondDelivered": true,
+        "freshSignature": true,
+        "differentPayload": true
+      }
+    },
+    {
+      "id": "AMBIGUOUS_SNAKE_CASE_REASON_DROPS_HOLD",
+      "title": "Finding: snake_case errorReason upstream_timeout with empty transaction is treated as definite and drops the hold",
+      "observed": {
+        "firstStatus": 500,
+        "secondStatus": 200,
+        "signCalls": 2,
+        "presented": [
+          "pay-1",
+          "pay-2"
+        ],
+        "reconcileCalls": 0
+      },
+      "assertions": {
+        "firstReturned500": true,
+        "holdDroppedAndSecondSignedFresh": true,
+        "twoDistinctPayloadsPresented": true,
+        "noReconcileCalled": true
+      }
+    },
+    {
+      "id": "OVERLAPPING_CALLS_BOTH_SIGN",
+      "title": "Finding: two overlapping calls for one purchase both pass the empty hold and sign",
+      "observed": {
+        "statuses": [
+          200,
+          200
+        ],
+        "signCalls": 2,
+        "ids": [
+          "pay-1",
+          "pay-2"
+        ],
+        "presented": [
+          "pay-2",
+          "pay-1"
+        ]
+      },
+      "assertions": {
+        "bothCompleted": true,
+        "twoSignaturesForOnePurchase": true,
+        "twoDistinctPayloadIds": true
+      }
+    },
+    {
+      "id": "POST_WINDOW_OVERLAP_BOTH_SIGN_FRESH",
+      "title": "Finding: two overlapping calls after the window both reconcile and both sign fresh",
+      "observed": {
+        "statuses": [
+          200,
+          200
+        ],
+        "signCalls": 3,
+        "ids": [
+          "pay-1",
+          "pay-2",
+          "pay-3"
+        ],
+        "presented": [
+          "pay-1",
+          "pay-2",
+          "pay-3"
+        ],
+        "reconcileCalls": 2
+      },
+      "assertions": {
+        "setupSignedOnce": true,
+        "twoFreshSignaturesAfterExpiry": true,
+        "distinctFreshIds": true,
+        "bothReconciled": true
+      }
+    },
+    {
+      "id": "HOOK_RECOVERY_REPRESENTS_STALE_PAYLOAD",
+      "title": "Finding: hook-driven corrective 402 stays on the held payload instead of signing fresh",
+      "observed": {
+        "finalStatus": 200,
+        "signCalls": 1,
+        "presented": [
+          "pay-1",
+          "pay-1"
+        ]
+      },
+      "assertions": {
+        "retryDelivered": true,
+        "retryRePresentedSamePayload": true,
+        "didNotSignFreshForCorrectedState": true
+      }
+    },
+    {
+      "id": "UNKNOWN_RECONCILE_IS_STICKY",
+      "title": "Finding: reconcile unknown after the window keeps re-presenting the expired payload forever; release requires an explicit call",
+      "observed": {
+        "error2Name": "PaymentOutcomeUnknownError",
+        "error2Status": 502,
+        "error3Name": "PaymentOutcomeUnknownError",
+        "releaseApiPresent": false,
+        "releaseResult": null,
+        "thirdStatus": null,
+        "signCalls": 1,
+        "presented": [
+          "pay-1",
+          "pay-1",
+          "pay-1"
+        ],
+        "reconcileCalls": 2,
+        "reconcileAfterSecond": 1
+      },
+      "assertions": {
+        "unknownNeverSignsFresh": true,
+        "alwaysRePresentsExpiredPayload": true,
+        "throwsPaymentOutcomeUnknown": true,
+        "stillStickyTenMinutesLater": true
+      }
+    },
+    {
+      "id": "REPRESENTED_RECOVERY_RETURNS_PLAIN_RESPONSE",
+      "title": "Finding: hook recovery on a re-presented call returns a plain 502 instead of PaymentOutcomeUnknownError",
+      "observed": {
+        "firstStatus": 502,
+        "secondStatus": 502,
+        "secondThrownName": null,
+        "signCalls": 1,
+        "presented": [
+          "pay-1",
+          "pay-1",
+          "pay-1"
+        ]
+      },
+      "assertions": {
+        "first502": true,
+        "secondReturnedPlain502": true,
+        "didNotThrowPaymentOutcomeUnknown": true,
+        "stillOnOneSignature": true
+      }
+    },
+    {
+      "id": "BODY_DROP_RELEASES_HOLD_BEFORE_CONSUMPTION",
+      "title": "Finding: hold is deleted at status < 400 before the caller reads the body, so a mid-body drop signs fresh",
+      "observed": {
+        "firstStatus": 200,
+        "bodyError": "connection reset while reading body",
+        "secondStatus": 200,
+        "signCalls": 2,
+        "presented": [
+          "pay-1",
+          "pay-2"
+        ]
+      },
+      "assertions": {
+        "headersArrived200": true,
+        "bodyReadFailed": true,
+        "secondCallSignedFresh": true,
+        "twoDistinctPayloads": true
+      }
+    },
+    {
+      "id": "CLOCK_SKEW_SIGNS_FRESH_WHILE_OLD_AUTH_VALID_ON_CHAIN",
+      "title": "Finding: signing fresh after reconcile(unsettled) uses local expiry, so a client clock ahead of chain time leaves the old authorization valid on chain",
+      "observed": {
+        "skewed60": {
+          "skewSeconds": 60,
+          "signCalls": 2,
+          "presented": [
+            "pay-1",
+            "pay-2"
+          ],
+          "oldValidBefore": 1700000600,
+          "chainNowSec": 1700000556,
+          "secondsOldAuthStillValidOnChain": 44
+        },
+        "aligned0": {
+          "skewSeconds": 0,
+          "signCalls": 2,
+          "presented": [
+            "pay-1",
+            "pay-2"
+          ],
+          "oldValidBefore": 1700000600,
+          "chainNowSec": 1700000616,
+          "secondsOldAuthStillValidOnChain": -16
+        }
+      },
+      "assertions": {
+        "skewedSignedFresh": true,
+        "oldAuthStillValidOnChainUnderSkew": true,
+        "alignedDoesNotSignWhileValid": true,
+        "alignedSignedFresh": true
+      },
+      "advisory": "Scheme-level timing: available chain time vs local expiry is not changed by the wrapper patch."
+    },
+    {
+      "id": "V1_PAYLOAD_NOT_HELD",
+      "title": "Finding: x402 v1 payloads carry no accepted.maxTimeoutSeconds, so hold() returns early and retries sign fresh",
+      "observed": {
+        "firstStatus": 502,
+        "secondStatus": 200,
+        "signCalls": 2,
+        "presented": [
+          "pay-1",
+          "pay-2"
+        ],
+        "paymentHeaders": [
+          "X-PAYMENT",
+          "X-PAYMENT"
+        ],
+        "reconcileCalls": 0
+      },
+      "assertions": {
+        "first502": true,
+        "secondDelivered": true,
+        "v1SignsAgain": true,
+        "noHoldOrReconcile": true,
+        "usedXPaymentHeader": true
+      }
+    },
+    {
+      "id": "CAP_EVICTS_LIVE_HOLD",
+      "title": "Finding: reaching MAX_HELD_PAYMENTS evicts the oldest live hold, so its retry signs fresh inside the window",
+      "observed": {
+        "retryStatus": 200,
+        "signCalls": 1002,
+        "signCallsAfterCapacityAttempt": 1001,
+        "capacityErrorName": null,
+        "firstPayloadForItem0": "pay-1",
+        "retryPurchasePayloadId": "pay-1002",
+        "visiblePayloadsForItem0": [
+          "pay-1",
+          "pay-1002"
+        ],
+        "retryAtMsAfterStart": 5000,
+        "windowMs": 600000
+      },
+      "assertions": {
+        "signed1000Plus101BeforeRetry": true,
+        "retrySignedFresh": true,
+        "retryPayloadDiffersFromOriginal": true,
+        "retryInsideWindowAndSucceeded": true,
+        "evictionHappenedWhileHoldWasLive": true
+      }
+    }
+  ]
+}
