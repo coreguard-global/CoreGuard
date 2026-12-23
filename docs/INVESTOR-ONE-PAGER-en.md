@@ -4,7 +4,7 @@
 
 A verifiable execution-truth layer: intent → policy → execution → a receipt that is re-derived byte-for-byte. Every claim is classified, and every number is measured from a committed tree.
 
-## Measured state (2026-12-23T00:05:04Z)
+## Measured state (2026-12-23T00:09:19Z)
 
 - **2647** passing tests, pinned in `docs/state-snapshot.json`.
 - **2084** files in the boundary audit, **0** violations.
