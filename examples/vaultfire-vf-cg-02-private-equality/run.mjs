@@ -443,7 +443,7 @@ function buildArtifact() {
     synthetic: true,
     generatedBy: "examples/vaultfire-vf-cg-02-private-equality/run.mjs",
     scenario:
-      "A human approver and an agent bind commitments to the same hidden invoice digest. A third party verifies equality, approver and executor authority, and statement binding without seeing any invoice field.",
+      "A human approver and an agent bind commitments to the same hidden invoice digest. A third party verifies equality, approver and executor authority, and statement binding without seeing the withheld invoice fields (id, revision, treasury, asset, amount, payee).",
     disclosure: {
       invoice_disclosed: false,
       invoice_digest_disclosed: false,
@@ -454,9 +454,10 @@ function buildArtifact() {
         "three Ed25519-signed statements (two grants, approval, execution)",
         "non-secret public context: approval/execution ids, operation, epochs",
       ],
-      hidden_fields: ["invoiceId", "revision", "treasury", "asset", "amount", "operation", "payee"],
-      witness_leak_check: "passed: hidden invoice values, invoice digest, blindings and proof nonces are absent from this file",
-      note: "The hidden invoice values and digest appear only in the generator; they are not present in this file.",
+      hidden_fields: ["invoiceId", "revision", "treasury", "asset", "amount", "payee"],
+      public_scope_field: "operation",
+      witness_leak_check: "passed: withheld invoice values (id, revision, treasury, asset, amount, payee), invoice digest, blindings and proof nonces are absent from this file",
+      note: "The withheld invoice values and digest appear only in the generator; they are not present in this file. The operation string is public because it is the authority scope.",
     },
     trust: {
       root: {
@@ -495,7 +496,7 @@ function buildArtifact() {
   };
 
   // Leak check: strip long hex/base64 runs (group elements, signatures,
-  // digests) and assert no hidden invoice value appears as readable text.
+  // digests) and assert no withheld invoice value appears as readable text.
   const serialized = JSON.stringify(artifact);
   const readable = serialized.replace(/[0-9a-f]{32,}/g, "").replace(/[A-Za-z0-9+/]{32,}={0,2}/g, "");
   const forbidden = ["V-7", "V-8", "4200", "T-4", "VF-CG-01"];
@@ -591,7 +592,7 @@ function main(argv) {
     console.log("APPROVER       " + artifact.bundle.approvalStatement.signer.principal + " (" + artifact.bundle.approvalStatement.signer.role + ") keyId " + KEYS.approver.keyId);
     console.log("EXECUTOR       " + artifact.bundle.executionStatement.signer.principal + " (" + artifact.bundle.executionStatement.signer.role + ") keyId " + KEYS.agent.keyId);
     console.log("ROOT           " + KEYS.root.keyId + " (pinned in the independent verifier)");
-    console.log("LEAK CHECK     passed: no hidden invoice value appears in artifacts.json");
+    console.log("LEAK CHECK     passed: no withheld invoice value or witness scalar appears in artifacts.json");
     for (const c of artifact.negativeControls) {
       console.log("CONTROL        " + c.name + " -> expects " + c.expect.codes.join(","));
     }

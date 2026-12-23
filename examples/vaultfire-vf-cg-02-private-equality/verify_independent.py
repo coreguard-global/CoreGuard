@@ -390,7 +390,7 @@ def verify_bundle(bundle, trust):
         return _result("FAILED", codes, [])
 
     facts = [
-        "Pedersen commitments hide the invoice; no invoice field or digest is in the artifact",
+        "Pedersen commitments hide the withheld invoice fields; no withheld field or invoice digest is in the artifact",
         "Fiat-Shamir equality proof verifies: both commitments open to one hidden invoice digest",
         "root " + PINNED_ROOT_PUBLIC_KEY_HEX[:16] + "... authorizes " + str(signer_a.get("principal")) + " as " + str(signer_a.get("role")),
         "root authorizes " + str(signer_e.get("principal")) + " as " + str(signer_e.get("role")),

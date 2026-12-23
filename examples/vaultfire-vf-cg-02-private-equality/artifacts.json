@@ -5,7 +5,7 @@
   "title": "Vaultfire x CoreGuard VF-CG-02: private invoice equality with approver authority",
   "synthetic": true,
   "generatedBy": "examples/vaultfire-vf-cg-02-private-equality/run.mjs",
-  "scenario": "A human approver and an agent bind commitments to the same hidden invoice digest. A third party verifies equality, approver and executor authority, and statement binding without seeing any invoice field.",
+  "scenario": "A human approver and an agent bind commitments to the same hidden invoice digest. A third party verifies equality, approver and executor authority, and statement binding without seeing the withheld invoice fields (id, revision, treasury, asset, amount, payee).",
   "disclosure": {
     "invoice_disclosed": false,
     "invoice_digest_disclosed": false,
@@ -22,11 +22,11 @@
       "treasury",
       "asset",
       "amount",
-      "operation",
       "payee"
     ],
-    "witness_leak_check": "passed: hidden invoice values, invoice digest, blindings and proof nonces are absent from this file",
-    "note": "The hidden invoice values and digest appear only in the generator; they are not present in this file."
+    "public_scope_field": "operation",
+    "witness_leak_check": "passed: withheld invoice values (id, revision, treasury, asset, amount, payee), invoice digest, blindings and proof nonces are absent from this file",
+    "note": "The withheld invoice values and digest appear only in the generator; they are not present in this file. The operation string is public because it is the authority scope."
   },
   "trust": {
     "root": {

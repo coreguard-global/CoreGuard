@@ -14,15 +14,15 @@ wallets, no funds, no broadcast.
 
 | Gap in VF-CG-01 | VF-CG-02 mechanism | Verified by |
 |---|---|---|
-| Canonical digest binds bytes but reveals the invoice; no equality proof | Two Pedersen commitments to the hidden invoice digest plus a Fiat-Shamir Schnorr proof that both open to the same message | `verify_independent.py` recomputes the challenge and both equations; invoice values and digest are absent from the artifact |
+| Canonical digest binds bytes but reveals the invoice; no equality proof | Two Pedersen commitments to the hidden invoice digest plus a Fiat-Shamir Schnorr proof that both open to the same message | `verify_independent.py` recomputes the challenge and both equations; the withheld invoice values and the digest are absent from the artifact |
 | Re-verifier used CoreGuard's own implementation | `verify_independent.py` is stdlib-only Python importing nothing from CoreGuard, with its own RFC 3526 arithmetic, Fiat-Shamir challenge, canonical JSON and pure-Python RFC 8032 Ed25519 verification | Runs on `artifacts.json`; Ed25519 implementation checked against RFC 8032 test vector 1 |
 | Approver identity and authority not shown | Pinned synthetic root signs scope-limited grants to a named approver principal and a named executor principal; approval and execution statements are signed by those keys and bound into the proof transcript | Independent verifier checks root pin, signatures, roles, principals, approved executor key, grant digests, scope and time windows |
 
 ## Files
 
-- `run.mjs` - deterministic generator; holds the hidden invoice, keys, blindings and proof nonces, and writes `artifacts.json`. Its leak check fails if invoice values or witness scalars would be written.
+- `run.mjs` - deterministic generator; holds the hidden invoice, keys, blindings and proof nonces, and writes `artifacts.json`. Its leak check fails if withheld invoice values or witness scalars would be written.
 - `verify_independent.py` - independent third-party verifier (Python 3, stdlib only, no CoreGuard imports, no network, no pip installs).
-- `artifacts.json` - committed evidence: public context, two grants, approval and execution statements, equality proof, negative controls, boundaries. No invoice value or invoice digest is in this file.
+- `artifacts.json` - committed evidence: public context, two grants, approval and execution statements, equality proof, negative controls, boundaries. No withheld invoice value (id, revision, treasury, asset, amount, payee) or invoice digest is in this file. Operation is public because it is the authority scope.
 - `README.md` - this file.
 
 Report: `docs/VAULTFIRE-VF-CG-02-PRIVATE-EQUALITY-REPORT.md`.
@@ -35,7 +35,7 @@ Report: `docs/VAULTFIRE-VF-CG-02-PRIVATE-EQUALITY-REPORT.md`.
 Current measured result: bundle `PRIVATE_EQUALITY_VERIFIED` with 0 codes;
 7/7 negative controls fail with their exact expected code; generator output is
 byte-identical on re-run (`artifacts.json` sha256
-`2cdbd342842e1a12a8ed6e4983ec555873dde6542fde630428c32577239ff7b7`).
+`c14277b41bac4aa8bf200aac0ab106c71402ee2c86acd948e90a722d29600616`).
 
 ## Construction in brief
 

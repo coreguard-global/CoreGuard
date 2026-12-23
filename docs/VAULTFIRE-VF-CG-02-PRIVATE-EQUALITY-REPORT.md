@@ -37,8 +37,10 @@ digest with secret blinding. The third party receives only:
 - one signed approval statement and one signed execution statement;
 - public context: approval id, execution id, operation, epochs.
 
-The third party never receives the invoice fields, the invoice digest, the
-blindings or the proof nonces. The artifact is checked to contain none of them.
+The third party never receives the withheld invoice fields (id, revision,
+treasury, asset, amount, payee), the invoice digest, the blindings or the proof
+nonces. Operation is public because it is the authority scope. The artifact is
+checked to contain none of the withheld values or witness scalars.
 
 Executed result on the committed artifact:
 
@@ -47,12 +49,12 @@ Executed result on the committed artifact:
 | Independent verifier on main bundle | `PRIVATE_EQUALITY_VERIFIED`, codes `[]` |
 | Negative controls | 7/7 fail with their exact expected code |
 | Generator determinism | byte-identical on re-run |
-| Leak check | no hidden invoice value, digest, blinding or proof nonce in the artifact |
+| Leak check | no withheld invoice value, digest, blinding or proof nonce in the artifact |
 | Independent verifier imports | Python stdlib only (`base64`, `hashlib`, `json`, `os`, `re`, `sys`) |
 | Pure-Python Ed25519 | accepts RFC 8032 test vector 1, rejects a one-bit mutation |
 
-`artifacts.json` sha256: `2cdbd342842e1a12a8ed6e4983ec555873dde6542fde630428c32577239ff7b7`.
-`verify_independent.py` sha256: `f3d493fd666febfdbf0045d533dff59c213c45a53afda044959b524a13b8a4d8`.
+`artifacts.json` sha256: `c14277b41bac4aa8bf200aac0ab106c71402ee2c86acd948e90a722d29600616`.
+`verify_independent.py` sha256: `978a6e54071ca6df5087ea024d43d4257fccb8cfe8379c5b86c582ffd7df86b9`.
 
 ## 3. Cryptographic construction
 
@@ -214,11 +216,10 @@ Disclosed in the artifact: group parameters, two commitments, one proof,
 three signed records plus two grants, and public context (ids, operation,
 epochs, principal names, roles, keys, grant window).
 
-Not disclosed: invoice id, revision, treasury, asset, amount, operation value
-inside the invoice, payee, the invoice digest and all blindings/nonces. (The
-operation string appears in public context because it is the authority scope;
-the other hidden fields do not appear as values. The generator's leak check
-fails closed if any hidden value or witness scalar would be written.)
+Not disclosed: invoice id, revision, treasury, asset, amount, payee, the
+invoice digest and all blindings/nonces. The operation string appears in public
+context because it is the authority scope. The generator's leak check fails
+closed if any withheld value or witness scalar would be written.
 
 What a third party learns: that the same hidden message is behind both
 commitments; that the named principals were authorized and signed; when the
