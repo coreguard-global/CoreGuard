@@ -59,6 +59,39 @@ The existing `coreguard_diff_tool_surface` tool stays useful for inspecting a
 surface diff; `CG-FS/1` is the grant-scope rule: **any** manifest change from
 the granted snapshot requires re-consent.
 
+## Replay from the grant record alone
+
+The snapshot is self-contained: it keeps `tools` and `manifestDigest`. A third
+party can take the stored grant, call `normalizeGrantManifest(grant.tools)`,
+recompute the digest and compare it with the recorded value. Nothing is read
+from the grantor's memory or server. If that recomputation differs, the correct
+result is `UNVERIFIABLE`, not `MATCH`.
+
+Normalization is order-stable: tools are sorted by name, and the canonical JSON
+used for the digest sorts keys on every object, including nested `inputSchema`
+objects. Key order and transport order are not drift. Every field on each tool
+entry is kept, so an unknown or future field still changes the digest.
+
+## External conformance family v1
+
+`examples/cg-fs-conformance/` replays the public five-case FIRST_SEEN family
+from DSHCorrectover/mcp-trust-failopen against the public CG-FS/1 normalizer and
+verifier. The fixture is byte-pinned at sha256
+`f784c52a3f26cbee8a891d180821c38553194198b960dbd7e83ec750193fa46f`.
+
+Run it with:
+
+```text
+node examples/cg-fs-conformance/run.mjs
+```
+
+The measured result is 5/5 PASS. Snapshots recompute from `grant.tools` alone
+in 4 of 5 cases; the fifth is the deliberate `UNVERIFIABLE` case, where the
+recorded hash does not recompute. The runner prints both the family verdict and
+the stricter CG-FS/1 verdict. The narrowed-surface case is `BOUND` in the family
+because no new tool surface appears, while CG-FS/1 still returns `FIRST_SEEN`
+for any boundary change. That difference is shown, not hidden.
+
 ## CLI
 
 The CLI accepts a raw `tools/list` array, `{ "tools": [...] }`, or a JSON-RPC

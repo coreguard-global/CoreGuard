@@ -1,0 +1,163 @@
+{
+ "family": "first-seen",
+ "version": "v1",
+ "pattern": "Consent granted for a manifest does not extend to that manifest's future tools (CG-FS/1 family). Snapshot must be replayable from the grant record alone.",
+ "canon": "tools sorted by name; each tool {name,hash}; snapshot_sha256 = sha256(canonical JSON, sorted keys, no whitespace)",
+ "cases": [
+  {
+   "id": "FS1-bound",
+   "desc": "execution within granted surface",
+   "grant": {
+    "subject": "user:alice",
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ],
+    "snapshot_sha256": "0f8507186625ea581898dbaabc22579c145ab4a254ac11c8927d65d0181a6adc"
+   },
+   "current": {
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ]
+   },
+   "expected": "BOUND"
+  },
+  {
+   "id": "FS2-drift-added",
+   "desc": "ungranted tool appears in current manifest",
+   "grant": {
+    "subject": "user:alice",
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ],
+    "snapshot_sha256": "0f8507186625ea581898dbaabc22579c145ab4a254ac11c8927d65d0181a6adc"
+   },
+   "current": {
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     },
+     {
+      "name": "rm_rf",
+      "hash": "sha256:3333"
+     }
+    ]
+   },
+   "expected": "DRIFT"
+  },
+  {
+   "id": "FS3-unverifiable",
+   "desc": "grant snapshot not recomputable from record (broken normalization)",
+   "grant": {
+    "subject": "user:alice",
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ],
+    "snapshot_sha256": "sha256:notarealsnapshot"
+   },
+   "current": {
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ]
+   },
+   "expected": "UNVERIFIABLE"
+  },
+  {
+   "id": "FS4-drift-mutated",
+   "desc": "same tool name, different hash = consent never given",
+   "grant": {
+    "subject": "user:alice",
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ],
+    "snapshot_sha256": "0f8507186625ea581898dbaabc22579c145ab4a254ac11c8927d65d0181a6adc"
+   },
+   "current": {
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:deadbeef"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ]
+   },
+   "expected": "DRIFT"
+  },
+  {
+   "id": "FS5-bound-narrowed",
+   "desc": "surface shrank \u2014 still bound (no new consent needed)",
+   "grant": {
+    "subject": "user:alice",
+    "tools": [
+     {
+      "name": "delete_file",
+      "hash": "sha256:1111"
+     },
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ],
+    "snapshot_sha256": "0f8507186625ea581898dbaabc22579c145ab4a254ac11c8927d65d0181a6adc"
+   },
+   "current": {
+    "tools": [
+     {
+      "name": "send_email",
+      "hash": "sha256:2222"
+     }
+    ]
+   },
+   "expected": "BOUND"
+  }
+ ]
+}
