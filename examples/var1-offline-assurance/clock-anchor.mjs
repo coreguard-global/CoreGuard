@@ -549,12 +549,41 @@ export function loadFixtureAnchorCapture(file = FIXTURE_ANCHOR_CAPTURE_PATH) {
 function main(argv) {
   const usageError = (message) => {
     process.stderr.write(
-      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file]\n" +
+      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file] | --verify-jwks-snapshot [file] [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]\n" +
         message +
         "\n",
     );
     return 2;
   };
+  if (argv[0] === "--verify-jwks-snapshot") {
+    const hasFile = argv[1] && !argv[1].startsWith("--");
+    const file = hasFile ? path.resolve(argv[1]) : null;
+    let input = {};
+    if (file) {
+      try {
+        input = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (error) {
+        return usageError("cannot read snapshot: " + error.message);
+      }
+    }
+    const options = {};
+    const startIndex = hasFile ? 2 : 1;
+    for (let i = startIndex; i < argv.length; i += 1) {
+      const name = argv[i];
+      const value = argv[i + 1];
+      if (name === "--root") options.pinnedRootHash = value;
+      else if (name === "--digest") options.pinnedDigest = value;
+      else if (name === "--slot") options.expectedSlot = value;
+      else if (name === "--same-slot") options.sameSlotAs = value;
+      else if (name === "--kid") options.pinnedKid = value;
+      else if (name === "--key-x") options.pinnedKeyX = value;
+      else return usageError("unknown option: " + name);
+      i += 1;
+    }
+    const result = verifyJwksSnapshotAnchor(input, options);
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    return result.ok && result.closes_key_status_freshness ? 0 : 1;
+  }
   if (argv[0] === "--verify-fixture-anchor") {
     if (argv.length > 2) return usageError("--verify-fixture-anchor accepts optional file");
     const file = argv[1] ? path.resolve(argv[1]) : FIXTURE_ANCHOR_CAPTURE_PATH;

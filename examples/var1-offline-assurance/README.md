@@ -229,10 +229,13 @@ run `node examples/three-way-boundary/run.mjs`.
 
 ## JWKS snapshot and key-status freshness
 
-`clock-anchor.mjs` exports `verifyJwksSnapshotAnchor(input, options)` for a
-pinned JWKS snapshot digest sealed in an external clock slot. This bounds key
-status for that snapshot only; it does not prove identity, authority or later
-revocation. There is no CLI for this check.
+`clock-anchor.mjs` can also verify a pinned JWKS snapshot digest sealed in an
+external clock slot. This bounds key status for that snapshot only; it does not
+prove identity, authority or later revocation. Run:
+
+```text
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-jwks-snapshot <snapshot.json> [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]
+```
 
 Design and boundary: `docs/JWKS-SNAPSHOT-KEY-FRESHNESS.md` and
 `spec/jwks-snapshot-anchor-v0.1.json`.

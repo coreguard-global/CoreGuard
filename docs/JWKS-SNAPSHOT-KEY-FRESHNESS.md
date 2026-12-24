@@ -22,8 +22,11 @@ knows the key set existed at a time the issuer does not control.
   `options.expectedSlot`, `options.pinnedKid`, `options.pinnedKeyX`,
   `options.receiptId`: the pinned values.
 
-The verifier is a library function: `verifyJwksSnapshotAnchor(input, options)`.
-There is no CLI for this check.
+Run:
+
+```text
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-jwks-snapshot <snapshot.json> [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]
+```
 
 ## Design
 
