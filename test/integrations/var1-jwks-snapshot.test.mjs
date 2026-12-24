@@ -174,3 +174,72 @@ test("JWKS snapshot: no pinned JWKS digest keeps key freshness open", () => {
   assert.equal(verdict.closes_key_status_freshness, false);
   assert.ok(verdict.remaining_gaps.includes("KEY_STATUS_FRESHNESS_NOT_ESTABLISHED"));
 });
+
+test("JWKS snapshot: no pinned key keeps key freshness open", () => {
+  const jwks = { keys: [{ kid: pinnedKid, kty: "OKP", crv: "Ed25519", alg: "EdDSA", x: pinnedX, status: "active" }] };
+  const digest = canonicalJwksDigest(jwks);
+  const bodyLeaf = providerExternalLeaf(ANCHORED_BODY_DIGEST);
+  const jwksLeaf = providerExternalLeaf(digest);
+  const root = nodeHash(leafHash(bodyLeaf), leafHash(jwksLeaf));
+  const evidence = {
+    spec: "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
+    provider: "synthetic-pilot-only",
+    subject_body_digest: digest,
+    leaf_bytes_hex: jwksLeaf,
+    slot_reference: bodySlot,
+    anchored_at: "2026-06-01T00:00:00Z",
+    tree: { tree_size: 2, root_hash: root },
+    leaf_index: 1,
+    inclusion_proof: [leafHash(bodyLeaf)],
+  };
+
+  const verdict = verifyJwksSnapshotAnchor(
+    { jwks, jwks_digest: digest, clock_anchor_evidence: evidence, active_kid: pinnedKid },
+    {
+      pinnedDigest: digest,
+      pinnedRootHash: root,
+      sameSlotAs: bodySlot,
+      expectedSlot: bodySlot,
+      pinnedKeyX: pinnedX,
+    },
+  );
+
+  assert.equal(verdict.ok, true, JSON.stringify(verdict.issues));
+  assert.equal(verdict.closes_key_status_freshness, false);
+  assert.ok(verdict.remaining_gaps.includes("KEY_STATUS_FRESHNESS_NOT_ESTABLISHED"));
+});
+
+test("JWKS snapshot: unpinned key keeps key freshness open", () => {
+  const jwks = { keys: [{ kid: pinnedKid, kty: "OKP", crv: "Ed25519", alg: "EdDSA", x: pinnedX, status: "active" }] };
+  const digest = canonicalJwksDigest(jwks);
+  const bodyLeaf = providerExternalLeaf(ANCHORED_BODY_DIGEST);
+  const jwksLeaf = providerExternalLeaf(digest);
+  const root = nodeHash(leafHash(bodyLeaf), leafHash(jwksLeaf));
+  const evidence = {
+    spec: "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
+    provider: "synthetic-pilot-only",
+    subject_body_digest: digest,
+    leaf_bytes_hex: jwksLeaf,
+    slot_reference: bodySlot,
+    anchored_at: "2026-06-01T00:00:00Z",
+    tree: { tree_size: 2, root_hash: root },
+    leaf_index: 1,
+    inclusion_proof: [leafHash(bodyLeaf)],
+  };
+
+  const verdict = verifyJwksSnapshotAnchor(
+    { jwks, jwks_digest: digest, clock_anchor_evidence: evidence, active_kid: pinnedKid },
+    {
+      pinnedDigest: digest,
+      pinnedRootHash: root,
+      sameSlotAs: bodySlot,
+      expectedSlot: bodySlot,
+      pinnedKid: "other-kid",
+      pinnedKeyX: pinnedX,
+    },
+  );
+
+  assert.equal(verdict.ok, false);
+  assert.equal(verdict.closes_key_status_freshness, false);
+  assert.ok(verdict.remaining_gaps.includes("KEY_STATUS_FRESHNESS_NOT_ESTABLISHED"));
+});
