@@ -5,7 +5,12 @@ import {
   HOLD_LIFECYCLE_VERSION,
   createHoldLifecycle,
   selfCheck,
+  status,
 } from "../../packages/hold-lifecycle/index.mjs";
+import {
+  HOLD_FIELDS,
+  holdLifecycleStatus,
+} from "../../packages/agent-gate/index.mjs";
 
 test("hold lifecycle: self-check passes", () => {
   const lifecycle = createHoldLifecycle();
@@ -73,4 +78,18 @@ test("hold lifecycle: documented owner can release after escalation", () => {
 
 test("hold lifecycle: version", () => {
   assert.equal(HOLD_LIFECYCLE_VERSION, "CG-HOLD/1");
+});
+
+test("hold lifecycle: prototype status is honest", () => {
+  const s = status();
+  assert.equal(s.runMode, "OFFLINE_PROTOTYPE");
+  assert.equal(s.automaticExpiry, "NOT_BUILT");
+  assert.equal(s.humanEscalation, "NOT_BUILT");
+});
+
+test("agent-gate: hold fields are vocabulary only", () => {
+  assert.deepEqual(HOLD_FIELDS, ["holdId", "ownerId", "backupOwnerId", "expiresAt", "escalationAt"]);
+  const s = holdLifecycleStatus();
+  assert.equal(s.automaticExpiry, "NOT_BUILT");
+  assert.equal(s.humanEscalation, "NOT_BUILT");
 });

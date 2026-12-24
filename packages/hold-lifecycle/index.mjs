@@ -1,5 +1,9 @@
 /**
- * index.mjs — CG-HOLD/1, accountable hold lifecycle.
+ * index.mjs — CG-HOLD/1, accountable hold lifecycle (OFFLINE_PROTOTYPE).
+ *
+ * This package is an in-memory prototype. It has no persistence, no timer,
+ * and no production human queue. Automatic expiry and human escalation are
+ * NOT built here. A hold that expires without a response fails closed.
  *
  * What this is: a hold is not a delay. A hold is a decision that stays
  * unauthorised until a named owner acts, and it expires into a human queue
@@ -222,8 +226,22 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
     return { ok, cases };
   }
 
+  function prototypeStatus() {
+    return {
+      version: HOLD_LIFECYCLE_VERSION,
+      runMode: "OFFLINE_PROTOTYPE",
+      persistence: "NOT_BUILT",
+      timer: "NOT_BUILT",
+      humanQueue: "NOT_BUILT",
+      automaticExpiry: "NOT_BUILT",
+      humanEscalation: "NOT_BUILT",
+      note: "In-memory prototype only.",
+    };
+  }
+
   return Object.freeze({
     version: HOLD_LIFECYCLE_VERSION,
+    prototypeStatus,
     createHold,
     getHold,
     status,
@@ -250,6 +268,11 @@ function main() {
   }
   console.log("usage: node packages/hold-lifecycle/index.mjs --self-check");
   process.exitCode = 2;
+}
+
+export function status() {
+  const lifecycle = createHoldLifecycle();
+  return lifecycle.prototypeStatus();
 }
 
 export function selfCheck() {

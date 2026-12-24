@@ -40,6 +40,31 @@ export const AGENT_GATE_VERSION = "AGENT-GATE/1";
 export const AGENT_RECEIPT_VERSION = "AGENT-RECEIPT/1";
 export const AGENT_POLICY_VERSION = "AGENT-POLICY/1";
 
+/**
+ * CG-HOLD/1 — hold lifecycle vocabulary only.
+ *
+ * These fields name the accountable-hold shape. The lifecycle itself (expiry,
+ * escalation, named owner, documented authority) is NOT implemented in this
+ * module; it is a design target. A hold that expires without a response must
+ * fail closed: it never becomes ALLOW.
+ */
+export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
+export const HOLD_FIELDS = Object.freeze([
+  "holdId", "ownerId", "backupOwnerId", "expiresAt", "escalationAt",
+]);
+
+export function holdLifecycleStatus() {
+  return {
+    version: HOLD_LIFECYCLE_VERSION,
+    runMode: "OFFLINE_PROTOTYPE",
+    automaticExpiry: "NOT_BUILT",
+    humanEscalation: "NOT_BUILT",
+    namedOwner: "NOT_BUILT",
+    documentedAuthority: "NOT_BUILT",
+    note: "Vocabulary only. A hold that expires without a response fails closed and never becomes ALLOW.",
+  };
+}
+
 export const VERDICT = Object.freeze({ ALLOW: "ALLOW", DENY: "DENY", HOLD: "HOLD" });
 export const CONFORMANCE = Object.freeze({
   VERIFIED: "VERIFIED",
@@ -573,4 +598,7 @@ export default {
   verifyChain,
   status,
   selfCheck,
+  HOLD_LIFECYCLE_VERSION,
+  HOLD_FIELDS,
+  holdLifecycleStatus,
 };
