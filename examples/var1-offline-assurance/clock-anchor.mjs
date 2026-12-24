@@ -246,14 +246,8 @@ export function canonicalJwksDigest(jwks) {
  */
 export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   const issues = [];
-  const jwks = input?.jwks ?? input?.jwks_snapshot ?? input?.snapshot ?? input?.keyring_snapshot ?? null;
-  let jwksDigest =
-    input?.jwks_digest ??
-    input?.snapshot_digest ??
-    input?.subject_jwks_digest ??
-    options.jwksDigest ??
-    options.expectedDigest ??
-    null;
+  const jwks = input?.jwks ?? null;
+  let jwksDigest = input?.jwks_digest ?? null;
   if (jwksDigest !== null && typeof jwksDigest === "string" && !jwksDigest.startsWith("sha256:")) {
     jwksDigest = "sha256:" + jwksDigest;
   }
@@ -276,7 +270,7 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
     issues.push("JWKS_DIGEST_MISSING");
   }
 
-  const pinnedDigest = options.pinnedDigest ?? options.pinnedJwksDigest ?? null;
+  const pinnedDigest = options.pinnedDigest ?? null;
   let pinnedDigestMatches = null;
   if (pinnedDigest !== null) {
     try {
@@ -288,7 +282,7 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   }
 
   const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
-  const activeKid = input?.active_kid ?? input?.kid ?? options.activeKid ?? null;
+  const activeKid = input?.active_kid ?? null;
   const resolvedKid =
     activeKid ??
     (keys.length ? keys.find((key) => key?.status !== "retired")?.kid ?? keys[0]?.kid : null);
@@ -314,11 +308,8 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
     }
   }
 
-  const evidence =
-    input?.clock_anchor_evidence ??
-    input?.evidence ??
-    (input && typeof input.spec === "string" && input.subject_body_digest !== undefined ? input : null);
-  const sameSlotAs = options.sameSlotAs ?? options.bodySlot ?? null;
+  const evidence = input?.clock_anchor_evidence ?? null;
+  const sameSlotAs = options.sameSlotAs ?? null;
   const expectedSlot = options.expectedSlot ?? null;
   let evidenceResult = null;
   if (!evidence) {
@@ -382,8 +373,7 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   };
 }
 
-export const verifyKeyStatusFreshness = verifyJwksSnapshotAnchor;
-export const computeJwksSnapshotVerdict = verifyJwksSnapshotAnchor;
+
 
 function decodeFixtureOts(b64) {
   if (typeof b64 !== "string") return { error: "OTS_MISSING" };

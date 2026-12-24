@@ -6,13 +6,11 @@ import {
   ANCHORED_BODY_DIGEST,
   ANCHORED_PROVIDER_LEAF_HEX,
   canonicalJwksDigest,
-  computeJwksSnapshotVerdict,
   JWKS_SNAPSHOT_SPEC,
   providerExternalLeaf,
   stableStringify,
   verifyClockAnchorEvidence,
   verifyJwksSnapshotAnchor,
-  verifyKeyStatusFreshness,
 } from "../../examples/var1-offline-assurance/clock-anchor.mjs";
 import { leafHash, nodeHash } from "../../ops/production/integrations/witness.mjs";
 
@@ -68,8 +66,6 @@ test("JWKS snapshot: canonical digest is stable and a same-slot seal closes key 
   assert.equal(verdict.key_status_freshness_status, "KEY_STATUS_ANCHORED_UNDER_PINNED_SNAPSHOT");
   assert.ok(!verdict.remaining_gaps.includes("KEY_STATUS_FRESHNESS_NOT_ESTABLISHED"));
   assert.ok(verdict.remaining_gaps.includes("CLOCK_ANCHOR_MISSING"));
-  assert.equal(verifyKeyStatusFreshness, verifyJwksSnapshotAnchor);
-  assert.equal(computeJwksSnapshotVerdict, verifyJwksSnapshotAnchor);
 });
 
 test("JWKS snapshot: unpinned root, digest, key or slot mismatch fails closed", () => {

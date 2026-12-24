@@ -10,6 +10,18 @@ revocation statement is supplied. An external clock can bound that snapshot: if 
 digest of the JWKS response is sealed in the same slot as the record, the verifier
 knows the key set existed at a time the issuer does not control.
 
+## Canonical input
+
+`verifyJwksSnapshotAnchor(input, options)` accepts one input shape:
+
+- `input.jwks`: the JWKS response.
+- `input.jwks_digest`: its pinned digest (optional; computed from `jwks` when absent).
+- `input.clock_anchor_evidence`: the clock-anchor evidence for that digest.
+- `input.active_kid`: the active key id (optional).
+- `options.pinnedDigest`, `options.pinnedRootHash`, `options.sameSlotAs`,
+  `options.expectedSlot`, `options.pinnedKid`, `options.pinnedKeyX`,
+  `options.receiptId`: the pinned values.
+
 ## Design
 
 1. Canonicalize the JWKS response with sorted keys and hash it:
