@@ -383,7 +383,6 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
 
 export const verifyKeyStatusFreshness = verifyJwksSnapshotAnchor;
 export const computeJwksSnapshotVerdict = verifyJwksSnapshotAnchor;
-export const checkJwksSnapshotAnchor = verifyJwksSnapshotAnchor;
 
 function decodeFixtureOts(b64) {
   if (typeof b64 !== "string") return { error: "OTS_MISSING" };
@@ -569,9 +568,6 @@ function main(argv) {
     return 2;
   };
   if (argv[0] === "--verify-jwks-snapshot") {
-    if (argv.length > 2 && !argv.includes("--root") && !argv.includes("--digest") && !argv.includes("--slot") && !argv.includes("--same-slot") && !argv.includes("--kid") && !argv.includes("--key-x")) {
-      return usageError("--verify-jwks-snapshot accepts optional file plus options");
-    }
     const fileToken = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
     const file = fileToken ? path.resolve(fileToken) : null;
     let input;
