@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+/**
+ * Runnable boundary check for the proposed three-way comparison workspace.
+ *
+ * It checks two things on CoreGuard's own committed output:
+ *   1. Gap names and probe verdicts are separate namespaces in the baseline
+ *      report (no gap code is a probe name; the fields remain separate).
+ *   2. The proposed matrix does not credit an offline artifact for a hosted
+ *      gate or independent clock, and the gate row names both hosted gates.
+ *
+ * It does not run Prokura or Correctover code, does not consume their
+ * fixtures, and does not claim their endorsement.
+ *
+ * Usage: node examples/three-way-boundary/run.mjs [--json]
+ * Exit: 0 OK, 1 boundary violation, 2 usage/read error.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.join(HERE, "..", "..");
+export const MATRIX_PATH = path.join(REPO, "spec", "three-way-boundary-matrix-v0.1.json");
+export const BASELINE_PATH = path.join(REPO, "examples", "var1-offline-assurance", "baseline.json");
+export const MATRIX_SPEC = "CG-THREE-WAY-BOUNDARY-MATRIX/1";
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+
+/** Check one profile record for separate gap and probe namespaces. */
+export function checkRecordNamespaces(record, label) {
+  const issues = [];
+  if (!record || typeof record !== "object") return [label + ": RECORD_MISSING"];
+  const probes = record.probes;
+  const gaps = record.not_established_offline;
+  if (!Array.isArray(probes) || probes.length === 0) issues.push(label + ": PROBES_MISSING");
+  if (!Array.isArray(gaps) || gaps.length === 0) issues.push(label + ": GAPS_MISSING");
+  if (!Array.isArray(probes) || !Array.isArray(gaps)) return issues;
+  const probeNames = probes.map((p) => p?.name);
+  const gapCodes = gaps.map((g) => g?.code);
+  if (probeNames.some((n) => typeof n !== "string" || n.length === 0)) issues.push(label + ": PROBE_NAME_INVALID");
+  if (gapCodes.some((c) => typeof c !== "string" || c.length === 0)) issues.push(label + ": GAP_CODE_INVALID");
+  if (new Set(probeNames).size !== probeNames.length) issues.push(label + ": DUPLICATE_PROBE_NAME");
+  if (new Set(gapCodes).size !== gapCodes.length) issues.push(label + ": DUPLICATE_GAP_CODE");
+  for (const p of probes) {
+    if (Object.hasOwn(p, "code") || Object.hasOwn(p, "needs")) issues.push(label + ": PROBE_HAS_GAP_FIELD:" + p.name);
+  }
+  for (const g of gaps) {
+    if (Object.hasOwn(g, "ok") || Object.hasOwn(g, "expected") || Object.hasOwn(g, "actual")) issues.push(label + ": GAP_HAS_PROBE_FIELD:" + g.code);
+  }
+  const overlap = gapCodes.filter((c) => probeNames.includes(c));
+  if (overlap.length > 0) issues.push(label + ": GAP_NAMES_COLLAPSE_INTO_PROBES:" + overlap.join(","));
+  return issues;
+}
+
+/** Check the full baseline report. */
+export function checkBoundaryReport(report) {
+  const issues = [];
+  if (!report || typeof report !== "object") return ["REPORT_MISSING"];
+  const records = report.records;
+  if (!records || typeof records !== "object") return ["REPORT_RECORDS_MISSING"];
+  for (const [name, record] of Object.entries(records)) {
+    issues.push(...checkRecordNamespaces(record, name));
+    const probeNames = (record.probes ?? []).map((p) => p?.name);
+    const gapCodes = (record.not_established_offline ?? []).map((g) => g?.code);
+    for (const key of ["established_offline", "not_established_offline", "probes"]) {
+      if (!Object.hasOwn(record, key)) issues.push(name + ": FIELD_MISSING_" + key.toUpperCase());
+    }
+    if (gapCodes.length > 0 && probeNames.length > 0 && JSON.stringify(probeNames) === JSON.stringify(gapCodes)) {
+      issues.push(name + ": PROBES_REPLACE_GAPS");
+    }
+  }
+  return issues;
+}
+
+/** Check the proposed matrix's scope symmetry and non-overclaiming rows. */
+export function checkMatrix(matrix) {
+  const issues = [];
+  if (!matrix || typeof matrix !== "object") return ["MATRIX_MISSING"];
+  if (matrix.spec !== MATRIX_SPEC) issues.push("MATRIX_SPEC");
+  if (typeof matrix.gap_namespace_rule !== "string" || !/never collapse into probe verdicts/i.test(matrix.gap_namespace_rule)) {
+    issues.push("GAP_NAMESPACE_RULE_MISSING");
+  }
+  const layers = Array.isArray(matrix.layers) ? matrix.layers : [];
+  for (const id of ["offline_signature_integrity", "gate_decision", "clock_anchoring"]) {
+    if (!layers.some((l) => l.id === id)) issues.push("LAYER_MISSING:" + id);
+  }
+  const offline = layers.find((l) => l.id === "offline_signature_integrity");
+  if (offline && offline.offline_artifact !== true) issues.push("OFFLINE_LAYER_NOT_MARKED_OFFLINE");
+  for (const layer of layers) {
+    const participants = Array.isArray(layer.participants) ? layer.participants : [];
+    if (participants.length === 0) issues.push("LAYER_HAS_NO_PARTICIPANTS:" + layer.id);
+    for (const p of participants) {
+      if (!p.stack) issues.push("PARTICIPANT_STACK_MISSING:" + layer.id);
+      if (layer.id !== "offline_signature_integrity" && layer.offline_artifact === false) {
+        if (p.covered_by_offline_verifiers === true) issues.push("ILLEGAL_OFFLINE_CREDIT:" + layer.id + ":" + p.stack);
+      }
+      if (layer.id === "gate_decision" && p.covered_by_offline_verifiers !== false) {
+        issues.push("GATE_CREDIT_NOT_FALSE:" + p.stack);
+      }
+    }
+  }
+  const gate = layers.find((l) => l.id === "gate_decision");
+  if (gate) {
+    const names = (gate.participants ?? []).map((p) => p.stack);
+    for (const required of ["CoreGuard hosted gate", "Prokura hosted gate"]) {
+      if (!names.includes(required)) issues.push("GATE_ROW_MISSING:" + required);
+    }
+  }
+  return issues;
+}
+
+function main(argv) {
+  if (argv.length > 1 || (argv.length === 1 && argv[0] !== "--json")) {
+    process.stderr.write("usage: three-way-boundary/run.mjs [--json]\n");
+    return 2;
+  }
+  let report;
+  let matrix;
+  try {
+    report = readJson(BASELINE_PATH);
+    matrix = readJson(MATRIX_PATH);
+  } catch (error) {
+    process.stderr.write("cannot read input: " + error.message + "\n");
+    return 2;
+  }
+  const reportIssues = checkBoundaryReport(report);
+  const matrixIssues = checkMatrix(matrix);
+  const issues = [...reportIssues, ...matrixIssues];
+  const result = {
+    ok: issues.length === 0,
+    issues,
+    spec: MATRIX_SPEC,
+    gap_namespace_rule: matrix.gap_namespace_rule ?? null,
+    profiles: Object.fromEntries(
+      Object.entries(report.records ?? {}).map(([name, record]) => [
+        name,
+        {
+          probes: (record.probes ?? []).length,
+          established_offline: (record.established_offline ?? []).length,
+          named_gaps: (record.not_established_offline ?? []).length,
+          gap_names_disjoint_from_probes:
+            (record.not_established_offline ?? []).every((g) => !(record.probes ?? []).some((p) => p.name === g.code)),
+        },
+      ]),
+    ),
+    matrix: (matrix.layers ?? []).map((l) => ({
+      id: l.id,
+      name: l.name,
+      offline_artifact: l.offline_artifact,
+      stacks: (l.participants ?? []).map((p) => p.stack),
+    })),
+    boundary:
+      "Checks CoreGuard's own output and the proposed matrix only. Prokura and Correctover artifacts are not executed or consumed here; their scope statements are attributed to their public comments, not endorsed or relicensed.",
+  };
+  if (argv[0] === "--json") process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+  else {
+    process.stdout.write(
+      "THREE-WAY-BOUNDARY: " + (result.ok ? "PASS" : "FAIL") + "\n" +
+        "  gap namespace rule: " + result.gap_namespace_rule + "\n" +
+        (result.ok ? "" : "  issues: " + issues.join("; ") + "\n") +
+        "  profiles: " + Object.entries(result.profiles).map(([k, v]) => k + "(" + v.probes + " probes, " + v.named_gaps + " gaps)").join(", ") + "\n" +
+        "  layers: " + result.matrix.map((l) => l.id + " [" + l.stacks.join(" | ") + "]").join("; ") + "\n",
+    );
+  }
+  return result.ok ? 0 : 1;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
+}

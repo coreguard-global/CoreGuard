@@ -141,7 +141,8 @@
     "sbom:check": "node scripts/sbom.mjs --check",
     "ci:map:write": "node scripts/ci-map.mjs --write",
     "ci:map:check": "node scripts/ci-map.mjs --check",
-    "var1:exhibit": "node examples/var1-offline-assurance/metrecept-exhibit.mjs"
+    "var1:exhibit": "node examples/var1-offline-assurance/metrecept-exhibit.mjs",
+    "boundary:three-way": "node examples/three-way-boundary/run.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -46,6 +46,12 @@ export const ANCHORED_PROVIDER_LEAF_HEX = providerExternalLeaf(ANCHORED_LEAF_BYT
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CLOCK_ANCHOR_REQUEST_PATH = path.join(HERE, "clock-anchor-request.json");
+export const FIXTURE_ANCHOR_CAPTURE_SPEC = "CG-VAR1-METRECEPT-FIXTURE-ANCHOR/1";
+export const FIXTURE_ANCHOR_CAPTURE_PATH = path.join(HERE, "clock-anchor-evidence-20261224T02Z.json");
+export const FIXTURE_ANCHOR_SLOT = "20261224T02Z";
+export const FIXTURE_ANCHOR_ROOT = "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674";
+export const FIXTURE_ANCHOR_BLOCK_HEIGHT = 981385;
+const FIXTURE_ANCHOR_OTS_MAGIC = "004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e89294";
 
 /** Strip `sha256:` or return a 32-byte lowercase hex digest; throw on bad shape. */
 export function digestBytesHex(value) {
@@ -213,15 +219,202 @@ export function verifyClockAnchorEvidence(evidence, options = {}) {
   };
 }
 
+function decodeFixtureOts(b64) {
+  if (typeof b64 !== "string") return { error: "OTS_MISSING" };
+  const bytes = Buffer.from(b64, "base64");
+  if (bytes.length < 65) return { error: "OTS_TOO_SHORT" };
+  if (bytes.subarray(0, 31).toString("hex") !== FIXTURE_ANCHOR_OTS_MAGIC) return { error: "OTS_MAGIC_INVALID" };
+  if (bytes[31] !== 1 || bytes[32] !== 8) return { error: "OTS_VERSION_OR_HASH_OP_UNSUPPORTED" };
+  return { bytes, digestHex: bytes.subarray(33, 65).toString("hex") };
+}
+
+/**
+ * Verify a captured Metrecept inclusion/proof response for the synthetic VAR/1
+ * fixture (slot 20261224T02Z, leaf index 0). Offline: no network or wall clock.
+ */
+export function computeFixtureAnchorVerdict(capture, options = {}) {
+  const issues = [];
+  if (!capture || typeof capture !== "object") {
+    return { ok: false, issues: ["CAPTURE_NOT_OBJECT"], closes_clock_anchor_missing: false };
+  }
+  const expectedSlot = options.expectedSlot ?? FIXTURE_ANCHOR_SLOT;
+  const expectedHeight = options.expectedBlockHeight ?? FIXTURE_ANCHOR_BLOCK_HEIGHT;
+  const expectedRoot = options.expectedRoot ?? FIXTURE_ANCHOR_ROOT;
+  const expectedBodyDigest = ANCHORED_BODY_DIGEST;
+  const expectedLeaf = ANCHORED_PROVIDER_LEAF_HEX;
+  const inclusion = capture.inclusion ?? {};
+  const proof = capture.proof ?? {};
+  const bitcoin = capture.bitcoin ?? {};
+
+  if (capture.spec !== FIXTURE_ANCHOR_CAPTURE_SPEC) issues.push("CAPTURE_SPEC");
+  if (capture.provider !== "Metrecept") issues.push("PROVIDER_MISMATCH");
+  if (capture.subject?.body_digest !== expectedBodyDigest) issues.push("SUBJECT_BODY_DIGEST_MISMATCH");
+  if (capture.subject?.receipt_id !== VAR1_RECEIPT_ID) issues.push("RECEIPT_ID_MISMATCH");
+  if (inclusion.digest_sha256 !== digestBytesHex(expectedBodyDigest)) issues.push("INCLUSION_DIGEST_MISMATCH");
+  if (inclusion.leaf_type !== "external") issues.push("LEAF_TYPE_UNEXPECTED");
+  if (inclusion.leaf_algo !== METRECEPT_EXTERNAL_LEAF_ALGO) issues.push("LEAF_ALGO_UNEXPECTED");
+  if (inclusion.tree_algo !== "rfc6962-sha256") issues.push("INCLUSION_TREE_ALGO_UNEXPECTED");
+  if (inclusion.included !== true) issues.push("INCLUSION_NOT_INCLUDED");
+  if (inclusion.status !== "committed") issues.push("INCLUSION_STATUS_NOT_COMMITTED");
+  if (inclusion.leaf_sha256 !== expectedLeaf) issues.push("INCLUSION_LEAF_MISMATCH");
+  if (inclusion.root_sha256 !== expectedRoot) issues.push("ROOT_HASH_NOT_PINNED");
+  if (capture.slot_reference !== expectedSlot) issues.push("SLOT_REFERENCE_MISMATCH");
+  if (inclusion.slot !== expectedSlot) issues.push("INCLUSION_SLOT_MISMATCH");
+  if (proof.slot_id !== expectedSlot) issues.push("PROOF_SLOT_MISMATCH");
+  if (proof.leaf !== inclusion.leaf_sha256) issues.push("PROOF_LEAF_MISMATCH");
+  if (proof.root !== inclusion.root_sha256) issues.push("PROOF_ROOT_MISMATCH");
+  if (proof.tree_algo !== "rfc6962-sha256") issues.push("PROOF_TREE_ALGO_UNEXPECTED");
+  if (proof.status !== "anchored") issues.push("PROOF_STATUS_NOT_ANCHORED");
+  if (JSON.stringify(proof.path) !== JSON.stringify(inclusion.proof)) issues.push("PROOF_PATH_MISMATCH");
+  if (!Number.isInteger(inclusion.index) || inclusion.index < 0) issues.push("INCLUSION_INDEX_INVALID");
+  if (!Number.isInteger(inclusion.leaf_count) || inclusion.leaf_count <= 0) issues.push("INCLUSION_LEAF_COUNT_INVALID");
+  if (!Array.isArray(inclusion.proof)) issues.push("INCLUSION_PROOF_INVALID");
+
+  const computedRoot = leafHash(expectedLeaf);
+  if (computedRoot !== expectedRoot) issues.push("EXPECTED_ROOT_NOT_LEAF_HASH");
+  let proofResult = null;
+  if (!issues.some((i) => /INCLUSION_(INDEX|LEAF_COUNT|PROOF)_/.test(i))) {
+    proofResult = verifyInclusionProof({
+      leaf: expectedLeaf,
+      leafIndex: inclusion.index,
+      treeSize: inclusion.leaf_count,
+      rootHash: expectedRoot,
+      proof: inclusion.proof,
+    });
+    if (!proofResult.ok) issues.push(...proofResult.issues);
+  }
+
+  if (inclusion.commitment?.method !== "opentimestamps") issues.push("COMMITMENT_METHOD_UNEXPECTED");
+  if (inclusion.commitment?.digest_sha256 !== expectedRoot) issues.push("COMMITMENT_DIGEST_MISMATCH");
+  if (inclusion.commitment?.status !== "bitcoin") issues.push("COMMITMENT_STATUS_NOT_BITCOIN");
+  const attestations = inclusion.commitment?.attestations;
+  const otsSummary = [];
+  let allOtsMatch = Array.isArray(attestations) && attestations.length > 0;
+  if (!Array.isArray(attestations) || attestations.length === 0) {
+    issues.push("OTS_ATTESTATIONS_MISSING");
+  } else {
+    for (const att of attestations) {
+      const decoded = decodeFixtureOts(att.ots_b64);
+      let digestMatches = false;
+      if (decoded.error) issues.push(decoded.error);
+      else {
+        digestMatches = decoded.digestHex === expectedRoot;
+        if (!digestMatches) issues.push("OTS_DIGEST_NOT_ROOT");
+        if (att.bytes !== decoded.bytes.length) issues.push("OTS_BYTES_LENGTH_MISMATCH");
+        allOtsMatch &&= digestMatches;
+      }
+      otsSummary.push({
+        calendar: att.calendar ?? null,
+        bytes: decoded.bytes?.length ?? null,
+        digest_matches_root: digestMatches,
+        bitcoin_heights: Array.isArray(att.bitcoin_heights) ? att.bitcoin_heights : [],
+      });
+    }
+  }
+  if (typeof proof.ots !== "string" || !attestations?.some((a) => a.ots_b64 === proof.ots)) {
+    issues.push("PROOF_OTS_NOT_IN_ATTESTATIONS");
+  }
+
+  if (bitcoin.block_height !== expectedHeight) issues.push("BITCOIN_BLOCK_HEIGHT_MISMATCH");
+  if (typeof bitcoin.block_hash !== "string" || !/^[0-9a-f]{64}$/i.test(bitcoin.block_hash)) issues.push("BITCOIN_BLOCK_HASH_INVALID");
+  const transactions = Array.isArray(bitcoin.transactions) ? bitcoin.transactions : [];
+  if (transactions.length < 2) issues.push("BITCOIN_TRANSACTIONS_MISSING");
+  const txSummary = [];
+  for (const tx of transactions) {
+    if (typeof tx.txid !== "string" || !/^[0-9a-f]{64}$/i.test(tx.txid)) issues.push("BITCOIN_TXID_INVALID");
+    if (tx.status?.confirmed !== true) issues.push("BITCOIN_TX_NOT_CONFIRMED");
+    if (tx.status?.block_height !== bitcoin.block_height) issues.push("BITCOIN_TX_HEIGHT_MISMATCH");
+    if (tx.status?.block_hash !== bitcoin.block_hash) issues.push("BITCOIN_TX_BLOCK_HASH_MISMATCH");
+    const att = attestations?.find((a) => a.calendar === tx.calendar);
+    if (!att) issues.push("BITCOIN_CALENDAR_ATTESTATION_MISSING");
+    else {
+      if (!Array.isArray(att.bitcoin_heights) || !att.bitcoin_heights.includes(bitcoin.block_height)) {
+        issues.push("OTS_ATTESTATION_HEIGHT_MISMATCH");
+      }
+      if (typeof att.calendar_reason !== "string" || !att.calendar_reason.includes(tx.txid)) {
+        issues.push("OTS_CALENDAR_TX_MISMATCH");
+      }
+    }
+    txSummary.push({
+      txid: tx.txid,
+      calendar: tx.calendar,
+      confirmed: tx.status?.confirmed === true,
+      block_height: tx.status?.block_height ?? null,
+    });
+  }
+
+  const ok = issues.length === 0;
+  return {
+    ok,
+    issues,
+    spec: FIXTURE_ANCHOR_CAPTURE_SPEC,
+    subject_body_digest: expectedBodyDigest,
+    subject_digest_sha256: digestBytesHex(expectedBodyDigest),
+    leaf_encoding: METRECEPT_EXTERNAL_LEAF_ALGO,
+    leaf_sha256: expectedLeaf,
+    rfc6962_leaf_hash: computedRoot,
+    root_sha256: expectedRoot,
+    slot_reference: expectedSlot,
+    leaf_index: inclusion.index ?? null,
+    tree_size: inclusion.leaf_count ?? null,
+    inclusion_proof_verified: proofResult?.ok === true,
+    ots_digest_matches_root: allOtsMatch,
+    ots_attestations: otsSummary,
+    bitcoin: {
+      block_height: bitcoin.block_height ?? null,
+      block_hash: bitcoin.block_hash ?? null,
+      block_time: bitcoin.block_time ?? null,
+      transactions: txSummary,
+    },
+    closes_clock_anchor_missing: ok,
+    clock_anchor_status: ok ? "EXTERNALLY_ANCHORED_OTS_AND_BITCOIN_FIXTURE" : "NOT_ANCHORED",
+    remaining_gaps: ok
+      ? [
+          "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+          "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED",
+          "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+          "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+          "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+        ]
+      : [
+          "CLOCK_ANCHOR_MISSING",
+          "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+          "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED",
+          "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+          "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+          "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+        ],
+    boundary:
+      "Closes CLOCK_ANCHOR_MISSING for the synthetic VAR/1 fixture body digest only. The leaf, proof, OTS root commitment and captured explorer confirmations are checked offline; Bitcoin block-header validation and live re-fetch are separate, and authority, policy, delivery and settlement remain unproven.",
+  };
+}
+
+export function loadFixtureAnchorCapture(file = FIXTURE_ANCHOR_CAPTURE_PATH) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
 function main(argv) {
   const usageError = (message) => {
     process.stderr.write(
-      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>]\n" +
+      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file]\n" +
         message +
         "\n",
     );
     return 2;
   };
+  if (argv[0] === "--verify-fixture-anchor") {
+    if (argv.length > 2) return usageError("--verify-fixture-anchor accepts optional file");
+    const file = argv[1] ? path.resolve(argv[1]) : FIXTURE_ANCHOR_CAPTURE_PATH;
+    let capture;
+    try {
+      capture = loadFixtureAnchorCapture(file);
+    } catch (error) {
+      return usageError("cannot read capture: " + error.message);
+    }
+    const result = computeFixtureAnchorVerdict(capture);
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    return result.ok ? 0 : 1;
+  }
   if (argv.includes("--request")) {
     if (argv.length === 1 || (argv.length === 2 && argv.includes("--write"))) {
       const request = buildClockAnchorRequest();

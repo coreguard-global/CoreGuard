@@ -1,0 +1,113 @@
+{
+  "spec": "CG-THREE-WAY-BOUNDARY-MATRIX/1",
+  "status": "proposed shared workspace; scope statements are taken from public agentic-commerce-protocol#329 comments. No endorsement, adoption, certification or standardization-body affiliation is claimed or implied.",
+  "gap_namespace_rule": "Gap names must never collapse into probe verdicts. Probe outcomes and gap names are separate namespaces.",
+  "layers": [
+    {
+      "id": "offline_signature_integrity",
+      "name": "signature/integrity verification (offline)",
+      "offline_artifact": true,
+      "participants": [
+        {
+          "stack": "CoreGuard",
+          "artifact": "examples/var1-offline-assurance/baseline.json",
+          "covers": [
+            "Ed25519 signature over the canonical receipt envelope",
+            "intent/execution drift checks",
+            "canonical hash recomputation for VAR/1 and nachweis/v1"
+          ],
+          "does_not_cover": [
+            "hosted gate decision",
+            "independent clock or existence time",
+            "delivery, rail settlement or authority"
+          ],
+          "source": "agentic-commerce-protocol#329 comments 7973421744, 7982392026, 8030872771"
+        },
+        {
+          "stack": "Prokura",
+          "artifact": "prokura-network/prokura-verify (Apache-2.0)",
+          "covers": [
+            "integrity and signature verification offline"
+          ],
+          "does_not_cover": [
+            "hosted Prokura gate",
+            "independent clock correctness"
+          ],
+          "source": "agentic-commerce-protocol#329 comment 8027628153"
+        },
+        {
+          "stack": "Correctover",
+          "artifact": "verifier-divergence corpus DOI 10.5281/zenodo.24618874 and CCS receipt vectors",
+          "covers": [
+            "signature-verifier divergence fixtures over fixed vectors"
+          ],
+          "does_not_cover": [
+            "clock anchoring",
+            "gate decisions"
+          ],
+          "license_note": "Commercial assurance use requires license terms from wangguigui@correctover.com; public non-commercial replay needs no permission. This note does not grant or imply a license.",
+          "source": "agentic-commerce-protocol#329 comment 8022709872"
+        }
+      ]
+    },
+    {
+      "id": "gate_decision",
+      "name": "gate decision (policy-bound)",
+      "offline_artifact": false,
+      "participants": [
+        {
+          "stack": "CoreGuard hosted gate",
+          "covered_by_offline_verifiers": false,
+          "source": "agentic-commerce-protocol#329 comment 8030872771"
+        },
+        {
+          "stack": "Prokura hosted gate",
+          "covered_by_offline_verifiers": false,
+          "source": "agentic-commerce-protocol#329 comment 8030637536"
+        }
+      ],
+      "note": "Neither hosted gate is covered by the offline verifiers on any of the three stacks. Each stays on this row with its own future fixtures and verifier."
+    },
+    {
+      "id": "clock_anchoring",
+      "name": "clock anchoring (independent time)",
+      "offline_artifact": false,
+      "participants": [
+        {
+          "stack": "Metrecept public clock-leaf layer",
+          "artifact": "examples/var1-offline-assurance/clock-anchor-evidence-20261224T02Z.json",
+          "covers": [
+            "external leaf over a caller-supplied digest",
+            "RFC 6962 inclusion proof",
+            "OpenTimestamps root commitment and Bitcoin transaction confirmation"
+          ],
+          "does_not_cover": [
+            "signature correctness alone",
+            "gate policy",
+            "delivery or settlement"
+          ],
+          "source": "agentic-commerce-protocol#340 comment 7974162014 and #329 comment 8030872771"
+        },
+        {
+          "stack": "Prokura operator-clock comparison",
+          "covered_by_offline_verifiers": false,
+          "note": "Recorded operator-clock times for revocation ordering do not establish that the operator's clock is right.",
+          "source": "agentic-commerce-protocol#329 comment 8027628153"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    "Every row names the layer it exercises.",
+    "No stack is credited for a layer its offline artifact cannot check.",
+    "Gap names and probe verdicts stay in separate namespaces.",
+    "The gate row names both CoreGuard hosted gate and Prokura hosted gate; neither is credited by an offline artifact.",
+    "Cite another participant's fixture only with its stated license or scope; no silent relicensing."
+  ],
+  "runnable_checks": [
+    "node examples/var1-offline-assurance/run.mjs",
+    "node examples/var1-offline-assurance/metrecept-exhibit.mjs",
+    "node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor",
+    "node examples/three-way-boundary/run.mjs"
+  ]
+}

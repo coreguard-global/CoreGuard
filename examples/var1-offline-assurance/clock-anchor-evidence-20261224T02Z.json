@@ -1,0 +1,138 @@
+{
+  "spec": "CG-VAR1-METRECEPT-FIXTURE-ANCHOR/1",
+  "captured_at": "2026-12-24T14:19:51Z",
+  "provider": "Metrecept",
+  "subject": {
+    "profile": "VAR/1",
+    "receipt_id": "urn:sha256:5ef764922585a8dd51672a289b0503673d8e5c69864688d9b0c6d491e65cdb00",
+    "body_digest": "sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90"
+  },
+  "slot_reference": "20261224T02Z",
+  "sources": {
+    "inclusion": "https://api.metrecept.co.uk/v1/public/clock/inclusion?digest=ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
+    "proof": "https://api.metrecept.co.uk/v4/clock/20261224T02Z/proof?leaf=d213051b20c129aa8a742719501adad349c30e5060ca736dfd047d8abd96c034",
+    "bitcoin_status_alice": "https://blockstream.info/api/tx/85e5f1fe21b9062a60b24eb5e1d53b067f0da929a190de6b434bbbb452d0b121/status",
+    "bitcoin_status_bob": "https://blockstream.info/api/tx/e24d10dc25dc9783b5fc00e8e9e7e4d9d05f53ea743022743ff63688ee92e33a/status"
+  },
+  "inclusion": {
+    "v": 1,
+    "leaf_sha256": "d213051b20c129aa8a742719501adad349c30e5060ca736dfd047d8abd96c034",
+    "leaf_type": "external",
+    "slot": "20261224T02Z",
+    "index": 0,
+    "leaf_count": 1,
+    "leaf_algo": "sha256('metrecept-clock-external-leaf/v1' || digest32)",
+    "tree_algo": "rfc6962-sha256",
+    "proof": [],
+    "included": true,
+    "digest_sha256": "ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
+    "external_note": "An external leaf is a digest a key-holder asked us to seal. We did not see, sign or vouch for what it names.",
+    "root_sha256": "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674",
+    "status": "committed",
+    "commitment": {
+      "method": "opentimestamps",
+      "digest_sha256": "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674",
+      "status": "bitcoin",
+      "note": "A public OpenTimestamps calendar returned a Bitcoin block-header attestation for this root: the hour is written into that block. This is not a chain product.",
+      "attestations": [
+        {
+          "calendar": "https://alice.btc.calendar.opentimestamps.org",
+          "http_status": 200,
+          "ots_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI78ohCC7b5EdHMtv8/aWV91ozhyU1JcrYBjLo4kFRNnTwCAxBMms6fgemCPAQjMpMsytUgbbjm8GX18JARQjwIOcSN8AuGTrbIJdDuRFE5JW0fEvwQd0FZxa26wPHJhLdCPEgQfb39VvZjeh1FU/eEvEoFPZlYzv2pvPqsRD84vcjCeMI8CBrPouyVTM3hhUnb8YpoGpo5FNwrZTlVYGo/5xmszytngjxBGssit3wCIV+xFyCvZD6AIPf4w0u+QyOLi1odHRwczovL2FsaWNlLmJ0Yy5jYWxlbmRhci5vcGVudGltZXN0YW1wcy5vcmc=",
+          "calendar_raw_b64": "8AgMQTJrOn4HpgjwEIzKTLMrVIG245vBl9fCQEUI8CDnEjfALhk62yCXQ7kRROSVtHxL8EHdBWcWtusDxyYS3QjxIEH29/Vb2Y3odRVP3hLxKBT2ZWM79qbz6rEQ/OL3IwnjCPAgaz6LslUzN4YVJ2/GKaBqaORTcK2U5VWBqP+cZrM8rZ4I8QRrLIrd8AiFfsRcgr2Q+gCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn",
+          "bytes": 272,
+          "calendar_reason": "Timestamped by transaction 85e5f1fe21b9062a60b24eb5e1d53b067f0da929a190de6b434bbbb452d0b121; waiting for 6 confirmations",
+          "bitcoin_heights": [
+            981385
+          ],
+          "upgrade_b64": "CPAgCmbqZ1HXhCW1+aEThfyW1J3dhNNCVrdiAYdL+FMw5yYI8SB6QYr6Ok88lRVqpyA1IV9uMKtTOPJ2td/31UPnYzuBLAjwIFVE+bcUeUnzl1GomAUPJ0cmVUAoVPHL4ONQNCnUZWMHCPEgH9eh5dIORddTcUHPleCUwiFT2avB4XTkWjHfbB2VfeAI8SD5XPj+51yvAqHc/EHG5azQCCRAkuILfJbNfkumV4mtewjwIPdvEfL5zC5SiUU78L06VrKbFHxMJuIqHx2euIjQB7TDCPAgR/yOryysh40ienRpmqLPUdY3X61Pq+rDBIFLP/qSq4kI8SBA/gonH3VPAT2eeDSUcNat02G0qHUiFI4L52XtIeiRYwjwIER5ed62Q4RPilFDu/S5mElQd8LYlVErxQj5do0XU3uMCPEgDEjQ9v323xO1CwMIwp6akXUaI2YX61jEdUrxYkOEz3II8SCcbshP11S4PebhcD4FI/0TkU0zGC2FJAa8Tv6/oiF30wjxIGgkjzlqOiEVPiKlHkTqLiht7cceQK9o0L9Q953UaCmbCPAgDJQhScFGFtUW1X6CTU6x3PPxE3Eo4RH7nuGjOk/sdUEI8VkBAAAAAZPuj19eYB7Tv73qZXY+J6sGrud0aJCYt1DKAtrKUSviAAAAAAD+////Alw4AgAAAAAAFgAUY7YOCdhJiTfRCiEiBo0gWLl5NhUAAAAAAAAAACJqIPAEiPkOAAgI8CA/FvHmwPVRkhgkchc+oQmZF4oPBZ2FjMgs0XE+zwSIjggI8CBQ1WKrg3G0FgDMRV9shDt48REB8+C7a8c8jQLPTWvjJAgI8CAQVykbOupQOAoWgBqCpIzLxRq712ru4Y0w5NeLB9vf3QgI8SC8RIm72bPW0QjPFteNjBXxDvzv397svSc/Hk5Uv+rvUAgI8SAHTu1SQvfv+prCV8rOHR62F9juN2YZ/W31V4IueZLzYggI8SAOPHEasYqqjj4nTgo1GnZPrHw3fpB8fTgpVW9195FW1wgI8CC+8HyVp9Z9Jqew5s/nGJH9BqT72huk/a2HZonl86bwuAgI8CAAoY07dRvaV9NEAQsjp9pV5NVXwGZYRweKJ6bzAvBY0QgI8CDjoPLLcsHEC3RpKmMMjbxR6hprtbfZQ4hxRuH05tymswgI8SAdQbNn1YriF8xgaEN7OxXeOhPHQQy03wsgGSXvw+pbqggI8CDn6jw1hNuNsq5TWJfCfYInVfofsKKDPxEvVWytnRARkwgI8SCs3Mm2k6LT/bNEb3qWTVD3U+rOIUklZBxUSYa49gVqsggIAAWIlg1z1xkBA4nzOw=="
+        },
+        {
+          "calendar": "https://bob.btc.calendar.opentimestamps.org",
+          "http_status": 200,
+          "ots_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI78ohCC7b5EdHMtv8/aWV91ozhyU1JcrYBjLo4kFRNnTwCJrr4e4T3YRUCPEgNwM9FqKYmv+2hu24e81hAKhLXyeiPDIBatbqmQYXrR4I8BDxfClBPrajbV4+qVY22AIBCPEg8MHaXkgF8b9loGNMo1qUhIf31wM22Etihc+X+O70+JYI8SAnoDJiTkagfVQMVnkS4GHjzH7zsXTmbAQrvBSRxBrFygjxBGssit3wCCwpJvpttqPyAIPf4w0u+QyOLCtodHRwczovL2JvYi5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn",
+          "calendar_raw_b64": "8Aia6+HuE92EVAjxIDcDPRaimJr/tobtuHvNYQCoS18nojwyAWrW6pkGF60eCPAQ8XwpQT62o21ePqlWNtgCAQjxIPDB2l5IBfG/ZaBjTKNalISH99cDNthLYoXPl/ju9PiWCPEgJ6AyYk5GoH1UDFZ5EuBh48x+87F05mwEK7wUkcQaxcoI8QRrLIrd8AgsKSb6bbaj8gCD3+MNLvkMjiwraHR0cHM6Ly9ib2IuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw==",
+          "bytes": 270,
+          "calendar_reason": "Timestamped by transaction e24d10dc25dc9783b5fc00e8e9e7e4d9d05f53ea743022743ff63688ee92e33a; waiting for 6 confirmations",
+          "bitcoin_heights": [
+            981385
+          ],
+          "upgrade_b64": "CPAgyz/Bb+Oip3S/IYpLeuX/Fi2zPqPINb1vWNceJGTLXJcI8SAhzpsyLsMC5nipvnrZWHcb9i03O6nIolA7GEidL0J7mwjwIGI3BZAJYaGrk3+CLl3kgWjcFiY9WUw6jWv9VqbPDuDNCPAgRtz8k0wYYbMqYhrXIz5WR9Y4AmuiKY9iSCIuHC6SMLoI8SDZ4dlbp8PjImhnITqq0B0toPMMATZ3y0EmRuWroj3rhAjxIOgw/O2NNLrMRidMJDij31PFpEAYOYLTOMo/aLabLx8dCPAgvH3bxIrn3MQx0Rlt3TdjssQWN7bJ70HI7VV9093ac/kI8SDMY/HN65qRi3BAGrZFULlM1fTeX3wcGuRRS4Z6uuAZ2wjwIJRNxxZUB29dICFxpMU8wXcOXnRZQyFPLlReENcXJ6A6CPAgNa93hyEE3MFsSQvNLN66boXJRSOtk+3TQcpDDp9783II8CBGpLFvZV4/MtfOnSneHvIYl8w4uFbhX91vAgQXVF0DKQjwIBgMbfdYN6pr2+POK/npOo+xH/kCSiTsr/Y8bVKlPCjiCPEgyjzRFir5BH+f9dKgNMMa1OP5arde8KHmhVyiwY/bZUYI8VkBAAAAAVOE+uwHxMujn4lGsOsIGtqF8X3biXQ0gE8QDd2TfD+IAAAAAAD+////AoswAAAAAAAAFgAU4wT8aLG3fYQko7u6WfBYvGGTBfoAAAAAAAAAACJqIPAEiPkOAAgI8CAIZiDPa+ZtdjhYVRkx3o3BzGALsLYnUWQFXC9oJf4B0ggI8CCHl4rEfxTyqpzyw8fbUeY5Yc0KP62aZD+50EPP+vYk1QgI8CA6w2kf8/zQJBduQ1Anp+o+tgTdVgEckQiRdo4dE1lawggI8SDLp06B8MhPPw+8IacXEQhhCa1Pgysmw+Z4fMQb7UHPQQgI8CDmhrfHjMisI9qwShDfWGqeXUmLw2iniwR4ArvBcL3OcwgI8SAyY9NQK2iLHaQ9iU47v8Q3TtfuACKCWDEWgpKvAh/7aggI8SBuo/X3HntkBwdlbSKCX+paD1Efk1PcMQsbKsg0IT++QQgI8CAAoY07dRvaV9NEAQsjp9pV5NVXwGZYRweKJ6bzAvBY0QgI8CDjoPLLcsHEC3RpKmMMjbxR6hprtbfZQ4hxRuH05tymswgI8SAdQbNn1YriF8xgaEN7OxXeOhPHQQy03wsgGSXvw+pbqggI8CDn6jw1hNuNsq5TWJfCfYInVfofsKKDPxEvVWytnRARkwgI8SCs3Mm2k6LT/bNEb3qWTVD3U+rOIUklZBxUSYa49gVqsggIAAWIlg1z1xkBA4nzOw=="
+        },
+        {
+          "calendar": "https://finney.calendar.eternitywall.com",
+          "http_status": 200,
+          "ots_b64": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI78ohCC7b5EdHMtv8/aWV91ozhyU1JcrYBjLo4kFRNnTwEI5SL/JH/d5zY1RRKKk4b5kI8SBk42qBjKn+4jolPmFR2pQTNlTjbsKbzMaR1co+MgnuXgjxINebqAFuMh9CH0T3KxYYiljOvspNVNj1YSG9Tmv2vuf4CPAgO4XCamlWC8+drHBI6N3enPY2QBmY7MAW5KYwjw9uH/4I8CBzUnWjZDtDaqzQ3I7aF6pJP9BR8VoqM81alQByYCapDQjxBGssit7wCNPrwuiNgiKVAIPf4w0u+QyOKShodHRwczovL2Zpbm5leS5jYWxlbmRhci5ldGVybml0eXdhbGwuY29t",
+          "calendar_raw_b64": "8BCOUi/yR/3ec2NUUSipOG+ZCPEgZONqgYyp/uI6JT5hUdqUEzZU427Cm8zGkdXKPjIJ7l4I8SDXm6gBbjIfQh9E9ysWGIpYzr7KTVTY9WEhvU5r9r7n+AjwIDuFwmppVgvPnaxwSOjd3pz2NkAZmOzAFuSmMI8Pbh/+CPAgc1J1o2Q7Q2qs0NyO2heqST/QUfFaKjPNWpUAcmAmqQ0I8QRrLIre8AjT68LojYIilQCD3+MNLvkMjikoaHR0cHM6Ly9maW5uZXkuY2FsZW5kYXIuZXRlcm5pdHl3YWxsLmNvbQ==",
+          "bytes": 291,
+          "calendar_reason": "Pending confirmation in Bitcoin blockchain",
+          "bitcoin_heights": [
+            981394
+          ],
+          "upgrade_b64": "CPEg+05sRL4bKJIciOmGSAkXDUy63/JouF/Ud+TnjCLQgHsI8SDyIiUXIacFeuIPZ1+3wc+tuA6LOa/8RJEruO+HfQNflwjxIH9KZ+RX1BdocLm4qXzQXpunTuoxbT097DiFNAXz80f+CPAgkQGtZceGmOMNqwJz9Q2A3vj5J2Zt50C8+AzJzaCepW0I8SDTxFTigPO21WHdVlNIoZjx+2wvTp52Un4osKDCPxjY5gjxIF7U9gbLUFRBeQtl4MSRy9/YwV9nPSW3wOxhq1+8qXu5CPAgy2f+lvu7H2XZnv03cAmhA/PlTtxpNSfTs9DaNcYWkrQI8SBnjusJBymFfIIpVhOfyc2Q0/W5yjp5WIYHll9ZIo16mAjxIMvXmS78q2OMgZyXnJ0T5J8atnoe5EbETXXew/UCoaKmCPAgrSfi4+JvOWpXw7cBAoynmrhMDb1LbNKTQPoKJ+i1+WoI8CCCg0hDwb6Z6P+l+6YLBcic1/866lwTRp6WmNKQocV2aAjwIExeLMqtc2HcJ2QQkoK3sBZTDrxCZE0syHetsBasgdIlCPEgGp5RHzbBrPkKDtijhEpMUL7c6MCXmIEVMUIRQHRbzrEI8SBYHsEWS47HNI/cLlgJwkuCjCUdRwtJKR2AyT8p52R+iwjwIBRX6ubhekLfKfCcW+jhUf/zYRkdkyMrBO8jQ+iWH8lQCPFZAQAAAAHa+1vgTBxTamCXaRNSjvnFFG5OV9lLxbqyHr2BRu5H5wAAAAAA/v///wLb1ggAAAAAABYAFK3aYPvGxDv4za/fKEaDiJUWJlE+AAAAAAAAAAAiaiDwBJH5DgAICPAg4pnga0BnBVA8FNn6tW0Ic0xy9b1KU2gSdjyqq2QQkbkICPAgTlFTKFI5YT5sNXZuUvL34oj63YT4oBJwPeJ4Mj2sKL4ICPEgxWmPmE7XHv3G4wusbkQ/7JrB2213qRKL1IrKMcgnKckICPEg0WlqjpwCVNwfeqyfnG7N/FGEDJdrtcXy4seCA7JcmVEICPAgc9DyEwrHkGKU5XNOX/yy6dMAOd/g4RgtQbblyFtQJsgICPAgH9rRnuKna+Q0Aso+o/19BBwstDINY1hpYkK7Kk4lR3wICPAgpo2Ct9SUysMRZMNggO7+DNp3O96PP16+80Y/kbj+pHcICPEg3IYzIHybg8akgzjsYff4GcbemJy9l+YFCBVauN80EZYICPAg63Gmu6liVMz59sFMAb51RQqDSZcmuPjjcovDNR/XFoEICPAg+M2cIOIHPbOaUfng4vafL5jSTi56AWVMyl0c4l7sGZwICPAgccepKEHfO8qax57J8oVdPXXIeIb/7rWFDoqXDVIK02AICPAgVhHmkeRPIejETboOGYTqL+Ngz/AZwtWAY5NRUuUp4+UICPAg7e7fKKaIK2FE2V3pVKzJsThhoPOv/w/sJFVipnYz95AICPAgkIzVSs4YVcLrzHITP2MbgldseWKk9GUQt0ywHvk5qhwICAAFiJYNc9cZAQOS8zs="
+        }
+      ],
+      "upgrade_checked_at": 1798105559,
+      "bitcoin": {
+        "txid": "e24d10dc25dc9783b5fc00e8e9e7e4d9d05f53ea743022743ff63688ee92e33a",
+        "explorer": "https://mempool.space/tx/e24d10dc25dc9783b5fc00e8e9e7e4d9d05f53ea743022743ff63688ee92e33a",
+        "confirmed": true,
+        "note": "OpenTimestamps calendar aggregated this slot root into a Bitcoin OP_RETURN. `ots verify` completes after the calendar releases the Merkle path (typically 6 confirmations). The transaction itself is already publicly inspectable.",
+        "block_height": 981385,
+        "block_hash": "000000000000000000000f58b95908128ac8c439731ab41d56a4d461ba403d16",
+        "block_time": 1798083608,
+        "op_return": "c6c10198ad1355fd42b357e10571d76d5a3e552b71b9efd51d778face89e1acd",
+        "confirmations": 1,
+        "tip_height": 981385,
+        "block_heights": [
+          981385,
+          981394
+        ]
+      }
+    }
+  },
+  "proof": {
+    "v": 1,
+    "slot_id": "20261224T02Z",
+    "leaf": "d213051b20c129aa8a742719501adad349c30e5060ca736dfd047d8abd96c034",
+    "tree_algo": "rfc6962-sha256",
+    "root": "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674",
+    "path": [],
+    "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI78ohCC7b5EdHMtv8/aWV91ozhyU1JcrYBjLo4kFRNnTwCAxBMms6fgemCPAQjMpMsytUgbbjm8GX18JARQjwIOcSN8AuGTrbIJdDuRFE5JW0fEvwQd0FZxa26wPHJhLdCPEgQfb39VvZjeh1FU/eEvEoFPZlYzv2pvPqsRD84vcjCeMI8CBrPouyVTM3hhUnb8YpoGpo5FNwrZTlVYGo/5xmszytngjxBGssit3wCIV+xFyCvZD6AIPf4w0u+QyOLi1odHRwczovL2FsaWNlLmJ0Yy5jYWxlbmRhci5vcGVudGltZXN0YW1wcy5vcmc=",
+    "status": "anchored"
+  },
+  "bitcoin": {
+    "explorer": "https://blockstream.info/api",
+    "block_height": 981385,
+    "block_hash": "000000000000000000000f58b95908128ac8c439731ab41d56a4d461ba403d16",
+    "block_time": 1798083608,
+    "transactions": [
+      {
+        "calendar": "https://alice.btc.calendar.opentimestamps.org",
+        "txid": "85e5f1fe21b9062a60b24eb5e1d53b067f0da929a190de6b434bbbb452d0b121",
+        "status": {
+          "confirmed": true,
+          "block_height": 981385,
+          "block_hash": "000000000000000000000f58b95908128ac8c439731ab41d56a4d461ba403d16",
+          "block_time": 1798083608
+        }
+      },
+      {
+        "calendar": "https://bob.btc.calendar.opentimestamps.org",
+        "txid": "e24d10dc25dc9783b5fc00e8e9e7e4d9d05f53ea743022743ff63688ee92e33a",
+        "status": {
+          "confirmed": true,
+          "block_height": 981385,
+          "block_hash": "000000000000000000000f58b95908128ac8c439731ab41d56a4d461ba403d16",
+          "block_time": 1798083608
+        }
+      }
+    ],
+    "notes": [
+      "Both transactions were reported confirmed in block 981385 by the Blockstream Esplora API at capture time.",
+      "The finney attestation carries height 981394 in the provider response and is still marked pending; only alice and bob are used for confirmed transaction status.",
+      "OTS proofs are carried unchanged from provider responses; each header digest is root_sha256.",
+      "The root was already committed when captured; this capture closes CLOCK_ANCHOR_MISSING for the synthetic VAR/1 fixture only."
+    ]
+  }
+}

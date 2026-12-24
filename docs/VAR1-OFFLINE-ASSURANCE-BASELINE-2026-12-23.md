@@ -149,6 +149,23 @@ other five gaps stay open. The carried-octet versus profile-internal digest
 mapping requested in `agentic-commerce-protocol#340` is recorded in
 `docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md`.
 
+The synthetic VAR/1 fixture itself is also anchored: Metrecept sealed
+`body_digest=sha256:ac271dbc...4cef90` as leaf `d213051b...c034`, index 0, in
+slot `20261224T02Z`, root `efca2108...3674` (capture
+`examples/var1-offline-assurance/clock-anchor-evidence-20261224T02Z.json`, sha256
+`1243ced1...9151`). `node examples/var1-offline-assurance/clock-anchor.mjs
+--verify-fixture-anchor` verifies the inclusion proof, all three OTS root
+commitments and captured Blockstream confirmations of the alice/bob calendar
+transactions in block `981385`; it closes `CLOCK_ANCHOR_MISSING` for the
+synthetic fixture only. Five gaps remain open. No credential is stored in the
+repository.
+
+The three-way boundary workspace (CoreGuard, Prokura, Correctover, with
+Metrecept as external clock) is `docs/THREE-WAY-BOUNDARY-MATRIX.md` with
+machine-readable `spec/three-way-boundary-matrix-v0.1.json` and runnable
+`node examples/three-way-boundary/run.mjs`; it pins the sentence "Gap names
+must never collapse into probe verdicts."
+
 ## External assurance naming
 
 Metrecept's sign-off in comment `7982392026` allows this sentence, unchanged and

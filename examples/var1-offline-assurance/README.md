@@ -63,6 +63,11 @@ Current result: **12/12 probes as expected, 11 established-offline facts,
 - `metrecept-exhibit.mjs`, `metrecept-clock-exhibit.json` - offline verifier and
   captured evidence for Metrecept's live slot `20261222T23Z` exhibit (capture
   sha256 `ce650c297175f0aef632a6a957c4caf2c6094f246ff2fc35fc4590fc082bb8cc`).
+- `clock-anchor-evidence-20261224T02Z.json` - captured Metrecept anchor for the
+  synthetic VAR/1 fixture; slot `20261224T02Z`, external leaf index 0, root
+  `efca2108...3674`, capture sha256
+  `1243ced171b3511fcdcd17c4389887eadc5d59dcce20f7b1861bf76636b09151`. Verified
+  by `node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor`.
 - `README.md` - this file.
 - Digest mapping note for ACP #340: `docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md`.
 
@@ -193,6 +198,34 @@ This closes `CLOCK_ANCHOR_MISSING` for that exhibit only. The other five gaps
 stay open; in particular the JWKS is a live snapshot, not a time-anchored key
 status statement. See `docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md` for the carried
 `evidence.record_digest` versus profile-internal digest mapping.
+
+## Synthetic fixture anchor (slot 20261224T02Z)
+
+Metrecept sealed the synthetic VAR/1 fixture body digest
+`sha256:ac271dbc...4cef90` as leaf `d213051b...c034` at index 0 in slot
+`20261224T02Z`. The capture `clock-anchor-evidence-20261224T02Z.json` was taken
+after the slot committed:
+
+```text
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor
+```
+
+The verifier recomputes the leaf with Metrecept's published encoding, checks
+the single-leaf RFC 6962 root `efca2108...3674`, checks all three OTS attestation
+headers carry that root, and checks the captured Blockstream statuses for the
+alice and bob calendar transactions (`85e5f1fe...b121`, `e24d10dc...e33a`) in
+block `981385`. It returns
+`EXTERNALLY_ANCHORED_OTS_AND_BITCOIN_FIXTURE` and closes
+`CLOCK_ANCHOR_MISSING` for the synthetic fixture only; the other five gaps stay
+open. The finney attestation carries height `981394` and is still marked
+pending in the provider response, so it is not used for confirmed transaction
+status. No credential is stored in the repository; the scoped design-partner
+key stays in an environment variable outside the repo and public thread.
+
+For the three-way comparison workspace (CoreGuard, Prokura, Correctover, with
+Metrecept as the external clock), see in-repo
+`docs/THREE-WAY-BOUNDARY-MATRIX.md` and `spec/three-way-boundary-matrix-v0.1.json`;
+run `node examples/three-way-boundary/run.mjs`.
 
 ## External assurance
 
