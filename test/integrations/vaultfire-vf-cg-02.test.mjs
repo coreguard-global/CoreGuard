@@ -8,6 +8,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { ALLOW, HOLD, decideExecution } from "../../examples/vaultfire-vf-cg-02-private-equality/gate.mjs";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const DIR = path.join(ROOT, "examples", "vaultfire-vf-cg-02-private-equality");
@@ -21,7 +23,7 @@ const ANCHOR_TEXT = fs.readFileSync(ANCHOR_PATH, "utf8");
 const PY_SOURCE = fs.readFileSync(PY_VERIFIER, "utf8");
 const NODE_SOURCE = fs.readFileSync(NODE_VERIFIER, "utf8");
 const RUN_SOURCE = fs.readFileSync(path.join(DIR, "run.mjs"), "utf8");
-const HAS_PYTHON = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
+const HAS_PYTHON = spawnSync(PYTHON3, ["--version"], { encoding: "utf8" }).status === 0;
 
 const EXPECTED_CONTROLS = {
   tampered_proof_response: ["EQUALITY_PROOF_INVALID"],
@@ -38,7 +40,7 @@ const EXPECTED_CONTROLS = {
 };
 
 function runPy(artifactPath, extra = []) {
-  return spawnSync("python3", [PY_VERIFIER, artifactPath, ...extra], { cwd: ROOT, encoding: "utf8" });
+  return spawnSync(PYTHON3, [PY_VERIFIER, artifactPath, ...extra], { cwd: ROOT, encoding: "utf8" });
 }
 
 function runNodeVerifier(artifactPath, extra = []) {
@@ -283,7 +285,7 @@ test("VF-CG-02: pure-Python Ed25519 verifier matches the RFC 8032 test vector", 
     "assert v.ed25519_verify(pub, b'', bytes(bad)) is False",
     "print('RFC8032_OK')",
   ].join("\n");
-  const run = spawnSync("python3", ["-c", script], { cwd: ROOT, encoding: "utf8" });
+  const run = spawnSync(PYTHON3, ["-c", script], { cwd: ROOT, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(run.stdout.trim(), "RFC8032_OK");
 });

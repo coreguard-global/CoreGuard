@@ -19,6 +19,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+const normNL = (s) => (typeof s === "string" ? s.replace(/\r\n/g, "\n") : s);
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -107,15 +109,16 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
 {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  env.PYTHONIOENCODING = env.PYTHONIOENCODING || "utf-8";
   const nodeRun = spawnSync(process.execPath, [NODE_LEG, "--json"], { cwd: REPO, encoding: "utf8", env });
-  const pyRun = spawnSync("python3", [PY_LEG, "--json"], { cwd: REPO, encoding: "utf8", env });
+  const pyRun = spawnSync(PYTHON3, [PY_LEG, "--json"], { cwd: REPO, encoding: "utf8", env });
   let report = null;
   try {
     report = JSON.parse(nodeRun.stdout);
   } catch {
     report = null;
   }
-  const bytesEqual = nodeRun.stdout === pyRun.stdout;
+  const bytesEqual = normNL(nodeRun.stdout) === normNL(pyRun.stdout);
   const ok =
     nodeRun.status === 0 &&
     pyRun.status === 0 &&
@@ -147,7 +150,7 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
   const ok =
     first.status === 0 &&
     second.status === 0 &&
-    first.stdout === second.stdout &&
+    normNL(first.stdout) === normNL(second.stdout) &&
     report?.packet === "x402-fence-release-edges-v0.1" &&
     report?.passed === 4 &&
     report?.failed === 0;
@@ -156,7 +159,7 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
     ok,
     ok
       ? `4/4 cases · two Node runs byte-identical · report sha256 ${sha256(first.stdout)}`
-      : `first exit ${first.status}, second exit ${second.status}, outputs equal ${first.stdout === second.stdout}, report ${first.stdout.slice(0, 200)}${first.stderr ? `, stderr ${first.stderr.slice(0, 200)}` : ""}`,
+      : `first exit ${first.status}, second exit ${second.status}, outputs equal ${normNL(first.stdout) === normNL(second.stdout)}, report ${first.stdout.slice(0, 200)}${first.stderr ? `, stderr ${first.stderr.slice(0, 200)}` : ""}`,
   );
 }
 

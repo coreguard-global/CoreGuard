@@ -41,12 +41,13 @@ export const AGENT_RECEIPT_VERSION = "AGENT-RECEIPT/1";
 export const AGENT_POLICY_VERSION = "AGENT-POLICY/1";
 
 /**
- * CG-HOLD/1 — hold lifecycle vocabulary only.
+ * CG-HOLD/1 — hold lifecycle vocabulary.
  *
  * These fields name the accountable-hold shape. The lifecycle itself (expiry,
- * escalation, named owner, documented authority) is NOT implemented in this
- * module; it is a design target. A hold that expires without a response must
- * fail closed: it never becomes ALLOW.
+ * escalation, named owner, response SLA, documented human authority) is
+ * implemented in packages/hold-lifecycle; this module carries the shared
+ * vocabulary. A hold that expires or breaches its response SLA without an
+ * owner response fails closed: it never becomes ALLOW.
  */
 export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
 export const HOLD_FIELDS = Object.freeze([
@@ -56,12 +57,12 @@ export const HOLD_FIELDS = Object.freeze([
 export function holdLifecycleStatus() {
   return {
     version: HOLD_LIFECYCLE_VERSION,
-    runMode: "OFFLINE_PROTOTYPE",
-    automaticExpiry: "NOT_BUILT",
-    humanEscalation: "NOT_BUILT",
-    namedOwner: "NOT_BUILT",
-    documentedAuthority: "NOT_BUILT",
-    note: "Vocabulary only. A hold that expires without a response fails closed and never becomes ALLOW.",
+    runMode: "ONLINE_PROTOTYPE",
+    automaticExpiry: "IMPLEMENTED",
+    humanEscalation: "IMPLEMENTED",
+    namedOwner: "IMPLEMENTED",
+    documentedAuthority: "IMPLEMENTED",
+    note: "Implemented in packages/hold-lifecycle. A hold that expires or breaches its response SLA without an owner response fails closed and never becomes ALLOW.",
   };
 }
 

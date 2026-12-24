@@ -13,7 +13,6 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import {
   SPEND_VERSION,
   checkSpent,
@@ -28,7 +27,7 @@ import { generateIssuerKey } from "../../packages/agent-commerce/anchor.mjs";
 
 const at = "2026-06-01T00:00:00Z";
 const receiptDigest = "sha256:" + "9".repeat(64);
-const spendModule = pathToFileURL(new URL("../../packages/agent-commerce/spend.mjs", import.meta.url).pathname).href;
+const spendModule = new URL("../../packages/agent-commerce/spend.mjs", import.meta.url).href;
 
 test("selfCheck passes", () => {
   const r = selfCheck();

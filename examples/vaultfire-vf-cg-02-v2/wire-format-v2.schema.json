@@ -1,0 +1,35 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VF-CG-02 v2 synthetic wire bundle (format-only, offline)",
+  "type": "object",
+  "required": ["schema", "fixture", "synthetic", "canonicalization", "publicContext", "cases", "boundary"],
+  "properties": {
+    "schema": { "const": "coreguard.vf-cg-02.v2.bundle/1" },
+    "fixture": { "const": "VF-CG-02-v2" },
+    "synthetic": { "const": true },
+    "canonicalization": {
+      "type": "object",
+      "required": ["objectCanonicalization", "signingPayload", "fileHash"],
+      "properties": {
+        "objectCanonicalization": { "const": "RFC 8785 JCS: canonicalize the JSON object, then UTF-8 bytes, then SHA-256 where a digest is required" },
+        "signingPayload": { "const": "RFC 8785 JCS of the statement body with the signature field excluded; sign/verify those bytes" },
+        "fileHash": { "const": "SHA-256 over the raw published file bytes as stored (no reformatting)" }
+      }
+    },
+    "publicContext": {
+      "type": "object",
+      "required": ["protocolVersion", "syntheticInstance", "chainDomain", "mandateRevision", "operation", "approvedExecutor", "evaluationEpoch"],
+      "properties": {
+        "protocolVersion": { "type": "string" },
+        "syntheticInstance": { "type": "string" },
+        "chainDomain": { "type": "string" },
+        "mandateRevision": { "type": "integer" },
+        "operation": { "type": "string" },
+        "approvedExecutor": { "type": "object" },
+        "evaluationEpoch": { "type": "integer" }
+      }
+    },
+    "cases": { "type": "array" },
+    "boundary": { "type": "object" }
+  }
+}

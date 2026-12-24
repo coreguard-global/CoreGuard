@@ -1,0 +1,119 @@
+{
+  "schema": "coreguard.vf-cg-02.v2.bundle/1",
+  "fixture": "VF-CG-02-v2",
+  "synthetic": true,
+  "date": "2026-12-25",
+  "title": "Vaultfire x CoreGuard VF-CG-02 v2 format-only joint-test bundle (synthetic, offline)",
+  "generatedBy": "examples/vaultfire-vf-cg-02-v2/build.mjs",
+  "canonicalization": {
+    "objectCanonicalization": "RFC 8785 JCS: canonicalize the JSON object, then UTF-8 bytes, then SHA-256 where a digest is required",
+    "signingPayload": "RFC 8785 JCS of the statement body with the signature field excluded; sign/verify those bytes",
+    "fileHash": "SHA-256 over the raw published file bytes as stored (no reformatting)"
+  },
+  "publicContext": {
+    "protocolVersion": "VF-CG-02/v2",
+    "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+    "chainDomain": "offline-synthetic-no-chain",
+    "mandateRevision": 2,
+    "operation": "prepare_payment",
+    "approvedExecutor": {
+      "role": "PAYMENT_PREPARER",
+      "keyId": "sha256:ed25519-payment-preparer-vf-cg-02"
+    },
+    "evaluationEpoch": 1799280060,
+    "note": "All identifiers are synthetic. No real person, wallet, treasury, chain, or funds."
+  },
+  "references": {
+    "v1Artifacts": "examples/vaultfire-vf-cg-02-private-equality/artifacts.json",
+    "v1TrustAnchor": "examples/vaultfire-vf-cg-02-private-equality/trust-anchor.json",
+    "v1ArtifactSha256": "28248e82efb909272c63b88c408cfb8711d563e3601678ad4ad8e894dc28c4e0",
+    "v1TrustAnchorSha256": "7cb22704692c0a68c856fa6bbe5b94e76df880a1d3b1b045668a2fa1868e1aee"
+  },
+  "cases": [
+    {
+      "id": "case-1-exact-match",
+      "description": "Approved preparation matches the committed hidden invoice and the bound execution/preparation context.",
+      "publicInputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "chainDomain": "offline-synthetic-no-chain",
+        "mandateRevision": 2,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "mandateStatus": "active",
+        "revoked": false,
+        "expired": false
+      },
+      "expected": {
+        "decision": "MATCH",
+        "reason": "MATCH_POLICY_INPUT_ONLY"
+      },
+      "policy": "A clean equality/match result is one policy input only ? not execution authorization, not settlement, and not delivery proof."
+    },
+    {
+      "id": "case-2-changed-payee",
+      "description": "The prepared record differs from the approved hidden invoice (payee changed); evidence must not pass as a match.",
+      "publicInputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "chainDomain": "offline-synthetic-no-chain",
+        "mandateRevision": 2,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "mandateStatus": "active",
+        "revoked": false,
+        "expired": false
+      },
+      "mutation": {
+        "field": "payee",
+        "from": "V-7",
+        "to": "V-8"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "MISMATCH_OR_INVALID_EVIDENCE"
+      },
+      "policy": "A valid-looking record that does not match the approved commitment must fail closed (hold), not pass."
+    },
+    {
+      "id": "case-3-revoked-or-expired-mandate",
+      "description": "The mandate is revoked or expired before the preparation step; preparation must be held even if other fields match.",
+      "publicInputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "chainDomain": "offline-synthetic-no-chain",
+        "mandateRevision": 2,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "mandateStatus": "revoked_or_expired",
+        "revoked": true,
+        "expired": true,
+        "revocationContext": {
+          "revokedAtEpoch": 1799280000,
+          "reason": "mandate_revoked_before_preparation",
+          "scope": "prepare_payment"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "MANDATE_REVOKED_OR_EXPIRED"
+      },
+      "policy": "Revoked/expired/missing/unknown authority => hold. A grant-scope check does not prove hidden amount is within a treasury budget; local replay check is not cross-system single-use protection."
+    }
+  ],
+  "boundary": {
+    "syntheticOnly": true,
+    "noLiveFunds": true,
+    "noWallets": true,
+    "noCustomerData": true,
+    "noCredentials": true,
+    "noIntegrationAccess": true,
+    "noVaultfireExchange": true,
+    "verifiedNotSafe": true,
+    "notes": [
+      "Format-only synthetic bundle for discussion. No joint execution with Vaultfire has taken place.",
+      "A clean equality result is one input to policy, not authorization by itself.",
+      "Missing/unknown/invalid evidence and reused/expired/revoked authorization must hold the mock handoff.",
+      "A grant-scope check does not establish a hidden amount is within a treasury budget.",
+      "A local replay check is not cross-system single-use protection.",
+      "VERIFIED != SAFE. A clean match is a policy input, not authorization, not settlement, not delivery proof."
+    ]
+  }
+}

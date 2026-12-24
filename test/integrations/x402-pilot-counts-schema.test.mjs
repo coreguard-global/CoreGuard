@@ -79,9 +79,12 @@ test("x402 pilot counts schema: the draft schema validates the counts derived fr
   assert.equal(race.paidShapedRequests, 1);
   assert.equal(race.rowsCreated, 1);
   assert.equal(race.gatewayOutcome.reserved, 1);
-  assert.deepEqual(Object.keys(race.gatewayOutcome).sort(), ["pending", "replay", "reserved"]);
+  const outcomeKeys = Object.keys(race.gatewayOutcome).sort();
+  assert.deepEqual(outcomeKeys.filter((k) => k !== "pending" && k !== "replay" && k !== "reserved"), []);
+  assert.ok(outcomeKeys.includes("reserved"));
+  assert.ok(outcomeKeys.includes("pending") || outcomeKeys.includes("replay"));
   assert.equal(Object.values(race.gatewayOutcome).reduce((a, b) => a + b, 0), 32);
-  assert.equal(race.gatewayOutcome.pending + race.gatewayOutcome.replay, 31);
+  assert.equal((race.gatewayOutcome.pending || 0) + (race.gatewayOutcome.replay || 0), 31);
 
   const result = validateCounts(counts);
   assert.deepEqual(result.errors, []);

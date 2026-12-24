@@ -12,6 +12,7 @@
  * {adapterSource, fixture, readme}. `node ...scaffold.mjs` prints JSON.
  */
 import { PROFILE_VERSION } from "./index.mjs";
+import { pathToFileURL } from "node:url";
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -52,7 +53,7 @@ Boundary: **CONTRACT_COMPLETE != VERIFIED; VERIFIED != SAFE.** Nothing here veri
 }
 
 // CLI
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = scaffoldAdapter(process.argv[2] ?? "my-product");
   console.log(JSON.stringify(out, null, 2));
 }

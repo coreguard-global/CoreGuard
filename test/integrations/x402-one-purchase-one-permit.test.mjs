@@ -8,6 +8,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { canonicalize } from "../../packages/canonical/index.js";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
+const normNL = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const HARNESS = join(ROOT, "scripts/x402-one-purchase-one-permit.mjs");
@@ -16,7 +19,7 @@ const dirtyDir = mkdtempSync(join(tmpdir(), "cg-x402-pilot-dirty-"));
 const run = spawnSync(process.execPath, [HARNESS, "--out", packDir], { cwd: ROOT, encoding: "utf8" });
 
 function verify(dir) {
-  return spawnSync("python3", [join(dir, "verify_pack.py")], { cwd: dir, encoding: "utf8" });
+  return spawnSync(PYTHON3, [join(dir, "verify_pack.py")], { cwd: dir, encoding: "utf8" });
 }
 
 function sha256File(path) {

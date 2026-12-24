@@ -8,6 +8,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { deriveSettlementView } from "../../packages/x402/two-authorities-v0.2.mjs";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
+const normNL = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PACKET = join(REPO, "spec", "x402-two-authorities-v0.2.json");
@@ -41,10 +44,10 @@ test("x402 two authorities v0.2: frozen packet runs 18/18 with byte-identical No
   assert.match(packet.claimBoundary, /railBinding=caller_asserted_not_observed/);
 
   const nodeRun = run(process.execPath, [NODE_LEG, "--packet", PACKET]);
-  const pyRun = run("python3", [PY_LEG, "--packet", PACKET]);
+  const pyRun = run(PYTHON3, [PY_LEG, "--packet", PACKET]);
   assert.equal(nodeRun.status, 0, nodeRun.stdout + nodeRun.stderr);
   assert.equal(pyRun.status, 0, pyRun.stdout + pyRun.stderr);
-  assert.equal(nodeRun.stdout, pyRun.stdout, "Node and Python must print identical bytes");
+  assert.equal(normNL(nodeRun.stdout), normNL(pyRun.stdout), "Node and Python must print identical bytes");
   assert.equal(nodeRun.stdout.split("\n").filter(Boolean).length, 1, "one canonical JSON line");
   assert.equal(Buffer.byteLength(nodeRun.stdout, "utf8"), 10829);
   assert.equal(createHash("sha256").update(nodeRun.stdout, "utf8").digest("hex"), REPORT_SHA);
@@ -191,10 +194,10 @@ test("x402 two authorities v0.2: mutated expectation fails identically and negat
   writeFileSync(badPath, JSON.stringify(mutated, null, 2) + "\n");
 
   const nodeRun = run(process.execPath, [NODE_LEG, "--packet", badPath]);
-  const pyRun = run("python3", [PY_LEG, "--packet", badPath]);
+  const pyRun = run(PYTHON3, [PY_LEG, "--packet", badPath]);
   assert.equal(nodeRun.status, 1);
   assert.equal(pyRun.status, 1);
-  assert.equal(nodeRun.stdout, pyRun.stdout, "both legs must report the same mismatch bytes");
+  assert.equal(normNL(nodeRun.stdout), normNL(pyRun.stdout), "both legs must report the same mismatch bytes");
   const report = JSON.parse(nodeRun.stdout);
   assert.equal(report.failed, 1);
   assert.equal(report.passed, 17);
@@ -255,7 +258,7 @@ test("x402 two authorities v0.2: mutated expectation fails identically and negat
 
   const usage = run(process.execPath, [NODE_LEG, "--packet"]);
   assert.equal(usage.status, 2);
-  const missing = run("python3", [PY_LEG, "--packet", join(work, "missing.json")]);
+  const missing = run(PYTHON3, [PY_LEG, "--packet", join(work, "missing.json")]);
   assert.equal(missing.status, 2);
 });
 
@@ -324,10 +327,10 @@ test("x402 two authorities v0.2: malformed and edge shapes stay alive and byte-i
   const placeholderPath = join(work, "edge-placeholder.json");
   writeFileSync(placeholderPath, JSON.stringify(packet, null, 2) + "\n");
   const placeholderNode = run(process.execPath, [NODE_LEG, "--packet", placeholderPath]);
-  const placeholderPy = run("python3", [PY_LEG, "--packet", placeholderPath]);
+  const placeholderPy = run(PYTHON3, [PY_LEG, "--packet", placeholderPath]);
   assert.equal(placeholderNode.status, 1);
   assert.equal(placeholderPy.status, 1);
-  assert.equal(placeholderNode.stdout, placeholderPy.stdout, "placeholder pass must print identical bytes");
+  assert.equal(normNL(placeholderNode.stdout), normNL(placeholderPy.stdout), "placeholder pass must print identical bytes");
   const first = JSON.parse(placeholderNode.stdout);
   assert.equal(first.cases.length, vectors.length);
   assert.equal(first.failed, vectors.length);
@@ -339,14 +342,14 @@ test("x402 two authorities v0.2: malformed and edge shapes stay alive and byte-i
   const filledPath = join(work, "edge-filled.json");
   writeFileSync(filledPath, JSON.stringify(filled, null, 2) + "\n");
   const nodeRun = run(process.execPath, [NODE_LEG, "--packet", filledPath]);
-  const pyRun = run("python3", [PY_LEG, "--packet", filledPath]);
+  const pyRun = run(PYTHON3, [PY_LEG, "--packet", filledPath]);
   assert.equal(nodeRun.signal, null);
   assert.equal(pyRun.signal, null);
   assert.doesNotMatch(nodeRun.stderr, /Error|Traceback/);
   assert.doesNotMatch(pyRun.stderr, /Traceback|Error/);
   assert.equal(nodeRun.status, 0, nodeRun.stdout + nodeRun.stderr);
   assert.equal(pyRun.status, 0, pyRun.stdout + pyRun.stderr);
-  assert.equal(nodeRun.stdout, pyRun.stdout, "both legs must print identical bytes on all edge shapes");
+  assert.equal(normNL(nodeRun.stdout), normNL(pyRun.stdout), "both legs must print identical bytes on all edge shapes");
   const report = JSON.parse(nodeRun.stdout);
   assert.equal(report.passed, vectors.length);
   assert.equal(report.failed, 0);

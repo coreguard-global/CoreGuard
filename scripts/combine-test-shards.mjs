@@ -12,6 +12,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export function combine(shards, expected, testsTotal) {
   const errors = [];
@@ -46,7 +47,7 @@ function collect(dir) {
   return out;
 }
 
-const invoked = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const invoked = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
   const [dir, snapshotPath, expectedArg] = process.argv.slice(2);
   if (!dir || !snapshotPath) {

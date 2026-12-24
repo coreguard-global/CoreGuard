@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -42,7 +42,7 @@ export function checkPage({ url, status, body, expectedTotal }) {
 
 const PATHS = ["/", "/NUMBERS.html", "/TRUST-CENTER.html", "/TRUST-CENTER-en.html", "/DOCS.html", "/state-snapshot.json"];
 
-const invoked = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const invoked = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
   const base = (process.argv[2] || "").replace(/\/$/, "");
   if (!/^https?:\/\//.test(base)) {

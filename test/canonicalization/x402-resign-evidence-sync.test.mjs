@@ -6,6 +6,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
+const normNL = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PACKET = join(REPO, "spec", "x402-resign-evidence-v0.1.json");
@@ -34,10 +37,10 @@ test("x402 resign-evidence sync: packet pin, shape and Node/Python byte parity p
   assert.ok(summary.checks.every((c) => c.ok));
 
   const nodeRun = run([NODE_LEG, "--packet", PACKET]);
-  const pyRun = spawnSync("python3", [PY_LEG, "--packet", PACKET], { cwd: REPO, encoding: "utf8" });
+  const pyRun = spawnSync(PYTHON3, [PY_LEG, "--packet", PACKET], { cwd: REPO, encoding: "utf8" });
   assert.equal(nodeRun.status, 0, nodeRun.stderr);
   assert.equal(pyRun.status, 0, pyRun.stderr);
-  assert.equal(nodeRun.stdout, pyRun.stdout, "Node and Python legs must print identical bytes");
+  assert.equal(normNL(nodeRun.stdout), normNL(pyRun.stdout), "Node and Python legs must print identical bytes");
   const report = JSON.parse(nodeRun.stdout);
   assert.equal(report.passed, 14);
   assert.equal(report.failed, 0);

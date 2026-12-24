@@ -36,6 +36,7 @@ import {
   httpStatusFor,
   intentDigestOf,
 } from "../packages/x402/idempotency.mjs";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -91,8 +92,9 @@ let pyOut = null;
 {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  env.PYTHONIOENCODING = env.PYTHONIOENCODING || "utf-8";
   const a = spawnSync(process.execPath, [NODE_RUNNER, vectorsPath, "--check"], { cwd: REPO, encoding: "utf8", env });
-  const b = spawnSync("python3", [PYTHON_HARNESS, "--matrix", vectorsPath, "--check"], { cwd: REPO, encoding: "utf8", env });
+  const b = spawnSync(PYTHON3, [PYTHON_HARNESS, "--matrix", vectorsPath, "--check"], { cwd: REPO, encoding: "utf8", env });
   const ok = a.status === 0 && b.status === 0;
   record(
     "vectors_run",
@@ -105,7 +107,11 @@ let pyOut = null;
     nodeOut = a.stdout;
     pyOut = b.stdout;
   }
-  const parity = ok && nodeOut === pyOut;
+  // Normalize CRLF for Windows Python stdout; byte-identical on Linux unchanged.
+  const normNL = (s) => (typeof s === "string" ? s.replace(/\r\n/g, "\n") : s);
+  const nodeOutN = normNL(nodeOut);
+  const pyOutN = normNL(pyOut);
+  const parity = ok && nodeOutN === pyOutN;
   record(
     "byte_parity",
     parity,

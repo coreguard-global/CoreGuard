@@ -15,6 +15,9 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
+const normNL = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const NODE_MATRIX = join(ROOT, "scripts", "x402-outcome-v0.6-matrix.mjs");
@@ -32,7 +35,7 @@ function runNode(args) {
 function runPython(args) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync("python3", [PY_MATRIX, ...args], { cwd: ROOT, encoding: "utf8", env });
+  return spawnSync(PYTHON3, [PY_MATRIX, ...args], { cwd: ROOT, encoding: "utf8", env });
 }
 
 test.after(() => rmSync(tmp, { recursive: true, force: true }));
@@ -42,7 +45,7 @@ test("x402 outcome v0.6 matrix: Node and Python print the same bytes on the froz
   const pyJson = runPython(["--json"]);
   assert.equal(nodeJson.status, 0, nodeJson.stderr);
   assert.equal(pyJson.status, 0, pyJson.stderr);
-  assert.equal(nodeJson.stdout, pyJson.stdout, "Node and Python JSON reports differ");
+  assert.equal(normNL(nodeJson.stdout), normNL(pyJson.stdout), "Node and Python JSON reports differ");
 
   const report = JSON.parse(nodeJson.stdout);
   assert.equal(report.schema, "x402-outcome-v0.6-matrix/1");
@@ -74,7 +77,7 @@ test("x402 outcome v0.6 matrix: Node and Python print the same bytes on the froz
   const pyText = runPython([]);
   assert.equal(nodeText.status, 0, nodeText.stderr);
   assert.equal(pyText.status, 0, pyText.stderr);
-  assert.equal(nodeText.stdout, pyText.stdout, "Node and Python text reports differ");
+  assert.equal(normNL(nodeText.stdout), normNL(pyText.stdout), "Node and Python text reports differ");
   assert.match(nodeText.stdout, /X402-OUTCOME-V0\.6-MATRIX 22\/22 vector cases · 20\/20 precedence cases · 7\/7 invariants · packet sha256 4949685664439df79c5311104010bb34353e86fd711dba6124465aab71581b0e/);
   assert.match(nodeText.stdout, /OUTCOME-V0\.6-MATRIX OK/);
 });
@@ -92,7 +95,7 @@ test("x402 outcome v0.6 matrix: a mutated expected reason fails identically in b
   const pyJson = runPython(["--packet", mutated, "--json"]);
   assert.equal(nodeJson.status, 1);
   assert.equal(pyJson.status, 1);
-  assert.equal(nodeJson.stdout, pyJson.stdout, "failed JSON reports differ between runtimes");
+  assert.equal(normNL(nodeJson.stdout), normNL(pyJson.stdout), "failed JSON reports differ between runtimes");
 
   const report = JSON.parse(nodeJson.stdout);
   assert.equal(report.packetDigestOk, false);
@@ -104,7 +107,7 @@ test("x402 outcome v0.6 matrix: a mutated expected reason fails identically in b
   const pyText = runPython(["--packet", mutated]);
   assert.equal(nodeText.status, 1);
   assert.equal(pyText.status, 1);
-  assert.equal(nodeText.stdout, pyText.stdout, "failed text reports differ between runtimes");
+  assert.equal(normNL(nodeText.stdout), normNL(pyText.stdout), "failed text reports differ between runtimes");
   assert.match(nodeText.stdout, /FAIL packet_digest observed/);
   assert.match(nodeText.stdout, /FAIL vector indexer-lag-bound-provenance#6/);
   assert.match(nodeText.stdout, /OUTCOME-V0\.6-MATRIX DRIFT/);
