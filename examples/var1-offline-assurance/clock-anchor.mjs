@@ -338,7 +338,8 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   const closes =
     issues.length === 0 &&
     anchored &&
-    (pinnedDigest === null || pinnedDigestMatches === true) &&
+    pinnedDigest !== null &&
+    pinnedDigestMatches === true &&
     (pinnedKid === null || keyPinned);
 
   const remainingGaps = closes
