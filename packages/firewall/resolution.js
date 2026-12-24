@@ -106,6 +106,19 @@ export async function resolveReview({
     };
   }
 
+  // Q-FW9a policy immutability: a resolution re-runs the predicate on the SAME
+  // bound decision — it may supply the missing model term, never substitute a
+  // different committed policy to reach ALLOW.
+  const parentPolicyHash = parentRecord.policy ? parentRecord.policy.policyHash : null;
+  const redecidedPolicyHash = outcome.record && outcome.record.policy ? outcome.record.policy.policyHash : null;
+  if (!parentPolicyHash || redecidedPolicyHash !== parentPolicyHash) {
+    return {
+      admitted: false,
+      error: "resolution re-decision substituted a different policy hash than the parent record — Q-FW9a policy immutability anchor",
+      redecided: outcome.decision,
+    };
+  }
+
   const { record: resolution, canonical, resolutionRef } = await freezeResolutionRecord({
     ref: parentRef,
     from: REQUIRE_REVIEW,

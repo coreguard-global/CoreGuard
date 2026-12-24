@@ -78,3 +78,19 @@ test("simulation: past-deadline forecast ⇒ inconsistent, not review", async ()
   assert.equal(out.consistent, false);
   assert.equal(out.unmodelable, false);
 });
+
+test("simulation: policy SLIPPAGE_BPS / ORACLE_BOUND require their modeled metric (never a silent default)", async () => {
+  const intent = await bound();
+  const slippagePolicy = makePolicy([{ ruleId: "s", type: "SLIPPAGE_BPS", severity: "HIGH", params: { bps: "50" } }]);
+  const noSlippage = run(makeSimulation({}, intent), intent, slippagePolicy);
+  assert.equal(noSlippage.unmodelable, true);
+  assert.ok(noSlippage.comparisons.some((c) => c.field === "slippageBps" && c.ok === false));
+  const withSlippage = run(makeSimulation({ slippageBps: "10" }, intent), intent, slippagePolicy);
+  assert.equal(withSlippage.consistent, true);
+  assert.equal(withSlippage.unmodelable, false);
+
+  const oraclePolicy = makePolicy([{ ruleId: "o", type: "ORACLE_BOUND", severity: "CRITICAL", params: { floorBps: "9500" } }]);
+  const noPrice = run(makeSimulation({}, intent), intent, oraclePolicy);
+  assert.equal(noPrice.unmodelable, true);
+  assert.ok(noPrice.comparisons.some((c) => c.field === "priceBps" && c.ok === false));
+});

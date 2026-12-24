@@ -168,3 +168,21 @@ test("ws1-probe: EIP-1271 missing/invalid state ⇒ NOT_RUN/NO_AUTHORITY_STATE",
     assert.equal(probe.label, "NO_AUTHORITY_STATE");
   }
 });
+
+test("authority probe: unknown signerBinding.kind is refused, not silently downgraded to EOA", async () => {
+  const intent = makeIntent({});
+  const declaration = await signDeclaration(await makeDeclaration({ intent }), seedKey(1).priv);
+  const manifestId = await computeDeclarationId(declaration);
+  const probe = await probeAuthorization({
+    signature: declaration.signature,
+    signerBinding: { ...declaration.signerBinding, kind: "CONTRACT" },
+    manifestId,
+    chainId: declaration.chainId,
+    authorityAtState: "0x4",
+    evm: EVM,
+    contractAuth: providersFor(declaration.chainId, manifestId),
+  });
+  assert.equal(probe.status, "NOT_PROVEN");
+  assert.equal(probe.label, "INVALID_AUTHORITY");
+  assert.match(probe.reason, /signerBinding.kind/);
+});

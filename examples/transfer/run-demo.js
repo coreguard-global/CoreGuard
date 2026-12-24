@@ -23,6 +23,11 @@ import { extractRecipient } from "../../packages/cli/src/index.js"; // note: no 
 const here = dirname(fileURLToPath(import.meta.url));
 const load = (f) => readFile(resolve(here, f), "utf8").then(JSON.parse);
 
+// Pinned receipt time so regenerating this demo leaves receipt-valid.json and
+// receipt-invalid.json byte-identical to the committed fixtures.
+const RECEIPT_TIMESTAMP_SECONDS = "1789017669";
+const pinnedClock = () => Number(RECEIPT_TIMESTAMP_SECONDS) * 1000;
+
 function runAnalysis(intent, policy, trace) {
   const policyResult = evaluatePolicy(policy, {
     value: trace.value,
@@ -71,6 +76,7 @@ async function buildReceipt(intent, policy, trace, result) {
     verificationLevel: result === "VALID" ? "L2" : "L1",
     result,
     checks: [],
+    now: pinnedClock,
   });
 
   return { ...receipt, receiptId };

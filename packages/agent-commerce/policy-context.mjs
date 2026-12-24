@@ -19,9 +19,9 @@
  * true recipient is a calldata argument, not `trace.to` — a policy
  * RECIPIENT_ALLOWLIST must judge the real payee.
  *
- * No wall clock, no network, no guessing: unreadable fields flow through as
- * the rule will see them, and the policy engine (or the taxonomy) decides
- * fail-closed. Same inputs → same context, byte-deterministic.
+ * No wall clock, no network, no guessing: an absent field is passed as null
+ * (never as a permissive "0" / "10000" default), and the policy engine fails
+ * the rule closed. Same inputs → same context, byte-deterministic.
  */
 
 export const POLICY_CONTEXT_VERSION = "AC-POLICY-CTX/1";
@@ -35,13 +35,13 @@ export function tracePolicyContext(trace) {
     recipient = "0x" + String(trace.calldata).slice(98, 138);
   }
   return {
-    value: trace.value ?? "0",
-    target: trace.to ?? "0x",
-    recipient: recipient ?? "0x",
+    value: trace.value ?? null,
+    target: trace.to ?? null,
+    recipient: recipient ?? null,
     selector,
-    blockTimestamp: trace.blockTimestamp ?? "0",
-    slippageBps: trace.slippageBps ?? "0",
-    gasUsed: trace.gasUsed ?? "0",
-    priceBps: trace.priceBps ?? "10000",
+    blockTimestamp: trace.blockTimestamp ?? null,
+    slippageBps: trace.slippageBps ?? null,
+    gasUsed: trace.gasUsed ?? null,
+    priceBps: trace.priceBps ?? null,
   };
 }

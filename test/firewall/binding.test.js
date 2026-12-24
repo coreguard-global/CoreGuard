@@ -103,3 +103,14 @@ test("binding: bindingRef is collision-stable and content-derived", async () => 
   const c = await computeBindingRef({ intentRef: intent.intentRef, manifestId: declaration.manifestId, signature: { ...declaration.signature, s: "0x2" } });
   assert.notEqual(a, c);
 });
+
+test("binding: an unknown signerBinding.kind is refused, not silently downgraded to EOA", async () => {
+  const intent = makeIntent({});
+  const declaration = await signDeclaration(
+    await makeDeclaration({ intent, signerBinding: { address: intent.signer, kind: "CONTRACT" } }),
+    seedKey(1).priv
+  );
+  const result = await evaluateDeclarationBinding({ intent, declaration });
+  assert.equal(result.status, "NOT_PROVEN");
+  assert.match(result.reason, /signerBinding.kind/);
+});

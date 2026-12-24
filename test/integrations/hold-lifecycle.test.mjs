@@ -158,6 +158,74 @@ test("agent-gate: creates a hold when the gate holds", () => {
   assert.ok(lc.getHold(result.hold.holdId));
 });
 
+test("hold lifecycle: a documented stranger is not an authority", () => {
+  const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
+  const created = lifecycle.createHold({
+    jobId: "job-stranger",
+    amountCents: 100,
+    ownerId: "owner-1",
+    backupOwnerId: "owner-2",
+    expiresAt: "2026-12-24T01:00:00.000Z",
+    applicationId: "app-1",
+  });
+  const stranger = lifecycle.releaseHold({
+    holdId: created.holdId,
+    authority: { actorId: "stranger", documented: true },
+    reason: "self-asserted authority",
+  });
+  assert.equal(stranger.ok, false);
+  assert.equal(stranger.code, "UNAUTHORIZED_ACTOR");
+  assert.equal(lifecycle.getHold(created.holdId).state, "ACTIVE");
+
+  const backup = lifecycle.releaseHold({
+    holdId: created.holdId,
+    authority: { actorId: "owner-2", documented: true },
+    reason: "backup owner approved",
+  });
+  assert.equal(backup.ok, true);
+  assert.equal(backup.state, "RELEASED");
+});
+
+test("hold lifecycle: a released hold cannot be closed into a different disposition", () => {
+  const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
+  const created = lifecycle.createHold({
+    jobId: "job-close",
+    amountCents: 100,
+    ownerId: "owner-1",
+    expiresAt: "2026-12-24T01:00:00.000Z",
+  });
+  const released = lifecycle.releaseHold({
+    holdId: created.holdId,
+    authority: { actorId: "owner-1", documented: true },
+  });
+  assert.equal(released.ok, true);
+  const closed = lifecycle.closeHold({
+    holdId: created.holdId,
+    authority: { actorId: "owner-1", documented: true },
+    disposition: "REFUNDED",
+  });
+  assert.equal(closed.ok, false);
+  assert.equal(closed.code, "HOLD_ALREADY_CLOSED");
+  assert.equal(lifecycle.getHold(created.holdId).state, "RELEASED");
+});
+
+test("hold lifecycle: creating the same hold twice fails closed instead of overwriting it", () => {
+  const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
+  const request = {
+    jobId: "job-dup",
+    amountCents: 100,
+    ownerId: "owner-1",
+    expiresAt: "2026-12-24T01:00:00.000Z",
+  };
+  const first = lifecycle.createHold(request);
+  assert.equal(first.ok, true);
+  lifecycle.releaseHold({ holdId: first.holdId, authority: { actorId: "owner-1", documented: true } });
+  const second = lifecycle.createHold(request);
+  assert.equal(second.ok, false);
+  assert.equal(second.code, "HOLD_ID_COLLISION");
+  assert.equal(lifecycle.getHold(first.holdId).state, "RELEASED");
+});
+
 test("hold lifecycle: version", () => {
   assert.equal(HOLD_LIFECYCLE_VERSION, "CG-HOLD/1");
 });

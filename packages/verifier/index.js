@@ -271,7 +271,7 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   // 5c. Deterministic policy re-evaluation (P1) — the committed policy must be
   //     SATISFIED by the observed execution, evaluated from the trace alone.
   if (policy && trace) {
-    const policyResult = evaluatePolicy(policy, policyContextFromTrace(intent, trace));
+    const policyResult = safePolicyEvaluation(policy, trace, intent);
     const satisfied = policyResult.result === "SATISFIED";
     const failing = satisfied
       ? []
@@ -531,6 +531,30 @@ function verifyIntentExecutionBinding(intent, trace, receipt) {
  * Mirrors the pipeline's evaluatePolicy context so the verifier re-evaluates
  * the committed policy identically without trusting a stored evaluation.
  */
+/**
+ * Fail-closed policy re-evaluation. An unreadable policy/trace pair is a
+ * contradiction (named POLICY_EVAL_ERROR → INVALID), never a verifier crash:
+ * a hostile trace must not be able to abort verification by throwing.
+ */
+function safePolicyEvaluation(policy, trace, intent) {
+  try {
+    return evaluatePolicy(policy, policyContextFromTrace(intent, trace));
+  } catch (e) {
+    return {
+      policyId: policy && policy.policyId,
+      result: "VIOLATED",
+      rules: [{
+        ruleId: "POLICY_EVAL_ERROR",
+        result: "FAIL",
+        severity: "CRITICAL",
+        observed: "unreadable",
+        expected: "evaluable policy/trace",
+        detail: e && e.message ? e.message : String(e),
+      }],
+    };
+  }
+}
+
 function policyContextFromTrace(intent, trace) {
   const calldata = trace.calldata || "0x";
   const selector = calldata.slice(0, 10).toLowerCase();

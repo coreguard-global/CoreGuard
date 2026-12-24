@@ -32,7 +32,7 @@ import { writeFile } from "fs/promises";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
-import { hashIntent, hashPolicy, hashTrace, computeReceiptId } from "../../packages/canonical/index.js";
+import { hashIntent, hashPolicy, hashTrace } from "../../packages/canonical/index.js";
 import { createEvidenceBundle, createReceipt } from "../../packages/evidence/index.js";
 import { verifyReceipt } from "../../packages/verifier/index.js";
 
@@ -149,16 +149,14 @@ async function buildApprovalReceipt(intentObj, policyObj, traceObj, result, leve
     verificationLevel: level,
     result,
     checks: [],
+    // Determinism rule (the C40 lesson): every input to a byte-equality claim
+    // must be pinned, INCLUDING time. The injected clock pins the receipt to
+    // the fixed approval epoch (2026-11-14T12:00:00Z), so re-runs regenerate
+    // byte-identical artifacts.
+    now: () => 1794657600 * 1000,
   });
 
-  // Determinism rule (the C40 lesson): every input to a byte-equality claim must
-  // be pinned, INCLUDING time. The shared createReceipt embeds a wall-clock
-  // second; this demo pins the receipt timestamp to the fixed approval epoch and
-  // recomputes the commitment over the pinned payload — the receipt binds its
-  // own pinned time, and re-runs regenerate byte-identical artifacts.
-  const pinned = { ...receipt, timestamp: "1794657600" }; // 2026-11-14T12:00:00Z
-  const pinnedId = await computeReceiptId(pinned);
-  return { ...pinned, receiptId: pinnedId };
+  return { ...receipt, receiptId };
 }
 
 function printChecks(verification) {

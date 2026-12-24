@@ -138,3 +138,35 @@ test("unknown rule type fails", () => {
   const result = evaluatePolicy(policy, context());
   assert.equal(result.result, "VIOLATED");
 });
+
+test("fail-closed: an absent metric fails the rule instead of defaulting to a permissive zero", () => {
+  const cases = [
+    [{ ruleId: "V1", type: "VALUE_LIMIT", params: { max: "100" }, severity: "CRITICAL" }, "value"],
+    [{ ruleId: "G1", type: "MAX_GAS", params: { maxGas: "100" }, severity: "HIGH" }, "gasUsed"],
+    [{ ruleId: "D1", type: "DEADLINE", params: { deadline: "5000" }, severity: "CRITICAL" }, "blockTimestamp"],
+    [{ ruleId: "S1", type: "SLIPPAGE_BPS", params: { bps: "50" }, severity: "HIGH" }, "slippageBps"],
+    [{ ruleId: "O1", type: "ORACLE_BOUND", params: { floorBps: "9500" }, severity: "CRITICAL" }, "priceBps"],
+  ];
+  for (const [rule, key] of cases) {
+    const ctx = context();
+    delete ctx[key];
+    const result = evaluatePolicy(policyWithRules([rule]), ctx);
+    assert.equal(result.result, "VIOLATED", `${rule.type} must fail closed when ${key} is absent`);
+    assert.equal(result.rules[0].result, RuleResult.FAIL);
+    assert.equal(result.rules[0].observed, "missing");
+  }
+});
+
+test("fail-closed: malformed rule params fail the rule instead of throwing", () => {
+  const badRules = [
+    { ruleId: "T1", type: "TARGET_ALLOWLIST", params: {}, severity: "CRITICAL" },
+    { ruleId: "T2", type: "TARGET_DENYLIST", params: {}, severity: "CRITICAL" },
+    { ruleId: "R1", type: "RECIPIENT_ALLOWLIST", params: {}, severity: "CRITICAL" },
+    { ruleId: "S1", type: "SELECTOR_ALLOWLIST", params: {}, severity: "CRITICAL" },
+    { ruleId: "V1", type: "VALUE_LIMIT", params: {}, severity: "CRITICAL" },
+    { ruleId: "O1", type: "ORACLE_BOUND", params: {}, severity: "CRITICAL" },
+  ];
+  const result = evaluatePolicy(policyWithRules(badRules), context());
+  assert.equal(result.result, "VIOLATED");
+  assert.ok(result.rules.every((r) => r.result === RuleResult.FAIL));
+});

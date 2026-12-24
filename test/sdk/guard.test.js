@@ -20,7 +20,8 @@ import { fileURLToPath } from "node:url";
 import { makeIntent, makeDeclaration, signDeclaration, seedKey, makePolicy, makeSimulation, makeAddress } from "../firewall/helpers.js";
 import * as EVM from "../../packages/evm/index.js";
 import { createGuard } from "../../packages/sdk/index.js";
-import { computeReceiptId, domainHash } from "../../packages/canonical/index.js";
+import { computeReceiptId, domainHash, hashStateDelta } from "../../packages/canonical/index.js";
+import { computeCanonicalStateDelta } from "../../packages/trace/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../..");
@@ -236,4 +237,29 @@ test("guard.anchor: refuses a tampered receipt", async () => {
   const receipt = { receiptId: receiptDoc.receiptId, ...receiptDoc.receipt };
   const tampered = { ...receipt, result: "INVALID" };
   await assert.rejects(() => guard.anchor(tampered), /does not recompute/);
+});
+
+test("guard.verify: derived receipt pins the REAL trace block and canonical state delta", async () => {
+  const intent = await fixture("examples/transfer/intent.json");
+  const policy = await fixture("examples/transfer/policy.json");
+  const trace = await fixture("examples/transfer/trace.json");
+
+  const result = await guard.verify({ chain: "1114", intent, policy, trace });
+  assert.equal(result.verdict, "VERIFIED");
+  assert.equal(result.receipt.execution.blockNumber, String(trace.blockNumber));
+  assert.equal(result.receipt.execution.blockHash, trace.blockHash.toLowerCase());
+  const expectedDelta = await hashStateDelta(computeCanonicalStateDelta(trace));
+  assert.equal(result.receipt.stateDeltaHash, expectedDelta);
+  assert.notEqual(result.receipt.stateDeltaHash, "0x" + "11".repeat(32));
+});
+
+test("guard.verify: an explicit simulation pin is carried into the derived receipt", async () => {
+  const intent = await fixture("examples/transfer/intent.json");
+  const policy = await fixture("examples/transfer/policy.json");
+  const trace = await fixture("examples/transfer/trace.json");
+  const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+
+  const result = await guard.verify({ chain: "1114", intent, policy, trace, simulation });
+  assert.equal(result.verdict, "VERIFIED");
+  assert.deepEqual(result.receipt.simulation, simulation);
 });

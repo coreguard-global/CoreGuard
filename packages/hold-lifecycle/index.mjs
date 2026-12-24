@@ -88,6 +88,11 @@ export function createHoldLifecycle({
       throw new TypeError("createHold: escalationAt must be an ISO instant");
     }
     const id = holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: now() });
+    if (holds.has(id)) {
+      // Never overwrite an existing hold (a closed/released hold would be
+      // silently re-opened as ACTIVE). Fail closed on an id collision.
+      return { ok: false, code: "HOLD_ID_COLLISION", holdId: id };
+    }
     const hold = {
       holdId: id,
       jobId,
@@ -170,9 +175,18 @@ export function createHoldLifecycle({
     return { ok: true, escalated: escalated.length, events: escalated };
   }
 
-  function assertAuthority(authority) {
-    if (!authority || typeof authority !== "object") return false;
-    return authority.documented === true && typeof authority.actorId === "string" && authority.actorId.length > 0;
+  /**
+   * Authority must be documented AND be the hold's owner or backup owner.
+   * A self-asserted `documented: true` by any other actor is not authority.
+   */
+  function authorityDenial(authority, hold) {
+    if (!authority || typeof authority !== "object") return "UNDOCUMENTED_AUTHORITY";
+    if (authority.documented !== true || typeof authority.actorId !== "string" || authority.actorId.length === 0) {
+      return "UNDOCUMENTED_AUTHORITY";
+    }
+    const allowed = [hold.ownerId, hold.backupOwnerId].filter((id) => typeof id === "string" && id.length > 0);
+    if (!allowed.includes(authority.actorId)) return "UNAUTHORIZED_ACTOR";
+    return null;
   }
 
   function releaseHold({ holdId, authority, reason = null } = {}) {
@@ -181,8 +195,9 @@ export function createHoldLifecycle({
     if (hold.applicationId && authority && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_RELEASE_OWN_HOLD", holdId };
     }
-    if (!assertAuthority(authority)) {
-      return { ok: false, code: "UNDOCUMENTED_AUTHORITY", holdId };
+    const denial = authorityDenial(authority, hold);
+    if (denial) {
+      return { ok: false, code: denial, holdId };
     }
     if (hold.state === "CLOSED" || hold.state === "RELEASED" || hold.state === "REFUNDED") {
       return { ok: false, code: "HOLD_ALREADY_CLOSED", holdId, state: hold.state };
@@ -208,11 +223,15 @@ export function createHoldLifecycle({
     if (!["REFUNDED", "CLOSED"].includes(disposition)) {
       return { ok: false, code: "INVALID_DISPOSITION", holdId };
     }
-    if (!assertAuthority(authority)) {
-      return { ok: false, code: "UNDOCUMENTED_AUTHORITY", holdId };
-    }
-    if (hold.applicationId && authority.actorId === hold.applicationId) {
+    if (hold.applicationId && authority && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_CLOSE_OWN_HOLD", holdId };
+    }
+    const denial = authorityDenial(authority, hold);
+    if (denial) {
+      return { ok: false, code: denial, holdId };
+    }
+    if (hold.state === "CLOSED" || hold.state === "RELEASED" || hold.state === "REFUNDED") {
+      return { ok: false, code: "HOLD_ALREADY_CLOSED", holdId, state: hold.state };
     }
     const previousState = hold.state;
     const previousDecision = hold.decision;
@@ -236,9 +255,10 @@ export function createHoldLifecycle({
   }
 
   function acknowledgeEscalation(eventId, authority) {
-    if (!assertAuthority(authority)) return { ok: false, code: "UNDOCUMENTED_AUTHORITY" };
     const event = escalations.find((e) => e.eventId === eventId);
     if (!event) return { ok: false, code: "NO_SUCH_ESCALATION" };
+    const denial = authorityDenial(authority, { ownerId: event.ownerId, backupOwnerId: event.backupOwnerId });
+    if (denial) return { ok: false, code: denial };
     event.acknowledged = true;
     event.acknowledgedBy = authority.actorId;
     event.acknowledgedAt = now();

@@ -75,6 +75,10 @@ export function traceUnavailable(reason) {
 
 /**
  * Create an Execution Receipt
+ *
+ * @param {() => number|Date} [now=Date.now] injectable clock returning epoch
+ *   milliseconds (same contract as Date.now). Pass a fixed clock when a
+ *   receipt is a pinned artifact, so regeneration is byte-identical.
  */
 export async function createReceipt({
   chainId,
@@ -94,8 +98,16 @@ export async function createReceipt({
   traceAvailability,
   result,
   checks,
+  now = Date.now,
 }) {
-  const timestamp = String(Math.floor(Date.now() / 1000));
+  if (typeof now !== "function") {
+    throw new TypeError("createReceipt: now must be a clock function returning epoch milliseconds");
+  }
+  const seconds = Math.floor(Number(now()) / 1000);
+  if (!Number.isSafeInteger(seconds) || seconds < 0) {
+    throw new RangeError("createReceipt: clock must return a finite non-negative epoch-millisecond value");
+  }
+  const timestamp = String(seconds);
 
   const receipt = {
     version: "CGEP/1",
