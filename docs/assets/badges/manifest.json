@@ -1,8 +1,8 @@
 {
   "schema": "CG-BADGES/1",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-24T14:33:22Z",
-  "gitCommit": "71c04fd18fc5a0444b21fcc42e403002d72108f3",
+  "measuredAtUtc": "2026-12-24T16:14:37Z",
+  "gitCommit": "1b474ec1c8de782fefb181a9be7e6e4e019f67c6",
   "badges": [
     {
       "id": "tests",
@@ -15,7 +15,7 @@
       "id": "boundary",
       "file": "state-boundary.svg",
       "label": "boundary",
-      "value": "2143 files · 0 violations",
+      "value": "2149 files · 0 violations",
       "source": "docs/state-snapshot.json#boundaryAudit"
     },
     {

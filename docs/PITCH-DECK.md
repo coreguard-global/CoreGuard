@@ -28,7 +28,7 @@ Intent → Policy → Execution → Evidence → Replay → Verdict
 
 ## Slide 4: Traction
 - ✅ 2692 tests passing (machine-pinned)
-- ✅ 2143 files, 0 boundary violations
+- ✅ 2149 files, 0 boundary violations
 - ✅ 10,000-run benchmark: 0 false accept/reject
 - ✅ Core DAO mainnet: 2 contracts deployed & verified
 - ✅ Stellar testnet: Soroban contract deployed
