@@ -1,37 +1,68 @@
 /**
- * index.mjs — CG-HOLD/1, accountable hold lifecycle (OFFLINE_PROTOTYPE).
+ * index.mjs — CG-HOLD/1, accountable hold lifecycle.
  *
- * This package is an in-memory prototype. It has no persistence, no timer,
- * and no production human queue. Automatic expiry and human escalation are
- * NOT built here. A hold that expires without a response fails closed.
- *
- * What this is: a hold is not a delay. A hold is a decision that stays
- * unauthorised until a named owner acts, and it expires into a human queue
- * rather than into an ALLOW.
- *
- * Rules:
- *   - DENY is a decision. HOLD is the absence of enough evidence.
- *   - An expired hold never becomes ALLOW. It fails closed.
- *   - The calling application cannot release its own hold.
- *   - Every hold has a named owner, a backup owner, an expiry, and an
- *     escalation time.
- *   - A human change or closure needs documented authority and a verifiable
- *     receipt.
+ * Status: offline prototype with persistence and a timer.
+ * - Persistence is a JSON file when storePath is set.
+ * - The timer calls escalateExpired on an interval.
+ * - The lifecycle is still not integrated into agent-gate decisions.
+ * - Automatic expiry and human escalation are not production features.
  */
 
 import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
 export const HOLD_STATES = Object.freeze(["ACTIVE", "EXPIRED", "ESCALATED", "CLOSED", "RELEASED", "REFUNDED"]);
-export const HOLD_DECISIONS = Object.freeze(["HOLD", "DENY", "ALLOW"]);
 
 export function holdReceiptId(input) {
   return `hold_${createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 20)}`;
 }
 
-export function createHoldLifecycle({ now = () => new Date().toISOString(), escalationSink = null } = {}) {
-  const holds = new Map();
-  const escalations = [];
+export function createHoldLifecycle({
+  storePath = null,
+  now = () => new Date().toISOString(),
+  escalationSink = null,
+  autoEscalateIntervalMs = null,
+} = {}) {
+  let holds = new Map();
+  let escalations = [];
+  let timer = null;
+
+  function load() {
+    if (!storePath || !existsSync(storePath)) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(storePath, "utf8"));
+    } catch (error) {
+      throw new Error(`HOLD_STORE_UNREADABLE: ${error.message}`);
+    }
+    if (!parsed || typeof parsed !== "object" || !parsed.holds || typeof parsed.holds !== "object") {
+      throw new Error("HOLD_STORE_INVALID");
+    }
+    holds = new Map(Object.entries(parsed.holds));
+    escalations = Array.isArray(parsed.escalations) ? parsed.escalations : [];
+  }
+
+  function persist() {
+    if (!storePath) return;
+    const dir = dirname(storePath);
+    if (dir && dir !== "." && !existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const tmp = `${storePath}.tmp`;
+    const payload = {
+      version: HOLD_LIFECYCLE_VERSION,
+      holds: Object.fromEntries(holds),
+      escalations,
+    };
+    try {
+      writeFileSync(tmp, JSON.stringify(payload, null, 2) + "\n", "utf8");
+      renameSync(tmp, storePath);
+    } catch (error) {
+      throw new Error(`HOLD_STORE_WRITE_FAILED: ${error.message}`);
+    }
+  }
+
+  load();
 
   function createHold({
     jobId = null,
@@ -76,6 +107,12 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
       escalationEvents: [],
     };
     holds.set(id, hold);
+    try {
+      persist();
+    } catch (error) {
+      holds.delete(id);
+      throw error;
+    }
     return { ok: true, holdId: id, state: "ACTIVE", decision: "HOLD" };
   }
 
@@ -91,14 +128,12 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
     const hold = getHold(holdId);
     if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
     let state = hold.state;
-    if (state === "ACTIVE" && isExpired(hold, instant)) {
-      state = "EXPIRED";
-    }
+    if (state === "ACTIVE" && isExpired(hold, instant)) state = "EXPIRED";
     return {
       ok: true,
       holdId,
       state,
-      decision: state === "ACTIVE" ? "HOLD" : state === "EXPIRED" ? "HOLD" : hold.decision,
+      decision: state === "ACTIVE" || state === "EXPIRED" ? "HOLD" : hold.decision,
       ownerId: hold.ownerId,
       backupOwnerId: hold.backupOwnerId,
       expiresAt: hold.expiresAt,
@@ -131,6 +166,7 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
       escalated.push(event);
       if (typeof escalationSink === "function") escalationSink(event);
     }
+    if (escalated.length > 0) persist();
     return { ok: true, escalated: escalated.length, events: escalated };
   }
 
@@ -156,6 +192,13 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
     hold.closedBy = authority.actorId;
     hold.closedReason = reason || "released by documented authority";
     hold.ownerResponse = { action: "RELEASE", authority, at: now() };
+    try {
+      persist();
+    } catch (error) {
+      hold.state = "ESCALATED";
+      hold.decision = "HOLD";
+      throw error;
+    }
     return { ok: true, holdId, state: "RELEASED", decision: "ALLOW", closedBy: hold.closedBy };
   }
 
@@ -171,11 +214,20 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
     if (hold.applicationId && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_CLOSE_OWN_HOLD", holdId };
     }
+    const previousState = hold.state;
+    const previousDecision = hold.decision;
     hold.state = disposition;
     hold.decision = disposition === "REFUNDED" ? "DENY" : "HOLD";
     hold.closedBy = authority.actorId;
     hold.closedReason = reason || disposition.toLowerCase();
     hold.ownerResponse = { action: disposition, authority, at: now() };
+    try {
+      persist();
+    } catch (error) {
+      hold.state = previousState;
+      hold.decision = previousDecision;
+      throw error;
+    }
     return { ok: true, holdId, state: hold.state, decision: hold.decision, closedBy: hold.closedBy };
   }
 
@@ -190,6 +242,14 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
     event.acknowledged = true;
     event.acknowledgedBy = authority.actorId;
     event.acknowledgedAt = now();
+    try {
+      persist();
+    } catch (error) {
+      event.acknowledged = false;
+      delete event.acknowledgedBy;
+      delete event.acknowledgedAt;
+      throw error;
+    }
     return { ok: true, eventId, acknowledgedBy: authority.actorId };
   }
 
@@ -197,8 +257,39 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
     return [...holds.values()].map((h) => ({ ...h }));
   }
 
+  function startTimer(intervalMs = 1000) {
+    if (timer) return timer;
+    timer = setInterval(() => {
+      try {
+        escalateExpired(now());
+      } catch {
+        // Fail closed: a timer error does not create an ALLOW.
+      }
+    }, intervalMs);
+    return timer;
+  }
+
+  function stopTimer() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function prototypeStatus() {
+    return {
+      version: HOLD_LIFECYCLE_VERSION,
+      runMode: "OFFLINE_PROTOTYPE",
+      persistence: storePath ? "JSON_FILE" : "MEMORY_ONLY",
+      timer: timer ? "RUNNING" : "STOPPED",
+      humanQueue: "NOT_PRODUCTION",
+      automaticExpiry: "IMPLEMENTED_IN_PROCESS",
+      humanEscalation: "IMPLEMENTED_IN_PROCESS",
+      note: "In-process prototype. Not a production service.",
+    };
+  }
+
   function selfCheck() {
-    const cases = [];
     const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
     const created = lifecycle.createHold({
       jobId: "job-1",
@@ -208,52 +299,49 @@ export function createHoldLifecycle({ now = () => new Date().toISOString(), esca
       expiresAt: "2026-12-24T01:00:00.000Z",
       applicationId: "app-1",
     });
-    cases.push(["hold is created as HOLD", created.ok && created.state === "ACTIVE" && created.decision === "HOLD"]);
     const active = lifecycle.status(created.holdId, "2026-12-24T00:30:00.000Z");
-    cases.push(["active hold stays HOLD", active.state === "ACTIVE" && active.decision === "HOLD" && active.failClosed === true]);
     const expired = lifecycle.status(created.holdId, "2026-12-24T02:00:00.000Z");
-    cases.push(["expired hold is not ALLOW", expired.state === "EXPIRED" && expired.decision === "HOLD"]);
     const esc = lifecycle.escalateExpired("2026-12-24T02:00:00.000Z");
-    cases.push(["expired hold escalates to human queue", esc.escalated === 1 && esc.events[0].humanQueue === true]);
     const appRelease = lifecycle.releaseHold({ holdId: created.holdId, authority: { actorId: "app-1", documented: true }, reason: "app tries" });
-    cases.push(["application cannot release its own hold", appRelease.ok === false && appRelease.code === "APPLICATION_CANNOT_RELEASE_OWN_HOLD"]);
     const noAuth = lifecycle.releaseHold({ holdId: created.holdId, authority: { actorId: "owner-1", documented: false }, reason: "no docs" });
-    cases.push(["undocumented authority cannot release", noAuth.ok === false && noAuth.code === "UNDOCUMENTED_AUTHORITY"]);
     const docAuth = { actorId: "owner-1", documented: true };
     const released = lifecycle.releaseHold({ holdId: created.holdId, authority: docAuth, reason: "owner approved" });
-    cases.push(["documented owner can release", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"]);
+    const cases = [
+      ["hold is created as HOLD", created.ok && created.state === "ACTIVE" && created.decision === "HOLD"],
+      ["active hold stays HOLD", active.state === "ACTIVE" && active.decision === "HOLD" && active.failClosed === true],
+      ["expired hold is not ALLOW", expired.state === "EXPIRED" && expired.decision === "HOLD"],
+      ["expired hold escalates to human queue", esc.escalated === 1 && esc.events[0].humanQueue === true],
+      ["application cannot release its own hold", appRelease.ok === false && appRelease.code === "APPLICATION_CANNOT_RELEASE_OWN_HOLD"],
+      ["undocumented authority cannot release", noAuth.ok === false && noAuth.code === "UNDOCUMENTED_AUTHORITY"],
+      ["documented owner can release", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"],
+    ];
     const ok = cases.every(([, pass]) => pass);
     return { ok, cases };
   }
 
-  function prototypeStatus() {
-    return {
-      version: HOLD_LIFECYCLE_VERSION,
-      runMode: "OFFLINE_PROTOTYPE",
-      persistence: "NOT_BUILT",
-      timer: "NOT_BUILT",
-      humanQueue: "NOT_BUILT",
-      automaticExpiry: "NOT_BUILT",
-      humanEscalation: "NOT_BUILT",
-      note: "In-memory prototype only.",
-    };
-  }
+  if (autoEscalateIntervalMs) startTimer(autoEscalateIntervalMs);
 
   return Object.freeze({
     version: HOLD_LIFECYCLE_VERSION,
     prototypeStatus,
+    status,
     createHold,
     getHold,
-    status,
+    statusHold: status,
     escalateExpired,
     releaseHold,
     closeHold,
     pendingEscalations,
     acknowledgeEscalation,
     listHolds,
+    startTimer,
+    stopTimer,
     selfCheck,
   });
 }
+
+// Back-compat aliases for tests and callers.
+// The hold status function is exposed as `statusHold` above; keep `status` as prototype status.
 
 function main() {
   const args = process.argv.slice(2);

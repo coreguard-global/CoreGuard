@@ -1,6 +1,6 @@
 # CG-HOLD/1 — Accountable Hold Lifecycle
 
-Status: design vocabulary plus an in-memory prototype. Automatic expiry, human escalation, named owner enforcement, and documented authority are not built.
+Status: implemented in-process with JSON persistence and a timer. Production human queue, named owner SLA enforcement, and documented authority are not built.
 
 ## What is implemented now
 
@@ -9,17 +9,19 @@ Status: design vocabulary plus an in-memory prototype. Automatic expiry, human e
 - An expired intent produces `DENY`.
 - The calling application cannot release its own hold.
 - The hold lifecycle fields are defined in `agent-gate`: `holdId`, `ownerId`, `backupOwnerId`, `expiresAt`, `escalationAt`.
-- `packages/hold-lifecycle` is an in-memory prototype with tests.
+- `agent-gate` can create a hold through an injected hold lifecycle.
+- `packages/hold-lifecycle` persists holds to a JSON file.
+- `packages/hold-lifecycle` has a timer that escalates expired holds.
+- Expired holds stay `HOLD` and create escalation events.
 
 ## What is design-only
 
-- Persistence for holds.
-- A timer that ends a hold automatically.
 - A production human queue.
 - A named owner with a response SLA.
-- Integration between `agent-gate` decisions and hold lifecycle records.
 - Documented authority for human release or closure.
+- Durable integration across separate processes beyond the JSON file.
 
 ## Core rule
 
-A hold that expires without an owner response does not become `ALLOW`. It fails closed. Human escalation is a separate operational track and does not change the decision.
+A hold that expires without an owner response does not become `ALLOW`. It fails closed.
+Human escalation is an in-process track in this prototype.

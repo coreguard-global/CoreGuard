@@ -200,7 +200,7 @@ function check(id, result, detail) {
  * @param {string} args.now      ISO-8601 instant the decision is made at
  * @returns {{verdict:string, reasons:string[], checks:object[], intentDigest:string|null}}
  */
-export function evaluate({ intent, policy, now } = {}) {
+export function evaluate({ intent, policy, now, holdLifecycle = null, holdRequest = null } = {}) {
   const checks = [];
   const reasons = [];
   const fail = (id, detail) => { checks.push(check(id, "FAIL", detail)); reasons.push(id); };
@@ -211,7 +211,7 @@ export function evaluate({ intent, policy, now } = {}) {
   const policyCheck = validatePolicy(policy);
   if (!policyCheck.ok) {
     hold(REASON.POLICY_UNUSABLE, policyCheck.errors.join("; "));
-    return { verdict: VERDICT.HOLD, reasons, checks, intentDigest: null };
+    return { verdict: VERDICT.HOLD, reasons, checks, intentDigest: null, hold: null };
   }
   pass("POLICY_PARSED", AGENT_POLICY_VERSION);
 
@@ -219,7 +219,7 @@ export function evaluate({ intent, policy, now } = {}) {
   //    a field the gate never evaluated into the authorization path.
   if (!intent || typeof intent !== "object" || Array.isArray(intent)) {
     fail(REASON.SCHEMA_INVALID, "intent must be an object");
-    return { verdict: VERDICT.DENY, reasons, checks, intentDigest: null };
+    return { verdict: VERDICT.DENY, reasons, checks, intentDigest: null, hold: null };
   }
   const unknown = Object.keys(intent).filter((k) => !INTENT_FIELDS.includes(k));
   if (unknown.length > 0) fail(REASON.UNKNOWN_FIELD, `unknown intent field(s): ${unknown.join(", ")}`);
@@ -267,7 +267,10 @@ export function evaluate({ intent, policy, now } = {}) {
     ? VERDICT.ALLOW
     : checks.some((c) => c.result === "FAIL") ? VERDICT.DENY : VERDICT.HOLD;
 
-  return { verdict, reasons, checks, intentDigest: intentDigest(intent) };
+  const createdHold = verdict === VERDICT.HOLD && holdLifecycle && holdRequest && typeof holdLifecycle.createHold === "function"
+    ? (() => { try { const r = holdLifecycle.createHold(holdRequest); return r && r.ok ? { holdId: r.holdId, state: r.state, decision: r.decision } : null; } catch { return null; } })()
+    : null;
+  return { verdict, reasons, checks, intentDigest: intentDigest(intent), hold: createdHold };
 }
 
 /* ------------------------------------------------------------------ *

@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import {
   HOLD_LIFECYCLE_VERSION,
   createHoldLifecycle,
@@ -8,6 +12,10 @@ import {
   status,
 } from "../../packages/hold-lifecycle/index.mjs";
 import {
+  AGENT_GATE_VERSION,
+  AGENT_POLICY_VERSION,
+  VERDICT,
+  evaluate,
   HOLD_FIELDS,
   holdLifecycleStatus,
 } from "../../packages/agent-gate/index.mjs";
@@ -76,6 +84,80 @@ test("hold lifecycle: documented owner can release after escalation", () => {
   assert.equal(released.decision, "ALLOW");
 });
 
+test("hold lifecycle: persists holds across instances", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cg-hold-"));
+  const storePath = join(dir, "holds.json");
+  const lc1 = createHoldLifecycle({ storePath, now: () => "2026-12-24T00:00:00.000Z" });
+  const created = lc1.createHold({
+    jobId: "job-persist",
+    amountCents: 100,
+    ownerId: "owner-1",
+    expiresAt: "2026-12-24T01:00:00.000Z",
+  });
+  const lc2 = createHoldLifecycle({ storePath, now: () => "2026-12-24T00:00:00.000Z" });
+  assert.ok(lc2.getHold(created.holdId));
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("hold lifecycle: timer escalates expired holds", async () => {
+  const lc = createHoldLifecycle({ now: () => new Date().toISOString() });
+  const created = lc.createHold({
+    jobId: "job-timer",
+    amountCents: 100,
+    ownerId: "owner-1",
+    expiresAt: new Date(Date.now() - 1000).toISOString(),
+  });
+  lc.startTimer(20);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  lc.stopTimer();
+  const s = lc.status(created.holdId, new Date().toISOString());
+  assert.equal(s.state, "ESCALATED");
+});
+
+test("agent-gate: creates a hold when the gate holds", () => {
+  const lc = createHoldLifecycle({ now: () => "2026-11-10T12:00:00.000Z" });
+  const policy = {
+    version: AGENT_POLICY_VERSION,
+    network: "testnet",
+    agents: ["agent-shopping-07"],
+    assets: ["XLM"],
+    recipients: ["GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR"],
+    perTxMax: "100",
+    windowMax: "250",
+    windowSpent: "0",
+    windowId: "2026-11",
+    requireMemo: true,
+  };
+  const intent = {
+    agentId: "agent-shopping-07",
+    source: "GDJ3CRNLNDZ4AVWGPUG7DBC5BIAGMIONOONZGB5FSYAY44ZHOIPRKY7U",
+    destination: "GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR",
+    amount: "80",
+    asset: "XLM",
+    network: "testnet",
+    memo: null,
+    createdAt: "2026-11-10T11:59:00.000Z",
+    expiresAt: "2026-11-10T12:05:00.000Z",
+    nonce: 1,
+  };
+  const result = evaluate({
+    intent,
+    policy,
+    now: "2026-11-10T12:00:00.000Z",
+    holdLifecycle: lc,
+    holdRequest: {
+      jobId: "job-gate",
+      amountCents: 8000,
+      ownerId: "owner-1",
+      expiresAt: "2026-11-10T12:05:00.000Z",
+      applicationId: "agent-gate",
+    },
+  });
+  assert.equal(result.verdict, VERDICT.HOLD);
+  assert.ok(result.hold && result.hold.holdId);
+  assert.ok(lc.getHold(result.hold.holdId));
+});
+
 test("hold lifecycle: version", () => {
   assert.equal(HOLD_LIFECYCLE_VERSION, "CG-HOLD/1");
 });
@@ -83,8 +165,8 @@ test("hold lifecycle: version", () => {
 test("hold lifecycle: prototype status is honest", () => {
   const s = status();
   assert.equal(s.runMode, "OFFLINE_PROTOTYPE");
-  assert.equal(s.automaticExpiry, "NOT_BUILT");
-  assert.equal(s.humanEscalation, "NOT_BUILT");
+  assert.equal(s.automaticExpiry, "IMPLEMENTED_IN_PROCESS");
+  assert.equal(s.humanEscalation, "IMPLEMENTED_IN_PROCESS");
 });
 
 test("agent-gate: hold fields are vocabulary only", () => {
