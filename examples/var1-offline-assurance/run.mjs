@@ -29,8 +29,12 @@ export function checkReport(report) {
   const probes = [...(report.records?.var1?.probes ?? []), ...(report.records?.nachweis_v1?.probes ?? [])];
   for (const p of probes) push("probe " + p.name, p.ok === true, p.actual);
   push("VAR/1 baseline is VERIFIED", report.records?.var1?.offline_result === "VERIFIED", report.records?.var1?.offline_result);
+  push("VAR/1 offline consistency is VERIFIED", report.records?.var1?.offline_consistency === "VERIFIED", report.records?.var1?.offline_consistency);
+  push("VAR/1 verified existence stays open", report.records?.var1?.verified_existence === "NOT_ESTABLISHED_OFFLINE", report.records?.var1?.verified_existence);
   push("VAR/1 receipt id matches fixture", report.records?.var1?.subject?.receipt_id === VAR1_RECEIPT_ID, report.records?.var1?.subject?.receipt_id);
   push("nachweis baseline is ok", report.records?.nachweis_v1?.offline_result === "ok", report.records?.nachweis_v1?.offline_result);
+  push("verified existence stays open for both profiles", report.records?.var1?.verified_existence === "NOT_ESTABLISHED_OFFLINE" && report.records?.nachweis_v1?.verified_existence === "NOT_ESTABLISHED_OFFLINE", "missing");
+  push("headline risks are named", (report.verification_scope?.headline_risks ?? []).length >= 2, "missing");
   push("nachweis receipt id matches fixture", report.records?.nachweis_v1?.subject?.receipt_id === NACHWEIS_RECEIPT_ID, report.records?.nachweis_v1?.subject?.receipt_id);
   push("VAR/1 names gaps", (report.records?.var1?.not_established_offline ?? []).length > 0, "none");
   push("nachweis names gaps", (report.records?.nachweis_v1?.not_established_offline ?? []).length > 0, "none");
@@ -48,7 +52,7 @@ function main(argv) {
 
   for (const profile of [report.records.var1, report.records.nachweis_v1]) {
     console.log("");
-    console.log(profile.profile + " | offline_result=" + profile.offline_result + " | established=" + profile.established_offline.length + " | gaps=" + profile.not_established_offline.length);
+    console.log(profile.profile + " | offline_consistency=" + profile.offline_consistency + " | verified_existence=" + profile.verified_existence + " | established=" + profile.established_offline.length + " | gaps=" + profile.not_established_offline.length);
     for (const p of profile.probes) {
       console.log("  " + (p.ok ? "PASS" : "FAIL") + "  " + p.name + " -> " + p.actual);
     }

@@ -50,3 +50,9 @@ examples/delivery-fixture/pairs/** -text
 # checkout -> "recorded 0x1de45f1e… != actual 0xe38aecf3…" locally while Linux
 # CI stayed green — the same proven failure mode as verifier-c (docs/eol-policy.md).
 examples/delivery-fixture/** -text
+
+# Byte-exact preservation for the VAR/1 offline-assurance fixtures, baseline,
+# handoff archive and pins: hashes and archive bytes are pinned raw. A Windows
+# CRLF rewrite (the trip Metrecept hit on this example) would change receipt
+# bytes and break the deterministic ZIP and manifest pins.
+examples/var1-offline-assurance/** -text

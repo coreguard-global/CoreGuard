@@ -75,4 +75,11 @@ test("VAR1 offline assurance: boundary states what is not claimed", () => {
   const report = buildBaselineReport();
   assert.match(report.what_this_is_not, /Not a Metrecept report/);
   assert.match(report.what_this_is_not, /not a certification/);
+  assert.equal(report.records.var1.offline_consistency, "VERIFIED");
+  assert.equal(report.records.var1.verified_existence, "NOT_ESTABLISHED_OFFLINE");
+  assert.equal(report.records.nachweis_v1.verified_existence, "NOT_ESTABLISHED_OFFLINE");
+  assert.equal(report.verification_scope.verified_existence, "NOT_ESTABLISHED_OFFLINE");
+  const risks = report.verification_scope.headline_risks.map((r) => r.code);
+  assert.deepEqual(risks, ["OFFLINE_VERIFIED_IS_NOT_TIME_PROOF", "PIN_VALIDITY_EVALUATED_AT_SIGNED_ISSUED_AT"]);
+  assert.match(report.records.var1.meaning, /Offline consistency only/);
 });

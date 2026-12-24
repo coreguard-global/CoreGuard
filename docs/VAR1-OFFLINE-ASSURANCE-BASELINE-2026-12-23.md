@@ -14,9 +14,10 @@ It covers both profiles named in that offer:
 
 Code: `examples/var1-offline-assurance/` (see its README). Evidence:
 `examples/var1-offline-assurance/baseline.json` (sha256
-`4a022920004931e14a691cb2bbf93113ed70d43f09b33f90433e6da33145f727`). Runner:
-`node examples/var1-offline-assurance/run.mjs` (check) and `--write`. Test:
-`test/integrations/var1-offline-assurance.test.mjs` (6 tests).
+`3e7703b88b96d9b3c6c1043d6ce82f50b4d8e5abaaa40ced53b97115f8ccfcdf`). Runner:
+`node examples/var1-offline-assurance/run.mjs` (check) and `--write`. Tests:
+`test/integrations/var1-offline-assurance.test.mjs` (6 tests) and
+`test/integrations/var1-assurance-handoff.test.mjs` (4 tests).
 
 This is a free public baseline. It is not a Metrecept report, not an
 NDA-scoped engagement, not a certification, not a legal opinion, and not
@@ -87,6 +88,65 @@ decision `allow`, reasons `[OK]`, intent `MATCH`, drift empty.
 - `ACCOUNTABLE_OWNER_NOT_ESTABLISHED` - DIDs and a mandate name keys; the accountable legal entity needs external corroboration.
 - `POLICY_AND_DELIVERY_NOT_ESTABLISHED` - gate state is an issuer assertion; policy effectiveness, delivery and rail settlement sit in other systems.
 
+## What VERIFIED means here
+
+Following the public technical read in `agentic-commerce-protocol#329`
+(comment `7982392026`), the report now separates offline consistency from
+verified existence. `VERIFIED` is offline consistency only: the supplied
+bytes, pinned key and verifier intent agree. It is not proof that the record
+existed at `issued_at` or before any supplied clock. The report prints
+`offline_consistency: VERIFIED` beside `verified_existence:
+NOT_ESTABLISHED_OFFLINE`, and names two headline risks:
+
+- `OFFLINE_VERIFIED_IS_NOT_TIME_PROOF` - the future-dated probe returns
+  `VERIFIED` while dated 2027-01-01 at a supplied clock of 2026-06-01.
+- `PIN_VALIDITY_EVALUATED_AT_SIGNED_ISSUED_AT` - pin validity is judged
+  against the signed `issued_at`, which is the issuer's own claim. That is
+  correct offline semantics and a headline risk; the keyring snapshot is part
+  of the answer.
+
+## Handoff archive
+
+`examples/var1-offline-assurance/var1-assurance-handoff.zip` is a
+deterministic intake archive: 23,709 bytes, sha256
+`895db6deba90d7bf07f98255bbbbee7d74ceefe0d31d88f5eb03073dc6415ab0`. It has
+five members: `var1-receipt.json`, `var1-intent.json`, `baseline.json`,
+`pins.json` (issuer `key_id`, public key, validity window and digests) and
+`manifest.json` (SHA-256 and source pin per file; it does not hash itself).
+`node examples/var1-offline-assurance/handoff.mjs` rebuilds the ZIP in memory
+and checks the committed bytes, members, CRC-32, manifest pins, pins file and
+receipt verification. `--verify <zip>` checks any supplied archive.
+
+`.gitattributes` now pins `examples/var1-offline-assurance/** -text`, the EOL
+note raised in the thread: a Windows CRLF checkout no longer changes fixture
+or archive bytes.
+
+## Clock anchor request and proof verifier
+
+`examples/var1-offline-assurance/clock-anchor-request.json` names the exact
+external leaf for the synthetic fixture: the raw 32 bytes of
+`body_digest=sha256:ac271dbc...4cef90`, with its RFC 6962 leaf hash.
+`clock-anchor.mjs` verifies a returned slot reference and inclusion proof
+against that digest. With a pinned provider root hash it closes
+`CLOCK_ANCHOR_MISSING` for this record only and leaves the other five VAR/1
+gaps open. Without a pinned root it reports
+`INCLUSION_PROOF_CONSISTENT_ROOT_NOT_PINNED`. No credential is stored in the
+repository; the real leaf endpoint is authenticated and the synthetic pilot
+still needs a scoped key or a provider-run sealing step.
+
+## External assurance naming
+
+Metrecept's sign-off in comment `7982392026` allows this sentence, unchanged and
+with no wider claim:
+
+> The free baseline covers what a stranger can check offline from the supplied
+> bytes. Where a live dispute or a counterparty needs more — an existence time
+> bound, or a signed report — that step is an external-assurance engagement;
+> Metrecept's £250 evidence pack is one such layer.
+
+No partnership, endorsement, adoption, referral or revenue is claimed. The
+boundary above stays as written.
+
 ## What the paid external layer adds
 
 The gaps above are not a defect in either profile; they mark the line between
@@ -111,4 +171,8 @@ engagement or endorsement.
 
 `node examples/var1-offline-assurance/run.mjs --write`, then
 `node examples/var1-offline-assurance/run.mjs`, then
-`node --test test/integrations/var1-offline-assurance.test.mjs`.
+`node examples/var1-offline-assurance/handoff.mjs --write`, then
+`node examples/var1-offline-assurance/handoff.mjs`, then
+`node examples/var1-offline-assurance/clock-anchor.mjs --request --write`,
+then
+`node --test test/integrations/var1-offline-assurance.test.mjs test/integrations/var1-assurance-handoff.test.mjs`.

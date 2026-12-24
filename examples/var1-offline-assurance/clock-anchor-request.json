@@ -1,0 +1,43 @@
+{
+  "spec": "CG-VAR1-CLOCK-ANCHOR-REQUEST/1",
+  "provider_example": "Metrecept public Merkle clock (authenticated leaf endpoint)",
+  "record": {
+    "profile": "VAR/1",
+    "receipt_id": "urn:sha256:5ef764922585a8dd51672a289b0503673d8e5c69864688d9b0c6d491e65cdb00",
+    "body_digest": "sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90"
+  },
+  "leaf": {
+    "description": "Seal the raw 32 bytes of the receipt body digest. leaf_bytes_hex is the exact leaf input; RFC 6962 leaf hash is SHA-256(0x00 || leaf).",
+    "leaf_bytes_hex": "ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
+    "rfc6962_leaf_hash": "a0b6aaa4c9702af33c14576848223961d228b19f5714401bba54cdabb4a054a1"
+  },
+  "expected_response_fields": {
+    "evidence_spec": "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
+    "required": [
+      "slot_reference",
+      "subject_body_digest",
+      "leaf_bytes_hex",
+      "tree.tree_size",
+      "tree.root_hash",
+      "leaf_index",
+      "inclusion_proof",
+      "anchored_at"
+    ],
+    "signed_tree_head": "Supply the provider's signed tree head or pinned root hash separately; this verifier does not invent a signature format."
+  },
+  "closes_for_this_record_only": [
+    "CLOCK_ANCHOR_MISSING"
+  ],
+  "remains_open": [
+    "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+    "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED",
+    "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+    "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+    "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED"
+  ],
+  "constraints": [
+    "No credential is stored in this repository or request.",
+    "The real leaf endpoint is authenticated; sealing is pending a scoped key or provider-run pilot.",
+    "Inclusion proves the leaf was in a tree with that root; it does not prove delivery, authority or policy."
+  ]
+}

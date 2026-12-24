@@ -3,6 +3,22 @@
   "version": "VAR1-OFFLINE-ASSURANCE/1",
   "supplied_now": "2026-06-01T00:00:00Z",
   "boundary": "Offline checks establish mechanical and cryptographic consistency between the supplied bytes, a pinned key and the verifier's own copy of the intent. They do not establish who the key holder is, that a policy was effective, that the record existed before any particular time, that an approval was spent only once across all systems, or that goods, services or funds moved. No network, no wall clock, no account, no key server.",
+  "verification_scope": {
+    "offline_consistency": "What the supplied bytes, the pinned key and the verifier's own intent establish mechanically without a network or wall clock.",
+    "verified_existence": "NOT_ESTABLISHED_OFFLINE",
+    "headline_risks": [
+      {
+        "code": "OFFLINE_VERIFIED_IS_NOT_TIME_PROOF",
+        "statement": "A VERIFIED result is offline consistency, not verified existence. A receipt dated 2027-01-01 returns VERIFIED at a supplied clock of 2026-06-01 because issued_at is the signer's own claim and an offline check has no independent now.",
+        "evidence": "future_dated_receipt probe and CLOCK_ANCHOR_MISSING gap"
+      },
+      {
+        "code": "PIN_VALIDITY_EVALUATED_AT_SIGNED_ISSUED_AT",
+        "statement": "Issuer key validity is judged against the signed issued_at, not an independent current time. That is correct offline semantics and a headline risk: a changed keyring window changes the verdict, and revocation is only as fresh as the supplied snapshot.",
+        "evidence": "pin_outside_validity probe and KEY_STATUS_FRESHNESS_NOT_ESTABLISHED gap"
+      }
+    ]
+  },
   "what_this_is_not": "Not a Metrecept report, not an NDA-scoped assurance engagement, not a certification, not a legal opinion, and not evidence of delivery, settlement or authority.",
   "source_pins": {
     "var1_fixture": "examples/var1-offline-assurance/fixtures/var1-receipt.json (synthetic var1-pilot-kit key, seed 1111...1111, clock 2026-06-01T00:00:00Z)",
@@ -28,6 +44,9 @@
         "supplied_now": "2026-06-01T00:00:00Z"
       },
       "offline_result": "VERIFIED",
+      "offline_consistency": "VERIFIED",
+      "verified_existence": "NOT_ESTABLISHED_OFFLINE",
+      "meaning": "Offline consistency only: the supplied receipt, pinned key and verifier intent agree. VERIFIED does not prove the record existed at issued_at or before any supplied clock; issued_at is the signer's own claim.",
       "established_offline": [
         {
           "fact": "The receipt body has canonical bytes and its digest recomputes.",
@@ -174,6 +193,9 @@
         "drift": []
       },
       "offline_result": "ok",
+      "offline_consistency": "ok",
+      "verified_existence": "NOT_ESTABLISHED_OFFLINE",
+      "meaning": "Offline consistency only: the reachable records recompute and match the verifier's supplied export. No independent existence time is proven; createdAt and exportedAt are issuer assertions.",
       "established_offline": [
         {
           "fact": "The id names an execution record and the record hash recomputes to receipt_id under the nachweis/v1 record-hash rule.",

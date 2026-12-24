@@ -287,6 +287,10 @@ export function buildVar1Report() {
       supplied_now: SUPPLIED_NOW,
     },
     offline_result: baseline.outcome,
+    offline_consistency: baseline.outcome,
+    verified_existence: "NOT_ESTABLISHED_OFFLINE",
+    meaning:
+      "Offline consistency only: the supplied receipt, pinned key and verifier intent agree. VERIFIED does not prove the record existed at issued_at or before any supplied clock; issued_at is the signer's own claim.",
     established_offline: established,
     not_established_offline: gaps,
     probes,
@@ -451,6 +455,10 @@ export function buildNachweisReport() {
       drift: baseline.drift ?? [],
     },
     offline_result: baseline.ok ? "ok" : "failed",
+    offline_consistency: baseline.ok ? "ok" : "failed",
+    verified_existence: "NOT_ESTABLISHED_OFFLINE",
+    meaning:
+      "Offline consistency only: the reachable records recompute and match the verifier's supplied export. No independent existence time is proven; createdAt and exportedAt are issuer assertions.",
     established_offline: established,
     not_established_offline: gaps,
     probes,
@@ -467,6 +475,25 @@ export function buildBaselineReport() {
     version: ASSURANCE_VERSION,
     supplied_now: SUPPLIED_NOW,
     boundary: BOUNDARY,
+    verification_scope: {
+      offline_consistency:
+        "What the supplied bytes, the pinned key and the verifier's own intent establish mechanically without a network or wall clock.",
+      verified_existence: "NOT_ESTABLISHED_OFFLINE",
+      headline_risks: [
+        {
+          code: "OFFLINE_VERIFIED_IS_NOT_TIME_PROOF",
+          statement:
+            "A VERIFIED result is offline consistency, not verified existence. A receipt dated 2027-01-01 returns VERIFIED at a supplied clock of 2026-06-01 because issued_at is the signer's own claim and an offline check has no independent now.",
+          evidence: "future_dated_receipt probe and CLOCK_ANCHOR_MISSING gap",
+        },
+        {
+          code: "PIN_VALIDITY_EVALUATED_AT_SIGNED_ISSUED_AT",
+          statement:
+            "Issuer key validity is judged against the signed issued_at, not an independent current time. That is correct offline semantics and a headline risk: a changed keyring window changes the verdict, and revocation is only as fresh as the supplied snapshot.",
+          evidence: "pin_outside_validity probe and KEY_STATUS_FRESHNESS_NOT_ESTABLISHED gap",
+        },
+      ],
+    },
     what_this_is_not:
       "Not a Metrecept report, not an NDA-scoped assurance engagement, not a certification, not a legal opinion, and not evidence of delivery, settlement or authority.",
     source_pins: {
