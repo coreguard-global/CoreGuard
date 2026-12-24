@@ -8,15 +8,104 @@
  * - Automatic expiry and human escalation are not production features.
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign as edSign, verify as edVerify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
 export const HOLD_STATES = Object.freeze(["ACTIVE", "EXPIRED", "ESCALATED", "CLOSED", "RELEASED", "REFUNDED"]);
+export const HOLD_APPROVAL_DOMAIN = "CGEP/1:HOLD_APPROVAL";
+export const HOLD_APPROVAL_VERSION = "CG-HOLD/1";
+export const HOLD_APPROVAL_ACTIONS = Object.freeze(["RELEASE", "CLOSE", "REFUND", "ACK_ESCALATION"]);
+const APPROVAL_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 export function holdReceiptId(input) {
   return `hold_${createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 20)}`;
+}
+
+/**
+ * Canonical digest for a hold approval. The signed message binds the actor,
+ * the hold, the action (and disposition / escalation event when relevant),
+ * the reason, and the validity window. A signature cannot be replayed on a
+ * different hold, action, disposition, reason, or after expiresAt.
+ */
+export function holdApprovalDigest({
+  action = null,
+  holdId = null,
+  actorId = null,
+  disposition = null,
+  eventId = null,
+  reason = null,
+  issuedAt = null,
+  expiresAt = null,
+} = {}) {
+  const payload = {
+    domain: HOLD_APPROVAL_DOMAIN,
+    version: HOLD_APPROVAL_VERSION,
+    action,
+    holdId,
+    actorId,
+    disposition,
+    eventId,
+    reason,
+    issuedAt,
+    expiresAt,
+  };
+  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+}
+
+/**
+ * Sign a hold approval with an Ed25519 private key (PEM KeyObject or PEM
+ * string). Returns the `authority` object accepted by releaseHold, closeHold
+ * and acknowledgeEscalation. Production callers should sign outside the
+ * hold process (KMS / hardware key); this helper is the reference signer.
+ */
+export function signHoldApproval({
+  action,
+  holdId,
+  actorId,
+  disposition = null,
+  eventId = null,
+  reason = null,
+  issuedAt,
+  expiresAt,
+  privateKey,
+} = {}) {
+  if (!HOLD_APPROVAL_ACTIONS.includes(action)) {
+    throw new TypeError(`signHoldApproval: action must be one of ${HOLD_APPROVAL_ACTIONS.join(", ")}`);
+  }
+  if (typeof holdId !== "string" || holdId.length === 0) throw new TypeError("signHoldApproval: holdId is required");
+  if (typeof actorId !== "string" || actorId.length === 0) throw new TypeError("signHoldApproval: actorId is required");
+  if (typeof issuedAt !== "string" || Number.isNaN(Date.parse(issuedAt))) {
+    throw new TypeError("signHoldApproval: issuedAt must be an ISO instant");
+  }
+  if (typeof expiresAt !== "string" || Number.isNaN(Date.parse(expiresAt))) {
+    throw new TypeError("signHoldApproval: expiresAt must be an ISO instant");
+  }
+  if (Date.parse(expiresAt) <= Date.parse(issuedAt)) {
+    throw new RangeError("signHoldApproval: expiresAt must be after issuedAt");
+  }
+  if (!privateKey) throw new TypeError("signHoldApproval: privateKey is required");
+  const digest = holdApprovalDigest({ action, holdId, actorId, disposition, eventId, reason, issuedAt, expiresAt });
+  const signature = edSign(null, Buffer.from(digest, "utf8"), privateKey).toString("hex");
+  return { actorId, issuedAt, expiresAt, signature };
+}
+
+function validateHoldPublicKey(label, pem) {
+  if (pem === null || pem === undefined) return null;
+  if (typeof pem !== "string" || pem.trim().length === 0) {
+    throw new TypeError(`${label} must be an Ed25519 SPKI PEM public key`);
+  }
+  let key;
+  try {
+    key = createPublicKey(pem);
+  } catch {
+    throw new TypeError(`${label} must be an Ed25519 SPKI PEM public key`);
+  }
+  if (key.asymmetricKeyType !== "ed25519") {
+    throw new TypeError(`${label} must be an Ed25519 SPKI PEM public key`);
+  }
+  return pem;
 }
 
 export function createHoldLifecycle({
@@ -73,10 +162,14 @@ export function createHoldLifecycle({
     escalationAt = null,
     reason = "insufficient evidence",
     applicationId = null,
+    ownerPublicKey = null,
+    backupOwnerPublicKey = null,
   } = {}) {
     if (typeof ownerId !== "string" || ownerId.length === 0) {
       throw new TypeError("createHold: ownerId is required");
     }
+    const ownerKey = validateHoldPublicKey("createHold: ownerPublicKey", ownerPublicKey);
+    const backupKey = validateHoldPublicKey("createHold: backupOwnerPublicKey", backupOwnerPublicKey);
     if (!Number.isInteger(amountCents) || amountCents <= 0) {
       throw new TypeError("createHold: amountCents must be a positive integer");
     }
@@ -99,6 +192,8 @@ export function createHoldLifecycle({
       amountCents,
       ownerId,
       backupOwnerId,
+      ownerPublicKey: ownerKey,
+      backupOwnerPublicKey: backupKey,
       applicationId,
       reason,
       createdAt: now(),
@@ -161,6 +256,8 @@ export function createHoldLifecycle({
         jobId: hold.jobId,
         ownerId: hold.ownerId,
         backupOwnerId: hold.backupOwnerId,
+        ownerPublicKey: hold.ownerPublicKey ?? null,
+        backupOwnerPublicKey: hold.backupOwnerPublicKey ?? null,
         escalatedAt: instant,
         reason: "hold expired without owner response",
         failClosed: true,
@@ -176,23 +273,62 @@ export function createHoldLifecycle({
   }
 
   /**
-   * PROTOTYPE HARDENING ONLY — NOT AUTHENTICATION.
+   * Real signed-approval authentication (Ed25519), not a self-asserted flag.
    *
-   * `authority` is a caller-supplied plain object in this in-process prototype.
-   * Both `documented: true` and `actorId` are self-asserted and can be forged
-   * by anyone who can call this API. This check only prevents accidental
-   * non-owner release/closure and obvious typos (UNDOCUMENTED_AUTHORITY / 
-   * UNAUTHORIZED_ACTOR). Real documented authority (authenticated actor
-   * identity, signed human approval, tamper-evident audit trail) is NOT built
-   * — see docs/CG-HOLD-1.md.
+   * The authority object must carry a signature over the canonical approval
+   * digest bound to this hold, action, actor, disposition/event and reason.
+   * The public key is taken ONLY from the key registered on the hold (or its
+   * escalation event) at creation time; a caller-supplied key is never trusted.
+   * Fail-closed codes: UNDOCUMENTED_AUTHORITY (unsigned/malformed authority),
+   * UNAUTHORIZED_ACTOR (actor is not owner/backup), HOLD_AUTHORITY_UNCONFIGURED
+   * (no Ed25519 key registered for that actor), INVALID_APPROVAL (bad validity
+   * window), APPROVAL_EXPIRED, INVALID_APPROVAL_SIGNATURE.
    */
-  function authorityDenial(authority, hold) {
+  function authorityDenial(authority, hold, context) {
     if (!authority || typeof authority !== "object") return "UNDOCUMENTED_AUTHORITY";
-    if (authority.documented !== true || typeof authority.actorId !== "string" || authority.actorId.length === 0) {
+    const { actorId, issuedAt, expiresAt, signature } = authority;
+    if (
+      typeof actorId !== "string" || actorId.length === 0 ||
+      typeof issuedAt !== "string" || typeof expiresAt !== "string" ||
+      typeof signature !== "string"
+    ) {
       return "UNDOCUMENTED_AUTHORITY";
     }
+    if (Number.isNaN(Date.parse(issuedAt)) || Number.isNaN(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.parse(issuedAt)) {
+      return "INVALID_APPROVAL";
+    }
     const allowed = [hold.ownerId, hold.backupOwnerId].filter((id) => typeof id === "string" && id.length > 0);
-    if (!allowed.includes(authority.actorId)) return "UNAUTHORIZED_ACTOR";
+    if (!allowed.includes(actorId)) return "UNAUTHORIZED_ACTOR";
+    const publicKeyPem = actorId === hold.ownerId ? hold.ownerPublicKey ?? null : hold.backupOwnerPublicKey ?? null;
+    if (!publicKeyPem) return "HOLD_AUTHORITY_UNCONFIGURED";
+    let publicKey;
+    try {
+      publicKey = createPublicKey(publicKeyPem);
+    } catch {
+      return "HOLD_AUTHORITY_UNCONFIGURED";
+    }
+    if (publicKey.asymmetricKeyType !== "ed25519") return "HOLD_AUTHORITY_UNCONFIGURED";
+    const nowMs = Date.parse(now());
+    if (Date.parse(issuedAt) > nowMs + APPROVAL_CLOCK_SKEW_MS) return "INVALID_APPROVAL";
+    if (Date.parse(expiresAt) <= nowMs) return "APPROVAL_EXPIRED";
+    if (!/^[0-9a-fA-F]{128}$/.test(signature)) return "INVALID_APPROVAL_SIGNATURE";
+    const digest = holdApprovalDigest({
+      action: context.action ?? null,
+      holdId: context.holdId ?? hold.holdId ?? null,
+      actorId,
+      disposition: context.disposition ?? null,
+      eventId: context.eventId ?? null,
+      reason: context.reason ?? null,
+      issuedAt,
+      expiresAt,
+    });
+    let valid = false;
+    try {
+      valid = edVerify(null, Buffer.from(digest, "utf8"), publicKey, Buffer.from(signature, "hex"));
+    } catch {
+      valid = false;
+    }
+    if (!valid) return "INVALID_APPROVAL_SIGNATURE";
     return null;
   }
 
@@ -202,7 +338,8 @@ export function createHoldLifecycle({
     if (hold.applicationId && authority && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_RELEASE_OWN_HOLD", holdId };
     }
-    const denial = authorityDenial(authority, hold);
+    const effectiveReason = reason || "released by signed approval";
+    const denial = authorityDenial(authority, hold, { action: "RELEASE", holdId, reason: effectiveReason });
     if (denial) {
       return { ok: false, code: denial, holdId };
     }
@@ -212,7 +349,7 @@ export function createHoldLifecycle({
     hold.state = "RELEASED";
     hold.decision = "ALLOW";
     hold.closedBy = authority.actorId;
-    hold.closedReason = reason || "released by documented authority";
+    hold.closedReason = effectiveReason;
     hold.ownerResponse = { action: "RELEASE", authority, at: now() };
     try {
       persist();
@@ -233,7 +370,13 @@ export function createHoldLifecycle({
     if (hold.applicationId && authority && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_CLOSE_OWN_HOLD", holdId };
     }
-    const denial = authorityDenial(authority, hold);
+    const effectiveReason = reason || disposition.toLowerCase();
+    const denial = authorityDenial(authority, hold, {
+      action: disposition === "REFUNDED" ? "REFUND" : "CLOSE",
+      holdId,
+      disposition,
+      reason: effectiveReason,
+    });
     if (denial) {
       return { ok: false, code: denial, holdId };
     }
@@ -245,7 +388,7 @@ export function createHoldLifecycle({
     hold.state = disposition;
     hold.decision = disposition === "REFUNDED" ? "DENY" : "HOLD";
     hold.closedBy = authority.actorId;
-    hold.closedReason = reason || disposition.toLowerCase();
+    hold.closedReason = effectiveReason;
     hold.ownerResponse = { action: disposition, authority, at: now() };
     try {
       persist();
@@ -264,7 +407,17 @@ export function createHoldLifecycle({
   function acknowledgeEscalation(eventId, authority) {
     const event = escalations.find((e) => e.eventId === eventId);
     if (!event) return { ok: false, code: "NO_SUCH_ESCALATION" };
-    const denial = authorityDenial(authority, { ownerId: event.ownerId, backupOwnerId: event.backupOwnerId });
+    const denial = authorityDenial(
+      authority,
+      {
+        holdId: event.holdId,
+        ownerId: event.ownerId,
+        backupOwnerId: event.backupOwnerId,
+        ownerPublicKey: event.ownerPublicKey ?? null,
+        backupOwnerPublicKey: event.backupOwnerPublicKey ?? null,
+      },
+      { action: "ACK_ESCALATION", holdId: event.holdId, eventId, reason: null }
+    );
     if (denial) return { ok: false, code: denial };
     event.acknowledged = true;
     event.acknowledgedBy = authority.actorId;
@@ -312,36 +465,53 @@ export function createHoldLifecycle({
       humanQueue: "NOT_PRODUCTION",
       automaticExpiry: "IMPLEMENTED_IN_PROCESS",
       humanEscalation: "IMPLEMENTED_IN_PROCESS",
-      authorityModel: "SELF_ASSERTED_PROTOTYPE_HARDENING_NOT_AUTHENTICATION",
-      note: "In-process prototype. Not a production service; authority checks are self-asserted, not authentication.",
+      authorityModel: "ED25519_SIGNED_APPROVAL_BOUND_TO_HOLD",
+      authorityAssurance: "SIGNATURE_VERIFIED_AGAINST_HOLD_REGISTERED_KEY",
+      note: "In-process prototype. Not a production service. Hold approvals are Ed25519 signatures bound to hold/action/actor and checked against keys registered on the hold; external identity and key provisioning are not production features.",
     };
   }
 
   function selfCheck() {
     const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
+    const ownerKeys = generateKeyPairSync("ed25519");
+    const strangerKeys = generateKeyPairSync("ed25519");
+    const ownerPublicKey = ownerKeys.publicKey.export({ type: "spki", format: "pem" });
     const created = lifecycle.createHold({
       jobId: "job-1",
       amountCents: 100,
       ownerId: "owner-1",
       backupOwnerId: "owner-2",
+      ownerPublicKey,
       expiresAt: "2026-12-24T01:00:00.000Z",
       applicationId: "app-1",
     });
     const active = lifecycle.status(created.holdId, "2026-12-24T00:30:00.000Z");
     const expired = lifecycle.status(created.holdId, "2026-12-24T02:00:00.000Z");
     const esc = lifecycle.escalateExpired("2026-12-24T02:00:00.000Z");
-    const appRelease = lifecycle.releaseHold({ holdId: created.holdId, authority: { actorId: "app-1", documented: true }, reason: "app tries" });
-    const noAuth = lifecycle.releaseHold({ holdId: created.holdId, authority: { actorId: "owner-1", documented: false }, reason: "no docs" });
-    const docAuth = { actorId: "owner-1", documented: true };
-    const released = lifecycle.releaseHold({ holdId: created.holdId, authority: docAuth, reason: "owner approved" });
+    const appRelease = lifecycle.releaseHold({ holdId: created.holdId, authority: { actorId: "app-1" }, reason: "app tries" });
+    const noAuth = lifecycle.releaseHold({ holdId: created.holdId, authority: { actorId: "owner-1", documented: true }, reason: "owner approved" });
+    const forged = lifecycle.releaseHold({
+      holdId: created.holdId,
+      authority: signHoldApproval({
+        action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+        issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z", privateKey: strangerKeys.privateKey,
+      }),
+      reason: "owner approved",
+    });
+    const signedAuth = signHoldApproval({
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+      issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z", privateKey: ownerKeys.privateKey,
+    });
+    const released = lifecycle.releaseHold({ holdId: created.holdId, authority: signedAuth, reason: "owner approved" });
     const cases = [
       ["hold is created as HOLD", created.ok && created.state === "ACTIVE" && created.decision === "HOLD"],
       ["active hold stays HOLD", active.state === "ACTIVE" && active.decision === "HOLD" && active.failClosed === true],
       ["expired hold is not ALLOW", expired.state === "EXPIRED" && expired.decision === "HOLD"],
       ["expired hold escalates to human queue", esc.escalated === 1 && esc.events[0].humanQueue === true],
       ["application cannot release its own hold", appRelease.ok === false && appRelease.code === "APPLICATION_CANNOT_RELEASE_OWN_HOLD"],
-      ["undocumented authority cannot release", noAuth.ok === false && noAuth.code === "UNDOCUMENTED_AUTHORITY"],
-      ["documented owner can release", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"],
+      ["self-asserted authority cannot release", noAuth.ok === false && noAuth.code === "UNDOCUMENTED_AUTHORITY"],
+      ["forged signature cannot release", forged.ok === false && forged.code === "INVALID_APPROVAL_SIGNATURE"],
+      ["signed owner approval can release", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"],
     ];
     const ok = cases.every(([, pass]) => pass);
     return { ok, cases };
