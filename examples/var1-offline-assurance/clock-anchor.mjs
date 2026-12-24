@@ -241,7 +241,7 @@ export function canonicalJwksDigest(jwks) {
  *
  * Canonical input: `jwks`, `jwks_digest`, `clock_anchor_evidence`, `active_kid`.
  * Options: `pinnedDigest`, `pinnedRootHash`, `sameSlotAs`, `expectedSlot`,
- * `pinnedKid`, `pinnedKeyX`, `receiptId`. Returns one verdict object.
+ * `pinnedKid`, `pinnedKeyX`. Returns one verdict object.
  */
 export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   const issues = [];
@@ -315,7 +315,6 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   } else {
     evidenceResult = verifyClockAnchorEvidence(evidence, {
       bodyDigest: jwksDigest ?? undefined,
-      receiptId: options.receiptId,
       pinnedRootHash: options.pinnedRootHash,
     });
     if (!evidenceResult.ok) issues.push(...evidenceResult.issues.map((issue) => "CLOCK_" + issue));

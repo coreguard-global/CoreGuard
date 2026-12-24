@@ -19,8 +19,7 @@ knows the key set existed at a time the issuer does not control.
 - `input.clock_anchor_evidence`: the clock-anchor evidence for that digest.
 - `input.active_kid`: the active key id (optional).
 - `options.pinnedDigest`, `options.pinnedRootHash`, `options.sameSlotAs`,
-  `options.expectedSlot`, `options.pinnedKid`, `options.pinnedKeyX`,
-  `options.receiptId`: the pinned values.
+  `options.expectedSlot`, `options.pinnedKid`, `options.pinnedKeyX`: the pinned values.
 
 Run:
 
