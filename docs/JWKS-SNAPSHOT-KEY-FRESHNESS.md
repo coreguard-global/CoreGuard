@@ -22,6 +22,9 @@ knows the key set existed at a time the issuer does not control.
   `options.expectedSlot`, `options.pinnedKid`, `options.pinnedKeyX`,
   `options.receiptId`: the pinned values.
 
+The verifier is a library function: `verifyJwksSnapshotAnchor(input, options)`.
+There is no CLI for this check.
+
 ## Design
 
 1. Canonicalize the JWKS response with sorted keys and hash it:

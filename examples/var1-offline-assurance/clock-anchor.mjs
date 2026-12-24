@@ -239,10 +239,9 @@ export function canonicalJwksDigest(jwks) {
  * Verify that a pinned JWKS snapshot digest was sealed in an external clock
  * slot, so key status can be bounded by a time the issuer does not control.
  *
- * `input` may carry `jwks` (the response), `jwks_digest` (its pinned digest),
- * `clock_anchor_evidence` (a clock-anchor evidence object for that digest) and
- * `active_kid`. `options` pins the expected digest, root, slot, kid and key
- * value. Returns a verdict; it never contacts the network or reads a clock.
+ * Canonical input: `jwks`, `jwks_digest`, `clock_anchor_evidence`, `active_kid`.
+ * Options: `pinnedDigest`, `pinnedRootHash`, `sameSlotAs`, `expectedSlot`,
+ * `pinnedKid`, `pinnedKeyX`, `receiptId`. Returns one verdict object.
  */
 export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   const issues = [];
@@ -259,10 +258,9 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
     }
   }
 
-  let jwksDigestHex = null;
   if (jwksDigest !== null) {
     try {
-      jwksDigestHex = digestBytesHex(jwksDigest);
+      digestBytesHex(jwksDigest);
     } catch {
       issues.push("JWKS_DIGEST_INVALID");
     }
@@ -274,7 +272,7 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
   let pinnedDigestMatches = null;
   if (pinnedDigest !== null) {
     try {
-      pinnedDigestMatches = digestBytesHex(pinnedDigest) === jwksDigestHex;
+      pinnedDigestMatches = digestBytesHex(pinnedDigest) === digestBytesHex(jwksDigest);
       if (!pinnedDigestMatches) issues.push("JWKS_DIGEST_NOT_PINNED");
     } catch {
       issues.push("PINNED_DIGEST_INVALID");
@@ -355,7 +353,6 @@ export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
     issues,
     spec: JWKS_SNAPSHOT_SPEC,
     jwks_digest: jwksDigest,
-    jwks_digest_hex: jwksDigestHex,
     active_kid: resolvedKid,
     pinned_digest_matches: pinnedDigestMatches,
     key_pinned: keyPinned,
@@ -552,46 +549,12 @@ export function loadFixtureAnchorCapture(file = FIXTURE_ANCHOR_CAPTURE_PATH) {
 function main(argv) {
   const usageError = (message) => {
     process.stderr.write(
-      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file] | --verify-jwks-snapshot [file]\n" +
+      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file]\n" +
         message +
         "\n",
     );
     return 2;
   };
-  if (argv[0] === "--verify-jwks-snapshot") {
-    const fileToken = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
-    const file = fileToken ? path.resolve(fileToken) : null;
-    let input;
-    if (file) {
-      try {
-        input = JSON.parse(fs.readFileSync(file, "utf8"));
-      } catch (error) {
-        return usageError("cannot read snapshot: " + error.message);
-      }
-    } else {
-      input = {};
-    }
-    const getOption = (name) => {
-      const idx = argv.indexOf(name);
-      return idx >= 0 ? argv[idx + 1] : null;
-    };
-    const options = {};
-    const root = getOption("--root");
-    if (root) options.pinnedRootHash = root;
-    const digest = getOption("--digest");
-    if (digest) options.pinnedDigest = digest;
-    const slot = getOption("--slot");
-    if (slot) options.expectedSlot = slot;
-    const sameSlot = getOption("--same-slot");
-    if (sameSlot) options.sameSlotAs = sameSlot;
-    const kid = getOption("--kid");
-    if (kid) options.pinnedKid = kid;
-    const keyX = getOption("--key-x");
-    if (keyX) options.pinnedKeyX = keyX;
-    const result = verifyJwksSnapshotAnchor(input, options);
-    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
-    return result.ok && result.closes_key_status_freshness ? 0 : 1;
-  }
   if (argv[0] === "--verify-fixture-anchor") {
     if (argv.length > 2) return usageError("--verify-fixture-anchor accepts optional file");
     const file = argv[1] ? path.resolve(argv[1]) : FIXTURE_ANCHOR_CAPTURE_PATH;
