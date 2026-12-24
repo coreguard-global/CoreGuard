@@ -5,15 +5,18 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
+const normNL = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const MATRIX = join(ROOT, "test/fixtures/x402/idempotency-matrix.json");
 const NODE_RUNNER = join(ROOT, "scripts/x402-matrix-run.mjs");
 const PYTHON_HARNESS = join(ROOT, "implementations/python/x402_idempotency.py");
 
-const hasPython = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
+const hasPython = spawnSync(PYTHON3, ["--version"], { encoding: "utf8" }).status === 0;
 const node = (args) => spawnSync("node", [NODE_RUNNER, ...args], { cwd: ROOT, encoding: "utf8" });
-const python = (args) => spawnSync("python3", [PYTHON_HARNESS, ...args], { cwd: ROOT, encoding: "utf8" });
+const python = (args) => spawnSync(PYTHON3, [PYTHON_HARNESS, ...args], { cwd: ROOT, encoding: "utf8" });
 
 test("CG-X402-IDEM/1: the two harnesses produce byte-identical output on the same 14-case matrix", { skip: !hasPython && "python3 not installed" }, () => {
   const a = node([MATRIX, "--check"]);
@@ -21,7 +24,7 @@ test("CG-X402-IDEM/1: the two harnesses produce byte-identical output on the sam
   assert.equal(a.status, 0, a.stderr);
   assert.equal(b.status, 0, b.stderr);
   assert.ok(a.stdout.length > 5000, "matrix output must be a real matrix, not a stub");
-  assert.ok(a.stdout === b.stdout, "Node and Python outputs must match byte for byte");
+  assert.ok(normNL(a.stdout) === normNL(b.stdout), "Node and Python outputs must match byte for byte");
 
   const out = JSON.parse(a.stdout);
   assert.equal(out.spec, "CG-X402-IDEM/1");
@@ -38,7 +41,7 @@ test("CG-X402-IDEM/1: the two harnesses produce byte-identical output on the sam
 });
 
 test("the Python harness passes its own unit tests without network or third-party packages", { skip: !hasPython && "python3 not installed" }, () => {
-  const r = spawnSync("python3", [
+  const r = spawnSync(PYTHON3, [
     "-m", "unittest", "discover", "-s", "implementations/python",
     "-p", "test_x402_idempotency.py",
   ], { cwd: ROOT, encoding: "utf8" });

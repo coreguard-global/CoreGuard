@@ -12,7 +12,7 @@
  */
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "yaml";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -106,7 +106,7 @@ footer{max-width:1100px;margin:0 auto;padding:1rem 1.5rem 3rem;color:var(--muted
 `;
 }
 
-const invoked = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const invoked = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
   const write = process.argv.includes("--write");
   const check = process.argv.includes("--check");

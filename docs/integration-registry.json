@@ -1,7 +1,7 @@
 {
   "platform": {
-    "testsTotal": 2715,
-    "filesScanned": 2154,
+    "testsTotal": 2724,
+    "filesScanned": 2155,
     "violations": 0,
     "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
     "docsNode": {

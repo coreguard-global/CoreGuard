@@ -130,7 +130,7 @@ test("CLI round trip: keygen → attest → verify → resolve, on disk", () => 
 
     const keygen = run("keygen", "--out", keyPath);
     assert.match(keygen, /ANCHOR-KEYGEN/);
-    assert.equal(statSync(keyPath).mode & 0o777, 0o600);
+    if (process.platform !== "win32") assert.equal(statSync(keyPath).mode & 0o777, 0o600);
 
     const attested = run("attest", "--log", logPath, "--key", keyPath, "--digest", `sha256:${digest}`, "--now", T0);
     assert.match(attested, /ANCHOR-ATTEST: CG-ANCHOR\/1 entry 0/);

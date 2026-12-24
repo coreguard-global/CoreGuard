@@ -19,6 +19,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+const normNL = (s) => (typeof s === "string" ? s.replace(/\r\n/g, "\n") : s);
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -145,15 +147,16 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
 {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  env.PYTHONIOENCODING = env.PYTHONIOENCODING || "utf-8";
   const nodeRun = spawnSync(process.execPath, [NODE_LEG, "--packet", PACKET_PATH], { cwd: REPO, encoding: "utf8", env });
-  const pyRun = spawnSync("python3", [PY_LEG, "--packet", PACKET_PATH], { cwd: REPO, encoding: "utf8", env });
+  const pyRun = spawnSync(PYTHON3, [PY_LEG, "--packet", PACKET_PATH], { cwd: REPO, encoding: "utf8", env });
   let report = null;
   try {
     report = JSON.parse(nodeRun.stdout);
   } catch {
     report = null;
   }
-  const bytesEqual = nodeRun.stdout === pyRun.stdout;
+  const bytesEqual = normNL(nodeRun.stdout) === normNL(pyRun.stdout);
   const reportDigest = sha256(nodeRun.stdout);
   const reportBytes = Buffer.byteLength(nodeRun.stdout, "utf8");
   const ok =

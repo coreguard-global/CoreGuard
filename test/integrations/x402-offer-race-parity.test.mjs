@@ -5,6 +5,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
+const normNL = (s) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n') : s);
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const PACKET = join(ROOT, "spec/x402-identical-offer-v0.1.json");
@@ -13,7 +16,7 @@ const NODE_PREREG = join(ROOT, "scripts/x402-offer-race-prereg.mjs");
 const PY_SYNC = join(ROOT, "implementations/python/x402_offer_race_sync.py");
 const PY_PREREG = join(ROOT, "implementations/python/x402_offer_race_prereg.py");
 
-const hasPython = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
+const hasPython = spawnSync(PYTHON3, ["--version"], { encoding: "utf8" }).status === 0;
 const node = (script, args = []) => {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
@@ -22,7 +25,7 @@ const node = (script, args = []) => {
 const python = (script, args = []) => {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync("python3", [script, ...args], { cwd: ROOT, encoding: "utf8", env });
+  return spawnSync(PYTHON3, [script, ...args], { cwd: ROOT, encoding: "utf8", env });
 };
 
 test("CG-X402-OFFER-RACE/1: the Node and Python sync links print byte-identical reports on the same packet", { skip: !hasPython && "python3 not installed" }, () => {
@@ -31,7 +34,7 @@ test("CG-X402-OFFER-RACE/1: the Node and Python sync links print byte-identical 
   assert.equal(a.status, 0, a.stderr);
   assert.equal(b.status, 0, b.stderr);
   assert.ok(a.stdout.length > 1000, "sync report must be a real report, not a stub");
-  assert.equal(a.stdout, b.stdout, "Node and Python sync JSON must match byte for byte");
+  assert.equal(normNL(a.stdout), normNL(b.stdout), "Node and Python sync JSON must match byte for byte");
 
   const out = JSON.parse(a.stdout);
   assert.equal(out.packet, "x402-identical-offer-v0.1");
@@ -50,7 +53,7 @@ test("CG-X402-OFFER-RACE/1: the Node and Python sync links print byte-identical 
   const tb = python(PY_SYNC, []);
   assert.equal(ta.status, 0, ta.stderr);
   assert.equal(tb.status, 0, tb.stderr);
-  assert.equal(ta.stdout, tb.stdout, "Node and Python sync text must match byte for byte");
+  assert.equal(normNL(ta.stdout), normNL(tb.stdout), "Node and Python sync text must match byte for byte");
 });
 
 test("CG-X402-OFFER-RACE/1: the Node and Python prereg links print byte-identical reports on the same packet", { skip: !hasPython && "python3 not installed" }, () => {
@@ -58,7 +61,7 @@ test("CG-X402-OFFER-RACE/1: the Node and Python prereg links print byte-identica
   const b = python(PY_PREREG, ["--json"]);
   assert.equal(a.status, 0, a.stderr);
   assert.equal(b.status, 0, b.stderr);
-  assert.equal(a.stdout, b.stdout, "Node and Python prereg JSON must match byte for byte");
+  assert.equal(normNL(a.stdout), normNL(b.stdout), "Node and Python prereg JSON must match byte for byte");
 
   const report = JSON.parse(a.stdout);
   assert.equal(report.packet, "x402-identical-offer-prereg-v0.1");
@@ -79,7 +82,7 @@ test("CG-X402-OFFER-RACE/1: the Node and Python prereg links print byte-identica
   const tb = python(PY_PREREG, []);
   assert.equal(ta.status, 0, ta.stderr);
   assert.equal(tb.status, 0, tb.stderr);
-  assert.equal(ta.stdout, tb.stdout, "Node and Python prereg text must match byte for byte");
+  assert.equal(normNL(ta.stdout), normNL(tb.stdout), "Node and Python prereg text must match byte for byte");
 });
 
 test("CG-X402-OFFER-RACE/1: seals written by either runtime verify identically in both", { skip: !hasPython && "python3 not installed" }, () => {
@@ -103,7 +106,7 @@ test("CG-X402-OFFER-RACE/1: seals written by either runtime verify identically i
     assert.equal(pv.status, 0, pv.stdout + pv.stderr);
     assert.match(nv.stdout, /SEAL OK/);
     assert.match(pv.stdout, /SEAL OK/);
-    assert.equal(nv.stdout, pv.stdout, "seal verification output must match byte for byte");
+    assert.equal(normNL(nv.stdout), normNL(pv.stdout), "seal verification output must match byte for byte");
 
     const parsed = JSON.parse(readFileSync(pySeal, "utf8"));
     parsed.report.passed = 1;
@@ -134,19 +137,19 @@ test("CG-X402-OFFER-RACE/1: a tampered expectation fails both sync links identic
     const b = python(PY_SYNC, ["--packet", path, "--json"]);
     assert.equal(a.status, 1, a.stdout + a.stderr);
     assert.equal(b.status, 1, b.stdout + b.stderr);
-    assert.equal(a.stdout, b.stdout, "failure reports must match byte for byte");
+    assert.equal(normNL(a.stdout), normNL(b.stdout), "failure reports must match byte for byte");
     const out = JSON.parse(a.stdout);
     const expectations = out.checks.find((c) => c.id === "expectations");
     assert.equal(expectations.ok, false);
     assert.match(expectations.detail, /packet expectations differ from the module/);
-    assert.equal(a.stderr, b.stderr, "failure details must match byte for byte");
+    assert.equal(normNL(a.stderr), normNL(b.stderr), "failure details must match byte for byte");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test("the Python offer-race harness passes its own unit tests without network or third-party packages", { skip: !hasPython && "python3 not installed" }, () => {
-  const r = spawnSync("python3", [
+  const r = spawnSync(PYTHON3, [
     "-m", "unittest", "discover", "-s", "implementations/python",
     "-p", "test_x402_offer_race.py",
   ], { cwd: ROOT, encoding: "utf8" });

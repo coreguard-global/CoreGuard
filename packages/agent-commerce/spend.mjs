@@ -180,7 +180,7 @@ function writeSpendLog(path, entries) {
   const body = JSON.stringify({ spendVersion: SPEND_VERSION, schema: SPEND_SCHEMA, entries }, null, 2);
   const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, body + "\n", { mode: 0o600 });
-  const fd = openSync(tmp, "r");
+  const fd = openSync(tmp, "r+");
   try {
     fsyncSync(fd);
   } finally {
@@ -199,7 +199,9 @@ function acquire(path, timeoutMs) {
       closeSync(fd);
       return lock;
     } catch (err) {
-      if (err.code !== "EEXIST") throw err;
+      // EEXIST = lock held. EPERM can be transient on Windows when a lock file
+      // was just deleted/created (delete-pending / indexer). Retry until timeout.
+      if (err.code !== "EEXIST" && err.code !== "EPERM") throw err;
       if (Date.now() >= deadline) return null;
     }
   }

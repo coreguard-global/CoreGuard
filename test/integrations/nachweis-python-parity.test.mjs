@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { recordHash, resolveNachweisExport } from "../../packages/agent-commerce/profiles/nachweis-v1.mjs";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SCRIPT = fileURLToPath(new URL("../../implementations/python/nachweis_v1.py", import.meta.url));
@@ -12,9 +14,9 @@ const FIXTURE = JSON.parse(
   readFileSync(new URL("../fixtures/nachweis/demo-allow-reduced.json", import.meta.url), "utf8"),
 );
 
-const hasPython = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
+const hasPython = spawnSync(PYTHON3, ["--version"], { encoding: "utf8" }).status === 0;
 const python = (args) =>
-  spawnSync("python3", [SCRIPT, "--json", ...args], { cwd: ROOT, encoding: "utf8" });
+  spawnSync(PYTHON3, [SCRIPT, "--json", ...args], { cwd: ROOT, encoding: "utf8" });
 
 function view(result) {
   return { ok: result.ok, codes: result.codes, checks: result.checks, decision: result.decision ?? null };
@@ -54,7 +56,7 @@ test("both implementations agree on the pinned #17 edge fixtures", { skip: hasPy
   for (const file of ["prokura-execution-intent-null.json", "prokura-ref-not-decision.json"]) {
     const path = fileURLToPath(new URL(`../fixtures/nachweis/${file}`, import.meta.url));
     const fixture = JSON.parse(readFileSync(path, "utf8"));
-    const run = spawnSync("python3", ["-c", script, path], { cwd: ROOT, encoding: "utf8" });
+    const run = spawnSync(PYTHON3, ["-c", script, path], { cwd: ROOT, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     const py = JSON.parse(run.stdout);
     const js = resolveNachweisExport(fixture.export, fixture.receipt_id);

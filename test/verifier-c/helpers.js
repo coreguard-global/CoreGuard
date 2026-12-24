@@ -24,6 +24,8 @@ import {
   signDeclaration,
   seedKey,
 } from "../firewall/helpers.js";
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
+process.env.PYTHONIOENCODING = process.env.PYTHONIOENCODING || "utf-8";
 
 export const ivInstance = await loadIndependentVerifier();
 
@@ -40,7 +42,7 @@ export const PYTHON_PIN = "^3.14";
 function probePythonVersion() {
   const candidates = process.env.PYTHON
     ? [process.env.PYTHON]
-    : process.platform === "win32" ? ["python", "python3", "py"] : ["python3", "python"];
+    : process.platform === "win32" ? ["python", "python3", "py"] : [PYTHON3, "python"];
   for (const bin of candidates) {
     const r = spawnSync(bin, ["--version"], { encoding: "utf8", timeout: 10_000 });
     if (!r.error && r.status === 0) return `${(r.stdout || r.stderr || "").trim()} (${bin})`;

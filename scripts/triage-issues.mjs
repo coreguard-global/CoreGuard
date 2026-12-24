@@ -16,7 +16,7 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(HERE, "..");
@@ -120,4 +120,4 @@ if (apply) {
 }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href) main();
