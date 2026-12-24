@@ -1,0 +1,59 @@
+{
+  "spec": "CG-VAR1-JWKS-SNAPSHOT-EXERCISE/1",
+  "status": "local exercise only; not a Metrecept seal",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "W6EjwpbxNWAEaF46G2ov9EAF35vhgyKWdyTfkfhlO04",
+        "kid": "M-PUkBdcJrORH_GeytXb4Tr-4dt9Ic1W-rmIPgDBVrM",
+        "alg": "EdDSA",
+        "use": "sig"
+      },
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "TZjbO2qmqX4LV1IfdZkagZi_DGeT5gCWwNENmTjgjgI",
+        "kid": "MQjBIJbJwfIfmL9mtIChRNUQucMOhvBNtPySnUAfcEU",
+        "status": "retired",
+        "alg": "EdDSA",
+        "use": "sig"
+      },
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "PN9q_RCEwmjlhfWwT8JhNMeX3Oe1nOnpdnND46T7Bqo",
+        "kid": "M7sdUOF3EzVslv1FGXAMzaA2BgBMMzSaqZRY-SNG2rI",
+        "status": "retired",
+        "alg": "EdDSA",
+        "use": "sig"
+      }
+    ]
+  },
+  "jwks_digest": "sha256:e8e796bd99787910517a9293169c62f0e51ebdee5433da8d7d7910ab6b684b21",
+  "active_kid": "M-PUkBdcJrORH_GeytXb4Tr-4dt9Ic1W-rmIPgDBVrM",
+  "clock_anchor_evidence": {
+    "spec": "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
+    "provider": "local-exercise",
+    "subject_body_digest": "sha256:e8e796bd99787910517a9293169c62f0e51ebdee5433da8d7d7910ab6b684b21",
+    "leaf_bytes_hex": "48c9c4f820392007edd432bd90f9be2c50f8ce2897043c572952edea84c66134",
+    "slot_reference": "synthetic-pilot:slot-42",
+    "anchored_at": "2026-06-01T00:00:00Z",
+    "tree": {
+      "tree_size": 2,
+      "root_hash": "0e735cd5787dcdabf59b12a6c34d903323e993f673cf0920bfcc01627ce5a64d"
+    },
+    "leaf_index": 1,
+    "inclusion_proof": [
+      "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674"
+    ]
+  },
+  "pinned": {
+    "body_digest": "sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
+    "body_slot": "synthetic-pilot:slot-42",
+    "root": "0e735cd5787dcdabf59b12a6c34d903323e993f673cf0920bfcc01627ce5a64d",
+    "kid": "M-PUkBdcJrORH_GeytXb4Tr-4dt9Ic1W-rmIPgDBVrM",
+    "key_x": "W6EjwpbxNWAEaF46G2ov9EAF35vhgyKWdyTfkfhlO04"
+  }
+}
