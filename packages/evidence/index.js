@@ -6,6 +6,9 @@
 
 import { canonicalize, hashEvidence, computeReceiptId } from "@coreguard/canonical";
 
+/** Opt-in receipt marker for the state-pinning v2 rule (CGEP/1:STATEPIN2). */
+export const STATE_PINNING_SCHEME_V2 = "CGEP/1:STATEPIN2";
+
 /**
  * Create an evidence bundle from intent, policy, and execution
  */
@@ -98,6 +101,7 @@ export async function createReceipt({
   traceAvailability,
   result,
   checks,
+  statePinningScheme,
   now = Date.now,
 }) {
   if (typeof now !== "function") {
@@ -139,6 +143,15 @@ export async function createReceipt({
   // when the caller does not supply them, so existing receipts stay byte-identical.
   if (traceAvailability) receipt.traceAvailability = traceAvailability;
   if (levelReason) receipt.levelReason = levelReason;
+
+  // State-pinning v2 is opt-in. Unknown schemes are refused here (fail closed);
+  // legacy receipts carry no field and keep the v1 presence-only rule.
+  if (statePinningScheme !== undefined) {
+    if (statePinningScheme !== STATE_PINNING_SCHEME_V2) {
+      throw new TypeError(`createReceipt: unknown statePinningScheme "${statePinningScheme}" — only "${STATE_PINNING_SCHEME_V2}" is accepted`);
+    }
+    receipt.statePinningScheme = statePinningScheme;
+  }
 
   const receiptId = await computeReceiptId(receipt);
 

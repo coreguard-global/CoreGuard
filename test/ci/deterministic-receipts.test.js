@@ -32,6 +32,8 @@ const PINNED_FILES = [
   "examples/multistep/receipt-valid.json",
   "examples/stellar-dex-integration/receipt-valid.json",
   "examples/agent-commerce-approval-binding/artifacts.json",
+  "examples/state-pinning-v2/receipt-valid.json",
+  "examples/state-pinning-v2/verify-bundle.json",
 ];
 
 const PINNED_DEMOS = [
@@ -149,4 +151,12 @@ test("npm run corpus and the pinned example receipts are byte-deterministic", ()
     assertUnchanged(before, args.join(" "));
   }
   assert.equal(digest(snapshot()), beforeDigest, "pinned demos must be byte-stable");
+});
+
+test("state-pinning v2 golden builder is byte-deterministic and preserves the anchored v1 receipt", () => {
+  const before = snapshot();
+  run(["scripts/build-state-pinning-v2-golden.mjs"]);
+  assertUnchanged(before, "state-pinning v2 golden builder (run 1)");
+  run(["scripts/build-state-pinning-v2-golden.mjs"]);
+  assertUnchanged(before, "state-pinning v2 golden builder (run 2)");
 });

@@ -31,7 +31,10 @@ node --test              # baseline green
   execution evidence** and **never suggests ALLOW** for unmodelable context
   (fail-closed DENY + NOT_PROVEN).
 - `guard.verify`: recomputes `receiptId` from the payload every call; it never
-  ratifies a caller-supplied authorization or receipt claim.
+  ratifies a caller-supplied authorization or receipt claim. When it derives a
+  receipt from a trace, the caller must pass a `simulation` pin (`{ blockNumber,
+  blockHash }`) that differs from the execution block; the derived receipt is
+  always marked `CGEP/1:STATEPIN2`.
 - `guard.anchor`: derives the on-chain commitment + proofId purely offline with
   the CGEP/1:PROOF / CGEP/1:ANCHOR domains.
 

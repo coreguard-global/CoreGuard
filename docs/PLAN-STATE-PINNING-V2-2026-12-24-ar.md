@@ -1,6 +1,6 @@
 # خطة تنفيذ: قاعدة تثبيت الحالة من الإصدار الثاني (CGEP/1:STATEPIN2)
 
-**الحالة:** خطة معتمدة للتنفيذ — لم يُنفَّذ منها كود بعد.
+**الحالة:** نُفِّذت المراحل PR1–PR3 (قاعدة v2 الاختيارية، الإيصال المرجعي v2 وأدلته `examples/state-pinning-v2/`، مولّد حتمي، اختبارات الحماية، والوثائق). ونُفِّذت PR4 لمسار `guard.verify`: صار طلب `simulation` الصريح المختلف عن التنفيذ شرطًا لتوليد أي إيصال مشتق، وكل إيصال مشتق يحمل علامة v2، والقوالب والعروض والاختبارات اتحدثت. v2 حاليًا `UNANCHORED / Anchor NOT_RUN`؛ PR5 (الإرساء بموافقة المالك) لم يُنفَّذ بعد. راجع `docs/STATE-PINNING-V2.md`.
 **المدخلات:** مراجعة 2026-12-24 (البند 4.1)، `examples/transfer/receipt-valid.json`، `packages/verifier/index.js`، `packages/sdk/guard.js`، `packages/evidence/index.js`، مرساة نوفمبر على Core Mainnet.
 **الحد الثابت:** `VERIFIED ≠ SAFE`. القاعدة تثبت تطابق التثبيت بين الإيصال والأثر، ولا تدّعي تنفيذًا أو سلامة.
 
@@ -43,7 +43,7 @@
 |---|---|---|
 | R1 | وجود `simulation` و`execution` مع `blockNumber` و`blockHash` بشكل صالح: `blockHash` = `0x` + 64 خانة سداسية عشرية، `blockNumber` = عدد عشري قانوني بلا أصفار بادئة | `FAIL` — `STATE_PINNING_MALFORMED` |
 | R2 | `execution.blockHash` يطابق `receipt.blockHash` (مقارنة بعد التوحيد لحالة الأحرف)، و`execution.blockNumber` يطابق `receipt.blockNumber` | `FAIL` — `STATE_PINNING_EXECUTION_BLOCK_MISMATCH` أو `..._NUMBER_MISMATCH` |
-| R3 | الأثر مُمرَّر، و`trace.blockHash` و`trace.blockNumber` يطابقان `execution.*` | `trace` غائب: `NOT_RUN` — `STATE_PINNING_TRACE_REQUIRED` (المستوى المطلوب يفقد `STATE_PINNING` فيصبح `UNVERIFIED`، لا `VERIFIED`). عدم تطابق: `FAIL` — `STATE_PINNING_TRACE_BLOCK_MISMATCH` أو `..._NUMBER_MISMATCH` |
+| R3 | الأثر مُمرَّر، و`trace.blockHash` و`trace.blockNumber` يطابقان `execution.*` | `trace` غائب: `NOT_RUN` من غير كود فشل (ولا مخالفات)، والتفاصيل: «State pinning requires the trace (CGEP/1:STATEPIN2): trace block binding not checked». لأن `STATE_PINNING` مطلوب في L0+ يصبح الحكم `UNVERIFIED`، لا `VERIFIED`. عدم تطابق: `FAIL` — `STATE_PINNING_TRACE_BLOCK_MISMATCH` أو `..._NUMBER_MISMATCH` |
 | R4 | تثبيت المحاكاة يختلف عن تثبيت التنفيذ في **الهاش ورقم الكتلة معًا**: `simulation.blockHash !== execution.blockHash` و`simulation.blockNumber !== execution.blockNumber` | `FAIL` — `STATE_PINNING_SIMULATION_EQ_EXECUTION_HASH` أو `..._NUMBER` |
 | R5 | عند تمرير حزمة الأدلة: `evidenceBundle.execution.*` و`evidenceBundle.simulation.*` يطابقان حقول الإيصال (بعد التوحيد) | `FAIL` — `STATE_PINNING_EVIDENCE_PIN_MISMATCH` |
 
@@ -171,7 +171,7 @@
 - الملفات: `spec/verification-levels.md`، `docs/STATE-PINNING-V2.md`، `docs/REVIEW-2026-12-24-ar.md`، `docs/STATUS.md` (حالة `UNANCHORED`)، `AGENTS.md`، ثم سلسلة إعادة التوليد الكاملة.
 - معيار القبول: snapshot وبيانات الوثائق ومركز الثقة كلها متسقة؛ `STATUS.md` يفرّق بوضوح بين v1 المثبت وv2 غير المثبت.
 
-### PR4 — ترحيل المصدرين إلى v2 افتراضيًا
+### PR4 — ترحيل المصدرين إلى v2 افتراضيًا (منفّذة لمسار `guard.verify`)
 - الملفات: `packages/sdk/guard.js`، `templates/integration/*`، العروض التي تستدعي `guard.verify`، اختباراتها.
 - العمل: طلب `simulation` صريح في `guard.verify` ومصدر الإيصالات المشتقة، إصدار علامة v2، تحديث القوالب/العروض لتقديم محاكاة حقيقية، ثم إعلان المسار القديم للإصدار فقط (deprecated).
 - معيار القبول: لا إيصال مشتق بلا علامة v2؛ كل العروض والقوالب تمر بمحاكاة صريحة؛ اختبارات v1 التاريخية تبقى خضراء.

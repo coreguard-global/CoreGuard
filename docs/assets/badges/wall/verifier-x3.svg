@@ -38,6 +38,6 @@
 <text x="74" y="45" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="8" fill="#FF8A00" letter-spacing="0.8">CG-VX3/1</text>
 <text x="74" y="60" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#C6CFDA" letter-spacing="0.3">TRIPLE KEY · INDEPENDENT PARITY</text>
 <text x="74" y="74" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#8B95A6">src packages/verifier/index.js</text>
-<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:81f5dfade2afaa0e…</text>
-<!-- CG-WALL/1 src="packages/verifier/index.js" sha256="81f5dfade2afaa0e7682267d170cb0af5378618bfcb60c0df1d572dcf7985e2d" name="VERIFIER X3" suite="CG-VX3/1" -->
+<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:3999f4e964852708…</text>
+<!-- CG-WALL/1 src="packages/verifier/index.js" sha256="3999f4e9648527082d63144ef096f24476be4945dbc604ae065fa15f85754621" name="VERIFIER X3" suite="CG-VX3/1" -->
 </svg>

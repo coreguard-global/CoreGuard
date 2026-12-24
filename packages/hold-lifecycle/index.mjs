@@ -176,8 +176,15 @@ export function createHoldLifecycle({
   }
 
   /**
-   * Authority must be documented AND be the hold's owner or backup owner.
-   * A self-asserted `documented: true` by any other actor is not authority.
+   * PROTOTYPE HARDENING ONLY — NOT AUTHENTICATION.
+   *
+   * `authority` is a caller-supplied plain object in this in-process prototype.
+   * Both `documented: true` and `actorId` are self-asserted and can be forged
+   * by anyone who can call this API. This check only prevents accidental
+   * non-owner release/closure and obvious typos (UNDOCUMENTED_AUTHORITY / 
+   * UNAUTHORIZED_ACTOR). Real documented authority (authenticated actor
+   * identity, signed human approval, tamper-evident audit trail) is NOT built
+   * — see docs/CG-HOLD-1.md.
    */
   function authorityDenial(authority, hold) {
     if (!authority || typeof authority !== "object") return "UNDOCUMENTED_AUTHORITY";
@@ -305,7 +312,8 @@ export function createHoldLifecycle({
       humanQueue: "NOT_PRODUCTION",
       automaticExpiry: "IMPLEMENTED_IN_PROCESS",
       humanEscalation: "IMPLEMENTED_IN_PROCESS",
-      note: "In-process prototype. Not a production service.",
+      authorityModel: "SELF_ASSERTED_PROTOTYPE_HARDENING_NOT_AUTHENTICATION",
+      note: "In-process prototype. Not a production service; authority checks are self-asserted, not authentication.",
     };
   }
 

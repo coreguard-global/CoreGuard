@@ -35,7 +35,7 @@ import {
 import { decideFirewall } from "@coreguard/firewall";
 import { evaluatePolicy } from "@coreguard/policy";
 import { computeCanonicalStateDelta, normalizeExecution } from "@coreguard/trace";
-import { createEvidenceBundle, createReceipt } from "@coreguard/evidence";
+import { createEvidenceBundle, createReceipt, STATE_PINNING_SCHEME_V2 } from "@coreguard/evidence";
 import { verifyReceipt } from "@coreguard/verifier";
 
 export const GUARD_VERSION = "0.1.0";
@@ -145,6 +145,9 @@ export async function authorize(intent, ctx = {}) {
  *    receiptId is recomputed and every check is executed independently.
  *  - provide `trace` (or `adapter` + `txHash`) without a receipt → a receipt
  *    is derived offline from the trace (L2), then verified the same way.
+ *    Derivation REQUIRES an explicit simulation pin `{ blockNumber, blockHash }`
+ *    that differs from the execution block in both hash and number; the derived
+ *    receipt always carries statePinningScheme = CGEP/1:STATEPIN2.
  *
  * @returns {Promise<{verdict, verdictCode, verificationLevel, receiptId,
  *           receipt, checks, requiredMissing, failing}>}
@@ -194,21 +197,31 @@ export async function verify(inputs) {
     const result = policyResult.result === "SATISFIED" ? "VALID" : "INVALID";
 
     // Execution pin comes from the trace itself (blockNumber + blockHash).
-    // A derived receipt has no simulation evidence: when the caller supplies a
-    // real pre-execution simulation pin it is used; otherwise the simulation
-    // pin stays pinned to the same real trace block (never an invented
-    // fixture constant). Callers with a genuine simulation pin pass
-    // `simulation: { blockNumber, blockHash }`.
+    // Derivation NEVER invents a simulation pin or pins it to the execution
+    // block: the caller must supply a genuine pre-execution simulation pin that
+    // differs from execution. A derived receipt is always v2.
     const executionPin = {
       blockNumber: String(trace.blockNumber),
       blockHash: String(trace.blockHash || "").toLowerCase(),
     };
-    const simulationPin = simulationInput
-      ? {
-          blockNumber: String(simulationInput.blockNumber),
-          blockHash: String(simulationInput.blockHash || "").toLowerCase(),
-        }
-      : executionPin;
+    if (!simulationInput || typeof simulationInput !== "object") {
+      throw new TypeError(
+        "guard.verify: simulation pin { blockNumber, blockHash } is required to derive a receipt — refusing to pin simulation to the execution block"
+      );
+    }
+    if (simulationInput.blockNumber === undefined || simulationInput.blockNumber === null ||
+        typeof simulationInput.blockHash !== "string" || simulationInput.blockHash.length === 0) {
+      throw new TypeError("guard.verify: simulation pin must provide blockNumber and blockHash");
+    }
+    const simulationPin = {
+      blockNumber: String(simulationInput.blockNumber),
+      blockHash: String(simulationInput.blockHash || "").toLowerCase(),
+    };
+    if (simulationPin.blockHash === executionPin.blockHash || simulationPin.blockNumber === executionPin.blockNumber) {
+      throw new RangeError(
+        "guard.verify: simulation pin must differ from the execution block in both blockHash and blockNumber"
+      );
+    }
 
     const evidenceBudget = await createEvidenceBundle({
       intentHash,
@@ -238,6 +251,7 @@ export async function verify(inputs) {
       verificationLevel: DEFAULT_VERIFICATION_LEVEL,
       result,
       checks: [],
+      statePinningScheme: STATE_PINNING_SCHEME_V2,
     });
 
     receipt = { receiptId: created.receiptId, ...created.receipt };

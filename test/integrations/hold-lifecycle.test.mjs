@@ -235,6 +235,7 @@ test("hold lifecycle: prototype status is honest", () => {
   assert.equal(s.runMode, "OFFLINE_PROTOTYPE");
   assert.equal(s.automaticExpiry, "IMPLEMENTED_IN_PROCESS");
   assert.equal(s.humanEscalation, "IMPLEMENTED_IN_PROCESS");
+  assert.equal(s.authorityModel, "SELF_ASSERTED_PROTOTYPE_HARDENING_NOT_AUTHENTICATION");
 });
 
 test("agent-gate: hold fields are vocabulary only", () => {
