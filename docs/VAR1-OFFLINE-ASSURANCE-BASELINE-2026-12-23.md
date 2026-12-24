@@ -60,7 +60,7 @@ Probe outcomes:
 
 - `ACCOUNTABLE_OWNER_NOT_ESTABLISHED` - a pinned key is not a named, accountable legal entity or an authority scope.
 - `CLOCK_ANCHOR_MISSING` - the check consults no clock; `issued_at` is chosen and signed by the issuer. A receipt dated 2027-01-01 verifies at a supplied verifier clock of 2026-06-01. Only an external append-only clock or witness turns "signed" into "existed before time T".
-- `KEY_STATUS_FRESHNESS_NOT_ESTABLISHED` - trust and revocation are only as fresh as the keyring snapshot; a later revocation cannot be seen offline without a newer trusted statement.
+- `KEY_STATUS_FRESHNESS_NOT_ESTABLISHED` - trust and revocation are only as fresh as the keyring snapshot; a later revocation cannot be seen offline without a newer trusted statement. A pinned JWKS snapshot digest sealed in an external clock slot can close this gap for that snapshot only (`docs/JWKS-SNAPSHOT-KEY-FRESHNESS.md`).
 - `POLICY_EFFECTIVENESS_NOT_ESTABLISHED` - the record does not prove a policy or control was effective at execution.
 - `GLOBAL_SINGLE_USE_NOT_ESTABLISHED` - the receipt alone cannot show consumption outside the logs the verifier sees.
 - `DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED` - no delivery and no rail movement are proven.

@@ -1,0 +1,21 @@
+{
+  "spec": "CG-VAR1-JWKS-SNAPSHOT-ANCHOR/1",
+  "subject": "sha256 of a canonical JWKS response",
+  "leaf_encoding": "metrecept-clock-external-leaf/v1 (sha256('metrecept-clock-external-leaf/v1' || digest32))",
+  "tree": "rfc6962-sha256",
+  "closes": "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED (for the pinned snapshot only)",
+  "requires": [
+    "pinned JWKS digest",
+    "pinned active key id and key value",
+    "clock-anchor evidence for the JWKS digest under a pinned root",
+    "same slot reference as the record body when both are supplied"
+  ],
+  "remains_open": [
+    "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+    "CLOCK_ANCHOR_MISSING",
+    "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+    "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+    "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED"
+  ],
+  "boundary": "The digest proves snapshot bytes only; it is not identity, authority, or revocation proof."
+}

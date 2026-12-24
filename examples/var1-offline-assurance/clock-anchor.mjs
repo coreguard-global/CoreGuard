@@ -219,6 +219,172 @@ export function verifyClockAnchorEvidence(evidence, options = {}) {
   };
 }
 
+export const JWKS_SNAPSHOT_SPEC = "CG-VAR1-JWKS-SNAPSHOT-ANCHOR/1";
+
+/** Stable JSON: sorted keys, so the same JWKS bytes always digest the same way. */
+export function stableStringify(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
+  return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + stableStringify(value[key])).join(",") + "}";
+}
+
+/** SHA-256 over the canonical form of a JWKS response (returns `sha256:<hex>`). */
+export function canonicalJwksDigest(jwks) {
+  if (!jwks || typeof jwks !== "object") throw new TypeError("jwks must be an object");
+  if (!Array.isArray(jwks.keys)) throw new TypeError("jwks.keys must be an array");
+  return "sha256:" + createHash("sha256").update(stableStringify(jwks), "utf8").digest("hex");
+}
+
+/**
+ * Verify that a pinned JWKS snapshot digest was sealed in an external clock
+ * slot, so key status can be bounded by a time the issuer does not control.
+ *
+ * `input` may carry `jwks` (the response), `jwks_digest` (its pinned digest),
+ * `clock_anchor_evidence` (a clock-anchor evidence object for that digest) and
+ * `active_kid`. `options` pins the expected digest, root, slot, kid and key
+ * value. Returns a verdict; it never contacts the network or reads a clock.
+ */
+export function verifyJwksSnapshotAnchor(input = {}, options = {}) {
+  const issues = [];
+  const jwks = input?.jwks ?? input?.jwks_snapshot ?? input?.snapshot ?? input?.keyring_snapshot ?? null;
+  let jwksDigest =
+    input?.jwks_digest ??
+    input?.snapshot_digest ??
+    input?.subject_jwks_digest ??
+    options.jwksDigest ??
+    options.expectedDigest ??
+    null;
+  if (jwksDigest !== null && typeof jwksDigest === "string" && !jwksDigest.startsWith("sha256:")) {
+    jwksDigest = "sha256:" + jwksDigest;
+  }
+  if (jwksDigest === null && jwks) {
+    try {
+      jwksDigest = canonicalJwksDigest(jwks);
+    } catch {
+      issues.push("JWKS_SNAPSHOT_INVALID");
+    }
+  }
+
+  let jwksDigestHex = null;
+  if (jwksDigest !== null) {
+    try {
+      jwksDigestHex = digestBytesHex(jwksDigest);
+    } catch {
+      issues.push("JWKS_DIGEST_INVALID");
+    }
+  } else {
+    issues.push("JWKS_DIGEST_MISSING");
+  }
+
+  const pinnedDigest = options.pinnedDigest ?? options.pinnedJwksDigest ?? null;
+  let pinnedDigestMatches = null;
+  if (pinnedDigest !== null) {
+    try {
+      pinnedDigestMatches = digestBytesHex(pinnedDigest) === jwksDigestHex;
+      if (!pinnedDigestMatches) issues.push("JWKS_DIGEST_NOT_PINNED");
+    } catch {
+      issues.push("PINNED_DIGEST_INVALID");
+    }
+  }
+
+  const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
+  const activeKid = input?.active_kid ?? input?.kid ?? options.activeKid ?? null;
+  const resolvedKid =
+    activeKid ??
+    (keys.length ? keys.find((key) => key?.status !== "retired")?.kid ?? keys[0]?.kid : null);
+  const pinnedKid = options.pinnedKid ?? null;
+  let keyPinned = pinnedKid === null;
+  if (pinnedKid !== null) {
+    if (resolvedKid !== pinnedKid) {
+      issues.push("JWKS_ACTIVE_KID_NOT_PINNED");
+      keyPinned = false;
+    } else {
+      const jwk = keys.find((key) => key?.kid === resolvedKid);
+      if (!jwk) {
+        issues.push("JWKS_KEY_NOT_FOUND");
+        keyPinned = false;
+      } else {
+        if (options.pinnedKeyX !== undefined && jwk.x !== options.pinnedKeyX) {
+          issues.push("JWKS_KEY_VALUE_NOT_PINNED");
+          keyPinned = false;
+        } else {
+          keyPinned = true;
+        }
+      }
+    }
+  }
+
+  const evidence =
+    input?.clock_anchor_evidence ??
+    input?.evidence ??
+    (input && typeof input.spec === "string" && input.subject_body_digest !== undefined ? input : null);
+  const sameSlotAs = options.sameSlotAs ?? options.bodySlot ?? null;
+  const expectedSlot = options.expectedSlot ?? null;
+  let evidenceResult = null;
+  if (!evidence) {
+    issues.push("CLOCK_ANCHOR_EVIDENCE_MISSING");
+  } else {
+    evidenceResult = verifyClockAnchorEvidence(evidence, {
+      bodyDigest: jwksDigest ?? undefined,
+      receiptId: options.receiptId,
+      pinnedRootHash: options.pinnedRootHash,
+    });
+    if (!evidenceResult.ok) issues.push(...evidenceResult.issues.map((issue) => "CLOCK_" + issue));
+    if (sameSlotAs !== null && evidence.slot_reference !== sameSlotAs) issues.push("SLOT_NOT_SAME_AS_BODY");
+    if (expectedSlot !== null && evidence.slot_reference !== expectedSlot) issues.push("SLOT_REFERENCE_MISMATCH");
+  }
+
+  const anchored = evidenceResult?.closes_clock_anchor_missing === true;
+  const closes =
+    issues.length === 0 &&
+    anchored &&
+    (pinnedDigest === null || pinnedDigestMatches === true) &&
+    (pinnedKid === null || keyPinned);
+
+  const remainingGaps = closes
+    ? [
+        "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+        "CLOCK_ANCHOR_MISSING",
+        "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+        "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+        "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+      ]
+    : [
+        "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+        "CLOCK_ANCHOR_MISSING",
+        "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED",
+        "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+        "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+        "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+      ];
+
+  return {
+    ok: issues.length === 0 && anchored,
+    issues,
+    spec: JWKS_SNAPSHOT_SPEC,
+    jwks_digest: jwksDigest,
+    jwks_digest_hex: jwksDigestHex,
+    active_kid: resolvedKid,
+    pinned_digest_matches: pinnedDigestMatches,
+    key_pinned: keyPinned,
+    slot_reference: evidence?.slot_reference ?? null,
+    clock_anchor_status: evidenceResult?.clock_anchor_status ?? "NOT_CHECKED",
+    closes_key_status_freshness: closes,
+    key_status_freshness_status: closes
+      ? "KEY_STATUS_ANCHORED_UNDER_PINNED_SNAPSHOT"
+      : anchored
+        ? "KEY_NOT_PINNED_OR_DIGEST_MISMATCH"
+        : "NOT_ANCHORED",
+    remaining_gaps: remainingGaps,
+    boundary:
+      "A pinned JWKS snapshot sealed under an external clock bounds key status for that snapshot only. Revocation or key changes after the snapshot remain unknown, and the digest proves the snapshot bytes, not the identity or authority behind the key.",
+  };
+}
+
+export const verifyKeyStatusFreshness = verifyJwksSnapshotAnchor;
+export const computeJwksSnapshotVerdict = verifyJwksSnapshotAnchor;
+export const checkJwksSnapshotAnchor = verifyJwksSnapshotAnchor;
+
 function decodeFixtureOts(b64) {
   if (typeof b64 !== "string") return { error: "OTS_MISSING" };
   const bytes = Buffer.from(b64, "base64");
@@ -396,12 +562,49 @@ export function loadFixtureAnchorCapture(file = FIXTURE_ANCHOR_CAPTURE_PATH) {
 function main(argv) {
   const usageError = (message) => {
     process.stderr.write(
-      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file]\n" +
+      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file] | --verify-jwks-snapshot [file]\n" +
         message +
         "\n",
     );
     return 2;
   };
+  if (argv[0] === "--verify-jwks-snapshot") {
+    if (argv.length > 2 && !argv.includes("--root") && !argv.includes("--digest") && !argv.includes("--slot") && !argv.includes("--same-slot") && !argv.includes("--kid") && !argv.includes("--key-x")) {
+      return usageError("--verify-jwks-snapshot accepts optional file plus options");
+    }
+    const fileToken = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
+    const file = fileToken ? path.resolve(fileToken) : null;
+    let input;
+    if (file) {
+      try {
+        input = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (error) {
+        return usageError("cannot read snapshot: " + error.message);
+      }
+    } else {
+      input = {};
+    }
+    const getOption = (name) => {
+      const idx = argv.indexOf(name);
+      return idx >= 0 ? argv[idx + 1] : null;
+    };
+    const options = {};
+    const root = getOption("--root");
+    if (root) options.pinnedRootHash = root;
+    const digest = getOption("--digest");
+    if (digest) options.pinnedDigest = digest;
+    const slot = getOption("--slot");
+    if (slot) options.expectedSlot = slot;
+    const sameSlot = getOption("--same-slot");
+    if (sameSlot) options.sameSlotAs = sameSlot;
+    const kid = getOption("--kid");
+    if (kid) options.pinnedKid = kid;
+    const keyX = getOption("--key-x");
+    if (keyX) options.pinnedKeyX = keyX;
+    const result = verifyJwksSnapshotAnchor(input, options);
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    return result.ok && result.closes_key_status_freshness ? 0 : 1;
+  }
   if (argv[0] === "--verify-fixture-anchor") {
     if (argv.length > 2) return usageError("--verify-fixture-anchor accepts optional file");
     const file = argv[1] ? path.resolve(argv[1]) : FIXTURE_ANCHOR_CAPTURE_PATH;

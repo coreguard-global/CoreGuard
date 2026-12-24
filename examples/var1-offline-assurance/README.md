@@ -227,6 +227,19 @@ Metrecept as the external clock), see in-repo
 `docs/THREE-WAY-BOUNDARY-MATRIX.md` and `spec/three-way-boundary-matrix-v0.1.json`;
 run `node examples/three-way-boundary/run.mjs`.
 
+## JWKS snapshot and key-status freshness
+
+`clock-anchor.mjs` can also verify a pinned JWKS snapshot digest sealed in an
+external clock slot. This bounds key status for that snapshot only; it does not
+prove identity, authority or later revocation. Run:
+
+```text
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-jwks-snapshot <snapshot.json>
+```
+
+Design and boundary: `docs/JWKS-SNAPSHOT-KEY-FRESHNESS.md` and
+`spec/jwks-snapshot-anchor-v0.1.json`.
+
 ## External assurance
 
 As agreed with Metrecept in the thread, with no broader claim: the free baseline
