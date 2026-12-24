@@ -58,8 +58,13 @@ Current result: **12/12 probes as expected, 11 established-offline facts,
 - `var1-assurance-handoff.zip` - the committed handoff archive (23,709 bytes,
   sha256 `895db6deba90d7bf07f98255bbbbee7d74ceefe0d31d88f5eb03073dc6415ab0`).
 - `clock-anchor.mjs`, `clock-anchor-request.json` - external Merkle clock leaf
-  request and offline RFC 6962 inclusion-proof verifier.
+  request and offline RFC 6962 inclusion-proof verifier. The request now uses
+  Metrecept's published external-leaf encoding (sha256 `30cd6d9a...`).
+- `metrecept-exhibit.mjs`, `metrecept-clock-exhibit.json` - offline verifier and
+  captured evidence for Metrecept's live slot `20261222T23Z` exhibit (capture
+  sha256 `ce650c297175f0aef632a6a957c4caf2c6094f246ff2fc35fc4590fc082bb8cc`).
 - `README.md` - this file.
+- Digest mapping note for ACP #340: `docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md`.
 
 `.gitattributes` pins `examples/var1-offline-assurance/** -text` so a Windows
 checkout cannot turn LF fixtures or the archive bytes into CRLF.
@@ -140,18 +145,54 @@ clock.
 
 ## Clock anchor request and proof verifier
 
-`clock-anchor-request.json` names the exact leaf for the synthetic fixture:
-the raw 32 bytes of `body_digest=sha256:ac271dbc...4cef90`, with its RFC 6962
-leaf hash. `clock-anchor.mjs` verifies a returned slot reference and inclusion
-proof against that digest and, when a pinned provider root hash is supplied,
-closes `CLOCK_ANCHOR_MISSING` for this record only. The other five VAR/1 gaps
-stay open. Without a pinned root the proof is consistent but the root is not
+`clock-anchor-request.json` names the exact leaf for the synthetic fixture
+`body_digest=sha256:ac271dbc...4cef90` using Metrecept's published external-leaf
+encoding: `leaf = SHA-256('metrecept-clock-external-leaf/v1' || digest32)`
+(`d213051b20c129aa8a742719501adad349c30e5060ca736dfd047d8abd96c034`), then the
+RFC 6962 tree leaf hash `SHA-256(0x00 || leaf)`
+(`efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674`). The request
+sha256 is `30cd6d9a6d4eb554d35677a9a2c1b2520c63e85ced2be37382b0e693fbc9c3dc`.
+`clock-anchor.mjs` verifies a returned slot reference and inclusion proof
+against that digest and, when a pinned provider root hash is supplied, closes
+`CLOCK_ANCHOR_MISSING` for this record only. The other five VAR/1 gaps stay
+open. Without a pinned root the proof is consistent but the root is not
 trusted; the tool says so. No credential is stored in this repository.
 
 ```text
 node examples/var1-offline-assurance/clock-anchor.mjs --request
 node examples/var1-offline-assurance/clock-anchor.mjs --verify-evidence <evidence.json> --root <hex>
 ```
+
+## Metrecept live clock exhibit
+
+Metrecept's follow-up on `agentic-commerce-protocol#340` (comment
+`7974162014`) points at slot `20261222T23Z`. The capture
+`metrecept-clock-exhibit.json` records the public responses and the verifier
+`metrecept-exhibit.mjs` checks them offline:
+
+- the EdDSA receipt JWS from `/v1/public/demo/receipts` hashes to
+  `a23783e0c7f8ff3cd1ccc85e33d69c212152f9c0ea6c816a72e48e46f35ff152` and its
+  signature verifies under the active JWKS key `M-PUkB...VrM` (SPKI sha256
+  `ffcb07e1...`); the payload is `cache_miss`, `synthetic=true`,
+  `mock_provider`, so this is provider-owned demo evidence, not a production
+  payment;
+- the leaf is `f09d9916...89d26`, the single-leaf RFC 6962 root is
+  `78a57f49...4975f`, and the empty proof with `leaf_count: 1` verifies;
+- all three OTS attestation headers carry root `78a57f49...4975f`; alice and
+  bob attest block `981250`; the captured Blockstream statuses report both
+  calendar transactions (`c56006cb...75b0a`, `dc49ea8c...53b355`) confirmed in
+  block `981250` under one block hash. OTS block-header validation itself needs
+  an OTS/Bitcoin verifier, which this offline tool is not.
+
+```text
+node examples/var1-offline-assurance/metrecept-exhibit.mjs
+node examples/var1-offline-assurance/metrecept-exhibit.mjs --verify-exhibit <capture.json>
+```
+
+This closes `CLOCK_ANCHOR_MISSING` for that exhibit only. The other five gaps
+stay open; in particular the JWKS is a live snapshot, not a time-anchored key
+status statement. See `docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md` for the carried
+`evidence.record_digest` versus profile-internal digest mapping.
 
 ## External assurance
 

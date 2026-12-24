@@ -26,6 +26,7 @@
  *
  * Exit: 0 verified, 1 invalid, 2 usage/read error.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,11 +35,14 @@ import { leafHash, verifyInclusionProof } from "../../ops/production/integration
 import { VAR1_RECEIPT_ID } from "./assurance.mjs";
 
 export const CLOCK_ANCHOR_REQUEST_SPEC = "CG-VAR1-CLOCK-ANCHOR-REQUEST/1";
+export const METRECEPT_EXTERNAL_LEAF_PREFIX = "metrecept-clock-external-leaf/v1";
+export const METRECEPT_EXTERNAL_LEAF_ALGO = "sha256('metrecept-clock-external-leaf/v1' || digest32)";
 export const CLOCK_ANCHOR_EVIDENCE_SPEC = "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1";
 export const ANCHORED_BODY_DIGEST =
   "sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90";
 export const ANCHORED_LEAF_BYTES_HEX =
   "ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90";
+export const ANCHORED_PROVIDER_LEAF_HEX = providerExternalLeaf(ANCHORED_LEAF_BYTES_HEX);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CLOCK_ANCHOR_REQUEST_PATH = path.join(HERE, "clock-anchor-request.json");
@@ -49,6 +53,14 @@ export function digestBytesHex(value) {
   const raw = value.startsWith("sha256:") ? value.slice("sha256:".length) : value;
   if (!/^[0-9a-f]{64}$/i.test(raw)) throw new TypeError("digest must be 64 hex characters");
   return raw.toLowerCase();
+}
+
+/** Metrecept external leaf value: SHA-256("metrecept-clock-external-leaf/v1" || digest32). */
+export function providerExternalLeaf(digestHex) {
+  const raw = digestBytesHex(digestHex);
+  return createHash("sha256")
+    .update(Buffer.concat([Buffer.from(METRECEPT_EXTERNAL_LEAF_PREFIX, "ascii"), Buffer.from(raw, "hex")]))
+    .digest("hex");
 }
 
 export function buildClockAnchorRequest() {
@@ -62,9 +74,11 @@ export function buildClockAnchorRequest() {
     },
     leaf: {
       description:
-        "Seal the raw 32 bytes of the receipt body digest. leaf_bytes_hex is the exact leaf input; RFC 6962 leaf hash is SHA-256(0x00 || leaf).",
-      leaf_bytes_hex: ANCHORED_LEAF_BYTES_HEX,
-      rfc6962_leaf_hash: leafHash(ANCHORED_LEAF_BYTES_HEX),
+        "Metrecept external leaf: SHA-256('metrecept-clock-external-leaf/v1' || raw 32-byte digest), then RFC 6962 tree leaf hash SHA-256(0x00 || leaf). Confirmed against the live 20261222T23Z exhibit.",
+      subject_digest_hex: ANCHORED_LEAF_BYTES_HEX,
+      leaf_encoding: METRECEPT_EXTERNAL_LEAF_ALGO,
+      leaf_bytes_hex: ANCHORED_PROVIDER_LEAF_HEX,
+      rfc6962_leaf_hash: leafHash(ANCHORED_PROVIDER_LEAF_HEX),
     },
     expected_response_fields: {
       evidence_spec: CLOCK_ANCHOR_EVIDENCE_SPEC,
@@ -93,6 +107,7 @@ export function buildClockAnchorRequest() {
     constraints: [
       "No credential is stored in this repository or request.",
       "The real leaf endpoint is authenticated; sealing is pending a scoped key or provider-run pilot.",
+      "The leaf value uses Metrecept's published domain prefix; tree inclusion uses RFC 6962 SHA-256(0x00 || leaf).",
       "Inclusion proves the leaf was in a tree with that root; it does not prove delivery, authority or policy.",
     ],
   };
@@ -121,7 +136,7 @@ export function verifyClockAnchorEvidence(evidence, options = {}) {
   }
   let leafBytesHex = null;
   try {
-    leafBytesHex = digestBytesHex(expectedBodyDigest);
+    leafBytesHex = providerExternalLeaf(expectedBodyDigest);
   } catch {
     issues.push("EXPECTED_BODY_DIGEST_INVALID");
   }
@@ -194,7 +209,7 @@ export function verifyClockAnchorEvidence(evidence, options = {}) {
           "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
         ],
     boundary:
-      "Inclusion in an external tree proves the leaf was committed under that root. Root trust, the provider's accountable signature and the clock value come from the external provider; delivery, authority and policy remain unproven.",
+      "Inclusion in an external tree proves the leaf was committed under that root. The leaf value is SHA-256('metrecept-clock-external-leaf/v1' || raw digest32) and the tree is RFC 6962. Root trust, the provider's accountable signature and the clock value come from the external provider; delivery, authority and policy remain unproven.",
   };
 }
 

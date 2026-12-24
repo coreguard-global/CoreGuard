@@ -18,9 +18,11 @@ import {
 import {
   ANCHORED_BODY_DIGEST,
   ANCHORED_LEAF_BYTES_HEX,
+  ANCHORED_PROVIDER_LEAF_HEX,
   buildClockAnchorRequest,
   CLOCK_ANCHOR_EVIDENCE_SPEC,
   CLOCK_ANCHOR_REQUEST_PATH,
+  METRECEPT_EXTERNAL_LEAF_ALGO,
   verifyClockAnchorEvidence,
 } from "../../examples/var1-offline-assurance/clock-anchor.mjs";
 import { leafHash, nodeHash } from "../../ops/production/integrations/witness.mjs";
@@ -133,10 +135,12 @@ test("VAR1 clock anchor: request binds the receipt body digest and RFC 6962 proo
   assert.deepEqual(committed, request, "committed clock-anchor-request.json must match the builder");
   assert.equal(request.record.receipt_id, VAR1_RECEIPT_ID);
   assert.equal(request.record.body_digest, ANCHORED_BODY_DIGEST);
-  assert.equal(request.leaf.leaf_bytes_hex, ANCHORED_LEAF_BYTES_HEX);
-  assert.equal(request.leaf.rfc6962_leaf_hash, leafHash(ANCHORED_LEAF_BYTES_HEX));
+  assert.equal(request.leaf.subject_digest_hex, ANCHORED_LEAF_BYTES_HEX);
+  assert.equal(request.leaf.leaf_encoding, METRECEPT_EXTERNAL_LEAF_ALGO);
+  assert.equal(request.leaf.leaf_bytes_hex, ANCHORED_PROVIDER_LEAF_HEX);
+  assert.equal(request.leaf.rfc6962_leaf_hash, leafHash(ANCHORED_PROVIDER_LEAF_HEX));
 
-  const h0 = leafHash(ANCHORED_LEAF_BYTES_HEX);
+  const h0 = leafHash(ANCHORED_PROVIDER_LEAF_HEX);
   const h1 = leafHash("11".repeat(32));
   const h2 = leafHash("22".repeat(32));
   const h3 = leafHash("33".repeat(32));
@@ -148,7 +152,7 @@ test("VAR1 clock anchor: request binds the receipt body digest and RFC 6962 proo
     provider: "synthetic-pilot-only",
     receipt_id: VAR1_RECEIPT_ID,
     subject_body_digest: ANCHORED_BODY_DIGEST,
-    leaf_bytes_hex: ANCHORED_LEAF_BYTES_HEX,
+    leaf_bytes_hex: ANCHORED_PROVIDER_LEAF_HEX,
     slot_reference: "synthetic-pilot:slot-42",
     anchored_at: "2026-06-01T00:00:00Z",
     tree: { tree_size: 4, root_hash: root },

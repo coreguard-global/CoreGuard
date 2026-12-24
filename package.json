@@ -140,7 +140,8 @@
     "sbom:write": "node scripts/sbom.mjs --write",
     "sbom:check": "node scripts/sbom.mjs --check",
     "ci:map:write": "node scripts/ci-map.mjs --write",
-    "ci:map:check": "node scripts/ci-map.mjs --check"
+    "ci:map:check": "node scripts/ci-map.mjs --check",
+    "var1:exhibit": "node examples/var1-offline-assurance/metrecept-exhibit.mjs"
   },
   "engines": {
     "node": ">=18"

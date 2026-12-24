@@ -16,8 +16,9 @@ Code: `examples/var1-offline-assurance/` (see its README). Evidence:
 `examples/var1-offline-assurance/baseline.json` (sha256
 `3e7703b88b96d9b3c6c1043d6ce82f50b4d8e5abaaa40ced53b97115f8ccfcdf`). Runner:
 `node examples/var1-offline-assurance/run.mjs` (check) and `--write`. Tests:
-`test/integrations/var1-offline-assurance.test.mjs` (6 tests) and
-`test/integrations/var1-assurance-handoff.test.mjs` (4 tests).
+`test/integrations/var1-offline-assurance.test.mjs` (6 tests),
+`test/integrations/var1-assurance-handoff.test.mjs` (4 tests) and
+`test/integrations/var1-metrecept-exhibit.test.mjs` (4 tests).
 
 This is a free public baseline. It is not a Metrecept report, not an
 NDA-scoped engagement, not a certification, not a legal opinion, and not
@@ -124,15 +125,29 @@ or archive bytes.
 ## Clock anchor request and proof verifier
 
 `examples/var1-offline-assurance/clock-anchor-request.json` names the exact
-external leaf for the synthetic fixture: the raw 32 bytes of
-`body_digest=sha256:ac271dbc...4cef90`, with its RFC 6962 leaf hash.
-`clock-anchor.mjs` verifies a returned slot reference and inclusion proof
-against that digest. With a pinned provider root hash it closes
-`CLOCK_ANCHOR_MISSING` for this record only and leaves the other five VAR/1
-gaps open. Without a pinned root it reports
+external leaf for the synthetic fixture `body_digest=sha256:ac271dbc...4cef90`
+under Metrecept's published encoding
+`SHA-256('metrecept-clock-external-leaf/v1' || digest32)`: leaf
+`d213051b...c034`, RFC 6962 leaf hash `efca2108...3674`, request sha256
+`30cd6d9a...c3dc`. `clock-anchor.mjs` verifies a returned slot reference and
+inclusion proof against that digest. With a pinned provider root hash it
+closes `CLOCK_ANCHOR_MISSING` for this record only and leaves the other five
+VAR/1 gaps open. Without a pinned root it reports
 `INCLUSION_PROOF_CONSISTENT_ROOT_NOT_PINNED`. No credential is stored in the
 repository; the real leaf endpoint is authenticated and the synthetic pilot
 still needs a scoped key or a provider-run sealing step.
+
+Metrecept's live slot `20261222T23Z` exhibit is captured in
+`examples/var1-offline-assurance/metrecept-clock-exhibit.json` and verified
+offline by `metrecept-exhibit.mjs`: receipt JWS sha256 `a23783e0...ff152`,
+EdDSA signature under active key `M-PUkB...VrM`, external leaf `f09d9916...89d26`,
+single-leaf RFC 6962 root `78a57f49...4975f`, OTS proofs over that root, and
+captured Blockstream statuses for both calendar transactions in block `981250`.
+The exhibit is a provider-owned synthetic demo receipt (`synthetic=true`,
+`mock_provider`). It closes `CLOCK_ANCHOR_MISSING` for that exhibit only; the
+other five gaps stay open. The carried-octet versus profile-internal digest
+mapping requested in `agentic-commerce-protocol#340` is recorded in
+`docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md`.
 
 ## External assurance naming
 
@@ -174,5 +189,5 @@ engagement or endorsement.
 `node examples/var1-offline-assurance/handoff.mjs --write`, then
 `node examples/var1-offline-assurance/handoff.mjs`, then
 `node examples/var1-offline-assurance/clock-anchor.mjs --request --write`,
-then
-`node --test test/integrations/var1-offline-assurance.test.mjs test/integrations/var1-assurance-handoff.test.mjs`.
+then `node examples/var1-offline-assurance/metrecept-exhibit.mjs`, then
+`node --test test/integrations/var1-offline-assurance.test.mjs test/integrations/var1-assurance-handoff.test.mjs test/integrations/var1-metrecept-exhibit.test.mjs`.

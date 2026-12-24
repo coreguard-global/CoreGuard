@@ -7,9 +7,11 @@
     "body_digest": "sha256:ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90"
   },
   "leaf": {
-    "description": "Seal the raw 32 bytes of the receipt body digest. leaf_bytes_hex is the exact leaf input; RFC 6962 leaf hash is SHA-256(0x00 || leaf).",
-    "leaf_bytes_hex": "ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
-    "rfc6962_leaf_hash": "a0b6aaa4c9702af33c14576848223961d228b19f5714401bba54cdabb4a054a1"
+    "description": "Metrecept external leaf: SHA-256('metrecept-clock-external-leaf/v1' || raw 32-byte digest), then RFC 6962 tree leaf hash SHA-256(0x00 || leaf). Confirmed against the live 20261222T23Z exhibit.",
+    "subject_digest_hex": "ac271dbc5681d2a719f22fc248efe0df89fe8cfb86df526e35291b21ad4cef90",
+    "leaf_encoding": "sha256('metrecept-clock-external-leaf/v1' || digest32)",
+    "leaf_bytes_hex": "d213051b20c129aa8a742719501adad349c30e5060ca736dfd047d8abd96c034",
+    "rfc6962_leaf_hash": "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674"
   },
   "expected_response_fields": {
     "evidence_spec": "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
@@ -38,6 +40,7 @@
   "constraints": [
     "No credential is stored in this repository or request.",
     "The real leaf endpoint is authenticated; sealing is pending a scoped key or provider-run pilot.",
+    "The leaf value uses Metrecept's published domain prefix; tree inclusion uses RFC 6962 SHA-256(0x00 || leaf).",
     "Inclusion proves the leaf was in a tree with that root; it does not prove delivery, authority or policy."
   ]
 }
