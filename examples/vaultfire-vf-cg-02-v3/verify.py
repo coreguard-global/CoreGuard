@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """VF-CG-02 v3 independent differential verifier (stdlib only).
 
 Computes decisions from pinned authority stores + inputs. Does NOT read

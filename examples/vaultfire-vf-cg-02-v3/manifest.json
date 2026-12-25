@@ -4,13 +4,13 @@
   "synthetic": true,
   "note": "SHA-256 over raw published file bytes as stored (no reformatting). The immutable public commit is the git commit that adds these files. The verifier checks these hashes at runtime before using any authority record.",
   "files": {
-    "README.md": "sha256:b9b8a8c518f81db9e169d5ec006549bb672293d471cf9e0dcf9aef94761027ff",
-    "wire-format-v3.schema.json": "sha256:4a56d6ec989f5bbbabcdae5663cbe5ffb6c54e5408f92a6eec9135c0fa5dfbb0",
+    "README.md": "sha256:cfaa387e039145c273b2c4a50dd3bce065faa23b6b8efa0d665a9d63dc92ce23",
+    "wire-format-v3.schema.json": "sha256:0e084bc64c600ed16baec44d54a0d05e139428da938bc2d64f35f16715eb06c6",
     "authority-status-active.json": "sha256:17280e064ec256b5be710fa9292f921e99b86929eeb50131623f2e009cdaf7d9",
     "authority-status-revoked.json": "sha256:2d1cbad9e843f0ede8d6daf1f32bdf2cfb3b057dace953e8cfbde57d880ad770",
     "bundle.json": "sha256:0f3029f53d1b3be64135ccbe4fbd552a6a87e17d48e7f05c13f5f622dc7ef167",
-    "verify.mjs": "sha256:e8babef1030dde69414fd0be1cd8b4ef2ea1135988ef7c864bc4768bf530dfe2",
-    "build.mjs": "sha256:13d0df8dff2b79255aabb58ea5d57813f7f221b7c790ad27667f68c26bd4966d",
-    "verify.py": "sha256:7f939d8120386cd291a7f76a32ac6b3977593116136f836e09a0268d719dd51c"
+    "verify.mjs": "sha256:60d848cdb847468cc1ebcb517e9fecea6bdf67e71068043bda3f09c43768c8e6",
+    "build.mjs": "sha256:570c6f2d50fc9c6afeb8e7ba327305ef9d4c26ca502ff5168498ed3b8d9d7513",
+    "verify.py": "sha256:85607f5f417a0b132824e3653f9ffbe2a039d7b86dca02984e06441b8398950a"
   }
 }

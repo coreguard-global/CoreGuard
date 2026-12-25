@@ -1,4 +1,4 @@
-﻿# VF-CG-02 v3 - Pinned Synthetic Authority-Lifecycle Fixture (synthetic, offline)
+# VF-CG-02 v3 - Pinned Synthetic Authority-Lifecycle Fixture (synthetic, offline)
 
 **Independent Evaluation of a Pinned Synthetic Authority-Lifecycle Fixture.**
 

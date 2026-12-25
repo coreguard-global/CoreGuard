@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "VF-CG-02 v3 synthetic authority-lifecycle bundle (format-only, offline)",
   "type": "object",
