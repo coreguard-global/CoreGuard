@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs';
+import fs from 'node:fs';
 import { evaluateCase } from '../../examples/x402-payment-assurance/verify.mjs';
 import { issueDecisionReceipt, digestObject, verifyDecisionReceipt, createFileReplayGuard } from './index.mjs';
 

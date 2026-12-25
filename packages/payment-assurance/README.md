@@ -1,4 +1,4 @@
-﻿# @coreguard/payment-assurance (reference)
+# @coreguard/payment-assurance (reference)
 
 Deterministic, fail-closed **payment retry / re-sign assurance** reference (synthetic/offline).
 
