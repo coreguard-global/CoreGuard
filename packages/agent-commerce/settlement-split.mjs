@@ -61,9 +61,9 @@ function fail(verdict, code, extra = {}) {
  *                                 currency, sellerNetCents, platformFeeCents,
  *                                 settlementMode, allocations, forwarded?
  * @param {object} [input.secondHop] receiptId, follows, amountCents, settledAt
- * @param {{now?: string}} [options]
+ * @param {{now?: string, clockSource?: string}} [options]
  */
-export function verifySettlementSplit(input, options = {}) {
+function verifySettlementSplitCore(input, options = {}) {
   const now = options.now ?? new Date().toISOString();
   if (!input || typeof input !== "object" || !input.approved || !input.execution) {
     return fail(SPLIT_VERDICTS.INVALID, SPLIT_CODES.MALFORMED_SPLIT);
@@ -257,4 +257,24 @@ export function verifySettlementSplit(input, options = {}) {
     settlementMode: "FORWARDED",
     ...age,
   };
+}
+
+function resolveEvaluationClock(options = {}) {
+  const supplied = options.now !== undefined && options.now !== null;
+  const evaluationInstant = supplied ? options.now : new Date().toISOString();
+  const clockSource =
+    typeof options.clockSource === "string" && options.clockSource.length > 0
+      ? options.clockSource
+      : supplied
+        ? "caller-supplied"
+        : "verifier-local";
+  return { evaluationInstant, clockSource };
+}
+
+/** Verify a split-aware execution echo at a named evaluation instant. */
+export function verifySettlementSplit(input, options = {}) {
+  const opts = options && typeof options === "object" && !Array.isArray(options) ? options : {};
+  const clock = resolveEvaluationClock(opts);
+  const result = verifySettlementSplitCore(input, { ...opts, now: clock.evaluationInstant });
+  return { ...result, evaluationInstant: clock.evaluationInstant, clockSource: clock.clockSource };
 }

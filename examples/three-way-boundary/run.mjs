@@ -128,9 +128,15 @@ function checkSplitEvaluation(row, evaluation, label) {
   const issues = [];
   const result = verifySettlementSplit(
     { approved: row.approved, execution: row.execution },
-    { now: evaluation.now },
+    { now: evaluation.now, clockSource: "caller-supplied" },
   );
   const expected = evaluation.expected ?? {};
+  if (result.evaluationInstant !== evaluation.now) {
+    issues.push(`${label}: EVALUATION_INSTANT ${result.evaluationInstant} != ${evaluation.now}`);
+  }
+  if (result.clockSource !== "caller-supplied") {
+    issues.push(`${label}: CLOCK_SOURCE ${result.clockSource} != caller-supplied`);
+  }
   if (result.verdict !== expected.verdict) issues.push(`${label}: VERDICT ${result.verdict} != ${expected.verdict}`);
   if (result.ok !== expected.ok) issues.push(`${label}: OK ${result.ok} != ${expected.ok}`);
   const signal = splitSignal(result);
@@ -177,6 +183,8 @@ export function evaluateSettlementSplitRows(rows) {
       issues.push(...evalIssues);
       rowSummary.evaluations.push({
         now: evaluation.now,
+        evaluationInstant: result.evaluationInstant,
+        clockSource: result.clockSource,
         verdict: result.verdict,
         namedSignal: splitSignal(result),
         codes: result.codes,

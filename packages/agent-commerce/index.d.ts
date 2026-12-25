@@ -1485,9 +1485,11 @@ export interface SettlementSplitResult {
   overdue?: boolean;
   secondHopSettledAt?: string;
   secondHopPendingAtNow?: boolean;
+  evaluationInstant: string;
+  clockSource: string;
 }
 
 export declare function verifySettlementSplit(
   input: SettlementSplitInput,
-  options?: { now?: string },
+  options?: { now?: string; clockSource?: string },
 ): SettlementSplitResult;

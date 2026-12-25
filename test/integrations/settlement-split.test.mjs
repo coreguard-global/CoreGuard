@@ -215,3 +215,24 @@ test("settlement split: a future-dated second hop stays INCOMPLETE until its tim
   assert.equal(beforeFirstHop.ok, false);
   assert.deepEqual(beforeFirstHop.codes, [SPLIT_CODES.SECOND_HOP_TIME_ORDER]);
 });
+
+test("settlement split: prints the evaluation instant and named clock source beside the verdict", () => {
+  const chain = verifySettlementSplit(
+    { approved: approved("FORWARDED"), execution: forwardedExecution() },
+    { now: NOW, clockSource: "hedera:mirror-node:consensus-time" },
+  );
+  assert.equal(chain.evaluationInstant, NOW);
+  assert.equal(chain.clockSource, "hedera:mirror-node:consensus-time");
+  assert.equal(chain.verdict, SPLIT_VERDICTS.INCOMPLETE);
+
+  const caller = verifySettlementSplit(
+    { approved: approved("ATOMIC"), execution: atomicExecution() },
+    { now: NOW },
+  );
+  assert.equal(caller.evaluationInstant, NOW);
+  assert.equal(caller.clockSource, "caller-supplied");
+
+  const local = verifySettlementSplit({ approved: approved("ATOMIC"), execution: atomicExecution() });
+  assert.equal(local.clockSource, "verifier-local");
+  assert.match(local.evaluationInstant, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+});
