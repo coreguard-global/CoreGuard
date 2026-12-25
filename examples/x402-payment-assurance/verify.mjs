@@ -8,6 +8,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 function sha256(buf) { return 'sha256:' + crypto.createHash('sha256').update(buf).digest('hex'); }
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
+function nonEmptyStr(v) { return typeof v === 'string' && v.length > 0; }
 
 function verifyManifestAndFiles(here = HERE) {
   const manifestPath = path.join(here, 'manifest.json');
@@ -30,47 +31,81 @@ function verifyManifestAndFiles(here = HERE) {
   return { ok: errors.length === 0, errors, manifest, manifestSha256 };
 }
 
+function validNewEvidence(ev, now) {
+  // P0 hardening: boolean is NOT evidence. Require structured, bound evidence reference.
+  if (ev === false || ev === null || ev === undefined) return { ok: false, reason: 'NEW_EVIDENCE_REQUIRED' };
+  if (ev === true) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' }; // boolean not accepted
+  if (typeof ev !== 'object' || Array.isArray(ev)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (!nonEmptyStr(ev.source) || !nonEmptyStr(ev.digest) || !isInt(ev.observedAt)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (ev.observedAt > now) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' }; // future observation
+  if (ev.boundToPurchaseId !== undefined && !nonEmptyStr(ev.boundToPurchaseId)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  return { ok: true };
+}
+
 function policyDecision(input) {
-  // Policy layer: explicit, fail-closed. This does NOT prove settlement/finality.
   const auth = input.authorization || {};
   const retry = input.retry || {};
   const now = input.evaluationTime;
 
-  // missing/invalid basics
   for (const k of ['authorizationId','payer','payee','asset','amount','validUntil']) {
     if (auth[k] === undefined || auth[k] === null || auth[k] === '') return { decision: 'HOLD', reason: 'INVALID_AUTHORIZATION' };
   }
   if (!isInt(auth.validUntil) || !isInt(now)) return { decision: 'HOLD', reason: 'INVALID_AUTHORIZATION' };
   if (auth.status === 'REVOKED') return { decision: 'DENY', reason: 'AUTHORIZATION_REVOKED' };
-  if (auth.status === 'EXPIRED' || now > auth.validUntil) return { decision: 'DENY', reason: 'AUTHORIZATION_EXPIRED' };
+  // P0: expiry boundary is fail-closed (at or after validUntil => expired)
+  if (auth.status === 'EXPIRED' || now >= auth.validUntil) return { decision: 'DENY', reason: 'AUTHORIZATION_EXPIRED' };
   if (auth.status !== 'ACTIVE') return { decision: 'HOLD', reason: 'AUTHORIZATION_UNKNOWN' };
 
-  // retry must be bound to same authorized intent
   for (const k of ['payer','payee','asset','amount','authorizationId']) {
     if (retry[k] === undefined || retry[k] === null) return { decision: 'HOLD', reason: 'INVALID_RETRY_REQUEST' };
   }
-  if (retry.authorizationId !== auth.authorizationId) return { decision: 'DENY', reason: 'AUTHORIZATION_BINDING_MISMATCH' };
+  // Intent must always match original authorized intent
   if (retry.payer !== auth.payer || retry.payee !== auth.payee || retry.asset !== auth.asset || String(retry.amount) !== String(auth.amount)) {
     return { decision: 'DENY', reason: 'INTENT_MISMATCH' };
   }
 
-  // duplicate/no-new-evidence guard
-  if (retry.kind === 'same_payload' && input.priorAttempt?.samePayloadHash && retry.payloadHash && retry.payloadHash === input.priorAttempt.samePayloadHash && !input.newEvidence) {
-    return { decision: 'HOLD', reason: 'DUPLICATE_NO_NEW_EVIDENCE' };
+  // duplicate/no-new-evidence guard (covers same_payload and any replay with no new evidence)
+  const samePayload = input.priorAttempt?.samePayloadHash && retry.payloadHash && retry.payloadHash === input.priorAttempt.samePayloadHash;
+  if (samePayload) {
+    const ne = validNewEvidence(input.newEvidence, now);
+    if (!ne.ok) return { decision: 'HOLD', reason: 'DUPLICATE_NO_NEW_EVIDENCE' };
   }
 
-  return null; // policy layer passes; defer to evidence layer
+  return null;
 }
 
 function evidenceDecision(input) {
-  // Evidence layer uses the real CG-X402-RESIGN-EVIDENCE/1 evaluator when a resign-evidence case is supplied.
   const re = input.resignEvidence;
   if (!re) return { decision: 'HOLD', reason: 'MISSING_MONEY_SIDE_EVIDENCE' };
   const evaluated = evaluateResignEvidence(re);
-  // Map to assurance decision
+  const now = input.evaluationTime;
+  const auth = input.authorization || {};
+  const retry = input.retry || {};
+
   if (evaluated.verdict === 'not_landed_proven' && evaluated.resignPermitted === true) {
-    return { decision: 'ALLOW_RETRY', reason: 'NOT_LANDED_PROVEN_AFTER_COVERAGE', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    // P0: engine requires fresh authorization with new validity window.
+    // Allow only when retry presents a fresh authorization (new id, active, not expired, same intent).
+    if (retry.kind !== 'fresh_signature') {
+      return { decision: 'HOLD', reason: 'FRESH_AUTHORIZATION_REQUIRED', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    }
+    const fresh = retry.freshAuthorization;
+    if (!fresh || typeof fresh !== 'object') {
+      return { decision: 'HOLD', reason: 'FRESH_AUTHORIZATION_REQUIRED', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    }
+    if (!nonEmptyStr(fresh.authorizationId) || fresh.authorizationId === auth.authorizationId) {
+      return { decision: 'HOLD', reason: 'FRESH_AUTHORIZATION_REQUIRED', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    }
+    if (fresh.payer !== auth.payer || fresh.payee !== auth.payee || fresh.asset !== auth.asset || String(fresh.amount) !== String(auth.amount)) {
+      return { decision: 'DENY', reason: 'INTENT_MISMATCH', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    }
+    if (fresh.status !== 'ACTIVE' || !isInt(fresh.validUntil) || now >= fresh.validUntil) {
+      return { decision: 'HOLD', reason: 'FRESH_AUTHORIZATION_INVALID', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    }
+    const ne = validNewEvidence(input.newEvidence, now);
+    if (!ne.ok) return { decision: 'HOLD', reason: ne.reason === 'INVALID_NEW_EVIDENCE' ? 'INVALID_NEW_EVIDENCE' : 'NEW_EVIDENCE_REQUIRED', engine: { verdict: evaluated.verdict, action: evaluated.action } };
+    return { decision: 'ALLOW_RETRY_WITH_FRESH_AUTHORIZATION', reason: 'NOT_LANDED_PROVEN_AFTER_COVERAGE', engine: { verdict: evaluated.verdict, action: evaluated.action } };
   }
+
   if (evaluated.verdict === 'landed_failed' && evaluated.newAuthorizationRequired === true) {
     return { decision: 'REQUIRE_NEW_AUTHORIZATION', reason: 'LANDED_FAILED_NEW_AUTH_REQUIRED', engine: { verdict: evaluated.verdict, action: evaluated.action } };
   }
@@ -80,22 +115,19 @@ function evidenceDecision(input) {
   if (evaluated.verdict === 'invalid_attempt') {
     return { decision: 'HOLD', reason: 'INVALID_EVIDENCE', engine: { verdict: evaluated.verdict, action: evaluated.action } };
   }
-  if (evaluated.verdict === 'evidence_conflict' || evaluated.reason === 'evidence_conflict' || (Array.isArray(evaluated.conflicts) && evaluated.conflicts.length > 0)) {
+  if (evaluated.verdict === 'evidence_conflict' || (Array.isArray(evaluated.conflicts) && evaluated.conflicts.length > 0)) {
     return { decision: 'HOLD', reason: 'EVIDENCE_CONFLICT', engine: { verdict: evaluated.verdict, action: evaluated.action } };
   }
   if (evaluated.verdict === 'ambiguous' || evaluated.reason === 'rail_ambiguous' || evaluated.railStatus === 'ambiguous') {
     return { decision: 'HOLD', reason: 'AMBIGUOUS_RAIL_EVIDENCE', engine: { verdict: evaluated.verdict, action: evaluated.action } };
   }
-  // unknown / not_observed / rail_absent_within_coverage / coverage absent / etc => HOLD
   return { decision: 'HOLD', reason: 'OUTCOME_UNKNOWN_HOLD', engine: { verdict: evaluated.verdict, action: evaluated.action } };
 }
 
 export function evaluateCase(testCase) {
   const input = testCase?.inputs ?? {};
-  // Integrity/policy gate first
   const p = policyDecision(input);
   if (p) return p;
-  // Then money-side evidence gate
   return evidenceDecision(input);
 }
 
@@ -107,7 +139,7 @@ export function verifyBundle(bundle, here = HERE) {
   if (bundle?.schema !== 'coreguard.payment-assurance.v1.bundle/1') errors.push('bad schema');
   if (bundle?.synthetic !== true) errors.push('synthetic must be true');
   const cases = Array.isArray(bundle?.cases) ? bundle.cases : [];
-  const required = ['case-01-not-landed-allow-retry','case-02-unknown-outcome-hold','case-03-settled-confirmed-deny-retry','case-04-landed-failed-require-new-auth','case-05-result-text-success-not-evidence','case-06-rail-absent-short-coverage-hold','case-07-amount-mismatch-deny','case-08-payee-mismatch-deny','case-09-expired-authorization-deny','case-10-duplicate-no-new-evidence-hold','case-11-ambiguous-rail-hold','case-12-conflict-hold'];
+  const required = ['case-01-not-landed-fresh-auth-allow','case-02-unknown-outcome-hold','case-03-settled-confirmed-deny-retry','case-04-landed-failed-require-new-auth','case-05-result-text-success-not-evidence','case-06-rail-absent-short-coverage-hold','case-07-amount-mismatch-deny','case-08-payee-mismatch-deny','case-09-expired-authorization-deny','case-10-duplicate-no-new-evidence-hold','case-11-ambiguous-rail-hold','case-12-conflict-hold','case-13-expiry-boundary-deny','case-14-fresh-auth-missing-hold'];
   const ids = cases.map(c=>c.id);
   for (const r of required) if (!ids.includes(r)) errors.push('missing '+r);
   for (const c of cases) {
