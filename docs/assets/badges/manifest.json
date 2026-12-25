@@ -1,8 +1,8 @@
 {
   "schema": "CG-BADGES/1",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-25T18:49:29.286Z",
-  "gitCommit": "be91c0025e81cdf720cb3ff705888fc833e77f22",
+  "measuredAtUtc": "2026-12-25T19:10:19Z",
+  "gitCommit": "342b7f42afdcb7e023121a361beec17ac26505dd",
   "badges": [
     {
       "id": "tests",
@@ -22,7 +22,7 @@
       "id": "docs",
       "file": "state-docs.svg",
       "label": "docs-node",
-      "value": "143 executed · 91 skipped",
+      "value": "144 executed · 91 skipped",
       "source": "docs/state-snapshot.json#docsNode"
     }
   ]
