@@ -56,12 +56,20 @@ export const HOLD_FIELDS = Object.freeze([
 export function holdLifecycleStatus() {
   return {
     version: HOLD_LIFECYCLE_VERSION,
-    runMode: "OFFLINE_PROTOTYPE",
-    automaticExpiry: "NOT_BUILT",
-    humanEscalation: "NOT_BUILT",
-    namedOwner: "NOT_BUILT",
-    documentedAuthority: "NOT_BUILT",
-    note: "Vocabulary only. A hold that expires without a response fails closed and never becomes ALLOW.",
+    runMode: "REFERENCE_IN_PROCESS",
+    automaticExpiry: "IMPLEMENTED_REFERENCE",
+    humanEscalation: "IMPLEMENTED_REFERENCE",
+    namedOwner: "IMPLEMENTED_REFERENCE",
+    documentedAuthority: "IMPLEMENTED_REFERENCE",
+    reviewQueue: "IMPLEMENTED_REFERENCE_FILE_BACKED",
+    slaEnforcement: "IMPLEMENTED_REFERENCE",
+    kmsProviderInterface: "IMPLEMENTED_REFERENCE",
+    identityStatusFeed: "IMPLEMENTED_REFERENCE_OFFLINE",
+    webauthnOidcReferenceVerifier: "IMPLEMENTED_REFERENCE_OFFLINE",
+    agentGateIntegration: "IMPLEMENTED_REFERENCE",
+    productionHostedServices: "NOT_BUILT",
+    externalAdoption: 0,
+    note: "Reference/in-process lifecycle integration (persistence, timer, signed authority, identity binding, review queue, SLA, reference KMS/feed/WebAuthn/OIDC verifiers). Not a hosted production service, not a live IdP/KMS, not a browser WebAuthn ceremony. A hold that expires without a response fails closed and never becomes ALLOW.",
   };
 }
 
@@ -268,9 +276,49 @@ export function evaluate({ intent, policy, now, holdLifecycle = null, holdReques
     : checks.some((c) => c.result === "FAIL") ? VERDICT.DENY : VERDICT.HOLD;
 
   const createdHold = verdict === VERDICT.HOLD && holdLifecycle && holdRequest && typeof holdLifecycle.createHold === "function"
-    ? (() => { try { const r = holdLifecycle.createHold(holdRequest); return r && r.ok ? { holdId: r.holdId, state: r.state, decision: r.decision } : null; } catch { return null; } })()
+    ? (() => { try { const r = holdLifecycle.createHold(holdRequest); return r && r.ok ? { holdId: r.holdId, state: r.state, decision: r.decision } : { error: r?.code || "HOLD_CREATE_FAILED" }; } catch (e) { return { error: "HOLD_CREATE_EXCEPTION" }; } })()
     : null;
-  return { verdict, reasons, checks, intentDigest: intentDigest(intent), hold: createdHold };
+
+  // Reference integration: enqueue + SLA (optional). Fail-closed: queue/SLA errors are reported, never turned into ALLOW.
+  let holdIntegration = null;
+  if (createdHold && createdHold.holdId && holdRequest) {
+    const queue = holdRequest.reviewQueue || (holdLifecycle && holdLifecycle.reviewQueue) || null;
+    const slaPolicy = holdRequest.slaPolicy || null;
+    const nowIso = (typeof now === "string" && !Number.isNaN(Date.parse(now))) ? new Date(now).toISOString() : new Date().toISOString();
+    const baseSla = slaPolicy && typeof slaPolicy === "object" ? {
+      ackWithinMs: Number.isFinite(slaPolicy.ackWithinMs) ? slaPolicy.ackWithinMs : 15 * 60 * 1000,
+      resolveWithinMs: Number.isFinite(slaPolicy.resolveWithinMs) ? slaPolicy.resolveWithinMs : 60 * 60 * 1000,
+      escalateOnBreach: slaPolicy.escalateOnBreach !== false,
+    } : null;
+    const sla = baseSla ? {
+      ...baseSla,
+      createdAt: nowIso,
+      ackDeadline: new Date(Date.parse(nowIso) + baseSla.ackWithinMs).toISOString(),
+      resolveDeadline: new Date(Date.parse(nowIso) + baseSla.resolveWithinMs).toISOString(),
+      ownerId: holdRequest.ownerId || null,
+      backupOwnerId: holdRequest.backupOwnerId || null,
+    } : null;
+    let queueItem = null;
+    if (queue && typeof queue.enqueue === "function") {
+      try {
+        const qr = queue.enqueue({
+          holdId: createdHold.holdId,
+          ownerId: holdRequest.ownerId || null,
+          backupOwnerId: holdRequest.backupOwnerId || null,
+          reasonCodes: reasons.slice(),
+          severity: "HIGH",
+          evidenceDigest: null,
+          applicationId: holdRequest.applicationId || null,
+          sla,
+          metadata: { intentDigest: intentDigest(intent), verdict },
+        });
+        queueItem = qr && qr.ok ? { queueItemId: qr.item.queueItemId, status: qr.item.status, assignedTo: qr.item.assignedTo, deduped: !!qr.deduped } : { error: qr?.code || "QUEUE_ENQUEUE_FAILED" };
+      } catch { queueItem = { error: "QUEUE_ENQUEUE_EXCEPTION" }; }
+    }
+    holdIntegration = { queueItem, sla, integration: "REFERENCE_IN_PROCESS" };
+  }
+
+  return { verdict, reasons, checks, intentDigest: intentDigest(intent), hold: createdHold, holdIntegration };
 }
 
 /* ------------------------------------------------------------------ *
@@ -571,6 +619,23 @@ export function status() {
   };
 }
 
+/**
+ * Reference integration helper: resolve a hold in the lifecycle and mark the review queue item resolved.
+ * Fail-closed: lifecycle refusal is returned; queue is only updated on lifecycle success.
+ */
+export function resolveHoldIntegration({ holdLifecycle, reviewQueue, action, holdId, actorId, reason, authority, disposition = null, eventId = null } = {}) {
+  if (!holdLifecycle || typeof holdLifecycle !== "object") return { ok: false, code: "HOLD_LIFECYCLE_REQUIRED" };
+  let r;
+  if (action === "RELEASE") r = holdLifecycle.releaseHold({ holdId, actorId, reason, authority });
+  else if (action === "CLOSE" || action === "REFUND") r = holdLifecycle.closeHold({ holdId, actorId, disposition: disposition || (action === "REFUND" ? "REFUNDED" : "CLOSED"), reason, authority });
+  else return { ok: false, code: "INVALID_ACTION" };
+  let queueResult = null;
+  if (r && r.ok && reviewQueue && typeof reviewQueue.resolve === "function") {
+    queueResult = reviewQueue.resolve({ holdId, actorId, resolution: r.state, note: reason || null });
+  }
+  return { ok: !!(r && r.ok), lifecycle: r, queue: queueResult };
+}
+
 export function selfCheck() {
   const s = status();
   return {
@@ -604,4 +669,5 @@ export default {
   HOLD_LIFECYCLE_VERSION,
   HOLD_FIELDS,
   holdLifecycleStatus,
+  resolveHoldIntegration,
 };

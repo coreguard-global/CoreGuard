@@ -54,5 +54,5 @@ L4 is a protocol, not a library: [spec/CG-ZK-1.md](../spec/CG-ZK-1.md). The enve
 
 - **Playground (live):** [https://eslam-x.github.io/coreguard/PLAYGROUND.html](https://eslam-x.github.io/coreguard/PLAYGROUND.html)
 - **Demo:** `node demo.mjs`
-- **Tests:** 2825 / 2825 passing • Boundary audit PASS · Release gate GATE_PASS
+- **Tests:** 2831 / 2831 passing • Boundary audit PASS · Release gate GATE_PASS
 - **One-Pager:** [ONE-PAGER.md](ONE-PAGER.md)

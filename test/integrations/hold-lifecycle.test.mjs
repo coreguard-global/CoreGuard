@@ -302,16 +302,26 @@ test("hold lifecycle: version", () => {
 
 test("hold lifecycle: prototype status is honest", () => {
   const s = status();
-  assert.equal(s.runMode, "OFFLINE_PROTOTYPE");
+  assert.equal(s.runMode, "REFERENCE_IN_PROCESS");
   assert.equal(s.automaticExpiry, "IMPLEMENTED_IN_PROCESS");
   assert.equal(s.humanEscalation, "IMPLEMENTED_IN_PROCESS");
+  assert.equal(s.humanQueue, "IMPLEMENTED_REFERENCE_FILE_BACKED");
+  assert.equal(s.slaEnforcement, "IMPLEMENTED_REFERENCE");
   assert.equal(s.authorityModel, "ED25519_SIGNED_APPROVAL_BOUND_TO_HOLD");
   assert.equal(s.authorityAssurance, "SIGNATURE_VERIFIED_AGAINST_HOLD_REGISTERED_KEY");
   assert.equal(s.keyRotation, "IMPLEMENTED_IN_PROCESS");
   assert.equal(s.keyRevocation, "IMPLEMENTED_IN_PROCESS");
+  assert.equal(s.kmsProviderInterface, "IMPLEMENTED_REFERENCE");
   assert.equal(s.identityBinding, "IMPLEMENTED_IN_PROCESS");
   assert.equal(s.identityModel, "ATTESTER_SIGNED_IDENTITY_CLAIM_BOUND_TO_HOLD_KEY");
-  assert.equal(s.identityProviderIntegration, "NOT_BUILT");
+  assert.equal(s.identityProviderIntegration, "REFERENCE_VERIFIERS_IMPLEMENTED_OFFLINE");
+  assert.equal(s.webauthnReferenceVerifier, "IMPLEMENTED_REFERENCE_OFFLINE");
+  assert.equal(s.oidcReferenceVerifier, "IMPLEMENTED_REFERENCE_OFFLINE");
+  assert.equal(s.identityStatusFeed, "IMPLEMENTED_REFERENCE_OFFLINE");
+  assert.equal(s.agentGateIntegration, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.productionHostedServices, "NOT_BUILT");
+  assert.equal(s.liveWebAuthnOidcProvider, "NOT_CONNECTED_REFERENCE_ONLY");
+  assert.equal(s.externalKmsHsm, "NOT_CONNECTED_REFERENCE_ONLY");
 });
 
 test("hold lifecycle: missing registered authority key fails closed", () => {
@@ -1337,9 +1347,19 @@ test("hold lifecycle: identity claim signer validates inputs and digests bind th
   assert.notEqual(identityClaimDigest({ ...claim, actorId: "owner-2" }), identityClaimDigest(claim));
 });
 
-test("agent-gate: hold fields are vocabulary only", () => {
+test("agent-gate: hold lifecycle integration status is reference-implemented and honest", () => {
   assert.deepEqual(HOLD_FIELDS, ["holdId", "ownerId", "backupOwnerId", "expiresAt", "escalationAt"]);
   const s = holdLifecycleStatus();
-  assert.equal(s.automaticExpiry, "NOT_BUILT");
-  assert.equal(s.humanEscalation, "NOT_BUILT");
+  assert.equal(s.automaticExpiry, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.humanEscalation, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.namedOwner, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.documentedAuthority, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.reviewQueue, "IMPLEMENTED_REFERENCE_FILE_BACKED");
+  assert.equal(s.slaEnforcement, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.kmsProviderInterface, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.identityStatusFeed, "IMPLEMENTED_REFERENCE_OFFLINE");
+  assert.equal(s.webauthnOidcReferenceVerifier, "IMPLEMENTED_REFERENCE_OFFLINE");
+  assert.equal(s.agentGateIntegration, "IMPLEMENTED_REFERENCE");
+  assert.equal(s.productionHostedServices, "NOT_BUILT");
+  assert.equal(s.externalAdoption, 0);
 });
