@@ -7,6 +7,7 @@ import {
   IDEMPOTENCY_SPEC, IDEMPOTENCY_BOUNDARY, createMemoryStore,
   createPurchaseGate, createFacilitatorDedup, intentDigestOf,
   classifyIdempotencyKey, httpStatusFor, HTTP_STATUS_MAP,
+  NONCE_DERIVATION_SPEC, paymentRequirementsDigestOf, derivePurchaseNonce, classifyUnknownExit,
 } from "../../packages/x402/idempotency.mjs";
 
 const SOURCE = fileURLToPath(new URL("../../packages/x402/idempotency.mjs", import.meta.url));
@@ -327,4 +328,43 @@ test("CG-X402-IDEM/1 codes map to 200/409/503 settlement_unknown and never 402",
     assert.notEqual(response.status, 402, `${code} must never answer a fresh 402 after a settle attempt`);
   }
   assert.throws(() => httpStatusFor("NOT_A_CODE"), /unknown CG-X402-IDEM\/1 code/);
+});
+
+test("CG-X402-NONCE/1: deterministic nonce is HMAC-bound and terms-sensitive", () => {
+  assert.equal(NONCE_DERIVATION_SPEC, "CG-X402-NONCE/1");
+  const secret = "client-held-secret-at-least-32-chars-long";
+  const purchaseId = "purchase-0001";
+  const intent = intentDigestOf({ resource: "/v1/verify", amountCents: 500 });
+  const reqA = paymentRequirementsDigestOf({ payTo: "0xAAA", asset: "USDC", network: "base", scheme: "exact", amount: "500" });
+  const reqB = paymentRequirementsDigestOf({ payTo: "0xBBB", asset: "USDC", network: "base", scheme: "exact", amount: "500" });
+  const a1 = derivePurchaseNonce({ clientSecret: secret, purchaseId, intentDigest: intent, requirementsDigest: reqA });
+  const a2 = derivePurchaseNonce({ clientSecret: secret, purchaseId, intentDigest: intent, requirementsDigest: reqA });
+  const b = derivePurchaseNonce({ clientSecret: secret, purchaseId, intentDigest: intent, requirementsDigest: reqB });
+  assert.match(a1, /^0x[0-9a-f]{64}$/);
+  assert.equal(a1, a2);
+  assert.notEqual(a1, b);
+  assert.throws(() => derivePurchaseNonce({ clientSecret: "short", purchaseId, intentDigest: intent, requirementsDigest: reqA }), /at least 32/);
+});
+
+test("changed requirements are a conflict, not a fresh signing opportunity", () => {
+  const { g } = gate();
+  const reqA = paymentRequirementsDigestOf({ payTo: "0xAAA", asset: "USDC", network: "base", scheme: "exact", amount: "500" });
+  const reqB = paymentRequirementsDigestOf({ payTo: "0xBBB", asset: "USDC", network: "base", scheme: "exact", amount: "500" });
+  assert.equal(g.reserve({ ctx, purchaseId: "purchase-terms", intentDigest: reqA }).code, "RESERVED");
+  const conflict = g.reserve({ ctx, purchaseId: "purchase-terms", intentDigest: reqB });
+  assert.equal(conflict.code, "INTENT_MISMATCH");
+  assert.equal(conflict.storedIntentDigest, reqA);
+  assert.equal(conflict.incomingIntentDigest, reqB);
+  assert.equal(httpStatusFor("INTENT_MISMATCH").status, 409);
+});
+
+test("unknown exits only on known nonce status, never on expiry alone", () => {
+  const base = { nowSeconds: 2000, validUntilSeconds: 1000, nonceStatusKnown: true };
+  assert.equal(classifyUnknownExit({ ...base, nonceConsumed: true, settlementEvidence: "not_settled" }).code, "EVIDENCE_CONFLICT");
+  assert.equal(classifyUnknownExit({ ...base, nonceConsumed: true, settlementEvidence: "settled" }).code, "SETTLED_CONFIRMED");
+  assert.equal(classifyUnknownExit({ ...base, nowSeconds: 999, nonceConsumed: false }).code, "HOLD_UNKNOWN");
+  assert.equal(classifyUnknownExit({ ...base, nonceConsumed: null }).code, "HOLD_UNKNOWN");
+  const unpaid = classifyUnknownExit({ ...base, nonceConsumed: false });
+  assert.equal(unpaid.code, "NOT_PAID_PROVEN");
+  assert.equal(unpaid.resignPermitted, true);
 });
