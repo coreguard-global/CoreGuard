@@ -1,8 +1,8 @@
 # CG-HOLD/1 — Accountable Hold Lifecycle
 
-Status: implemented in-process with JSON persistence and a timer, **Ed25519 signed approvals** for release, closure/refund, escalation acknowledgement and **owner/backup key rotation and revocation**, plus an opt-in **attester-signed identity binding** that links `ownerId`/`backupOwnerId` and their registered public keys to a verified human subject. Production human queue, named owner SLA enforcement, live WebAuthn/OIDC provider integration, external identity status feeds, and key custody/KMS are not built.
+Status: reference/in-process implementation (not a hosted production service). Implemented: JSON persistence + timer, **Ed25519 signed approvals** for release/closure/refund/escalation-ack and **owner/backup key rotation and revocation**, opt-in **attester-signed identity binding**, file-backed **human review queue** + **named-owner SLA enforcement**, reference **KMS signer-provider interface** (`LocalFileKmsProvider`), reference **identity status feed** verifier (signed feed, fail-closed), reference **WebAuthn/OIDC verifiers** (offline, Ed25519 reference format) that bridge into hold identity/approval evidence, and **agent-gate reference integration** (`evaluate` enqueues hold+SLA; `resolveHoldIntegration` resolves lifecycle+queue).
 
-The approval signature is real cryptography, but the trust root is the public key registered on the hold at creation; when identity binding is enabled, the root also includes the attester keys configured at lifecycle creation (`identityAttesters`). Provisioning those keys from a verified human identity provider is an integration responsibility (see "Identity binding" below).
+Honest boundaries (not claimed as built/connected): hosted production queue/SLA service, live WebAuthn browser ceremony / live OIDC provider / external IdP status APIs, managed KMS/HSM custody, tamper-evident external audit log, and external customer production adoption. The cryptography is real; trust roots are the keys configured/registered (and attester keys when identity binding is enabled).
 
 ## What is implemented now
 
@@ -87,13 +87,23 @@ Security limits of identity binding (do not overclaim):
 - The binding is per hold. Revocation of an identity in another hold or at the provider does not propagate automatically; there is no external status resolver or global revocation feed yet.
 - Re-attestation without rotating the key, explicit binding revocation, and owner/backup transfer to a different human are design-only (see the plan below).
 
-## What is design-only
+## Reference integrations now built (offline / in-process)
 
-- A production human queue.
-- A named owner with a response SLA.
-- Live WebAuthn/OIDC/SSO provider integration, external identity status resolution and global revocation feeds, re-attestation without rotation, identity-binding revocation without key revocation, and human-to-human authority transfer. The design-only plan is `docs/PLAN-HOLD-IDENTITY-2026-12-25-ar.md`; the implemented subset is the attester-signed claim binding at key registration and its rotation/revocation linkage.
-- Managed key custody/KMS.
-- A tamper-evident audit log and durable integration across separate processes beyond the JSON file.
+- **Human review queue (reference, file-backed):** `packages/hold-lifecycle/reference-integrations.mjs` `createHoldReviewQueue()` ? enqueue/ack/escalate/resolve, named owner/backup assignment, dedupe by open holdId, corrupt-store fail-closed.
+- **Named-owner SLA enforcement (reference):** `evaluateHoldSla()` / `enforceHoldSla()` ? ack/resolve deadlines, breach detection, auto-escalation on breach (fail-closed on corrupt/invalid state).
+- **KMS signer-provider interface (reference):** `createLocalFileKmsProvider()` ? key id/public key/signDigest/rotate/revoke/audit/status; local file-backed reference only (NOT HSM / NOT cloud KMS). Production should plug an AWS/GCP/Azure/HSM provider behind the same interface.
+- **Identity status feed (reference, offline):** `signIdentityStatusFeed()` / `verifyIdentityStatusFeed()` / `checkIdentityStatusInFeed()` ? signed status feed, freshness/expiry/signature checks, ACTIVE/REVOKED/SUSPENDED/UNKNOWN fail-closed. Not a live IdP status API connection.
+- **WebAuthn/OIDC reference verifiers (offline):** `verifyWebAuthnReferenceAssertion()` / `signWebAuthnReferenceAssertion()` and `verifyOidcReferenceToken()` / `signOidcReferenceToken()` ? reference Ed25519 verifiers for assertion/token-shaped payloads (fail-closed on challenge/origin/rpId/issuer/audience/nonce/expiry/signature mismatch). Bridges: `identityClaimFromVerifiedOidc()`, `approvalFromVerifiedWebAuthn()`. NOT a browser WebAuthn ceremony and NOT a live OIDC provider/JWKS integration.
+- **Agent-gate integration (reference):** `evaluate()` can create the hold, enqueue queue item, and return SLA metadata (`holdIntegration`). `resolveHoldIntegration()` resolves lifecycle+queue together (queue updated only on lifecycle success). Fail-closed: queue/SLA errors never become ALLOW.
+
+## Still not built / not connected (honest)
+
+- Hosted production human-review queue/SLA service (managed, HA, multi-process).
+- Live WebAuthn browser ceremony and live OIDC/SSO provider integration (real JWKS/OIDC discovery/provider metadata/nonce-session binding).
+- External identity status resolution against live IdP APIs / global revocation feeds.
+- Managed key custody/KMS/HSM production connection (the interface/reference exists; a real KMS is not connected).
+- A tamper-evident external audit log and durable integration across separate processes beyond the JSON file.
+- External customer production adoption / independent security audit.
 
 ## Core rule
 
