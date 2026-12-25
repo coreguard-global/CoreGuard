@@ -20,7 +20,8 @@ import { fileURLToPath } from "node:url";
 import { makeIntent, makeDeclaration, signDeclaration, seedKey, makePolicy, makeSimulation, makeAddress } from "../firewall/helpers.js";
 import * as EVM from "../../packages/evm/index.js";
 import { createGuard } from "../../packages/sdk/index.js";
-import { computeReceiptId, domainHash } from "../../packages/canonical/index.js";
+import { computeReceiptId, domainHash, hashStateDelta } from "../../packages/canonical/index.js";
+import { computeCanonicalStateDelta } from "../../packages/trace/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../..");
@@ -199,10 +200,12 @@ test("guard.verify: derives + verifies a receipt from an intent/policy/trace", a
   const policy = await fixture("examples/transfer/policy.json");
   const trace = await fixture("examples/transfer/trace.json");
 
-  const result = await guard.verify({ chain: "1114", intent, policy, trace });
+  const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+  const result = await guard.verify({ chain: "1114", intent, policy, trace, simulation });
   assert.equal(result.verdict, "VERIFIED");
   assert.ok(result.receiptId, "derived receiptId present");
   assert.equal(result.verificationLevel, "L2");
+  assert.equal(result.receipt.statePinningScheme, "CGEP/1:STATEPIN2");
 });
 
 test("guard.anchor: commitment/proofId match scripts/compute-commitment.mjs", async () => {
@@ -236,4 +239,76 @@ test("guard.anchor: refuses a tampered receipt", async () => {
   const receipt = { receiptId: receiptDoc.receiptId, ...receiptDoc.receipt };
   const tampered = { ...receipt, result: "INVALID" };
   await assert.rejects(() => guard.anchor(tampered), /does not recompute/);
+});
+
+test("guard.verify: derived receipt pins the REAL trace block and canonical state delta", async () => {
+  const intent = await fixture("examples/transfer/intent.json");
+  const policy = await fixture("examples/transfer/policy.json");
+  const trace = await fixture("examples/transfer/trace.json");
+
+  const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+  const result = await guard.verify({ chain: "1114", intent, policy, trace, simulation });
+  assert.equal(result.verdict, "VERIFIED");
+  assert.equal(result.receipt.execution.blockNumber, String(trace.blockNumber));
+  assert.equal(result.receipt.execution.blockHash, trace.blockHash.toLowerCase());
+  assert.equal(result.receipt.simulation.blockNumber, simulation.blockNumber);
+  assert.equal(result.receipt.simulation.blockHash, simulation.blockHash);
+  assert.notEqual(result.receipt.simulation.blockNumber, result.receipt.execution.blockNumber);
+  const expectedDelta = await hashStateDelta(computeCanonicalStateDelta(trace));
+  assert.equal(result.receipt.stateDeltaHash, expectedDelta);
+  assert.notEqual(result.receipt.stateDeltaHash, "0x" + "11".repeat(32));
+});
+
+test("guard.verify: an explicit simulation pin is carried into the derived receipt", async () => {
+  const intent = await fixture("examples/transfer/intent.json");
+  const policy = await fixture("examples/transfer/policy.json");
+  const trace = await fixture("examples/transfer/trace.json");
+  const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+
+  const result = await guard.verify({ chain: "1114", intent, policy, trace, simulation });
+  assert.equal(result.verdict, "VERIFIED");
+  assert.deepEqual(result.receipt.simulation, simulation);
+  assert.equal(result.receipt.statePinningScheme, "CGEP/1:STATEPIN2");
+});
+
+test("guard.verify: requires a distinct simulation pin to derive a receipt (never pins simulation to execution)", async () => {
+  const intent = await fixture("examples/transfer/intent.json");
+  const policy = await fixture("examples/transfer/policy.json");
+  const trace = await fixture("examples/transfer/trace.json");
+
+  await assert.rejects(
+    () => guard.verify({ chain: "1114", intent, policy, trace }),
+    /simulation pin .* is required to derive a receipt/
+  );
+  await assert.rejects(
+    () => guard.verify({ chain: "1114", intent, policy, trace, simulation: null }),
+    /simulation pin .* is required to derive a receipt/
+  );
+  await assert.rejects(
+    () => guard.verify({ chain: "1114", intent, policy, trace, simulation: { blockNumber: "123450" } }),
+    /must provide blockNumber and blockHash/
+  );
+  const executionMirror = { blockNumber: String(trace.blockNumber), blockHash: trace.blockHash };
+  await assert.rejects(
+    () => guard.verify({ chain: "1114", intent, policy, trace, simulation: executionMirror }),
+    /must differ from the execution block/
+  );
+  const sameBlock = { blockNumber: "123456", blockHash: "0x" + "cc".repeat(32) };
+  await assert.rejects(
+    () => guard.verify({ chain: "1114", intent, policy, trace, simulation: sameBlock }),
+    /must differ from the execution block/
+  );
+  const sameHash = { blockNumber: "123450", blockHash: trace.blockHash };
+  await assert.rejects(
+    () => guard.verify({ chain: "1114", intent, policy, trace, simulation: sameHash }),
+    /must differ from the execution block/
+  );
+
+  const distinctSim = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+  const withSim = await guard.verify({ chain: "1114", intent, policy, trace, simulation: distinctSim });
+  assert.equal(withSim.verdict, "VERIFIED");
+  assert.equal(withSim.receipt.statePinningScheme, "CGEP/1:STATEPIN2");
+  assert.notEqual(withSim.receipt.simulation.blockHash, withSim.receipt.execution.blockHash);
+  assert.notEqual(withSim.receipt.simulation.blockNumber, withSim.receipt.execution.blockNumber);
+  assert.match(withSim.checks.find((c) => c.check === "STATE_PINNING").detail, /STATEPIN2/);
 });

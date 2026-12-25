@@ -12,8 +12,32 @@ import { canonicalize, hashPolicy, securityUint } from "@coreguard/canonical";
  * and would be treated as "no upper bound". Fixed here (P0.2 audit).
  */
 function hasParam(params, key) {
-  const v = params[key];
+  const v = params?.[key];
   return v !== undefined && v !== null && v !== "";
+}
+
+/**
+ * Read a canonical CGEP/1 unsigned integer from rule context / params.
+ * An ABSENT metric returns null — the rule then FAILS CLOSED (an absent
+ * metric never becomes a permissive zero). A PRESENT but malformed value
+ * keeps the strict uint guard: securityUint throws (JS Numbers are forbidden),
+ * preserving the loud programming-error / MALFORMED_REQUEST contract.
+ */
+function readUint(value) {
+  if (value === undefined || value === null || value === "") return null;
+  return BigInt(securityUint("value", value));
+}
+
+/** Fail-closed result for a rule whose observed metric is missing/unreadable. */
+function unreadable(rule, expected, observed = "missing") {
+  const shown = observed === undefined || observed === null || observed === "" ? "missing" : String(observed);
+  return {
+    ruleId: rule.ruleId,
+    result: RuleResult.FAIL,
+    severity: rule.severity,
+    observed: shown,
+    expected,
+  };
 }
 
 /**
@@ -47,16 +71,30 @@ function evaluateRule(rule, context) {
 
   switch (type) {
     case "VALUE_LIMIT": {
-      const value = BigInt(securityUint("value", ctx("value", "0")));
-      const max = hasParam(params, "max") ? BigInt(securityUint("max", params.max)) : null;
-      const min = hasParam(params, "min") ? BigInt(securityUint("min", params.min)) : null;
+      const rawValue = ctx("value", null);
+      const value = readUint(rawValue);
+      const hasMax = hasParam(params, "max");
+      const hasMin = hasParam(params, "min");
+      if (!hasMax && !hasMin) {
+        return unreadable(rule, "at least one bound (min or max)", rawValue);
+      }
+      const max = hasMax ? readUint(params.max) : null;
+      const min = hasMin ? readUint(params.min) : null;
+      const expectedMax = max !== null ? `<= ${params.max}` : null;
+      const expectedMin = min !== null ? `>= ${params.min}` : null;
+      if ((hasMax && max === null) || (hasMin && min === null)) {
+        return unreadable(rule, expectedMax || expectedMin, rawValue);
+      }
+      if (value === null) {
+        return unreadable(rule, expectedMax || expectedMin, rawValue);
+      }
       if (max !== null && value > max) {
         return {
           ruleId: rule.ruleId,
           result: RuleResult.FAIL,
           severity: rule.severity,
-          observed: ctx("value", "0"),
-          expected: `<= ${params.max}`,
+          observed: String(rawValue),
+          expected: expectedMax,
         };
       }
       if (min !== null && value < min) {
@@ -64,20 +102,21 @@ function evaluateRule(rule, context) {
           ruleId: rule.ruleId,
           result: RuleResult.FAIL,
           severity: rule.severity,
-          observed: ctx("value", "0"),
-          expected: `>= ${params.min}`,
+          observed: String(rawValue),
+          expected: expectedMin,
         };
       }
       return {
         ruleId: rule.ruleId,
         result: RuleResult.PASS,
         severity: rule.severity,
-        observed: ctx("value", "0"),
+        observed: String(rawValue),
       };
     }
 
     case "TARGET_ALLOWLIST": {
-      const allowed = params.targets.map((t) => t.toLowerCase());
+      if (!Array.isArray(params?.targets)) return unreadable(rule, "configured targets[]", "missing");
+      const allowed = params.targets.map((t) => String(t).toLowerCase());
       const target = ctx("target", "").toLowerCase();
       if (!allowed.includes(target)) {
         return {
@@ -97,7 +136,8 @@ function evaluateRule(rule, context) {
     }
 
     case "TARGET_DENYLIST": {
-      const denied = params.targets.map((t) => t.toLowerCase());
+      if (!Array.isArray(params?.targets)) return unreadable(rule, "configured targets[]", "missing");
+      const denied = params.targets.map((t) => String(t).toLowerCase());
       const target = ctx("target", "").toLowerCase();
       if (denied.includes(target)) {
         return {
@@ -117,7 +157,8 @@ function evaluateRule(rule, context) {
     }
 
     case "RECIPIENT_ALLOWLIST": {
-      const allowed = params.addresses.map((a) => a.toLowerCase());
+      if (!Array.isArray(params?.addresses)) return unreadable(rule, "configured addresses[]", "missing");
+      const allowed = params.addresses.map((a) => String(a).toLowerCase());
       const recipient = ctx("recipient", "").toLowerCase();
       if (!allowed.includes(recipient)) {
         return {
@@ -137,7 +178,8 @@ function evaluateRule(rule, context) {
     }
 
     case "RECIPIENT_DENYLIST": {
-      const denied = params.addresses.map((a) => a.toLowerCase());
+      if (!Array.isArray(params?.addresses)) return unreadable(rule, "configured addresses[]", "missing");
+      const denied = params.addresses.map((a) => String(a).toLowerCase());
       const recipient = ctx("recipient", "").toLowerCase();
       if (denied.includes(recipient)) {
         return {
@@ -157,7 +199,8 @@ function evaluateRule(rule, context) {
     }
 
     case "SELECTOR_ALLOWLIST": {
-      const allowed = params.selectors.map((s) => s.toLowerCase());
+      if (!Array.isArray(params?.selectors)) return unreadable(rule, "configured selectors[]", "missing");
+      const allowed = params.selectors.map((s) => String(s).toLowerCase());
       const selector = ctx("selector", "").toLowerCase();
       if (!allowed.includes(selector)) {
         return {
@@ -177,7 +220,8 @@ function evaluateRule(rule, context) {
     }
 
     case "SELECTOR_DENYLIST": {
-      const denied = params.selectors.map((s) => s.toLowerCase());
+      if (!Array.isArray(params?.selectors)) return unreadable(rule, "configured selectors[]", "missing");
+      const denied = params.selectors.map((s) => String(s).toLowerCase());
       const selector = ctx("selector", "").toLowerCase();
       if (denied.includes(selector)) {
         return {
@@ -197,14 +241,18 @@ function evaluateRule(rule, context) {
     }
 
     case "MAX_GAS": {
-      const gasUsed = BigInt(ctx("gasUsed", "0"));
-      const maxGas = BigInt(params.maxGas);
+      const rawGas = ctx("gasUsed", null);
+      const gasUsed = readUint(rawGas);
+      const maxGas = readUint(params?.maxGas);
+      if (gasUsed === null || maxGas === null) {
+        return unreadable(rule, `<= ${params?.maxGas}`, rawGas);
+      }
       if (gasUsed > maxGas) {
         return {
           ruleId: rule.ruleId,
           result: RuleResult.FAIL,
           severity: rule.severity,
-          observed: ctx("gasUsed", "0"),
+          observed: String(rawGas),
           expected: `<= ${params.maxGas}`,
         };
       }
@@ -212,13 +260,17 @@ function evaluateRule(rule, context) {
         ruleId: rule.ruleId,
         result: RuleResult.PASS,
         severity: rule.severity,
-        observed: ctx("gasUsed", "0"),
+        observed: String(rawGas),
       };
     }
 
     case "DEADLINE": {
-      const deadline = BigInt(params.deadline);
-      const blockTimestamp = BigInt(context.blockTimestamp);
+      const rawTs = ctx("blockTimestamp", null);
+      const deadline = readUint(params?.deadline);
+      const blockTimestamp = readUint(rawTs);
+      if (deadline === null || blockTimestamp === null) {
+        return unreadable(rule, `<= ${params?.deadline}`, rawTs);
+      }
       if (blockTimestamp > deadline) {
         return {
           ruleId: rule.ruleId,
@@ -237,8 +289,12 @@ function evaluateRule(rule, context) {
     }
 
     case "SLIPPAGE_BPS": {
-      const maxSlippage = BigInt(params.bps);
-      const actualSlippage = BigInt(context.slippageBps || "0");
+      const rawSlippage = ctx("slippageBps", null);
+      const maxSlippage = readUint(params?.bps);
+      const actualSlippage = readUint(rawSlippage);
+      if (maxSlippage === null || actualSlippage === null) {
+        return unreadable(rule, `<= ${params?.bps}`, rawSlippage);
+      }
       if (actualSlippage > maxSlippage) {
         return {
           ruleId: rule.ruleId,
@@ -259,15 +315,21 @@ function evaluateRule(rule, context) {
     case "ORACLE_BOUND": {
       // Guardrail rule (available beyond the minimal six) — floor bps check
       // on an observed execution price relative to a committed reference.
-      const floorBps = params.floorBps ? BigInt(params.floorBps) : null;
-      const priceBps = BigInt(context.priceBps || "10000");
-      if (floorBps !== null && priceBps < floorBps) {
+      // An unreadable price or an unconfigured floor FAILS CLOSED.
+      const rawPrice = ctx("priceBps", null);
+      const expected = `>= ${params?.floorBps} (ref ${params?.ref || "unknown"})`;
+      const floorBps = hasParam(params, "floorBps") ? readUint(params.floorBps) : null;
+      const priceBps = readUint(rawPrice);
+      if (floorBps === null || priceBps === null) {
+        return unreadable(rule, expected, rawPrice);
+      }
+      if (priceBps < floorBps) {
         return {
           ruleId: rule.ruleId,
           result: RuleResult.FAIL,
           severity: rule.severity,
           observed: String(priceBps),
-          expected: `>= ${params.floorBps} (ref ${params.ref || "unknown"})`,
+          expected,
         };
       }
       return {
@@ -275,7 +337,7 @@ function evaluateRule(rule, context) {
         result: RuleResult.PASS,
         severity: rule.severity,
         observed: String(priceBps),
-        expected: `>= ${params.floorBps} (ref ${params.ref || "unknown"})`,
+        expected,
       };
     }
 

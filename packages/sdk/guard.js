@@ -28,13 +28,14 @@ import {
   hashIntent,
   hashPolicy,
   hashTrace,
+  hashStateDelta,
   domainHash,
   computeReceiptId,
 } from "@coreguard/canonical";
 import { decideFirewall } from "@coreguard/firewall";
 import { evaluatePolicy } from "@coreguard/policy";
-import { computeStateDelta, normalizeExecution } from "@coreguard/trace";
-import { createEvidenceBundle, createReceipt } from "@coreguard/evidence";
+import { computeCanonicalStateDelta, normalizeExecution } from "@coreguard/trace";
+import { createEvidenceBundle, createReceipt, STATE_PINNING_SCHEME_V2 } from "@coreguard/evidence";
 import { verifyReceipt } from "@coreguard/verifier";
 
 export const GUARD_VERSION = "0.1.0";
@@ -144,6 +145,9 @@ export async function authorize(intent, ctx = {}) {
  *    receiptId is recomputed and every check is executed independently.
  *  - provide `trace` (or `adapter` + `txHash`) without a receipt → a receipt
  *    is derived offline from the trace (L2), then verified the same way.
+ *    Derivation REQUIRES an explicit simulation pin `{ blockNumber, blockHash }`
+ *    that differs from the execution block in both hash and number; the derived
+ *    receipt always carries statePinningScheme = CGEP/1:STATEPIN2.
  *
  * @returns {Promise<{verdict, verdictCode, verificationLevel, receiptId,
  *           receipt, checks, requiredMissing, failing}>}
@@ -152,7 +156,7 @@ export async function verify(inputs) {
   if (!inputs || typeof inputs !== "object") {
     throw new TypeError("guard.verify: inputs object required");
   }
-  let { receipt, txHash, chain, intent, policy, trace, evidence, adapter } = inputs;
+  let { receipt, txHash, chain, intent, policy, trace, evidence, adapter, simulation: simulationInput } = inputs;
 
   if (!receipt) {
     if (!intent) throw new TypeError("guard.verify: intent is required to derive a receipt");
@@ -176,27 +180,59 @@ export async function verify(inputs) {
     const intentHash = await hashIntent(intent);
     const policyHash = await hashPolicy(policy);
     const traceHash = await hashTrace(trace);
-    const stateDelta = computeStateDelta(trace);
+    // Commit the REAL canonical state delta derived from the trace — never a
+    // fixture-specific placeholder hash.
+    const stateDeltaHash = await hashStateDelta(computeCanonicalStateDelta(trace));
 
     const policyResult = evaluatePolicy(policy, {
-      value: trace.value,
-      target: trace.to,
-      recipient: extractRecipient(trace) || intent.recipient || "",
+      value: trace.value ?? null,
+      target: trace.to ?? null,
+      recipient: extractRecipient(trace) || intent.recipient || null,
       selector: trace.calldata ? trace.calldata.slice(0, 10) : intent.selector,
-      blockTimestamp: trace.blockTimestamp,
-      slippageBps: "0",
+      blockTimestamp: trace.blockTimestamp ?? null,
+      gasUsed: trace.gasUsed ?? null,
+      slippageBps: trace.slippageBps ?? null,
+      priceBps: trace.priceBps ?? null,
     });
     const result = policyResult.result === "SATISFIED" ? "VALID" : "INVALID";
+
+    // Execution pin comes from the trace itself (blockNumber + blockHash).
+    // Derivation NEVER invents a simulation pin or pins it to the execution
+    // block: the caller must supply a genuine pre-execution simulation pin that
+    // differs from execution. A derived receipt is always v2.
+    const executionPin = {
+      blockNumber: String(trace.blockNumber),
+      blockHash: String(trace.blockHash || "").toLowerCase(),
+    };
+    if (!simulationInput || typeof simulationInput !== "object") {
+      throw new TypeError(
+        "guard.verify: simulation pin { blockNumber, blockHash } is required to derive a receipt — refusing to pin simulation to the execution block"
+      );
+    }
+    if (simulationInput.blockNumber === undefined || simulationInput.blockNumber === null ||
+        typeof simulationInput.blockHash !== "string" || simulationInput.blockHash.length === 0) {
+      throw new TypeError("guard.verify: simulation pin must provide blockNumber and blockHash");
+    }
+    const simulationPin = {
+      blockNumber: String(simulationInput.blockNumber),
+      blockHash: String(simulationInput.blockHash || "").toLowerCase(),
+    };
+    if (simulationPin.blockHash === executionPin.blockHash || simulationPin.blockNumber === executionPin.blockNumber) {
+      throw new RangeError(
+        "guard.verify: simulation pin must differ from the execution block in both blockHash and blockNumber"
+      );
+    }
 
     const evidenceBudget = await createEvidenceBundle({
       intentHash,
       policyHash,
       traceHash,
-      stateDeltaHash: "0x" + "11".repeat(32),
+      stateDeltaHash,
+      stateDeltaScheme: "CGEP/1:STATEDELTA",
       result,
       verifications: [{ level: "L1", engine: "coreguard-v0.1.0" }],
-      simulation: { blockNumber: 123450, blockHash: "0x" + "cc".repeat(32) },
-      execution: { blockNumber: 123456, blockHash: "0x" + "bb".repeat(32) },
+      simulation: simulationPin,
+      execution: executionPin,
     });
 
     const created = await createReceipt({
@@ -207,14 +243,15 @@ export async function verify(inputs) {
       intentHash,
       policyHash,
       executionTraceHash: traceHash,
-      stateDeltaHash: evidenceBudget.evidence.stateDeltaHash,
+      stateDeltaHash,
       evidenceRoot: evidenceBudget.hash,
-      simulation: { blockNumber: 123450, blockHash: "0x" + "cc".repeat(32) },
-      execution: { blockNumber: 123456, blockHash: "0x" + "bb".repeat(32) },
+      simulation: simulationPin,
+      execution: executionPin,
       verifierVersion: DEFAULT_VERIFIER_VERSION,
       verificationLevel: DEFAULT_VERIFICATION_LEVEL,
       result,
       checks: [],
+      statePinningScheme: STATE_PINNING_SCHEME_V2,
     });
 
     receipt = { receiptId: created.receiptId, ...created.receipt };

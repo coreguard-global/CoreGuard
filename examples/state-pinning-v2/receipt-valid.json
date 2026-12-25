@@ -1,0 +1,30 @@
+{
+  "receiptId": "0x95adb2e0425f4ff9d8ff11ee31f5791012478f9a31f5bcf98782309bf1a2481f",
+  "receipt": {
+    "version": "CGEP/1",
+    "chainId": "1114",
+    "txHash": "0x00000000000000000000000000000000000000000000000000000000000000aa",
+    "blockHash": "0x00000000000000000000000000000000000000000000000000000000000000bb",
+    "blockNumber": "123456",
+    "intentHash": "0xb89190226d99e83d6b57bd90a7008152c550c73738f824ab50317b7c20424d66",
+    "policyHash": "0x07c80175de2ff4ac76e60253de44af7fa1d42b836983afef887bc9af59b7c7e6",
+    "executionTraceHash": "0x799e66150226da6fcdd1f9aeefead3ae2550e6809cff5f3e6997eaa35191ed50",
+    "stateDeltaHash": "0x5ea6df1b8e8a70f2b2b51144cc2a6cb46d6a75661f3a23305b8c44e85dfe2c42",
+    "evidenceRoot": "0x61050947a803df9cd47faeecdde72dd6f2a89490ad8e7fb0a42e3810b6dcc134",
+    "simulation": {
+      "blockNumber": "123450",
+      "blockHash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "execution": {
+      "blockNumber": "123456",
+      "blockHash": "0x00000000000000000000000000000000000000000000000000000000000000bb"
+    },
+    "verifierVersion": "0.1.0",
+    "verificationLevel": "L2",
+    "result": "VALID",
+    "timestamp": "1789017669",
+    "checks": [],
+    "statePinningScheme": "CGEP/1:STATEPIN2",
+    "receiptId": "0x95adb2e0425f4ff9d8ff11ee31f5791012478f9a31f5bcf98782309bf1a2481f"
+  }
+}

@@ -1,21 +1,21 @@
 {
   "schema": "CG-BADGES/1",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-25T13:32:27Z",
-  "gitCommit": "0680aae8854caed40043d0c401d48bcb44dfd079",
+  "measuredAtUtc": "2026-12-25T12:14:38Z",
+  "gitCommit": "9ff7482c2e9e5a48ce2477861c6871197c34b8b2",
   "badges": [
     {
       "id": "tests",
       "file": "state-tests.svg",
       "label": "tests",
-      "value": "2753 passing",
+      "value": "2788 passing",
       "source": "docs/state-snapshot.json#testsTotal"
     },
     {
       "id": "boundary",
       "file": "state-boundary.svg",
       "label": "boundary",
-      "value": "2171 files · 0 violations",
+      "value": "2177 files · 0 violations",
       "source": "docs/state-snapshot.json#boundaryAudit"
     },
     {

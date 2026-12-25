@@ -182,3 +182,14 @@ test("POLICY_EVAL: MAX_GAS rule re-evaluated to FAIL -> INVALID", async () => {
   assert.equal(policyEvalCheck(r).result, "FAIL");
   assert.equal(r.result, "INVALID");
 });
+
+test("POLICY_EVAL: an unreadable policy/trace pair fails closed to INVALID without throwing", async () => {
+  const policy = policyWithRules([
+    { ruleId: "G1", type: "MAX_GAS", params: { maxGas: "100" }, severity: "HIGH" },
+  ]);
+  const badTrace = { ...trace, gasUsed: "not-a-uint" };
+  const receipt = await buildReceipt(policy);
+  const r = await verifyReceipt(receipt, null, intent, policy, badTrace);
+  assert.equal(policyEvalCheck(r).result, "FAIL");
+  assert.equal(r.result, "INVALID");
+});

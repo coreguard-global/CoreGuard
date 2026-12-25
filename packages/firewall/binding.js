@@ -133,14 +133,15 @@ export async function evaluateDeclarationBinding({ intent, declaration }) {
   }
 
   const signerBinding = declaration.signerBinding || {};
+  if (signerBinding.kind !== undefined && signerBinding.kind !== "EOA" && signerBinding.kind !== "EIP1271") {
+    // An unknown kind is refused, never silently downgraded to EOA.
+    errors.push('signerBinding.kind must be "EOA" or "EIP1271"');
+  }
   const kind = signerBinding.kind === "EIP1271" ? "EIP1271" : "EOA";
   if (!ADDRESS_RE.test(String(signerBinding.address || ""))) {
     errors.push("signerBinding.address must be an address");
   } else if (signerBinding.address.toLowerCase() !== String(intent.signer || "").toLowerCase()) {
     errors.push("signerBinding.address != intent.signer");
-  }
-  if (kind === "EOA" && signerBinding.kind === "EIP1271") {
-    errors.push('signerBinding.kind must be "EOA" or "EIP1271"');
   }
 
   const envelope = signatureEnvelopeOk(declaration.signature, kind);

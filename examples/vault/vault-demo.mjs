@@ -9,7 +9,7 @@
  *
  * Runs entirely offline through the public guard.* surface:
  *   guard.authorize(intent, ctx) → ALLOW | DENY | REQUIRE_REVIEW (firewall)
- *   guard.verify({chain, intent, policy, trace}) → VERIFIED | INVALID
+ *   guard.verify({chain, intent, policy, trace, simulation}) → VERIFIED | INVALID
  *   guard.anchor(receipt) → CGEP/1:PROOF commitment + CGEP/1:ANCHOR proofId
  */
 
@@ -108,6 +108,8 @@ function encodeTransferCalldata(to, amount) {
   );
 }
 
+const SIMULATION_PIN = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+
 function buildTrace(intent) {
   const calldata = encodeTransferCalldata(intent.recipient, intent.amount);
   return {
@@ -173,9 +175,9 @@ async function allowLadder() {
     process.exit(1);
   }
 
-  console.log("\n[2/3] guard.verify({ chain, intent, policy, trace })");
+  console.log("\n[2/3] guard.verify({ chain, intent, policy, trace, simulation })");
   const trace = buildTrace(signed.intent);
-  const v = await guard.verify({ chain: CHAIN, intent: signed.intent, policy, trace });
+  const v = await guard.verify({ chain: CHAIN, intent: signed.intent, policy, trace, simulation: SIMULATION_PIN });
   console.log("  verdict:   " + v.verdict + "  (level=" + v.verificationLevel + ")");
   console.log("  receiptId: " + v.receiptId);
   if (v.verdict !== "VERIFIED") {
@@ -262,7 +264,7 @@ async function attackLadder() {
 
   console.log("\npost-execution: mutated calldata (attacker calldata) does NOT verify");
   const mutatedTrace = { ...buildTrace(signed.intent), calldata: encodeTransferCalldata(ATTACKER, ONE_BTC) };
-  const v = await guard.verify({ chain: CHAIN, intent: signed.intent, policy, trace: mutatedTrace });
+  const v = await guard.verify({ chain: CHAIN, intent: signed.intent, policy, trace: mutatedTrace, simulation: SIMULATION_PIN });
   const postBlocked = v.verdict === "INVALID";
   blocked += postBlocked ? 1 : 0;
   console.log("  guard.verify on mutated trace -> verdict=" + v.verdict);

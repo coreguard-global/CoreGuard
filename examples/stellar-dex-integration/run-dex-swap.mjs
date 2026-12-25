@@ -167,6 +167,8 @@ export async function runFullPipeline({
     verificationLevel: "L2",
     result: "VALID",
     checks: [],
+    // Pinned receipt time so regenerating leaves receipt-valid.json byte-identical.
+    now: () => 1794365049 * 1000,
   });
 
   const fullReceipt = { ...receipt, receiptId };
