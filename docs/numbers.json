@@ -2,8 +2,8 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-25T18:02:51.966Z",
-  "measuredOnCommit": "bfd9b3f8297ea2103d44d1409b7f73bc214046ed",
+  "measuredAtUtc": "2026-12-25T18:10:09Z",
+  "measuredOnCommit": "be91c0025e81cdf720cb3ff705888fc833e77f22",
   "metrics": [
     {
       "id": "tests",
@@ -32,7 +32,7 @@
     {
       "id": "docs-executed",
       "label": "Docs contract — commands executed",
-      "value": 142,
+      "value": 143,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.executed",
       "note": "Documented node/npm commands that actually run in the docs harness."
@@ -48,7 +48,7 @@
     {
       "id": "docs-covered",
       "label": "Docs contract — docs covered",
-      "value": 36,
+      "value": 37,
       "unit": "docs",
       "source": "docs/state-snapshot.json#docsNode.docsCovered",
       "note": "Documents that contributed at least one executed command."
