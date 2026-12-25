@@ -36,9 +36,9 @@ missing from `/settle` idempotency.
 
 Files:
 
-- Packet: `spec/x402-resign-evidence-v0.1.json` — 30,716 bytes, sha256
-  `107980df1991a3f6f190bd926c2ee167b2efb5811e63479aeb1cbf64f3ccc416`.
-- Pointer doc: `spec/x402-resign-evidence-v0.1.md`.
+- Packet: `spec/x402-resign-evidence-v0.2.json` — 33,118 bytes, sha256
+  `8072921e65ff44fb8a10babfe70d11985de7bf88bfb567cbb01a52b447d76e4f`.
+- Pointer doc: `spec/x402-resign-evidence-v0.2.md` (v0.1 is kept as history).
 - Node leg: `packages/x402/resign-evidence.mjs`.
 - Python leg: `implementations/python/x402_resign_evidence_v01.py` (stdlib only).
 - Sync guard: `scripts/x402-resign-evidence-sync.mjs`.
@@ -54,7 +54,8 @@ Key rules encoded in every view:
 | bound rail transaction `SUCCESS` | `settled_confirmed` / `stop_settled` | consensus row for this transactionId |
 | bound rail result non-`SUCCESS` | `landed_failed` / `new_authorization_required` | outcome known failed; tx id and fee are spent |
 | empty rail lookup, coverage 20 s **before** validUntil | `pending_unknown` / `rail_absent_within_coverage` / no re-sign | absence inside the window is not proof |
-| empty rail lookup, coverage 1 ns **after** validUntil | `not_landed_proven` / `retry_never_landed` / `resignPermitted: true` | absence past coverage proves never-landed |
+| finalized lookup, coverage 1 ns **after** validUntil | `not_landed_proven` / `retry_never_landed` / `resignPermitted: true` | explicit finality plus absence past coverage proves never-landed |
+| lookup omits `finalized`, coverage past validUntil | `pending_unknown` / `rail_lookup_unfinalized` / no re-sign | an absent finality field gets the conservative answer; gap still printed |
 | missing or malformed coverage | `pending_unknown` / hold | explicit unknown holds the reservation |
 | duplicate matching rail entries | `pending_unknown` / `rail_ambiguous` / no re-sign | never pick the first entry |
 | balance settled vs rail absent-after-coverage | `evidence_conflict` / `hold_conflict` | contradictory money evidence holds |
@@ -66,26 +67,28 @@ Exact nanoseconds are computed from `validStartTimestamp` and
 prints count, per-status counts, first/last timestamp and span in seconds;
 `waitPolicy` echoes the server-declared poll interval and hold maximum.
 
-A lookup that explicitly carries `finalized: false` cannot prove absence even
-when `coveredThroughConsensusTimestamp >= validUntil`; its timestamp and gap
+A lookup proves absence only when it explicitly carries `finalized: true` and
+`coveredThroughConsensusTimestamp >= validUntil`. A lookup that omits
+`finalized` or sets it to `false` cannot prove absence; its timestamp and gap
 are still printed, but the row stays `pending_unknown` with reason
-`rail_lookup_unfinalized`. The frozen v0.1 packet is unchanged, and omitting
-`finalized` keeps the prior behaviour. A finalized lookup at or past
-`validUntil` is the only absence that can read `not_landed_proven`.
+`rail_lookup_unfinalized`. The frozen v0.1 packet is unchanged and kept as
+history; v0.2 applies the safe default to every caller, including those who
+never heard of the field. Explicit `finalized: true` is a caller declaration,
+not a verifier-established fact.
 
 ## 3. Three fixtures from the thread, mapped to vectors
 
 | Thread fixture | Vectors |
 |---|---|
 | Same-payload retry | `same-payload-retry-unknown-hold`, `result-text-success-is-not-evidence` |
-| Fresh-signature retry after a dropped response | `fresh-signature-dropped-response-absent-short-coverage`, `fresh-signature-dropped-response-absent-after-coverage`, `ghost-failure-result-says-failed-balance-moved`, `ghost-failure-result-says-failed-rail-success`, `rail-landed-failed-result`, `rail-other-transaction-not-bound` |
+| Fresh-signature retry after a dropped response | `fresh-signature-dropped-response-absent-short-coverage`, `fresh-signature-dropped-response-absent-after-coverage`, `fresh-signature-dropped-response-undeclared-finality`, `ghost-failure-result-says-failed-balance-moved`, `ghost-failure-result-says-failed-rail-success`, `rail-landed-failed-result`, `rail-other-transaction-not-bound` |
 | Unknown-coverage hold | `unknown-coverage-hold-with-wait-observations`, `balance-unchanged-is-not-proof-of-never-landed`, `rail-duplicate-matching-entries-ambiguous`, `rail-matching-entry-missing-consensus-timestamp` |
 
 ## 4. Measured result
 
 Both legs run the same frozen packet and print one canonical JSON line with
-sorted keys: **14/14**, 12,354 bytes, report sha256
-`538ba88cc84853e6c7da8f40ebc9372fbe04ab9f132f4b1b9ed4c6d8e9227b4a`.
+sorted keys: **15/15**, 13,261 bytes, report sha256
+`cc15fff3981ba24bed0f78f9deaf5f212c14e4ef34cf488914d4c23ceb49dab3`.
 The two implementations are byte-identical. The guard verifies the packet
 digest and shape; the negative control mutates one expected verdict in a copy
 of the packet and the guard fails as expected.

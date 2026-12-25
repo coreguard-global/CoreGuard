@@ -1,4 +1,9 @@
-# x402 client re-sign evidence gate — v0.1 (frozen)
+# x402 client re-sign evidence gate — v0.1 (frozen, historical)
+
+> **Superseded by [`x402-resign-evidence-v0.2.md`](x402-resign-evidence-v0.2.md).**
+> v0.1 treated an omitted `finalized` field as permissive; v0.2 treats omitted
+> finality as unfinalized and holds. This file and its frozen bytes stay for
+> history.
 
 **Status:** `DRAFT_FROZEN_FOR_REVIEW` · **Date:** 2026-12-23
 **Packet id:** `x402-resign-evidence-v0.1` · **Spec id:** `CG-X402-RESIGN-EVIDENCE/1`

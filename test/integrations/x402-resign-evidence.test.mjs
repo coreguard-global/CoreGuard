@@ -15,7 +15,7 @@ import {
 } from "../../packages/x402/resign-evidence.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PACKET_PATH = join(REPO, "spec", "x402-resign-evidence-v0.1.json");
+const PACKET_PATH = join(REPO, "spec", "x402-resign-evidence-v0.2.json");
 const PACKET = JSON.parse(readFileSync(PACKET_PATH, "utf8"));
 const BY_ID = new Map(runPacket(PACKET).cases.map((c) => [c.caseId, c.result]));
 
@@ -37,14 +37,14 @@ const railTx = (over = {}) => ({
   ...over,
 });
 
-test("x402 resign-evidence: frozen packet runs 14/14 with named decisions for the three thread fixtures", () => {
+test("x402 resign-evidence: frozen packet runs 15/15 with named decisions for the three thread fixtures", () => {
   assert.equal(PACKET.packetId, PACKET_ID);
   assert.equal(PACKET.spec, SPEC);
   assert.ok(PACKET.claimBoundary.includes("Caller-supplied money-side evidence only"));
   const report = runPacket(PACKET);
-  assert.equal(report.passed, 14);
+  assert.equal(report.passed, 15);
   assert.equal(report.failed, 0);
-  assert.equal(report.cases.length, 14);
+  assert.equal(report.cases.length, 15);
 
   const samePayload = BY_ID.get("same-payload-retry-unknown-hold");
   assert.equal(samePayload.verdict, "pending_unknown");
@@ -68,6 +68,15 @@ test("x402 resign-evidence: frozen packet runs 14/14 with named decisions for th
   assert.equal(afterCoverage.coverageMinusValidUntilSeconds, "0.000000001");
   assert.equal(afterCoverage.resignPermitted, true);
   assert.equal(afterCoverage.newAuthorizationRequired, true);
+
+  const undeclaredFinality = BY_ID.get("fresh-signature-dropped-response-undeclared-finality");
+  assert.equal(undeclaredFinality.verdict, "pending_unknown");
+  assert.equal(undeclaredFinality.action, "hold_unknown");
+  assert.equal(undeclaredFinality.reason, "rail_lookup_unfinalized");
+  assert.equal(undeclaredFinality.railStatus, "lookup_unfinalized");
+  assert.equal(undeclaredFinality.coveredThrough, "1766188920.000000001");
+  assert.equal(undeclaredFinality.coverageMinusValidUntilSeconds, "0.000000001");
+  assert.equal(undeclaredFinality.resignPermitted, false);
 
   const ghostBalance = BY_ID.get("ghost-failure-result-says-failed-balance-moved");
   assert.equal(ghostBalance.verdict, "settled_confirmed");
@@ -122,15 +131,16 @@ test("x402 resign-evidence: result text never decides and the 1 ns coverage boun
   assert.equal(successText.resultTextIgnored, true);
 
   const before = evaluateResignEvidence(
-    { attempt: clone(ATTEMPT), rail: { transactions: [], lookup: { coveredThroughConsensusTimestamp: "1766188919.999999999" } } },
+    { attempt: clone(ATTEMPT), rail: { transactions: [], lookup: { coveredThroughConsensusTimestamp: "1766188919.999999999", finalized: true } } },
     "before",
   );
   assert.equal(before.verdict, "pending_unknown");
+  assert.equal(before.reason, "rail_absent_within_coverage");
   assert.equal(before.coverageMinusValidUntilSeconds, "-0.000000001");
   assert.equal(before.resignPermitted, false);
 
   const at = evaluateResignEvidence(
-    { attempt: clone(ATTEMPT), rail: { transactions: [], lookup: { coveredThroughConsensusTimestamp: "1766188920.000000000" } } },
+    { attempt: clone(ATTEMPT), rail: { transactions: [], lookup: { coveredThroughConsensusTimestamp: "1766188920.000000000", finalized: true } } },
     "at",
   );
   assert.equal(at.verdict, "not_landed_proven");
@@ -198,40 +208,36 @@ test("x402 resign-evidence: malformed or contradictory evidence fails closed", (
 
   assert.equal(evaluateResignEvidence(null, "x").action, "reject_input");
   assert.equal(canonicalJson({ b: 1, a: 2 }), "{\"a\":2,\"b\":1}");
-  assert.ok(packetDigest(PACKET).startsWith("107980df"));
+  assert.ok(packetDigest(PACKET).startsWith("8072921e"));
   assert.ok(BOUNDARY.includes("VERIFIED != SAFE"));
 });
 
-test("x402 resign-evidence: unfinalized rail coverage holds even when its timestamp passes validUntil", () => {
-  const out = evaluateResignEvidence(
-    {
-      attempt: clone(ATTEMPT),
-      rail: {
-        transactions: [],
-        lookup: {
-          coveredThroughConsensusTimestamp: "1766188920.000000001",
-          finalized: false,
-        },
-      },
-    },
-    "unfinalized",
-  );
-  assert.equal(out.verdict, "pending_unknown");
-  assert.equal(out.action, "hold_unknown");
-  assert.equal(out.reason, "rail_lookup_unfinalized");
-  assert.equal(out.coveredThrough, "1766188920.000000001");
-  assert.equal(out.coverageMinusValidUntilSeconds, "0.000000001");
-  assert.equal(out.resignPermitted, false);
+test("x402 resign-evidence: undeclared or unfinalized rail coverage holds; explicit finalized:true unlocks", () => {
+  const lookupBase = {
+    coveredThroughConsensusTimestamp: "1766188920.000000001",
+  };
+  for (const [label, lookup] of [
+    ["undeclared", lookupBase],
+    ["false", { ...lookupBase, finalized: false }],
+  ]) {
+    const out = evaluateResignEvidence(
+      { attempt: clone(ATTEMPT), rail: { transactions: [], lookup } },
+      label,
+    );
+    assert.equal(out.verdict, "pending_unknown", label);
+    assert.equal(out.action, "hold_unknown", label);
+    assert.equal(out.reason, "rail_lookup_unfinalized", label);
+    assert.equal(out.coveredThrough, "1766188920.000000001", label);
+    assert.equal(out.coverageMinusValidUntilSeconds, "0.000000001", label);
+    assert.equal(out.resignPermitted, false, label);
+  }
 
   const finalized = evaluateResignEvidence(
     {
       attempt: clone(ATTEMPT),
       rail: {
         transactions: [],
-        lookup: {
-          coveredThroughConsensusTimestamp: "1766188920.000000001",
-          finalized: true,
-        },
+        lookup: { ...lookupBase, finalized: true },
       },
     },
     "finalized",

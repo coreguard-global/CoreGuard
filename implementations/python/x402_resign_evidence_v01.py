@@ -8,7 +8,7 @@ no settlement, no finality claim. A result message is never evidence.
 VERIFIED != SAFE; PASS != SAFE.
 
 Usage:
-    python3 implementations/python/x402_resign_evidence_v01.py --packet spec/x402-resign-evidence-v0.1.json
+    python3 implementations/python/x402_resign_evidence_v01.py --packet spec/x402-resign-evidence-v0.2.json
 """
 
 import calendar
@@ -263,7 +263,9 @@ def evaluate_resign_evidence(inp, case_id=None):
                         else:
                             covered_through = format_ns(covered_ns)
                             coverage_minus = format_ns(covered_ns - valid_until_ns)
-                            if lookup.get("finalized") is False:
+                            # Safe default: absent finality is not finality.
+                            # Only an explicit finalized: true unlocks absence.
+                            if lookup.get("finalized") is not True:
                                 rail_status = "lookup_unfinalized"
                             else:
                                 rail_status = "absent_after_coverage" if covered_ns >= valid_until_ns else "absent_within_coverage"

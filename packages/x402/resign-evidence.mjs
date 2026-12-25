@@ -14,7 +14,7 @@
  * It makes no network call and stores nothing. VERIFIED != SAFE.
  *
  * Usage:
- *   node packages/x402/resign-evidence.mjs --packet spec/x402-resign-evidence-v0.1.json
+ *   node packages/x402/resign-evidence.mjs --packet spec/x402-resign-evidence-v0.2.json
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SPEC = "CG-X402-RESIGN-EVIDENCE/1";
-export const PACKET_ID = "x402-resign-evidence-v0.1";
+export const PACKET_ID = "x402-resign-evidence-v0.2";
 export const BOUNDARY =
   "Caller-supplied money-side evidence only. No network, no signer, no facilitator, no mirror-node call, no settlement and no finality claim. A result message is never evidence. VERIFIED != SAFE; PASS != SAFE.";
 
@@ -278,7 +278,9 @@ export function evaluateResignEvidence(input, caseId = null) {
           } else {
             coveredThrough = formatNs(coveredNs);
             coverageMinus = formatNs(coveredNs - validUntilNs);
-            if (lookup.finalized === false) {
+            // Safe default: absent finality is not finality. Only an explicit
+            // finalized: true unlocks an absence-based retry.
+            if (lookup.finalized !== true) {
               railStatus = "lookup_unfinalized";
             } else {
               railStatus = coveredNs >= validUntilNs ? "absent_after_coverage" : "absent_within_coverage";

@@ -1,0 +1,874 @@
+{
+  "packetId": "x402-resign-evidence-v0.2",
+  "spec": "CG-X402-RESIGN-EVIDENCE/1",
+  "status": "DRAFT_FROZEN_FOR_REVIEW",
+  "frozenAt": "2026-12-25",
+  "scope": "A deterministic client-side rule and its frozen vectors for x402 issue #4253, second cut with safe finality default: before a client re-signs a payment after a ghost failure, dropped response or timeout, it must classify the first attempt from caller-supplied money-side evidence (balance delta, bound rail transaction, or rail lookup with an explicit coverage timestamp and explicit finalized: true compared against validStart + validDuration). A lookup that omits finality holds. A result message is never evidence. Unknown holds the reservation.",
+  "claimBoundary": "Caller-supplied money-side evidence only. No network, no signer, no facilitator, no mirror-node call, no settlement and no finality claim. A result message is never evidence. VERIFIED != SAFE; PASS != SAFE.",
+  "precedence": [
+    "invalid_attempt",
+    "malformed_evidence_conflict",
+    "contradictory_money_evidence_conflict",
+    "rail_success_or_balance_delta_match_settled",
+    "rail_landed_failed_new_authorization_required",
+    "rail_absent_after_coverage_retry_allowed",
+    "pending_unknown_hold"
+  ],
+  "rules": [
+    "attempt.validUntil = validStartTimestamp + validDurationSeconds, computed as exact nanoseconds from the two supplied timestamps.",
+    "Result text (failed, pending, queued, escrow, retry, success, anything) is never evidence; it is recorded as ignored.",
+    "A balance delta equal to the amount is positive evidence the money left; unchanged or other balance delta is not proof the attempt never landed.",
+    "A rail entry binds only by exact transactionId equality; zero matching entries is not failure, and two or more matching entries is ambiguity, never first-match.",
+    "A bound rail entry needs a valid consensusTimestamp; SUCCESS is settled, any other non-empty result is a landed failure.",
+    "Absence of a matching rail entry is proven never-landed only when the lookup explicitly declares finalized: true and coveredThroughConsensusTimestamp >= validUntil; shorter or missing coverage, or a lookup that omits or denies finality, is unknown and holds.",
+    "Only proven never-landed (explicitly finalized absence after coverage) or landed failure permits a fresh authorization; settled, unknown, unfinalized and contradictory evidence never do.",
+    "Contradictory positive and negative money-side evidence (for example settled balance vs absent-after-coverage rail) is a conflict and holds.",
+    "Wait observations and the server-declared poll/hold policy are printed beside the row; they do not change the decision and never license a retry.",
+    "Caller-supplied evidence only; no network, mirror-node, facilitator, signer, settlement or finality claim. An explicit finalized: true is a caller declaration, not a verifier-established fact."
+  ],
+  "vectors": [
+    {
+      "id": "same-payload-retry-unknown-hold",
+      "description": "Result text says failed and the client proposes to retry the same payload. A result message is not money-side evidence; the reservation stays held.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "same_payload",
+        "resultText": "failed"
+      },
+      "expected": {
+        "caseId": "same-payload-retry-unknown-hold",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "result_text_not_evidence",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "same_payload",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "fresh-signature-dropped-response-absent-short-coverage",
+      "description": "Fresh-signature retry proposed after a dropped response. Rail lookup is empty but coverage stops 20 seconds before validUntil; absence inside the window is not proof of failure.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "resultText": "not received",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188900.000000000",
+            "finalized": true
+          }
+        }
+      },
+      "expected": {
+        "caseId": "fresh-signature-dropped-response-absent-short-coverage",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_absent_within_coverage",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "absent_within_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188900.000000000",
+        "coverageMinusValidUntilSeconds": "-20.000000000",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "fresh-signature-dropped-response-absent-after-coverage",
+      "description": "Empty rail lookup whose coverage passes validUntil by one nanosecond proves the attempt never landed; a fresh authorization with a new validity window is permitted.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true
+          }
+        }
+      },
+      "expected": {
+        "caseId": "fresh-signature-dropped-response-absent-after-coverage",
+        "verdict": "not_landed_proven",
+        "action": "retry_never_landed",
+        "reason": "rail_absent_after_coverage",
+        "settlementOutcome": "not_landed",
+        "resignPermitted": true,
+        "newAuthorizationRequired": true,
+        "recommendedNextStep": "fresh_authorization_with_new_validity_window",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "absent_after_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "ghost-failure-result-says-failed-balance-moved",
+      "description": "Tool result says failed, but the payer balance fell by exactly the amount. The client learns the money moved and must NOT re-sign.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "resultText": "failed",
+        "balance": {
+          "before": "1000000",
+          "after": "996000",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001"
+        }
+      },
+      "expected": {
+        "caseId": "ghost-failure-result-says-failed-balance-moved",
+        "verdict": "settled_confirmed",
+        "action": "stop_settled",
+        "reason": "balance_delta_match",
+        "settlementOutcome": "settled",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_paid_reconcile_delivery",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "balanceStatus": "settled",
+        "balanceDelta": "4000",
+        "balanceMatchesAmount": true,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "ghost-failure-result-says-failed-rail-success",
+      "description": "Tool result says failed, but a bound rail transaction reached consensus with SUCCESS. Settled; no re-sign.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "resultText": "failed",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "ghost-failure-result-says-failed-rail-success",
+        "verdict": "settled_confirmed",
+        "action": "stop_settled",
+        "reason": "rail_success_bound",
+        "settlementOutcome": "settled",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "treat_as_paid_reconcile_delivery",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "settled",
+        "railMatchedEntries": 1,
+        "railTransactionId": "0.0.1001@1766188800.000000000",
+        "railResultCode": "SUCCESS",
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "balance-settled-vs-rail-absent-after-coverage-conflict",
+      "description": "Balance delta shows the amount left while rail coverage past validUntil shows no matching transaction. Contradictory money-side evidence holds for investigation; never re-sign.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "balance": {
+          "before": "1000000",
+          "after": "996000",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001"
+        },
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001",
+            "finalized": true
+          }
+        }
+      },
+      "expected": {
+        "caseId": "balance-settled-vs-rail-absent-after-coverage-conflict",
+        "verdict": "evidence_conflict",
+        "action": "hold_conflict",
+        "reason": "balance_settled_vs_rail_absent_after_coverage",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "manual_reconcile_no_retry",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "balanceStatus": "settled",
+        "balanceDelta": "4000",
+        "balanceMatchesAmount": true,
+        "railStatus": "absent_after_coverage",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [
+          "balance_settled_vs_rail_absent_after_coverage"
+        ],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "rail-landed-failed-result",
+      "description": "A bound transaction reached consensus with a non-SUCCESS result. The outcome is known failed (the tx id and fee are spent); a new authorization is required, never the old payload.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "resultText": "failed",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "INSUFFICIENT_PAYER_BALANCE"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-landed-failed-result",
+        "verdict": "landed_failed",
+        "action": "new_authorization_required",
+        "reason": "rail_result_failed",
+        "settlementOutcome": "landed_failed",
+        "resignPermitted": true,
+        "newAuthorizationRequired": true,
+        "recommendedNextStep": "fresh_authorization_after_recording_failed_tx",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "landed_failed",
+        "railMatchedEntries": 1,
+        "railTransactionId": "0.0.1001@1766188800.000000000",
+        "railResultCode": "INSUFFICIENT_PAYER_BALANCE",
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "rail-other-transaction-not-bound",
+      "description": "The rail response contains only a transaction for a different transactionId. It is not this attempt; without coverage the outcome stays unknown.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188700.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-other-transaction-not-bound",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_coverage_absent",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "coverage_absent",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "balance-unchanged-is-not-proof-of-never-landed",
+      "description": "Balance is unchanged and no rail coverage exists. Unchanged balance may be lag; it does not license a retry.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "resultText": "failed",
+        "balance": {
+          "before": "1000000",
+          "after": "1000000",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001"
+        }
+      },
+      "expected": {
+        "caseId": "balance-unchanged-is-not-proof-of-never-landed",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "balance_not_observed_no_rail_coverage",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_observed",
+        "balanceDelta": "0",
+        "balanceMatchesAmount": false,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "result-text-success-is-not-evidence",
+      "description": "Result text says success with no money-side evidence. A success message is also not evidence; outcome stays unknown and held.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "same_payload",
+        "resultText": "success"
+      },
+      "expected": {
+        "caseId": "result-text-success-is-not-evidence",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "result_text_not_evidence",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "same_payload",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "unknown-coverage-hold-with-wait-observations",
+      "description": "Rail lookup has no matching transaction and no coverage statement; wait observations record 409 answers for ten minutes then 503, alongside the server-declared poll/hold policy.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "resultText": "pending",
+        "rail": {
+          "transactions": []
+        },
+        "waitObservations": [
+          {
+            "status": 409,
+            "at": "2026-12-23T10:00:00Z",
+            "retryAfterSeconds": 5
+          },
+          {
+            "status": 409,
+            "at": "2026-12-23T10:05:00Z",
+            "retryAfterSeconds": 5
+          },
+          {
+            "status": 503,
+            "at": "2026-12-23T10:10:05Z"
+          }
+        ],
+        "waitPolicy": {
+          "pollIntervalSeconds": 5,
+          "holdMaxSeconds": 600,
+          "source": "server:verify402"
+        }
+      },
+      "expected": {
+        "caseId": "unknown-coverage-hold-with-wait-observations",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_coverage_absent",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "coverage_absent",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 3,
+        "waitStatusCounts": {
+          "409": 2,
+          "503": 1
+        },
+        "waitFirstAt": "2026-12-23T10:00:00Z",
+        "waitLastAt": "2026-12-23T10:10:05Z",
+        "waitSpanSeconds": 605,
+        "waitMaxRetryAfterSeconds": 5,
+        "waitPolicy": {
+          "pollIntervalSeconds": 5,
+          "holdMaxSeconds": 600,
+          "source": "server:verify402"
+        }
+      }
+    },
+    {
+      "id": "rail-duplicate-matching-entries-ambiguous",
+      "description": "Two rail entries share the attempt transactionId. The gate never picks the first entry; ambiguity holds the reservation.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188805.123456789",
+              "result": "SUCCESS"
+            },
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "1766188806.000000000",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-duplicate-matching-entries-ambiguous",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_ambiguous",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "ambiguous",
+        "railMatchedEntries": 2,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "rail-matching-entry-missing-consensus-timestamp",
+      "description": "A matching entry lacks a valid consensus timestamp; malformed rail evidence fails closed as a conflict/hold.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed",
+        "rail": {
+          "transactions": [
+            {
+              "transactionId": "0.0.1001@1766188800.000000000",
+              "consensusTimestamp": "not-a-timestamp",
+              "result": "SUCCESS"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "caseId": "rail-matching-entry-missing-consensus-timestamp",
+        "verdict": "evidence_conflict",
+        "action": "hold_conflict",
+        "reason": "rail_malformed",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "manual_reconcile_no_retry",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "malformed",
+        "railMatchedEntries": 1,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [
+          "rail_malformed"
+        ],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "malformed-attempt-rejected",
+      "description": "Malformed validStartTimestamp is rejected before any evidence is considered; no retry is authorized.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "not-a-timestamp",
+          "validDurationSeconds": "120"
+        },
+        "resultText": "failed"
+      },
+      "expected": {
+        "caseId": "malformed-attempt-rejected",
+        "verdict": "invalid_attempt",
+        "action": "reject_input",
+        "reason": "invalid_attempt",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "fix_input_no_retry",
+        "proposedRetry": null,
+        "resultTextIgnored": true,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "not_supplied",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": null,
+        "coveredThrough": null,
+        "coverageMinusValidUntilSeconds": null,
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    },
+    {
+      "id": "fresh-signature-dropped-response-undeclared-finality",
+      "description": "Coverage passes validUntil, but the lookup does not declare finality. Absence with undeclared finality holds; only an explicit finalized:true may prove never-landed.",
+      "input": {
+        "attempt": {
+          "purchaseId": "INV-4253-001",
+          "network": "hedera:testnet",
+          "asset": "0.0.7208",
+          "payer": "0.0.1001",
+          "amount": "4000",
+          "transactionId": "0.0.1001@1766188800.000000000",
+          "validStartTimestamp": "1766188800.000000000",
+          "validDurationSeconds": "120"
+        },
+        "proposedRetry": "fresh_signature",
+        "rail": {
+          "transactions": [],
+          "lookup": {
+            "coveredThroughConsensusTimestamp": "1766188920.000000001"
+          }
+        }
+      },
+      "expected": {
+        "caseId": "fresh-signature-dropped-response-undeclared-finality",
+        "verdict": "pending_unknown",
+        "action": "hold_unknown",
+        "reason": "rail_lookup_unfinalized",
+        "settlementOutcome": "unknown",
+        "resignPermitted": false,
+        "newAuthorizationRequired": false,
+        "recommendedNextStep": "hold_reservation_and_reconcile",
+        "proposedRetry": "fresh_signature",
+        "resultTextIgnored": false,
+        "balanceStatus": "not_supplied",
+        "balanceDelta": null,
+        "balanceMatchesAmount": null,
+        "railStatus": "lookup_unfinalized",
+        "railMatchedEntries": 0,
+        "railTransactionId": null,
+        "railResultCode": null,
+        "validUntil": "1766188920.000000000",
+        "coveredThrough": "1766188920.000000001",
+        "coverageMinusValidUntilSeconds": "0.000000001",
+        "conflicts": [],
+        "waitCount": 0,
+        "waitStatusCounts": {},
+        "waitFirstAt": null,
+        "waitLastAt": null,
+        "waitSpanSeconds": null,
+        "waitMaxRetryAfterSeconds": null,
+        "waitPolicy": null
+      }
+    }
+  ]
+}

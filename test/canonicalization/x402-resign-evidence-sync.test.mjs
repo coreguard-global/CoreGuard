@@ -8,7 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PACKET = join(REPO, "spec", "x402-resign-evidence-v0.1.json");
+const PACKET = join(REPO, "spec", "x402-resign-evidence-v0.2.json");
 const GUARD = join(REPO, "scripts", "x402-resign-evidence-sync.mjs");
 const NODE_LEG = join(REPO, "packages", "x402", "resign-evidence.mjs");
 const PY_LEG = join(REPO, "implementations", "python", "x402_resign_evidence_v01.py");
@@ -22,8 +22,8 @@ function run(args, opts = {}) {
 
 test("x402 resign-evidence sync: packet pin, shape and Node/Python byte parity pass 3/3", () => {
   const packetText = readFileSync(PACKET, "utf8");
-  assert.equal(Buffer.byteLength(packetText, "utf8"), 30716);
-  assert.equal(sha256(packetText), "107980df1991a3f6f190bd926c2ee167b2efb5811e63479aeb1cbf64f3ccc416");
+  assert.equal(Buffer.byteLength(packetText, "utf8"), 33118);
+  assert.equal(sha256(packetText), "8072921e65ff44fb8a10babfe70d11985de7bf88bfb567cbb01a52b447d76e4f");
 
   const guard = run([GUARD, "--json"]);
   assert.equal(guard.status, 0, guard.stderr + guard.stdout);
@@ -39,10 +39,10 @@ test("x402 resign-evidence sync: packet pin, shape and Node/Python byte parity p
   assert.equal(pyRun.status, 0, pyRun.stderr);
   assert.equal(nodeRun.stdout, pyRun.stdout, "Node and Python legs must print identical bytes");
   const report = JSON.parse(nodeRun.stdout);
-  assert.equal(report.passed, 14);
+  assert.equal(report.passed, 15);
   assert.equal(report.failed, 0);
-  assert.equal(Buffer.byteLength(nodeRun.stdout, "utf8"), 12354);
-  assert.equal(sha256(nodeRun.stdout), "538ba88cc84853e6c7da8f40ebc9372fbe04ab9f132f4b1b9ed4c6d8e9227b4a");
+  assert.equal(Buffer.byteLength(nodeRun.stdout, "utf8"), 13261);
+  assert.equal(sha256(nodeRun.stdout), "cc15fff3981ba24bed0f78f9deaf5f212c14e4ef34cf488914d4c23ceb49dab3");
 });
 
 test("x402 resign-evidence sync: a mutated expected verdict is refused by digest and parity", () => {

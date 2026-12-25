@@ -21,13 +21,13 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
-const DEFAULT_PACKET = join(REPO, "spec", "x402-resign-evidence-v0.1.json");
+const DEFAULT_PACKET = join(REPO, "spec", "x402-resign-evidence-v0.2.json");
 const NODE_LEG = join(REPO, "packages", "x402", "resign-evidence.mjs");
 const PY_LEG = join(REPO, "implementations", "python", "x402_resign_evidence_v01.py");
-const FROZEN_PACKET_SHA256 = "107980df1991a3f6f190bd926c2ee167b2efb5811e63479aeb1cbf64f3ccc416";
-const FROZEN_PACKET_BYTES = 30716;
-const FROZEN_REPORT_SHA256 = "538ba88cc84853e6c7da8f40ebc9372fbe04ab9f132f4b1b9ed4c6d8e9227b4a";
-const FROZEN_REPORT_BYTES = 12354;
+const FROZEN_PACKET_SHA256 = "8072921e65ff44fb8a10babfe70d11985de7bf88bfb567cbb01a52b447d76e4f";
+const FROZEN_PACKET_BYTES = 33118;
+const FROZEN_REPORT_SHA256 = "cc15fff3981ba24bed0f78f9deaf5f212c14e4ef34cf488914d4c23ceb49dab3";
+const FROZEN_REPORT_BYTES = 13261;
 const EXPECTED_IDS = [
   "same-payload-retry-unknown-hold",
   "fresh-signature-dropped-response-absent-short-coverage",
@@ -43,6 +43,7 @@ const EXPECTED_IDS = [
   "rail-duplicate-matching-entries-ambiguous",
   "rail-matching-entry-missing-consensus-timestamp",
   "malformed-attempt-rejected",
+  "fresh-signature-dropped-response-undeclared-finality",
 ];
 
 const args = process.argv.slice(2);
@@ -85,7 +86,7 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
   const vectors = Array.isArray(packet.vectors) ? packet.vectors : [];
   const ids = vectors.map((v) => v.id);
   const ok =
-    packet.packetId === "x402-resign-evidence-v0.1" &&
+    packet.packetId === "x402-resign-evidence-v0.2" &&
     packet.spec === "CG-X402-RESIGN-EVIDENCE/1" &&
     ids.length === EXPECTED_IDS.length &&
     ids.every((id, i) => id === EXPECTED_IDS[i]) &&
@@ -129,7 +130,7 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
     nodeRun.status === 0 &&
     pyRun.status === 0 &&
     bytesEqual &&
-    report?.packet === "x402-resign-evidence-v0.1" &&
+    report?.packet === "x402-resign-evidence-v0.2" &&
     report?.spec === "CG-X402-RESIGN-EVIDENCE/1" &&
     report?.passed === EXPECTED_IDS.length &&
     report?.failed === 0 &&
