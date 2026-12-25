@@ -12,7 +12,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,7 +81,7 @@ export function sbomPath(root = ROOT) {
   return join(root, "docs", "sbom", `coreguard-${pkg.version}.cdx.json`);
 }
 
-const invoked = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
   const write = process.argv.includes("--write");
   const check = process.argv.includes("--check");
