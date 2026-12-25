@@ -1,0 +1,8 @@
+{
+  "name": "@coreguard/payment-assurance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.mjs",
+  "description": "Deterministic payment retry/re-sign assurance decisions (synthetic/offline reference)."
+}

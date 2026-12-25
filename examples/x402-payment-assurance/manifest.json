@@ -6,7 +6,7 @@
   "files": {
     "README.md": "sha256:9fbfbc55711062512454e0c1a873a5d7307493cdb2eb179c9d6dbc82ccc0d334",
     "bundle.json": "sha256:4dec4894e2129ff0626b59d106e11c3b4caf25281d4bbac61b22ec9c6952ec94",
-    "verify.mjs": "sha256:0da104e9b381e606cb3f571bc76d3b9784551826ad643520aaabb3f91a3c7aa6",
+    "verify.mjs": "sha256:d86640b5b370b82bddaef9e21894662270cd47efb2282ad7135112b024777d96",
     "build.mjs": "sha256:ccb93c75d7a184626fa0319470d8cbd0697cfd60681c172c112b20c27f24a2fb"
   }
 }
