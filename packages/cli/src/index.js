@@ -133,6 +133,8 @@ async function main() {
 
 export const DETECT_CONTRACT = "CG-DETECT/1";
 export const DETECT_VERSION = "0.1.0";
+export const DETECT_SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
+export const DETECT_SARIF_VERSION = "2.1.0";
 export const DETECT_BOUNDARY =
   "PROTOTYPE deterministic detectors only — lexical/structural checks, not an audit or a safety guarantee; " +
   "pqc-readiness is an inventory scan and never claims post-quantum readiness; VERIFIED ≠ SAFE";
@@ -208,13 +210,86 @@ export function runDetectors(doc) {
   };
 }
 
+/**
+ * Project a CG-DETECT/1 report to SARIF 2.1.0 for code-scanning ingestion.
+ * Only non-VERIFIED outcomes become results: REJECTED -> error, blocking
+ * NOT_VERIFIED -> warning, non-blocking NOT_VERIFIED (pqc-readiness) -> note.
+ * The mapping is evidence-preserving and never upgrades a verdict.
+ */
+export function buildDetectSarif(report, artifactUri) {
+  const rules = DETECTOR_RUNNERS.map(({ id, blocking }) => ({
+    id: `CG-DETECT/${id}`,
+    name: id,
+    shortDescription: { text: `CoreGuard ${id} detector (${blocking ? "blocking" : "non-blocking"}, PROTOTYPE)` },
+    properties: { blocking, contract: DETECT_CONTRACT },
+  }));
+  const levelFor = (r) => (r.verdict === "REJECTED" ? "error" : r.blocking ? "warning" : "note");
+  const uri = String(artifactUri).replace(/\\/g, "/");
+  const results = report.results
+    .filter((r) => r.verdict !== "VERIFIED")
+    .map((r) => {
+      const details = [
+        ...r.reasons.map((x) => `reason: ${x}`),
+        ...r.notVerified.map((x) => `not verified: ${x}`),
+      ];
+      return {
+        ruleId: `CG-DETECT/${r.detector}`,
+        ruleIndex: DETECTOR_RUNNERS.findIndex((d) => d.id === r.detector),
+        level: levelFor(r),
+        message: { text: `${r.detector}: ${r.verdict}${details.length ? ` — ${details.join("; ")}` : ""}` },
+        locations: [{ physicalLocation: { artifactLocation: { uri } } }],
+        properties: {
+          detector: r.detector,
+          status: r.status,
+          verdict: r.verdict,
+          blocking: r.blocking,
+          reasons: r.reasons,
+          notVerified: r.notVerified,
+        },
+      };
+    });
+  return {
+    $schema: DETECT_SARIF_SCHEMA,
+    version: DETECT_SARIF_VERSION,
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "CoreGuard",
+            fullName: "CoreGuard detect (CG-DETECT/1)",
+            version: DETECT_VERSION,
+            semanticVersion: DETECT_VERSION,
+            informationUri: "https://github.com/coreguard-global/CoreGuard",
+            rules,
+          },
+        },
+        invocations: [
+          {
+            executionSuccessful: true,
+            exitCode: report.exitCode,
+            properties: { contract: report.contract, verdict: report.verdict, boundary: report.boundary },
+          },
+        ],
+        results,
+        properties: {
+          contract: report.contract,
+          verdict: report.verdict,
+          exitCode: report.exitCode,
+          verdictCounts: report.counts,
+          boundary: report.boundary,
+        },
+      },
+    ],
+  };
+}
+
 function printDetectHelp() {
   console.log(`
 CoreGuard detect (${DETECT_CONTRACT} v${DETECT_VERSION})
 
 Usage:
-  coreguard detect <file.json>
-  npm run detect -- <file.json>
+  coreguard detect <file.json> [--format json|sarif]
+  npm run detect -- <file.json> [--format json|sarif]
 
 The JSON file is an object keyed by detector id. Each key is optional; an
 absent or malformed key makes that detector return NOT_VERIFIED (fail-closed).
@@ -226,6 +301,8 @@ pqc-readiness accepts a source string or { "source": "..." }. It is an
 inventory scan: its verdict is always NOT_VERIFIED and it never blocks.
 
 Output: one unified JSON report on stdout (contract ${DETECT_CONTRACT}).
+--format sarif emits SARIF 2.1.0 (non-VERIFIED results only: REJECTED -> error,
+blocking NOT_VERIFIED -> warning, pqc-readiness -> note) for code scanning.
 
 Exit codes:
   0 = every blocking detector VERIFIED
@@ -240,12 +317,36 @@ async function cmdDetect(args) {
     printDetectHelp();
     return;
   }
-  if (args.length !== 1 || args[0].startsWith("-")) {
+  let format = "json";
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--format") {
+      if (i + 1 >= args.length || args[i + 1].startsWith("-")) {
+        console.error("Error: --format expects a value (json or sarif) (see: coreguard detect --help)");
+        process.exitCode = 1;
+        return;
+      }
+      format = args[++i];
+    } else if (arg.startsWith("-")) {
+      console.error(`Error: unknown detect option "${arg}" (see: coreguard detect --help)`);
+      process.exitCode = 1;
+      return;
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (format !== "json" && format !== "sarif") {
+    console.error(`Error: unknown detect format "${format}" (expected json or sarif)`);
+    process.exitCode = 1;
+    return;
+  }
+  if (positional.length !== 1) {
     console.error("Error: detect expects exactly one JSON file path (see: coreguard detect --help)");
     process.exitCode = 1;
     return;
   }
-  const file = args[0];
+  const file = positional[0];
   let doc;
   try {
     doc = JSON.parse(await readFile(resolve(file), "utf8"));
@@ -270,7 +371,8 @@ async function cmdDetect(args) {
     results: outcome.results,
     boundary: DETECT_BOUNDARY,
   };
-  console.log(JSON.stringify(report, null, 2));
+  const output = format === "sarif" ? buildDetectSarif(report, file) : report;
+  console.log(JSON.stringify(output, null, 2));
   process.exitCode = outcome.exitCode;
 }
 

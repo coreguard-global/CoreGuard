@@ -204,3 +204,73 @@ test("detect: pqc-readiness accepts a plain source string and stays non-blocking
     ]);
   });
 });
+
+test("detect --format sarif: valid SARIF 2.1.0 with eight rules and non-verified results only", () => {
+  const rejected = {
+    ...VALID_INPUTS,
+    "agent-pay": { ...VALID_INPUTS["agent-pay"], perTransactionLimit: 9 },
+  };
+  delete rejected.rwa;
+  withFile(rejected, (path) => {
+    const r = runCli(["detect", path, "--format", "sarif"]);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    const sarif = JSON.parse(r.stdout);
+    assert.equal(sarif["$schema"], "https://json.schemastore.org/sarif-2.1.0.json");
+    assert.equal(sarif.version, "2.1.0");
+    assert.equal(sarif.runs.length, 1);
+    const run = sarif.runs[0];
+    assert.equal(run.tool.driver.name, "CoreGuard");
+    assert.equal(run.tool.driver.version, "0.1.0");
+    assert.deepEqual(run.tool.driver.rules.map((x) => x.id), DETECTOR_ORDER.map((id) => `CG-DETECT/${id}`));
+    assert.equal(run.tool.driver.rules.filter((x) => x.properties.blocking).length, 7);
+    assert.equal(run.invocations[0].executionSuccessful, true);
+    assert.equal(run.invocations[0].exitCode, 2);
+    assert.equal(run.properties.verdict, "REJECTED");
+    assert.match(run.properties.boundary, /VERIFIED ≠ SAFE/);
+    // Only non-VERIFIED outcomes become results: agent-pay REJECTED, rwa missing, pqc inventory.
+    const byRule = Object.fromEntries(run.results.map((x) => [x.ruleId, x]));
+    assert.deepEqual(Object.keys(byRule).sort(), ["CG-DETECT/agent-pay", "CG-DETECT/pqc-readiness", "CG-DETECT/rwa"]);
+    assert.equal(byRule["CG-DETECT/agent-pay"].level, "error");
+    assert.equal(byRule["CG-DETECT/agent-pay"].properties.verdict, "REJECTED");
+    assert.deepEqual(byRule["CG-DETECT/agent-pay"].properties.reasons, ["PER_TRANSACTION_LIMIT"]);
+    assert.equal(byRule["CG-DETECT/rwa"].level, "warning");
+    assert.equal(byRule["CG-DETECT/pqc-readiness"].level, "note");
+    assert.equal(byRule["CG-DETECT/pqc-readiness"].properties.blocking, false);
+    for (const result of run.results) {
+      assert.equal(result.locations[0].physicalLocation.artifactLocation.uri, path);
+      assert.ok(result.message.text.includes(result.properties.verdict));
+      assert.ok(result.message.text.length > 0);
+    }
+  });
+});
+
+test("detect --format json (default) equals explicit --format json", () => {
+  withFile(VALID_INPUTS, (path) => {
+    const byDefault = runCli(["detect", path]);
+    const explicit = runCli(["detect", path, "--format", "json"]);
+    assert.equal(byDefault.status, 0, byDefault.stdout + byDefault.stderr);
+    assert.equal(explicit.status, 0, explicit.stdout + explicit.stderr);
+    assert.deepEqual(JSON.parse(explicit.stdout), JSON.parse(byDefault.stdout));
+    assert.match(byDefault.stdout, /CG-DETECT\/1/);
+  });
+});
+
+test("detect: bad --format or unknown option -> exit 1 with a clear error", () => {
+  withFile(VALID_INPUTS, (path) => {
+    const bad = runCli(["detect", path, "--format", "xml"]);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /unknown detect format "xml"/);
+
+    const missingValue = runCli(["detect", path, "--format"]);
+    assert.equal(missingValue.status, 1);
+    assert.match(missingValue.stderr, /--format expects a value/);
+
+    const unknown = runCli(["detect", path, "--machine-readable"]);
+    assert.equal(unknown.status, 1);
+    assert.match(unknown.stderr, /unknown detect option/);
+
+    const twoFiles = runCli(["detect", path, path, "--format", "sarif"]);
+    assert.equal(twoFiles.status, 1);
+    assert.match(twoFiles.stderr, /expects exactly one JSON file path/);
+  });
+});
