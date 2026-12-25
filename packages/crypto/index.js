@@ -215,11 +215,16 @@ export async function verifyIntentSignature(intent) {
   }
 
   const pub = intent.signerPubKey;
-  if (!pub || !/^[0-9a-f]{128}$/i.test(pub.replace(/^0x/, ""))) {
+  if (typeof pub !== "string" || !/^[0-9a-f]{128}$/i.test(pub.replace(/^0x/, ""))) {
     return { valid: false, reason: "signerPubKey must be 64 bytes of hex" };
   }
 
   // Identity binding: the committed signer address MUST derive from the key.
+  // Fail-closed on a missing or non-string signer (never a TypeError): a
+  // malformed intent is an invalid signature, not a crash.
+  if (typeof intent.signer !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(intent.signer)) {
+    return { valid: false, reason: "signer must be a 20-byte 0x address" };
+  }
   const recovered = signerAddress(pub);
   if (recovered !== intent.signer.toLowerCase()) {
     return { valid: false, reason: `signer is not derived from signerPubKey (recovered ${recovered})` };

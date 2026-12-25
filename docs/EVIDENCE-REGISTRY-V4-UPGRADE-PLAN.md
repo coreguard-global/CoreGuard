@@ -1,0 +1,94 @@
+# EvidenceRegistry V2 zero-receiptId note and V4 upgrade plan
+
+**Status:** NOTE + PLAN_ONLY · **V4:** NOT_IMPLEMENTED · **V4:** NOT_DEPLOYED · **broadcast:** NOT_PERFORMED
+
+This note records one finding in the live, immutable `EvidenceRegistryV2`
+contract, why its repository source is left unchanged, the status of the fix
+in `EvidenceRegistryV3` (source only, not deployed), and the plan for a future
+V4 registry. Nothing here claims a change to any deployed contract.
+
+## The finding
+
+`EvidenceRegistryV2.anchorProof` guarded proofId uniqueness through the stored
+receiptId:
+
+```solidity
+if (proofAnchors[proofId].receiptId != bytes32(0)) revert AlreadyCommitted(proofId);
+```
+
+When a caller anchors with `receiptId == bytes32(0)`, the stored `receiptId`
+stays zero after the first anchor. A later call for the same `proofId` then
+does not see an occupied slot and can overwrite the stored anchor
+(`receiptId`, `proofCommitment`, `verifierVersion`, `anchoredAt`, `result`).
+
+**What still holds:** the intent must exist, be inside its validity window, and
+the overwrite still requires a valid EIP-712 or EIP-1271 authorization from the
+intent's recorded signer. So this is an anchor-integrity / replay-slot issue,
+not an open takeover by an arbitrary caller.
+
+**Same zero-sentinel class:** `EvidenceRegistryV1` checks
+`proofCommitments[proofId] != bytes32(0)`, where the value is the caller's
+commitment. A zero commitment has the same "slot looks empty" shape. V1 is
+permissionless by design and is also immutable on Core Mainnet.
+
+**Live exposure:** EvidenceRegistry V2 is deployed on Core Mainnet
+(`0x66268a47e81b8f657798d7b5bbedc956df7b13fd` per `docs/STATUS.md`) and V1 is
+deployed at `0x037dF08F2d43c5D03759279Fe35664f6AFf9EA6E`. A deployed contract
+cannot be edited, so this repository keeps `contracts/EvidenceRegistryV2.sol`
+byte-identical to the live surface and makes no claim that the live V2 carries
+a fix.
+
+**Off-chain reading guidance:** consumers reading live V2 anchors should treat
+a `receiptId == 0` anchor as non-standard, and should read the `ProofAnchored`
+events (not only current storage) when they need the full history of a
+`proofId`.
+
+## Fix status in V3 (source only)
+
+`contracts/EvidenceRegistryV3.sol` is **not deployed** and carries the fix in
+source:
+
+- singleton guard keyed on the always-non-zero signer
+  (`proofAnchors[proofId].signer != address(0)`), so a zero `receiptId` cannot
+  reopen the slot;
+- exact flat-fee rule covers `feeWei == 0` too (`msg.value != feeWei`), so
+  stray value is never parked in the treasury;
+- `withdrawTreasury` rejects `address(0)`.
+
+Foundry coverage includes
+`testZeroReceiptIdAnchorCannotBeReanchoredOrRecharged`, the zero-fee stray-value
+assertion, and the zero-address withdrawal assertion.
+
+## V4 upgrade plan (PLAN_ONLY)
+
+No V4 contract exists in this change. If the owner decides to deploy a new
+registry, the plan is:
+
+1. **New contract, no proxy.** Add `EvidenceRegistryV4` with its own immutable
+   `VERSION` (`EvidenceRegistryV4.0`) and its own EIP-712 domain
+   (`verifyingContract` differs by construction), so V1/V2/V3 authorizations
+   cannot replay against V4 or the reverse.
+2. **Write-once id guard independent of payload values.** Key the proofId
+   singleton guard on a dedicated `mapping(bytes32 => bool) anchored` (or on the
+   non-zero signer, as in V3). Optionally reject `proofId == 0` and
+   `receiptId == 0` explicitly with named errors. Document that a zero
+   commitment is rejected where a non-zero commitment is required.
+3. **Keep the V3 safety rules.** Exact flat fee (`msg.value == feeWei`,
+   including zero), accounting-only treasury, operator-only withdrawal, and a
+   zero-address withdrawal check.
+4. **No state import.** Existing V1/V2 records stay where they are and remain
+   readable at their addresses. Off-chain verifiers pin the registry address
+   and version they trust; no migration transaction is implied.
+5. **Evidence before deployment.** Extend the Foundry suite for V4 with:
+   zero `receiptId`, zero `proofId`, zero commitment, cross-version replay,
+   zero-fee stray value, zero-address withdrawal, and repeated `anchorProof`
+   for one `proofId` under all result codes.
+6. **Owner-only decision.** Deployment, broadcast, verification on an explorer
+   and any announcement remain owner-gated and are not performed or claimed by
+   this repository change.
+
+## Boundary
+
+This page is a security note and a plan, not an audit, not a disclosure of an
+exploited incident, and not a claim that any contract was upgraded. `VERIFIED ≠
+SAFE`. No funds moved and no network call was made for this note.

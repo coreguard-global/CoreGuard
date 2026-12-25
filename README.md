@@ -193,7 +193,7 @@ An outside payments team — **AgentBadge** (buidl25) — reported an independen
 | **Stellar Mainnet** | Soroban commitment anchor `CCKA2GYV…QMMXPSP` · first `commit()` tx `69044807…5dbc9fec` (ledger 65,337,373) | ✅ EXECUTED |
 | **Stellar Mainnet** | First signed funded swap gated by DEX-GATE/1 · tx `ac2a7990…640b9097` · **ledger 65,338,112** | ✅ CONFIRMED |
 | **Stellar** | PSAR/1 pre-sign authorization receipts · 11 frozen reject codes · [Freighter technical comment](https://github.com/stellar/freighter/issues/3087) | 🟠 BUILT · wallet integration not built |
-| **Core DAO Mainnet** | EvidenceRegistry `0x037dF08F…6AFf9EA6E` · verified agent execution · 43/43 Foundry proofs | ✅ LIVE |
+| **Core DAO Mainnet** | EvidenceRegistry `0x037dF08F…6AFf9EA6E` · verified agent execution · 44/44 Foundry proofs | ✅ LIVE |
 | **Agent Commerce** | AC-FW/1 · CGCR/1 · AGR/1 · AC-CS/1 on synthetic fixtures | 🟠 BUILT · TEST_EXECUTED |
 | **Pi Network** | Execution-truth plan prepared | ⏳ DRY_RUN / PLAN_ONLY |
 

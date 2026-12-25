@@ -41,6 +41,7 @@ import {
   intentDigestOf,
 } from "../packages/x402/idempotency.mjs";
 
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const PYTHON3 = process.platform === 'win32' ? 'python' : 'python3';

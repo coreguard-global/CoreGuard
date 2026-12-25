@@ -38,6 +38,6 @@
 <text x="74" y="45" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="8" fill="#FF8A00" letter-spacing="0.8">CHAIN 1116</text>
 <text x="74" y="60" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#C6CFDA" letter-spacing="0.3">V3 EVIDENCE REGISTRY · ON-CHAIN</text>
 <text x="74" y="74" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#8B95A6">src contracts/EvidenceRegistryV3.sol</text>
-<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:c5dcf2e7bd37538a…</text>
-<!-- CG-WALL/1 src="contracts/EvidenceRegistryV3.sol" sha256="c5dcf2e7bd37538a7b89f8d471995dbda89585a6cb37bd22954436a8c5de713e" name="CORE MAINNET ANCHOR" suite="CHAIN 1116" -->
+<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:2206ffffd78ec00a…</text>
+<!-- CG-WALL/1 src="contracts/EvidenceRegistryV3.sol" sha256="2206ffffd78ec00a42a9349f6dc8b45e034b6c93b986f92f4f4fa91cef9b5de4" name="CORE MAINNET ANCHOR" suite="CHAIN 1116" -->
 </svg>

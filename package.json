@@ -26,6 +26,7 @@
     "verify": "node packages/cli/src/index.js verify",
     "verify-run": "node packages/cli/src/index.js verify-run",
     "verify-provenance": "node packages/cli/src/index.js verify-provenance",
+    "detect": "node packages/cli/src/index.js detect",
     "report": "node packages/cli/src/index.js report",
     "demo": "node examples/transfer/run-demo.js",
     "demo:swap": "node examples/swap/run-demo.js",
