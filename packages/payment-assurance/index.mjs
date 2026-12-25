@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,12 +16,15 @@ export function canonicalJson(value) {
 }
 export function digestObject(obj) { return 'sha256:' + sha256(Buffer.from(canonicalJson(obj), 'utf8')); }
 
-export function verifyPinnedManifest({ dir, expectedManifestSha256 }) {
+export function verifyPinnedManifest({ dir, expectedManifestSha256, requirePin = false }) {
   const manifestPath = path.join(dir, 'manifest.json');
   let raw;
   try { raw = fs.readFileSync(manifestPath); } catch { return { ok: false, reason: 'MANIFEST_UNREADABLE', manifestSha256: null, errors: ['manifest unreadable'] }; }
   const manifestSha256 = hashBytes(raw);
   // External pin: caller/repo pins expected manifest hash. If provided, it must match.
+  if (requirePin && !nonEmpty(expectedManifestSha256)) {
+    return { ok: false, reason: 'MANIFEST_PIN_REQUIRED', manifestSha256, errors: ['expected manifest sha256 pin is required'] };
+  }
   if (nonEmpty(expectedManifestSha256) && manifestSha256 !== expectedManifestSha256) {
     return { ok: false, reason: 'MANIFEST_PIN_MISMATCH', manifestSha256, errors: ['manifest hash does not match expected pin'] };
   }
@@ -77,7 +80,6 @@ export function issueDecisionReceipt({
 }) {
   const body = {
     schema,
-    receiptId: 'pa_' + randomUUID(),
     issuedAt: evaluationTime,
     caseId: caseId ?? null,
     decision,
@@ -96,5 +98,39 @@ export function issueDecisionReceipt({
     },
     notes
   };
-  return { ...body, receiptDigest: digestObject(body) };
+  const receiptDigest = digestObject(body); // deterministic (no random id inside body)
+  const receiptId = 'pa_' + receiptDigest.slice('sha256:'.length, 'sha256:'.length + 16);
+  return { ...body, receiptId, receiptDigest };
+}
+
+
+export function createFileReplayGuard(filePath) {
+  function load() {
+    try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return { records: {} }; }
+  }
+  function save(state) {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmp = filePath + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n', 'utf8');
+    fs.renameSync(tmp, filePath);
+  }
+  return {
+    register({ idempotencyKey, decisionDigest, now }) {
+      if (!nonEmpty(idempotencyKey)) return { ok: false, reason: 'INVALID_IDEMPOTENCY_KEY' };
+      const state = load();
+      const prev = state.records[idempotencyKey];
+      if (!prev) {
+        const rec = { idempotencyKey, decisionDigest, firstSeenAt: now, count: 1 };
+        state.records[idempotencyKey] = rec; save(state);
+        return { ok: true, kind: 'FIRST_SEEN', record: rec };
+      }
+      if (prev.decisionDigest !== decisionDigest) {
+        prev.count += 1; state.records[idempotencyKey] = prev; save(state);
+        return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', record: { ...prev } };
+      }
+      prev.count += 1; state.records[idempotencyKey] = prev; save(state);
+      return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', record: { ...prev } };
+    },
+    snapshot() { const state = load(); return Object.values(state.records); }
+  };
 }

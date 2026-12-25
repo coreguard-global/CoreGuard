@@ -5,8 +5,8 @@
   "note": "SHA-256 over raw published file bytes as stored (no reformatting). The verifier checks these hashes at runtime before evaluating cases.",
   "files": {
     "README.md": "sha256:9fbfbc55711062512454e0c1a873a5d7307493cdb2eb179c9d6dbc82ccc0d334",
-    "bundle.json": "sha256:4dec4894e2129ff0626b59d106e11c3b4caf25281d4bbac61b22ec9c6952ec94",
-    "verify.mjs": "sha256:d86640b5b370b82bddaef9e21894662270cd47efb2282ad7135112b024777d96",
+    "bundle.json": "sha256:107def0c882a2874f2e2fdcca2c029b56f635406f901afbd49ba28c29f49c7a1",
+    "verify.mjs": "sha256:b2819f8d6ff2e448bdf2ed4bc91eef745969baba24be2bebe77ba22af6a0b6fe",
     "build.mjs": "sha256:ccb93c75d7a184626fa0319470d8cbd0697cfd60681c172c112b20c27f24a2fb"
   }
 }

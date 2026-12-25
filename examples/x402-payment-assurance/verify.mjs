@@ -11,19 +11,21 @@ function sha256(buf) { return 'sha256:' + crypto.createHash('sha256').update(buf
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
 function nonEmptyStr(v) { return typeof v === 'string' && v.length > 0; }
 
-function verifyManifestAndFiles(here = HERE, expectedManifestSha256 = null) {
-  const r = verifyPinnedManifest({ dir: here, expectedManifestSha256 });
+function verifyManifestAndFiles(here = HERE, expectedManifestSha256 = null, requirePin = false) {
+  const r = verifyPinnedManifest({ dir: here, expectedManifestSha256, requirePin });
   return { ok: r.ok, errors: r.errors, manifest: r.manifest ?? null, manifestSha256: r.manifestSha256, reason: r.reason };
 }
 
-function validNewEvidence(ev, now) {
+function validNewEvidence(ev, now, purchaseId = null) {
   // P0 hardening: boolean is NOT evidence. Require structured, bound evidence reference.
   if (ev === false || ev === null || ev === undefined) return { ok: false, reason: 'NEW_EVIDENCE_REQUIRED' };
   if (ev === true) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' }; // boolean not accepted
   if (typeof ev !== 'object' || Array.isArray(ev)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
   if (!nonEmptyStr(ev.source) || !nonEmptyStr(ev.digest) || !isInt(ev.observedAt)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (!/^sha256:[a-f0-9]{64}$/i.test(ev.digest)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
   if (ev.observedAt > now) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' }; // future observation
   if (ev.boundToPurchaseId !== undefined && !nonEmptyStr(ev.boundToPurchaseId)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (purchaseId && nonEmptyStr(ev.boundToPurchaseId) && ev.boundToPurchaseId !== purchaseId) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
   return { ok: true };
 }
 
@@ -52,7 +54,7 @@ function policyDecision(input) {
   // duplicate/no-new-evidence guard (covers same_payload and any replay with no new evidence)
   const samePayload = input.priorAttempt?.samePayloadHash && retry.payloadHash && retry.payloadHash === input.priorAttempt.samePayloadHash;
   if (samePayload) {
-    const ne = validNewEvidence(input.newEvidence, now);
+    const ne = validNewEvidence(input.newEvidence, now, input?.resignEvidence?.attempt?.purchaseId ?? null);
     if (!ne.ok) return { decision: 'HOLD', reason: 'DUPLICATE_NO_NEW_EVIDENCE' };
   }
 
@@ -86,7 +88,7 @@ function evidenceDecision(input) {
     if (fresh.status !== 'ACTIVE' || !isInt(fresh.validUntil) || now >= fresh.validUntil) {
       return { decision: 'HOLD', reason: 'FRESH_AUTHORIZATION_INVALID', engine: { verdict: evaluated.verdict, action: evaluated.action } };
     }
-    const ne = validNewEvidence(input.newEvidence, now);
+    const ne = validNewEvidence(input.newEvidence, now, input?.resignEvidence?.attempt?.purchaseId ?? null);
     if (!ne.ok) return { decision: 'HOLD', reason: ne.reason === 'INVALID_NEW_EVIDENCE' ? 'INVALID_NEW_EVIDENCE' : 'NEW_EVIDENCE_REQUIRED', engine: { verdict: evaluated.verdict, action: evaluated.action } };
     return { decision: 'ALLOW_RETRY_WITH_FRESH_AUTHORIZATION', reason: 'NOT_LANDED_PROVEN_AFTER_COVERAGE', engine: { verdict: evaluated.verdict, action: evaluated.action } };
   }
@@ -120,7 +122,8 @@ export function verifyBundle(bundle, here = HERE) {
   const errors = [];
   const caseResults = [];
   const expectedManifestSha256 = bundle?.publicContext?.expectedManifestSha256 ?? null;
-  const integrity = verifyManifestAndFiles(here, expectedManifestSha256);
+  const requirePin = bundle?.publicContext?.requireManifestPin === true;
+  const integrity = verifyManifestAndFiles(here, expectedManifestSha256, requirePin);
   if (!integrity.ok) for (const e of integrity.errors) errors.push('integrity: ' + e);
   if (bundle?.schema !== 'coreguard.payment-assurance.v1.bundle/1') errors.push('bad schema');
   if (bundle?.synthetic !== true) errors.push('synthetic must be true');
@@ -144,8 +147,10 @@ export function verifyBundle(bundle, here = HERE) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argIdx = process.argv.indexOf('--expected-manifest-sha256');
   const expectedManifestSha256 = argIdx >= 0 ? process.argv[argIdx + 1] : null;
+  const requirePin = process.argv.includes('--require-manifest-pin');
   const bundle = JSON.parse(fs.readFileSync(path.join(HERE, 'bundle.json'), 'utf8'));
   if (expectedManifestSha256) bundle.publicContext = { ...(bundle.publicContext||{}), expectedManifestSha256 };
+  if (requirePin) bundle.publicContext = { ...(bundle.publicContext||{}), requireManifestPin: true };
   const r = verifyBundle(bundle, HERE);
   for (const c of r.caseResults) {
     const mark = c.ok ? 'OK' : 'FAIL';
