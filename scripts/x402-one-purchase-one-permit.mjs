@@ -43,6 +43,7 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
+const PYTHON3 = process.platform === 'win32' ? 'python' : 'python3';
 const HARNESS_REL = "scripts/x402-one-purchase-one-permit.mjs";
 const VERIFIER_REL = "scripts/x402-pilot-verify.py";
 
