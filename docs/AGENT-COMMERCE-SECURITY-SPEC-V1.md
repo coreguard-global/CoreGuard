@@ -180,6 +180,21 @@ A reviewer can verify every claim on this tree, offline, with zero keys:
 | Days 19–24 — distribution | integration docs; npm publish; MCP server publish; short video; partner trials | integration docs **DONE** (this document + the suite README); npm/MCP publication **OWNER-GATED — the owner's go is recorded (§9); the remaining steps are owner-only (npmjs scope + NPM_TOKEN + one dispatch); nothing published**; video **OWNER-GATED** |
 | Days 25–30 — funding & partnerships | OpenAI ecosystem file; Stellar funding; Core ecosystem; incubators; 15–20 partner messages | funding/partnerships file **COMMITTED** (`docs/agent-commerce-funding-and-partnerships-2026-11-14.md`); all outreach/contact **OWNER-GATED** — no contact made |
 
+
+
+## 13. CG-SPLIT/1 — split-aware execution echo
+
+A total can match while the split underneath drifts. The execution echo therefore carries the division of the total, not only the total:
+
+- `sellerNetCents` and `platformFeeCents` on both the approved intent and the execution echo.
+- `settlementMode`: `ATOMIC` or `FORWARDED`.
+- `allocations`: one entry per party with `partyId`, `role`, `amountCents`, and `outcome`.
+- A sum predicate: allocations must sum to the approved total, and seller/platform totals must match their named fields.
+
+For `ATOMIC`, every allocation must be `SETTLED`. For `FORWARDED`, the seller allocation is `SETTLED` and the platform fee is a separate obligation. A forwarded second hop is `INCOMPLETE` until a second-hop receipt exists, and the verdict carries the obligation age. A second hop verifies only when both links exist: the first hop names the second-hop receipt, and the second hop names the first as `follows`.
+
+Offline rules: `VERIFIED` is consistency, not truth. `INCOMPLETE` is not `FAILED` and not `VERIFIED`. `VERIFIED != SAFE` and `PASS != SAFE`.
+
 ## 12. Standing boundaries
 
 - Gap names must never collapse into probe verdicts. A profile that merges them stops being readable offline.
