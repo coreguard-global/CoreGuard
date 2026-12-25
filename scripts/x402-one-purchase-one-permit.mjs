@@ -794,7 +794,7 @@ async function main() {
       `${sha256(readFileSync(join(outDir, "verify_pack.py")))}  verify_pack.py\n`;
     writeFileSync(join(outDir, "manifest.sha256"), manifestText);
 
-    const verified = spawnSync("python3", [join(outDir, "verify_pack.py")], { encoding: "utf8" });
+    const verified = spawnSync(PYTHON3, [join(outDir, "verify_pack.py")], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: process.env.PYTHONIOENCODING || "utf-8" } });
     if (verified.status !== 0) {
       process.stdout.write(verified.stdout ?? "");
       process.stderr.write(verified.stderr ?? "");
@@ -815,7 +815,10 @@ async function main() {
     if (failCount > 0 || controlsPass !== controls.length) process.exitCode = 1;
   } finally {
     store.close();
-    rmSync(workDir, { recursive: true, force: true });
+    try { rmSync(workDir, { recursive: true, force: true }); } catch (err) {
+      // Windows can transiently hold temp files (EPERM); cleanup is best-effort.
+      if (process.platform !== "win32") throw err;
+    }
   }
 }
 

@@ -36,13 +36,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
-import { ALLOWED, SHAPES, normalizeForScan, scanContent, listScannerFiles, scanDocFacts, rewriteContent, boundaryClaims, docsNodeClaims } from "../../scripts/lib/doc-numbers.mjs";
+import { ALLOWED, SHAPES, normalizeForScan, scanContent, listScannerFiles, scanDocFacts, rewriteContent, boundaryClaims, docsNodeClaims, syncPinnedDocs, syncPinnedDocsContent } from "../../scripts/lib/doc-numbers.mjs";
 
 const snapshot = JSON.parse(readFileSync(join(repo, "docs", "state-snapshot.json"), "utf8"));
 const TOTAL = Number(snapshot.testsTotal);
@@ -209,6 +210,55 @@ test("[controls] the fixer rewrites every fact back to the snapshot (guard and f
   assert.equal(scanContent("docs/CONTROL-FIX.md", fixed).filter((h) => h.numbers.some((n) => n !== TOTAL)).length, 0);
   assert.equal(boundaryClaims("docs/CONTROL-FIX.md", fixed, files).length, 0);
   assert.equal(docsNodeClaims("docs/CONTROL-FIX.md", fixed, d).length, 0);
+});
+
+test("pinned docs auto-sync: AGENTS.md and STATUS.md live counters are rewritten from the snapshot", () => {
+  const files = snapshot.boundaryAudit.filesScanned;
+  const violations = snapshot.boundaryAudit.violations;
+  const d = snapshot.docsNode;
+  const staleAgents = "- `H1-H8.md` expected numbers ↔ engine version ↔ `npm test` test counts ↔ validator check count (currently 2.1.2 ↔ 16 ↔ 1111 ↔ 649 - historical 637/637 tests)\n";
+  const fixedAgents = syncPinnedDocsContent("AGENTS.md", staleAgents, snapshot);
+  assert.ok(fixedAgents.includes(`currently 2.1.2 ↔ 16 ↔ ${TOTAL} ↔ 649`), fixedAgents);
+  assert.ok(fixedAgents.includes("historical 637/637 tests"), "historical lesson text must stay verbatim");
+  assert.ok(!fixedAgents.includes("1111"), fixedAgents);
+
+  const staleStatus = [
+    "| Test suite | **1111 / 1111 pass** (see snapshot) |",
+    "| Boundary audit (committed tree) | **999 files, 7 violations** (+6 historical 777 files note) |",
+    "| Docs-node contract | **1 executed · 2 skip-listed · 3 docs covered** (+ historical note) |",
+  ].join("\n");
+  const fixedStatus = syncPinnedDocsContent("docs/STATUS.md", staleStatus, snapshot);
+  assert.ok(fixedStatus.includes(`**${TOTAL} / ${TOTAL} pass**`), fixedStatus);
+  assert.ok(fixedStatus.includes(`**${files} files, ${violations} violations** (+6 historical 777 files note)`), fixedStatus);
+  assert.ok(fixedStatus.includes(`**${d.executed} executed · ${d.skipListed} skip-listed · ${d.docsCovered} docs covered**`), fixedStatus);
+  assert.ok(!fixedStatus.includes("1111") && !fixedStatus.includes("999 files"), fixedStatus);
+  assert.ok(fixedStatus.includes("+6 historical 777 files note"), "notes after the pinned counters must stay untouched");
+  assert.equal(syncPinnedDocsContent("README.md", staleStatus, snapshot), staleStatus);
+});
+
+test("pinned docs auto-sync: write mode fixes a temp repo and check mode then reports clean", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cg-pinned-docs-"));
+  try {
+    mkdirSync(join(dir, "docs"));
+    writeFileSync(join(dir, "AGENTS.md"), "- `H1-H8.md` expected numbers (currently 2.1.2 ↔ 16 ↔ 1111 ↔ 649 - note)\n");
+    writeFileSync(join(dir, "docs", "STATUS.md"), [
+      "| Test suite | **1111 / 1111 pass** |",
+      "| Boundary audit (committed tree) | **999 files, 7 violations** |",
+      "| Docs-node contract | **1 executed · 2 skip-listed · 3 docs covered** |",
+    ].join("\n"));
+    const before = syncPinnedDocs(dir, snapshot, { write: false });
+    assert.equal(before.offenders.length, 2, JSON.stringify(before.offenders));
+    const written = syncPinnedDocs(dir, snapshot, { write: true });
+    assert.deepEqual(written.changed.sort(), ["AGENTS.md", "docs/STATUS.md"]);
+    const agentsAfter = readFileSync(join(dir, "AGENTS.md"), "utf8");
+    assert.ok(agentsAfter.includes(`currently 2.1.2 ↔ 16 ↔ ${TOTAL} ↔ 649`), agentsAfter);
+    const statusAfter = readFileSync(join(dir, "docs", "STATUS.md"), "utf8");
+    assert.equal(syncPinnedDocsContent("docs/STATUS.md", statusAfter, snapshot), statusAfter);
+    const after = syncPinnedDocs(dir, snapshot, { write: false });
+    assert.deepEqual(after.offenders, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("[C30] the live scan has a non-zero denominator (no green on zero claims)", () => {

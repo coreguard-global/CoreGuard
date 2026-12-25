@@ -7,6 +7,7 @@ import {
   SPLIT_CODES,
   verifySettlementSplit,
 } from "../../packages/agent-commerce/settlement-split.mjs";
+import { verifySettlementSplit as verifySettlementSplitFromEntryPoint } from "../../packages/agent-commerce/index.mjs";
 
 const NOW = "2026-12-25T12:00:00.000Z";
 
@@ -130,4 +131,108 @@ test("settlement split: a second hop that does not point back fails closed", () 
   }, { now: NOW });
   assert.equal(out.verdict, SPLIT_VERDICTS.FAILED);
   assert.ok(out.codes.includes(SPLIT_CODES.SECOND_HOP_LINK_MISMATCH));
+});
+
+test("settlement split: entry point exports the verifier and malformed input returns INVALID with MALFORMED_SPLIT", () => {
+  assert.equal(verifySettlementSplitFromEntryPoint, verifySettlementSplit);
+
+  const missingShapes = [
+    null,
+    undefined,
+    {},
+    { approved: approved("ATOMIC") },
+    { approved: approved("ATOMIC"), execution: null },
+  ];
+  for (const shape of missingShapes) {
+    const out = verifySettlementSplitFromEntryPoint(shape, { now: NOW });
+    assert.equal(out.spec, SETTLEMENT_SPLIT_SPEC);
+    assert.equal(out.verdict, SPLIT_VERDICTS.INVALID);
+    assert.equal(out.ok, false);
+    assert.deepEqual(out.codes, [SPLIT_CODES.MALFORMED_SPLIT]);
+  }
+
+  const badApproved = verifySettlementSplitFromEntryPoint({
+    approved: { ...approved("ATOMIC"), totalCents: 0, sellerNetCents: -1 },
+    execution: atomicExecution(),
+  }, { now: NOW });
+  assert.equal(badApproved.verdict, SPLIT_VERDICTS.INVALID);
+  assert.deepEqual(badApproved.codes, [SPLIT_CODES.MALFORMED_SPLIT]);
+  assert.ok(badApproved.malformed.includes("approved.totalCents"));
+  assert.ok(badApproved.malformed.includes("approved.sellerNetCents"));
+
+  const badAllocation = verifySettlementSplitFromEntryPoint({
+    approved: approved("ATOMIC"),
+    execution: atomicExecution({
+      allocations: [
+        { partyId: "seller-1", role: "SELLER", amountCents: "9800", outcome: "SETTLED" },
+      ],
+    }),
+  }, { now: NOW });
+  assert.equal(badAllocation.verdict, SPLIT_VERDICTS.INVALID);
+  assert.equal(badAllocation.ok, false);
+  assert.deepEqual(badAllocation.codes, [SPLIT_CODES.MALFORMED_SPLIT]);
+  assert.deepEqual(badAllocation.malformed, ["execution.allocations[]"]);
+
+  const badForwarded = verifySettlementSplitFromEntryPoint({
+    approved: approved("FORWARDED"),
+    execution: forwardedExecution({ forwarded: { amountCents: 200, dueAt: "not-a-timestamp" } }),
+  }, { now: NOW });
+  assert.equal(badForwarded.verdict, SPLIT_VERDICTS.INVALID);
+  assert.deepEqual(badForwarded.codes, [SPLIT_CODES.MALFORMED_SPLIT]);
+  assert.deepEqual(badForwarded.malformed, ["execution.forwarded.dueAt"]);
+});
+
+test("settlement split: a future-dated second hop stays INCOMPLETE until its time, and a pre-first-hop receipt fails closed", () => {
+  const baseSecondHop = { receiptId: "rcpt-2", follows: "rcpt-1", amountCents: 200 };
+
+  const future = verifySettlementSplit({
+    approved: approved("FORWARDED"),
+    execution: forwardedExecution(),
+    secondHop: { ...baseSecondHop, settledAt: "2026-12-25T12:30:00.000Z" },
+  }, { now: NOW });
+  assert.equal(future.verdict, SPLIT_VERDICTS.INCOMPLETE);
+  assert.equal(future.ok, false);
+  assert.deepEqual(future.codes, [SPLIT_CODES.OBLIGATION_OUTSTANDING]);
+  assert.equal(future.obligationAgeSeconds, 3600);
+  assert.equal(future.overdue, false);
+  assert.equal(future.secondHopSettledAt, "2026-12-25T12:30:00.000Z");
+  assert.equal(future.secondHopPendingAtNow, true);
+
+  const atNow = verifySettlementSplit({
+    approved: approved("FORWARDED"),
+    execution: forwardedExecution(),
+    secondHop: { ...baseSecondHop, settledAt: NOW },
+  }, { now: NOW });
+  assert.equal(atNow.verdict, SPLIT_VERDICTS.VERIFIED);
+  assert.ok(atNow.codes.includes(SPLIT_CODES.SECOND_HOP_VERIFIED));
+
+  const beforeFirstHop = verifySettlementSplit({
+    approved: approved("FORWARDED"),
+    execution: forwardedExecution(),
+    secondHop: { ...baseSecondHop, settledAt: "2026-12-25T10:59:59.000Z" },
+  }, { now: NOW });
+  assert.equal(beforeFirstHop.verdict, SPLIT_VERDICTS.FAILED);
+  assert.equal(beforeFirstHop.ok, false);
+  assert.deepEqual(beforeFirstHop.codes, [SPLIT_CODES.SECOND_HOP_TIME_ORDER]);
+});
+
+test("settlement split: prints the evaluation instant and named clock source beside the verdict", () => {
+  const chain = verifySettlementSplit(
+    { approved: approved("FORWARDED"), execution: forwardedExecution() },
+    { now: NOW, clockSource: "hedera:mirror-node:consensus-time" },
+  );
+  assert.equal(chain.evaluationInstant, NOW);
+  assert.equal(chain.clockSource, "hedera:mirror-node:consensus-time");
+  assert.equal(chain.verdict, SPLIT_VERDICTS.INCOMPLETE);
+
+  const caller = verifySettlementSplit(
+    { approved: approved("ATOMIC"), execution: atomicExecution() },
+    { now: NOW },
+  );
+  assert.equal(caller.evaluationInstant, NOW);
+  assert.equal(caller.clockSource, "caller-supplied");
+
+  const local = verifySettlementSplit({ approved: approved("ATOMIC"), execution: atomicExecution() });
+  assert.equal(local.clockSource, "verifier-local");
+  assert.match(local.evaluationInstant, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 });

@@ -32,6 +32,7 @@ export const SPLIT_CODES = Object.freeze({
   SECOND_HOP_LINK_MISSING: "SECOND_HOP_LINK_MISSING",
   SECOND_HOP_LINK_MISMATCH: "SECOND_HOP_LINK_MISMATCH",
   SECOND_HOP_AMOUNT_DRIFT: "SECOND_HOP_AMOUNT_DRIFT",
+  SECOND_HOP_TIME_ORDER: "SECOND_HOP_TIME_ORDER",
   SECOND_HOP_VERIFIED: "SECOND_HOP_VERIFIED",
 });
 
@@ -60,9 +61,9 @@ function fail(verdict, code, extra = {}) {
  *                                 currency, sellerNetCents, platformFeeCents,
  *                                 settlementMode, allocations, forwarded?
  * @param {object} [input.secondHop] receiptId, follows, amountCents, settledAt
- * @param {{now?: string}} [options]
+ * @param {{now?: string, clockSource?: string}} [options]
  */
-export function verifySettlementSplit(input, options = {}) {
+function verifySettlementSplitCore(input, options = {}) {
   const now = options.now ?? new Date().toISOString();
   if (!input || typeof input !== "object" || !input.approved || !input.execution) {
     return fail(SPLIT_VERDICTS.INVALID, SPLIT_CODES.MALFORMED_SPLIT);
@@ -200,6 +201,32 @@ export function verifySettlementSplit(input, options = {}) {
     return fail(SPLIT_VERDICTS.INVALID, SPLIT_CODES.MALFORMED_SPLIT, { malformed: ["secondHop"] });
   }
 
+  const settledAtMs = Date.parse(secondHop.settledAt);
+  if (settledAtMs > Date.parse(now)) {
+    return {
+      spec: SETTLEMENT_SPLIT_SPEC,
+      verdict: SPLIT_VERDICTS.INCOMPLETE,
+      ok: false,
+      codes: [SPLIT_CODES.OBLIGATION_OUTSTANDING],
+      allocationSumCents: allocationSum,
+      settlementMode: "FORWARDED",
+      ...age,
+      secondHopSettledAt: secondHop.settledAt,
+      secondHopPendingAtNow: true,
+    };
+  }
+  if (settledAtMs < Date.parse(execution.executedAt)) {
+    return {
+      spec: SETTLEMENT_SPLIT_SPEC,
+      verdict: SPLIT_VERDICTS.FAILED,
+      ok: false,
+      codes: [SPLIT_CODES.SECOND_HOP_TIME_ORDER],
+      allocationSumCents: allocationSum,
+      settlementMode: "FORWARDED",
+      ...age,
+    };
+  }
+
   const linkCodes = [];
   if (!forwarded.secondHopReceiptId || forwarded.secondHopReceiptId !== secondHop.receiptId) {
     linkCodes.push(SPLIT_CODES.SECOND_HOP_LINK_MISSING);
@@ -230,4 +257,24 @@ export function verifySettlementSplit(input, options = {}) {
     settlementMode: "FORWARDED",
     ...age,
   };
+}
+
+function resolveEvaluationClock(options = {}) {
+  const supplied = options.now !== undefined && options.now !== null;
+  const evaluationInstant = supplied ? options.now : new Date().toISOString();
+  const clockSource =
+    typeof options.clockSource === "string" && options.clockSource.length > 0
+      ? options.clockSource
+      : supplied
+        ? "caller-supplied"
+        : "verifier-local";
+  return { evaluationInstant, clockSource };
+}
+
+/** Verify a split-aware execution echo at a named evaluation instant. */
+export function verifySettlementSplit(input, options = {}) {
+  const opts = options && typeof options === "object" && !Array.isArray(options) ? options : {};
+  const clock = resolveEvaluationClock(opts);
+  const result = verifySettlementSplitCore(input, { ...opts, now: clock.evaluationInstant });
+  return { ...result, evaluationInstant: clock.evaluationInstant, clockSource: clock.clockSource };
 }

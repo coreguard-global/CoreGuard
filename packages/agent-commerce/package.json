@@ -46,7 +46,8 @@
     },
     "./profiles/nachweis-v1.mjs": "./profiles/nachweis-v1.mjs",
     "./stellar-gate.mjs": "./stellar-gate.mjs",
-    "./first-seen.mjs": "./first-seen.mjs"
+    "./first-seen.mjs": "./first-seen.mjs",
+    "./settlement-split.mjs": "./settlement-split.mjs"
   },
   "bin": {
     "coreguard-agent-commerce-mcp": "./bin/mcp.mjs",
@@ -91,6 +92,7 @@
     "risk-cli.mjs",
     "risk.mjs",
     "server.json",
+    "settlement-split.mjs",
     "profiles/nachweis-v1.mjs",
     "smart-account-adapter.d.mts",
     "smart-account-adapter.mjs",

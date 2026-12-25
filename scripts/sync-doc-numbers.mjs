@@ -20,7 +20,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   ALLOWED, GENERATED, DEFAULT_REPO, listScannerFiles, readSnapshot,
-  scanDocFacts, rewriteContent,
+  scanDocFacts, rewriteContent, syncPinnedDocs,
 } from "./lib/doc-numbers.mjs";
 
 const mode = process.argv.slice(2)[0] ?? "--check";
@@ -38,7 +38,7 @@ try {
 }
 
 if (mode === "--check") {
-  const offenders = scanDocFacts(DEFAULT_REPO);
+  const offenders = [...scanDocFacts(DEFAULT_REPO), ...syncPinnedDocs(DEFAULT_REPO, snap, { write: false }).offenders];
   if (offenders.length === 0) {
     console.log(`SYNC-DOC-NUMBERS: OK  (${snap.testsTotal} tests · ${snap.boundaryAudit?.filesScanned} files · docs-node ${snap.docsNode?.executed}/${snap.docsNode?.skipListed}/${snap.docsNode?.docsCovered})`);
     process.exit(0);
@@ -63,6 +63,11 @@ for (const f of listScannerFiles(DEFAULT_REPO)) {
     changed += 1;
     console.log(`SYNC-DOC-NUMBERS: rewrote ${f}`);
   }
+}
+const pinned = syncPinnedDocs(DEFAULT_REPO, snap, { write: true });
+for (const f of pinned.changed) {
+  changed += 1;
+  console.log(`SYNC-DOC-NUMBERS: rewrote ${f}`);
 }
 console.log(`SYNC-DOC-NUMBERS: ${changed} file(s) updated from docs/state-snapshot.json`);
 process.exit(0);

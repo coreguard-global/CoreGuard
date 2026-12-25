@@ -98,6 +98,16 @@ R2 is evaluated twice in the committed rows: after 10 minutes it is
 state while the printed age separates the two operational facts. It is not
 `FAILED` and not `VERIFIED`, and no gap name collapses into a probe verdict.
 
+A second-hop receipt dated after `now` also stays `INCOMPLETE` with its age
+(`secondHopPendingAtNow: true`), so a receipt that arrives later cannot make an
+earlier row look settled. A second-hop receipt dated before the first hop
+executed fails closed with `SECOND_HOP_TIME_ORDER`; future is incomplete
+because time may cure it, inversion is failed because time cannot.
+
+Every row prints its `evaluationInstant` and `clockSource` beside the verdict.
+The committed R1/R2 rows use the explicit `caller-supplied` clock source, so
+two verifiers can see which clock decided future versus past.
+
 Scope: offline execution consistency only. Synthetic rows only; no participant
 data or fixture is copied or consumed. `VERIFIED != SAFE` and `PASS != SAFE`.
 

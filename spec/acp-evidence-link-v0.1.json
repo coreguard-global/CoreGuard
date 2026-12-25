@@ -1,0 +1,63 @@
+{
+  "spec": "acp-evidence-link-v0.1",
+  "status": "discussion artifact for agentic-commerce-protocol/agentic-commerce-protocol#340",
+  "canonicalization": "RFC 8785 JCS",
+  "digest": "SHA-256",
+  "root_domain_separator": "CG-ACP-EVIDENCE-LINK/1\\u0000",
+  "approved_terms_domain_separator": "CG-ACP-EVIDENCE-LINK/APPROVED-TERMS/1\\u0000",
+  "modes": {
+    "three_field": {
+      "preimage": [
+        "agent",
+        "principal",
+        "settled_line"
+      ],
+      "settled_line_fields": [
+        "amount_minor",
+        "asset",
+        "settlement_reference"
+      ],
+      "meaning": "Binds the evidence link to the settled record only.",
+      "limitation": "Does not bind the buyer-approved terms and cannot by itself establish that the settled line was approved."
+    },
+    "four_field": {
+      "preimage": [
+        "agent",
+        "principal",
+        "settled_line",
+        "approved_terms_digest"
+      ],
+      "approved_terms_digest": "sha256 of JCS(approved_terms) with the approved-terms domain separator",
+      "meaning": "Binds the settled record to the checkout session's approved terms.",
+      "limitation": "Still requires the verifier to compare settled_line.amount_minor and settled_line.asset with the approved terms; a recomputed digest alone does not prove equality."
+    }
+  },
+  "verification_requirements": [
+    "Take agent, principal, and settled_line from the settlement record, never from the checkout session's own account.",
+    "Recompute the link digest and compare it with the presented digest.",
+    "In four-field mode, recompute approved_terms_digest from the checkout session's approved terms and compare it with the digest committed in the link.",
+    "Compare settled_line.amount_minor and settled_line.asset with the approved terms; reject any mismatch.",
+    "If deal_id is present on both the session and settled record, require equality.",
+    "An approved session with no settled record has no evidence link and must not verify as settled."
+  ],
+  "requested_counterexample": {
+    "session_approved": {
+      "amount_minor": 12900,
+      "asset": "USD"
+    },
+    "settled_line": {
+      "amount_minor": 22900,
+      "asset": "USD",
+      "settlement_reference": "rail:settlement:demo-0002"
+    },
+    "three_field_digest_matches_settled_record": true,
+    "settled_line_matches_approved": false,
+    "verdict": "REJECTED_SETTLED_LINE_DIFFERS_FROM_APPROVED"
+  },
+  "boundaries": [
+    "The three-field digest rule in ACP #340 comment 8064716966 does not publish an exact serialization; this artifact fixes JCS and domain separation for reproducible comparison.",
+    "This artifact does not claim that the production system discussed by 1OF1Research omits approved-terms checks elsewhere.",
+    "Recomputation proves consistency with caller-supplied bytes, not truth, safety, or authorization outside the stated comparisons.",
+    "VERIFIED != SAFE; PASS != SAFE."
+  ]
+}

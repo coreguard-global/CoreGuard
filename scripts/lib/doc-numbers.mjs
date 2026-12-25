@@ -10,7 +10,7 @@
  * instrument or a generated file.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -197,6 +197,94 @@ export function scanDocFacts(repo = DEFAULT_REPO) {
     if (Number.isInteger(docsNode.executed)) offenders.push(...docsNodeClaims(f, content, docsNode));
   }
   return offenders;
+}
+
+/**
+ * Hand-maintained files that are deliberately outside the free-prose scanner:
+ * AGENTS.md is the operational chronicle and docs/STATUS.md is row-bound. Their
+ * live counters are still snapshot-derived, so `sync-doc-numbers --write` must
+ * rewrite them too and `--check` must fail when they drift.
+ */
+export const PINNED_DOC_TARGETS = ["AGENTS.md", "docs/STATUS.md"];
+
+/** Rewrite only the live counters in AGENTS.md and docs/STATUS.md. */
+export function syncPinnedDocsContent(relPath, content, snap) {
+  const total = String(snap.testsTotal);
+  const files = String(snap.boundaryAudit?.filesScanned ?? "");
+  const violations = String(snap.boundaryAudit?.violations ?? "");
+  const docsNode = snap.docsNode || {};
+  if (relPath === "AGENTS.md") {
+    return String(content).replace(
+      /^(\s*-\s*`H1-H8\.md`[^\n]*?\(currently\s+[^\u2194\n]+\u2194\s*[^\u2194\n]+\u2194\s*)(\d+)(\s*\u2194\s*\d+)/m,
+      (_, before, _old, after) => before + total + after,
+    );
+  }
+  if (relPath === "docs/STATUS.md") {
+    const source = String(content);
+    const eol = source.includes("\r\n") ? "\r\n" : "\n";
+    return source.split(/\r?\n/).map((line) => {
+      if (!line.startsWith("|")) return line;
+      const firstCell = line.split("|")[1] || "";
+      if (firstCell.includes("Test suite")) {
+        return line.replace(/\*\*\d+\s*\/\s*\d+\s+pass\*\*/, `**${total} / ${total} pass**`);
+      }
+      if (firstCell.includes("Boundary audit") && files !== "" && violations !== "") {
+        return line.replace(
+          /^(\|\s*Boundary audit[^|]*\|\s*)\*\*\d+\s+files,\s*\d+\s+violations\*\*/,
+          `$1**${files} files, ${violations} violations**`,
+        );
+      }
+      if (firstCell.includes("Docs-node") && Number.isInteger(docsNode.executed)) {
+        return line.replace(
+          /^(\|\s*Docs-node[^|]*\|\s*)\*\*\d+\s+executed\s*\u00b7\s*\d+\s+skip-listed\s*\u00b7\s*\d+\s+docs covered\*\*/,
+          `$1**${docsNode.executed} executed \u00b7 ${docsNode.skipListed} skip-listed \u00b7 ${docsNode.docsCovered} docs covered**`,
+        );
+      }
+      return line;
+    }).join(eol);
+  }
+  return content;
+}
+
+function firstDifferentLine(before, after) {
+  const a = String(before).split(/\r?\n/);
+  const b = String(after).split(/\r?\n/);
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i += 1) {
+    if (a[i] !== b[i]) return i + 1;
+  }
+  return 0;
+}
+
+/** Sync (or report drift in) AGENTS.md and docs/STATUS.md from the snapshot. */
+export function syncPinnedDocs(repo = DEFAULT_REPO, snap = readSnapshot(repo), { write = false } = {}) {
+  const changed = [];
+  const offenders = [];
+  for (const rel of PINNED_DOC_TARGETS) {
+    const path = join(repo, rel);
+    let before;
+    try {
+      before = readFileSync(path, "utf8");
+    } catch {
+      offenders.push({ file: rel, line: 0, kind: "pinned-doc", claim: "missing file", expected: "file present" });
+      continue;
+    }
+    const after = syncPinnedDocsContent(rel, before, snap);
+    if (after === before) continue;
+    if (write) {
+      writeFileSync(path, after, "utf8");
+      changed.push(rel);
+    } else {
+      offenders.push({
+        file: rel,
+        line: firstDifferentLine(before, after),
+        kind: "pinned-doc",
+        claim: "live counters disagree with docs/state-snapshot.json",
+        expected: [snap.testsTotal, snap.boundaryAudit?.filesScanned, snap.boundaryAudit?.violations],
+      });
+    }
+  }
+  return { changed, offenders };
 }
 
 /** Rewrite every claim-shaped number from the snapshot. */

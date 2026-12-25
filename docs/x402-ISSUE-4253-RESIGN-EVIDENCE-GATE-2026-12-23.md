@@ -66,6 +66,13 @@ Exact nanoseconds are computed from `validStartTimestamp` and
 prints count, per-status counts, first/last timestamp and span in seconds;
 `waitPolicy` echoes the server-declared poll interval and hold maximum.
 
+A lookup that explicitly carries `finalized: false` cannot prove absence even
+when `coveredThroughConsensusTimestamp >= validUntil`; its timestamp and gap
+are still printed, but the row stays `pending_unknown` with reason
+`rail_lookup_unfinalized`. The frozen v0.1 packet is unchanged, and omitting
+`finalized` keeps the prior behaviour. A finalized lookup at or past
+`validUntil` is the only absence that can read `not_landed_proven`.
+
 ## 3. Three fixtures from the thread, mapped to vectors
 
 | Thread fixture | Vectors |
