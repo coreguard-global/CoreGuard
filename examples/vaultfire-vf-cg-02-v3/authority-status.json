@@ -1,0 +1,16 @@
+{
+  "schema": "coreguard.vf-cg-02.v3.authority-status/1",
+  "recordId": "asr-001",
+  "synthetic": true,
+  "authoritativeForFixture": true,
+  "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+  "mandateId": "mandate-vf-001",
+  "mandateRevision": 3,
+  "statusSequence": 7,
+  "sourceId": "synthetic-authority-registry-01",
+  "status": "ACTIVE",
+  "observedAt": 1799280055,
+  "revocationEffectiveAt": null,
+  "expiry": 1799289999,
+  "note": "Pinned fictional authority-status record. Declared authoritative within this fixture only. A matching identifier or observed timestamp alone is not proof of authority."
+}
