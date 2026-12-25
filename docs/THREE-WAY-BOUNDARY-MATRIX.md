@@ -80,6 +80,27 @@ command `node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-
 expected `EXTERNALLY_ANCHORED_OTS_AND_BITCOIN_FIXTURE`, and still list the
 five gaps that remain open.
 
+## CG-SPLIT/1 pre-registered rows (R1/R2)
+
+The split case from this thread is executable, not advisory. The two
+pre-registered rows live in `spec/three-way-boundary-matrix-v0.1.json`
+(`settlement_split_rows`) and run with the same `node
+examples/three-way-boundary/run.mjs` command.
+
+| Row | Input | Verdict | Named signal | Age printed |
+|---|---|---|---|---|
+| R1 | atomic split echo; all allocations settle in the declared mode; sum predicate holds | `VERIFIED` | `SPLIT_VERIFIED` | n/a |
+| R2 | forwarded echo, second hop missing | `INCOMPLETE` | `OBLIGATION_OUTSTANDING` | `obligationAgeSeconds`, `dueAt`, `overdue` |
+
+R2 is evaluated twice in the committed rows: after 10 minutes it is
+`INCOMPLETE` with age 600 and `overdue: false`; after 10 days it is still
+`INCOMPLETE`, with age 864000 and `overdue: true`. The verdict stays the third
+state while the printed age separates the two operational facts. It is not
+`FAILED` and not `VERIFIED`, and no gap name collapses into a probe verdict.
+
+Scope: offline execution consistency only. Synthetic rows only; no participant
+data or fixture is copied or consumed. `VERIFIED != SAFE` and `PASS != SAFE`.
+
 ## Run it now
 
 ```text
@@ -89,8 +110,8 @@ node examples/var1-offline-assurance/metrecept-exhibit.mjs
 node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor
 ```
 
-The first command checks only CoreGuard's committed report and this matrix; it
-does not execute Prokura or Correctover code and does not claim their
-endorsement. Prokura and Correctover can add their fixture paths in the ACP
+The first command checks only CoreGuard's committed report, this matrix and the
+R1/R2 split rows; it does not execute Prokura or Correctover code and does not
+claim their endorsement. Prokura and Correctover can add their fixture paths in the ACP
 thread; CoreGuard will add rows that name their source and licence without
 copying their fixtures into this repo unless they choose to contribute them.

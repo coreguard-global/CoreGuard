@@ -22,7 +22,7 @@
  * single-writer actor). That boundary is stated, not implied.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { canonicalize } from "../canonical/index.js";
 
 export const IDEMPOTENCY_SPEC = "CG-X402-IDEM/1";
@@ -101,6 +101,68 @@ export function intentDigestOf(intent) {
     throw new TypeError("intentDigestOf: intent must be an object of caller-supplied terms");
   }
   return "sha256:" + createHash("sha256").update(canonicalize(intent), "utf8").digest("hex");
+}
+
+export const NONCE_DERIVATION_SPEC = "CG-X402-NONCE/1";
+export const NONCE_DERIVATION_BOUNDARY =
+  "Client-held secret HMAC-SHA256; no network, no signing; the nonce is not a payment proof";
+
+/** Digest of the full payment requirements a held authorization was signed against. */
+export function paymentRequirementsDigestOf(requirements) {
+  if (requirements === null || typeof requirements !== "object" || Array.isArray(requirements)) {
+    throw new TypeError("paymentRequirementsDigestOf: requirements must be an object");
+  }
+  return "sha256:" + createHash("sha256").update(canonicalize(requirements), "utf8").digest("hex");
+}
+
+/**
+ * Derive a deterministic purchase nonce under a client-held secret.
+ * Same purchase + same full requirements = same nonce. A changed term changes
+ * the requirements digest and the nonce; the ledger must refuse that as a
+ * conflict for the purchase, not treat it as a fresh signing opportunity.
+ */
+export function derivePurchaseNonce({ clientSecret, purchaseId, intentDigest, requirementsDigest } = {}) {
+  if (typeof clientSecret !== "string" || clientSecret.length < 32) {
+    throw new TypeError("derivePurchaseNonce: clientSecret must be a client-held string of at least 32 characters");
+  }
+  if (typeof purchaseId !== "string" || purchaseId.length < 8) {
+    throw new TypeError("derivePurchaseNonce: purchaseId must be at least 8 characters");
+  }
+  if (typeof intentDigest !== "string" || !INTENT_DIGEST_RE.test(intentDigest)) {
+    throw new TypeError("derivePurchaseNonce: intentDigest must be sha256:<64hex>");
+  }
+  if (typeof requirementsDigest !== "string" || !INTENT_DIGEST_RE.test(requirementsDigest)) {
+    throw new TypeError("derivePurchaseNonce: requirementsDigest must be sha256:<64hex>");
+  }
+  const body = canonicalize({ spec: NONCE_DERIVATION_SPEC, purchaseId, intentDigest, requirementsDigest });
+  return "0x" + createHmac("sha256", Buffer.from(clientSecret, "utf8")).update(body, "utf8").digest("hex");
+}
+
+/**
+ * Exit conditions for the unknown state. Expiry alone is not proof that nothing
+ * settled. Re-present only inside the validity window; after expiry, only
+ * "window passed, nonce status known, nonce unconsumed" may read as unpaid.
+ */
+export function classifyUnknownExit({ nowSeconds, validUntilSeconds, nonceConsumed, nonceStatusKnown, settlementEvidence } = {}) {
+  if (!Number.isInteger(nowSeconds) || !Number.isInteger(validUntilSeconds)) {
+    return Object.freeze({ code: "INVALID_INPUT", resignPermitted: false });
+  }
+  if (settlementEvidence === "settled" && nonceConsumed === false) {
+    return Object.freeze({ code: "EVIDENCE_CONFLICT", resignPermitted: false });
+  }
+  if (settlementEvidence === "not_settled" && nonceConsumed === true) {
+    return Object.freeze({ code: "EVIDENCE_CONFLICT", resignPermitted: false });
+  }
+  if (settlementEvidence === "settled" || nonceConsumed === true) {
+    return Object.freeze({ code: "SETTLED_CONFIRMED", resignPermitted: false });
+  }
+  if (nowSeconds < validUntilSeconds) {
+    return Object.freeze({ code: "HOLD_UNKNOWN", resignPermitted: false, reason: "inside_validity_window" });
+  }
+  if (nonceStatusKnown !== true || nonceConsumed !== false) {
+    return Object.freeze({ code: "HOLD_UNKNOWN", resignPermitted: false, reason: "nonce_status_unknown" });
+  }
+  return Object.freeze({ code: "NOT_PAID_PROVEN", resignPermitted: true, reason: "window_passed_nonce_unconsumed" });
 }
 
 /**
