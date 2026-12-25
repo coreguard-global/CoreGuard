@@ -28,7 +28,10 @@ a gap.
 | clock anchoring (independent time) | no | `clock-anchor.mjs` verifies an external proof; it supplies no clock | operator-clock comparison orders revocations; it does not establish clock correctness | not its layer | public clock-leaf layer: external leaf, inclusion proof, OTS/Bitcoin commitment |
 
 Each row names the layer it exercises. No stack is credited for a layer its
-offline artifact cannot check. Hosted gates stay symmetric on the gate row:
+offline artifact cannot check. Prokura's `prokura-verify` (Apache-2.0) sits on
+Layer 1 only, alongside CoreGuard's VAR/1 verifier and Correctover's
+verifier-divergence corpus; the Prokura hosted gate stays on Layer 2 and is
+not covered by `prokura-verify`. Hosted gates stay symmetric on the gate row:
 CoreGuard and Prokura are both named, neither is credited by an offline
 artifact.
 

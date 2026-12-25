@@ -69,6 +69,26 @@ test("three-way boundary: collapsed namespaces and matrix overclaims fail by nam
   ];
   assert.ok(checkMatrix(noProkuraGate).includes("GATE_ROW_MISSING:Prokura hosted gate"));
 
+  const noProkuraOffline = structuredClone(matrix);
+  noProkuraOffline.layers.find((l) => l.id === "offline_signature_integrity").participants =
+    noProkuraOffline.layers.find((l) => l.id === "offline_signature_integrity").participants.filter((p) => p.stack !== "Prokura");
+  assert.ok(checkMatrix(noProkuraOffline).includes("OFFLINE_PARTICIPANT_MISSING:Prokura prokura-verify"));
+
+  const noProkuraArtifact = structuredClone(matrix);
+  noProkuraArtifact.layers.find((l) => l.id === "offline_signature_integrity").participants.find((p) => p.stack === "Prokura").artifact =
+    "offline checks (Apache-2.0)";
+  assert.ok(checkMatrix(noProkuraArtifact).includes("PROKURA_OFFLINE_ARTIFACT_MISSING"));
+
+  const noProkuraHostedSeparation = structuredClone(matrix);
+  noProkuraHostedSeparation.layers.find((l) => l.id === "offline_signature_integrity").participants.find((p) => p.stack === "Prokura").does_not_cover =
+    ["independent clock correctness"];
+  assert.ok(checkMatrix(noProkuraHostedSeparation).includes("PROKURA_HOSTED_GATE_NOT_SEPARATED"));
+
+  const noCorrectoverOffline = structuredClone(matrix);
+  noCorrectoverOffline.layers.find((l) => l.id === "offline_signature_integrity").participants =
+    noCorrectoverOffline.layers.find((l) => l.id === "offline_signature_integrity").participants.filter((p) => p.stack !== "Correctover");
+  assert.ok(checkMatrix(noCorrectoverOffline).includes("OFFLINE_PARTICIPANT_MISSING:Correctover verifier-divergence corpus"));
+
   const offlineGateCredit = structuredClone(matrix);
   offlineGateCredit.layers.find((l) => l.id === "gate_decision").participants[0].covered_by_offline_verifiers = true;
   assert.ok(checkMatrix(offlineGateCredit).some((i) => /GATE_CREDIT_NOT_FALSE|ILLEGAL_OFFLINE_CREDIT/.test(i)));

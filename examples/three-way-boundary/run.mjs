@@ -87,6 +87,29 @@ export function checkMatrix(matrix) {
   }
   const offline = layers.find((l) => l.id === "offline_signature_integrity");
   if (offline && offline.offline_artifact !== true) issues.push("OFFLINE_LAYER_NOT_MARKED_OFFLINE");
+  if (offline) {
+    const offlineParticipants = Array.isArray(offline.participants) ? offline.participants : [];
+    const prokuraOffline = offlineParticipants.find((p) => p.stack === "Prokura");
+    if (!prokuraOffline) {
+      issues.push("OFFLINE_PARTICIPANT_MISSING:Prokura prokura-verify");
+    } else {
+      if (typeof prokuraOffline.artifact !== "string" || !/prokura-verify/i.test(prokuraOffline.artifact)) {
+        issues.push("PROKURA_OFFLINE_ARTIFACT_MISSING");
+      }
+      if (typeof prokuraOffline.artifact !== "string" || !/Apache-2\.0/.test(prokuraOffline.artifact)) {
+        issues.push("PROKURA_OFFLINE_LICENSE_MISSING");
+      }
+      if (!Array.isArray(prokuraOffline.does_not_cover) || !prokuraOffline.does_not_cover.some((s) => /hosted Prokura gate/i.test(s))) {
+        issues.push("PROKURA_HOSTED_GATE_NOT_SEPARATED");
+      }
+    }
+    if (!offlineParticipants.some((p) => p.stack === "Correctover")) {
+      issues.push("OFFLINE_PARTICIPANT_MISSING:Correctover verifier-divergence corpus");
+    }
+    if (!offlineParticipants.some((p) => p.stack === "CoreGuard")) {
+      issues.push("OFFLINE_PARTICIPANT_MISSING:CoreGuard VAR/1 verifier");
+    }
+  }
   for (const layer of layers) {
     const participants = Array.isArray(layer.participants) ? layer.participants : [];
     if (participants.length === 0) issues.push("LAYER_HAS_NO_PARTICIPANTS:" + layer.id);
