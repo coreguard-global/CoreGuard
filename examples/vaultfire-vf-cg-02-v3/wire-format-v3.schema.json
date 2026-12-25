@@ -1,20 +1,55 @@
-﻿{
+{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "VF-CG-02 v3 synthetic authority-lifecycle bundle (format-only, offline)",
   "type": "object",
-  "required": ["schema", "fixture", "synthetic", "canonicalization", "publicContext", "authorityStatusReference", "cases", "boundary"],
+  "required": [
+    "schema",
+    "fixture",
+    "synthetic",
+    "canonicalization",
+    "publicContext",
+    "authorityStatusReference",
+    "cases",
+    "boundary"
+  ],
   "properties": {
-    "schema": { "const": "coreguard.vf-cg-02.v3.bundle/1" },
-    "fixture": { "const": "VF-CG-02-v3" },
-    "synthetic": { "const": true },
+    "schema": {
+      "const": "coreguard.vf-cg-02.v3.bundle/1"
+    },
+    "fixture": {
+      "const": "VF-CG-02-v3"
+    },
+    "synthetic": {
+      "const": true
+    },
     "publicContext": {
       "type": "object",
-      "required": ["protocolVersion","syntheticInstance","chainDomain","mandateId","mandateRevision","operation","approvedExecutor","evaluationTime","maxStatusAgeSeconds","authoritativeStatusRecordId","approvedIntentCommitment"]
+      "required": [
+        "protocolVersion",
+        "syntheticInstance",
+        "chainDomain",
+        "mandateId",
+        "mandateRevision",
+        "operation",
+        "approvedExecutor",
+        "evaluationTime",
+        "maxStatusAgeSeconds",
+        "authoritativeStatusStoreId",
+        "approvedIntentCommitment"
+      ]
     },
     "authorityStatusReference": {
       "type": "object",
-      "required": ["recordFile","recordId","authoritativeForFixture","rule"]
+      "required": [
+        "storeFile",
+        "storeId",
+        "authoritativeForFixture",
+        "rule"
+      ]
     },
-    "cases": { "type": "array", "minItems": 8 }
+    "cases": {
+      "type": "array",
+      "minItems": 8
+    }
   }
 }

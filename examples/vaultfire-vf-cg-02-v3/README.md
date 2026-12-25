@@ -8,7 +8,7 @@ It does **not** claim a joint execution, a security audit, production verificati
 ## What this fixture demonstrates
 
 - A fixed synthetic `evaluationTime` (preparation reference) - not a local device clock.
-- A separate pinned fictional **authority-status record** (`authority-status.json`) identified by synthetic `mandateId`, `mandateRevision`, and `statusSequence/version`, with a declared authoritative record for the fixture.
+- A separate pinned fictional **authority-status store** (`authority-status.json`) containing the mandate status records (including revocation sequence) identified by synthetic `mandateId`, `mandateRevision`, and `statusSequence/version`. The fixture declares the authoritative store; the verifier loads it and resolves each case by recordId from that store.
 - A verifier that **computes the decision independently from inputs** (it does not read `expected` to decide). The computed result is then compared to the expected label.
 
 ## Decision rules (illustrative, fixture-only)
@@ -31,6 +31,14 @@ The 10-second max status age is an illustrative test parameter, not a Vaultfire 
 6. `case-6-future-observation` - observation after evaluationTime -> `HOLD / UNVERIFIABLE_STATUS`
 7. `case-7-unknown-authority` - missing authority record/reference -> `HOLD / UNVERIFIABLE_STATUS`
 8. `case-8-expiry-boundary` - evaluationTime == expiry -> `HOLD / REVOKED_OR_EXPIRED`
+
+## How the verifier uses the pinned store
+
+- Loads `authority-status.json` (declared authoritative store for the fixture).
+- Rejects if the store is missing, not authoritative, or does not bind to the fixture identity (instance/mandateId/mandateRevision/source).
+- Resolves each case by `authorityStatusRecordId` **from the pinned store** (not from embedded case copies).
+- Computes the decision from the pinned record + evaluation inputs, then compares to the expected label.
+- Negative tests prove tampering store fields (e.g. source/status/sequence) or missing records fails closed.
 
 ## Verify
 
