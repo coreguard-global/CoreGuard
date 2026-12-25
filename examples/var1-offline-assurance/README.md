@@ -68,6 +68,14 @@ Current result: **12/12 probes as expected, 11 established-offline facts,
   `efca2108...3674`, capture sha256
   `1243ced171b3511fcdcd17c4389887eadc5d59dcce20f7b1861bf76636b09151`. Verified
   by `node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor`.
+- `bitcoin-block-header-981385.json` - raw 80-byte Bitcoin block header for the
+  fixture anchor (merkle root, proof-of-work block hash and timestamp check).
+- `ots-proof.mjs` - independent OpenTimestamps proof parser, pending/upgrade
+  chain walker, and Bitcoin block-header verifier. No API flag is trusted.
+- `rfc8785-jcs.mjs` - strict JSON parser and RFC 8785 JCS canonicalizer used by
+  the JWKS snapshot manifest.
+- `metrecept-jwks-snapshot-manifest-exercise.json` - local dual-digest (raw +
+  JCS) JWKS manifest exercise with two same-slot leaves. Not a Metrecept seal.
 - `README.md` - this file.
 - Digest mapping note for ACP #340: `docs/ACP-340-EVIDENCE-DIGEST-MAPPING.md`.
 
@@ -211,16 +219,28 @@ node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor
 ```
 
 The verifier recomputes the leaf with Metrecept's published encoding, checks
-the single-leaf RFC 6962 root `efca2108...3674`, checks all three OTS attestation
-headers carry that root, and checks the captured Blockstream statuses for the
-alice and bob calendar transactions (`85e5f1fe...b121`, `e24d10dc...e33a`) in
-block `981385`. It returns
+the single-leaf RFC 6962 root `efca2108...3674`, parses each detached OTS proof
+tree, follows the pending calendar commitment into the calendar upgrade proof,
+and checks that alice and bob reach Bitcoin block-header attestations at height
+`981385` with the merkle root of the raw 80-byte block header
+(`af145b7f...d9a8` internal, `a8d993c8...14af` display). It also checks the
+block hash, timestamp, and the captured Blockstream statuses for the alice and
+bob calendar transactions (`85e5f1fe...b121`, `e24d10dc...e33a`). It returns
 `EXTERNALLY_ANCHORED_OTS_AND_BITCOIN_FIXTURE` and closes
 `CLOCK_ANCHOR_MISSING` for the synthetic fixture only; the other five gaps stay
-open. The finney attestation carries height `981394` and is still marked
-pending in the provider response, so it is not used for confirmed transaction
-status. No credential is stored in the repository; the scoped design-partner
-key stays in an environment variable outside the repo and public thread.
+open. The finney upgrade proof reaches height `981394` and is still a later
+attestation, so it is not used to close the slot. No credential is stored in
+the repository; the scoped design-partner key stays in an environment variable
+outside the repo and public thread.
+
+To re-fetch the block header and both transaction statuses from Blockstream at
+verification time instead of relying only on the committed capture:
+
+```text
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor --live
+```
+
+The full independent report is `docs/METRECEPT-INDEPENDENT-VERIFICATION-REPORT.md`.
 
 For the three-way comparison workspace (CoreGuard, Prokura, Correctover, with
 Metrecept as the external clock), see in-repo
@@ -229,16 +249,32 @@ run `node examples/three-way-boundary/run.mjs`.
 
 ## JWKS snapshot and key-status freshness
 
-`clock-anchor.mjs` can also verify a pinned JWKS snapshot digest sealed in an
-external clock slot. This bounds key status for that snapshot only; it does not
-prove identity, authority or later revocation. Run:
+`clock-anchor.mjs` supports both the earlier single-digest exercise and the
+dual-digest manifest (`CG-VAR1-JWKS-SNAPSHOT-ANCHOR/2`):
+
+- `raw_digest` = domain-separated SHA-256 of the exact HTTP response bytes;
+- `jcs_digest` = domain-separated SHA-256 of the RFC 8785 JCS UTF-8 form;
+- both leaves are anchored in the same slot under one pinned root;
+- both digests, the active key id, and the key value are pinned by the verifier.
+
+Run the legacy exercise:
 
 ```text
-node examples/var1-offline-assurance/clock-anchor.mjs --verify-jwks-snapshot <snapshot.json> [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-jwks-snapshot metrecept-jwks-snapshot-exercise.json [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]
 ```
 
-Design and boundary: `docs/JWKS-SNAPSHOT-KEY-FRESHNESS.md` and
-`spec/jwks-snapshot-anchor-v0.1.json`.
+Run the dual-digest manifest exercise:
+
+```text
+node examples/var1-offline-assurance/clock-anchor.mjs --verify-jwks-manifest metrecept-jwks-snapshot-manifest-exercise.json [--root <hex>] [--raw-digest <hex>] [--jcs-digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]
+```
+
+This bounds key status for that pinned snapshot only. It does not prove
+absence of silent compromise before revocation is published, identity or
+authority, later rotation, or detect split-view equivocation. The committed
+manifest is a local exercise, not a live Metrecept seal. Design and boundary:
+`docs/JWKS-SNAPSHOT-KEY-FRESHNESS.md` and `spec/jwks-snapshot-anchor-v0.2.json`.
+The earlier `spec/jwks-snapshot-anchor-v0.1.json` remains as history.
 
 ## External assurance
 

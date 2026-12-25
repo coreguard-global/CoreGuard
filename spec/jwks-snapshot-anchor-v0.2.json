@@ -1,0 +1,49 @@
+{
+  "spec": "CG-VAR1-JWKS-SNAPSHOT-ANCHOR/2",
+  "rfc": "RFC 8785 (JCS)",
+  "subject": "a published JWKS HTTP response body and its RFC 8785 JCS canonical form",
+  "domain_prefixes": {
+    "raw": "CG-VAR1:JWKS-SNAPSHOT:RAW:V1\u0000",
+    "jcs": "CG-VAR1:JWKS-SNAPSHOT:JCS:V1\u0000"
+  },
+  "digests": {
+    "raw_digest": "sha256(ASCII raw domain prefix || exact HTTP response body bytes)",
+    "jcs_digest": "sha256(ASCII jcs domain prefix || RFC 8785 JCS UTF-8 bytes)",
+    "raw_http_body_sha256": "sha256(exact HTTP response body bytes) - diagnostic only, not anchored",
+    "jcs_canonical_sha256": "sha256(RFC 8785 JCS UTF-8 bytes) - diagnostic only, not anchored"
+  },
+  "jcs_rules": [
+    "strict JSON parsing with duplicate-key rejection",
+    "reject lone UTF-16 surrogates",
+    "reject non-finite numbers",
+    "sort object keys by UTF-16 code units",
+    "preserve array order",
+    "use ECMAScript number serialization; -0 serializes as 0",
+    "minimal JSON string escaping; literal UTF-8 for other scalars"
+  ],
+  "leaf_encoding": "SHA-256('metrecept-clock-external-leaf/v1' || digest32), then RFC 6962 leaf hash SHA-256(0x00 || leaf)",
+  "tree": "rfc6962-sha256",
+  "requires": [
+    "raw body base64 and rebuilt JCS bytes match the manifest",
+    "raw_digest and jcs_digest are different and use the fixed domain prefixes",
+    "both digests are pinned by the verifier",
+    "raw and JCS evidence both close under one verifier-pinned root",
+    "both leaves are in the same clock slot, with different leaf bytes and indexes, under one root",
+    "pinned active key id and public key value match"
+  ],
+  "closes": "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED for the pinned snapshot only",
+  "remains_open": [
+    "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+    "CLOCK_ANCHOR_MISSING",
+    "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+    "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+    "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED"
+  ],
+  "does_not_prove": [
+    "absence of silent compromise before revocation is published",
+    "revocation or key rotation after the snapshot",
+    "detection of split-view equivocation without an independent party holding the root",
+    "identity or authority behind a key"
+  ],
+  "boundary": "The anchored digests prove which published JWKS bytes existed no later than slot T for the pinned snapshot only. They do not prove truth, safety, authority, or the absence of an earlier compromise."
+}

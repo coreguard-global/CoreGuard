@@ -1,0 +1,61 @@
+{
+  "spec": "CG-VAR1-JWKS-SNAPSHOT-ANCHOR/2",
+  "rfc": "RFC 8785 (JCS)",
+  "domain_prefixes": {
+    "raw": "CG-VAR1:JWKS-SNAPSHOT:RAW:V1\u0000",
+    "jcs": "CG-VAR1:JWKS-SNAPSHOT:JCS:V1\u0000"
+  },
+  "raw_http_body_b64": "ewogICJrZXlzIjogWwogICAgewogICAgICAia2lkIjogIk0tUFVrQmRjSnJPUkhfR2V5dFhiNFRyLTRkdDlJYzFXLXJtSVBnREJWck0iLAogICAgICAia3R5IjogIk9LUCIsCiAgICAgICJjcnYiOiAiRWQyNTUxOSIsCiAgICAgICJhbGciOiAiRWREU0EiLAogICAgICAidXNlIjogInNpZyIsCiAgICAgICJ4IjogIlc2RWp3cGJ4TldBRWFGNDZHMm92OUVBRjM1dmhneUtXZHlUZmtmaGxPMDQiLAogICAgICAic3RhdHVzIjogImFjdGl2ZSIKICAgIH0sCiAgICB7CiAgICAgICJraWQiOiAiTVFqQklKYkp3ZklmbUw5bXRJQ2hSTlVRdWNNT2h2Qk50UHlTblVBZmNFVSIsCiAgICAgICJrdHkiOiAiT0tQIiwKICAgICAgImNydiI6ICJFZDI1NTE5IiwKICAgICAgImFsZyI6ICJFZERTQSIsCiAgICAgICJ1c2UiOiAic2lnIiwKICAgICAgIngiOiAiVFpqYk8ycW1xWDRMVjFJZmRaa2FnWmlfREdlVDVnQ1d3TkVObVRqZ2pnSSIsCiAgICAgICJzdGF0dXMiOiAicmV0aXJlZCIKICAgIH0sCiAgICB7CiAgICAgICJraWQiOiAiTTdzZFVPRjNFelZzbHYxRkdYQU16YUEyQmdCTU16U2FxWlJZLVNORzJySSIsCiAgICAgICJrdHkiOiAiT0tQIiwKICAgICAgImNydiI6ICJFZDI1NTE5IiwKICAgICAgImFsZyI6ICJFZERTQSIsCiAgICAgICJ1c2UiOiAic2lnIiwKICAgICAgIngiOiAiUE45cV9SQ0V3bWpsaGZXd1Q4SmhOTWVYM09lMW5PbnBkbk5ENDZUN0JxbyIsCiAgICAgICJzdGF0dXMiOiAicmV0aXJlZCIKICAgIH0KICBdCn0K",
+  "raw_http_body_bytes": 747,
+  "raw_http_body_sha256": "sha256:1a0fe81ae258f078cc248282d11a112f155f22ac8fa7e3a670708f7680ffd88e",
+  "jcs_canonical_utf8_b64": "eyJrZXlzIjpbeyJhbGciOiJFZERTQSIsImNydiI6IkVkMjU1MTkiLCJraWQiOiJNLVBVa0JkY0pyT1JIX0dleXRYYjRUci00ZHQ5SWMxVy1ybUlQZ0RCVnJNIiwia3R5IjoiT0tQIiwic3RhdHVzIjoiYWN0aXZlIiwidXNlIjoic2lnIiwieCI6Ilc2RWp3cGJ4TldBRWFGNDZHMm92OUVBRjM1dmhneUtXZHlUZmtmaGxPMDQifSx7ImFsZyI6IkVkRFNBIiwiY3J2IjoiRWQyNTUxOSIsImtpZCI6Ik1RakJJSmJKd2ZJZm1MOW10SUNoUk5VUXVjTU9odkJOdFB5U25VQWZjRVUiLCJrdHkiOiJPS1AiLCJzdGF0dXMiOiJyZXRpcmVkIiwidXNlIjoic2lnIiwieCI6IlRaamJPMnFtcVg0TFYxSWZkWmthZ1ppX0RHZVQ1Z0NXd05FTm1UamdqZ0kifSx7ImFsZyI6IkVkRFNBIiwiY3J2IjoiRWQyNTUxOSIsImtpZCI6Ik03c2RVT0YzRXpWc2x2MUZHWEFNemFBMkJnQk1NelNhcVpSWS1TTkcyckkiLCJrdHkiOiJPS1AiLCJzdGF0dXMiOiJyZXRpcmVkIiwidXNlIjoic2lnIiwieCI6IlBOOXFfUkNFd21qbGhmV3dUOEpoTk1lWDNPZTFuT25wZG5ORDQ2VDdCcW8ifV19",
+  "jcs_canonical_bytes": 540,
+  "raw_digest": "sha256:9274b06eafe7086aef3717949e0184282aed2bffb076b8a02d46733537a91008",
+  "jcs_digest": "sha256:d2da9d190b402c494734e4f4cb0e7eb274a1f4f0502d31efcaebb202625eadaa",
+  "active_kid": "M-PUkBdcJrORH_GeytXb4Tr-4dt9Ic1W-rmIPgDBVrM",
+  "status": "local exercise only; not a Metrecept seal",
+  "clock_anchor_evidence": {
+    "same_slot": "synthetic-pilot:slot-42",
+    "root_hash": "9b51a8ab6ed6abfefd1f9db556f2c92edbdd3aadee0ea33194b2cc73ceca40f8",
+    "raw": {
+      "spec": "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
+      "provider": "local-exercise",
+      "subject_body_digest": "sha256:9274b06eafe7086aef3717949e0184282aed2bffb076b8a02d46733537a91008",
+      "leaf_bytes_hex": "fe983b21259a88f8ac439f70fcd2ce27897ee07657069721b63b1e32419043dc",
+      "slot_reference": "synthetic-pilot:slot-42",
+      "anchored_at": "2026-06-01T00:00:00Z",
+      "tree": {
+        "tree_size": 2,
+        "root_hash": "9b51a8ab6ed6abfefd1f9db556f2c92edbdd3aadee0ea33194b2cc73ceca40f8"
+      },
+      "leaf_index": 0,
+      "inclusion_proof": [
+        "b3e701c6f9c95ac8f6b3b1a5587d1d2c7cf8cd4160d8a893318bb29436963429"
+      ]
+    },
+    "jcs": {
+      "spec": "CG-VAR1-CLOCK-ANCHOR-EVIDENCE/1",
+      "provider": "local-exercise",
+      "subject_body_digest": "sha256:d2da9d190b402c494734e4f4cb0e7eb274a1f4f0502d31efcaebb202625eadaa",
+      "leaf_bytes_hex": "d1636b5577c670f337233b50f836a31152edb4477d22af50690c569411fbdf3c",
+      "slot_reference": "synthetic-pilot:slot-42",
+      "anchored_at": "2026-06-01T00:00:00Z",
+      "tree": {
+        "tree_size": 2,
+        "root_hash": "9b51a8ab6ed6abfefd1f9db556f2c92edbdd3aadee0ea33194b2cc73ceca40f8"
+      },
+      "leaf_index": 1,
+      "inclusion_proof": [
+        "974c6d66fbca9b91661d2509fd5e7688d9926dcd4477bbb0cfd292c1654d6ff5"
+      ]
+    }
+  },
+  "pinned": {
+    "raw_digest": "sha256:9274b06eafe7086aef3717949e0184282aed2bffb076b8a02d46733537a91008",
+    "jcs_digest": "sha256:d2da9d190b402c494734e4f4cb0e7eb274a1f4f0502d31efcaebb202625eadaa",
+    "root": "9b51a8ab6ed6abfefd1f9db556f2c92edbdd3aadee0ea33194b2cc73ceca40f8",
+    "slot": "synthetic-pilot:slot-42",
+    "kid": "M-PUkBdcJrORH_GeytXb4Tr-4dt9Ic1W-rmIPgDBVrM",
+    "key_x": "W6EjwpbxNWAEaF46G2ov9EAF35vhgyKWdyTfkfhlO04"
+  }
+}

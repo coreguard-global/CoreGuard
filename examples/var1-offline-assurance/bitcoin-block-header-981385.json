@@ -1,0 +1,12 @@
+{
+  "spec": "CG-VAR1-BITCOIN-BLOCK-HEADER/1",
+  "height": 981385,
+  "block_hash": "000000000000000000000f58b95908128ac8c439731ab41d56a4d461ba403d16",
+  "header_hex": "00c0c620c1d9318eb4041450ff867fcfbe8e0a29b5bb601cd84c00000000000000000000af145b7ff1dacc2a9c3ebc1c81a89af6fea85f00dbe685cd519d1506c893d9a818942c6b0917021738ddca55",
+  "merkle_root_display_hex": "a8d993c806159d51cd85e6db005fa8fef69aa8811cbc3e9c2accdaf17f5b14af",
+  "merkle_root_internal_hex": "af145b7ff1dacc2a9c3ebc1c81a89af6fea85f00dbe685cd519d1506c893d9a8",
+  "block_time": 1798083608,
+  "source": "https://blockstream.info/api/block/000000000000000000000f58b95908128ac8c439731ab41d56a4d461ba403d16/header",
+  "fetched_at": "2026-12-25T00:00:00Z",
+  "note": "Raw 80-byte Bitcoin block header fetched from Blockstream Esplora. The OTS upgrade proof path for alice and bob ends at the merkle root bytes at offsets 36..68."
+}
