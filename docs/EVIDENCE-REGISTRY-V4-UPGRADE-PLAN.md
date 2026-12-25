@@ -61,6 +61,22 @@ Foundry coverage includes
 `testZeroReceiptIdAnchorCannotBeReanchoredOrRecharged`, the zero-fee stray-value
 assertion, and the zero-address withdrawal assertion.
 
+## Measured live-chain state (2026-12-25, read-only)
+
+- Full `eth_getLogs` scan of V2 from deployment block `38,764,383` to latest
+  block `41,633,979`: **3 events total** — 2 `IntentCommitted` and 1
+  `ProofAnchored`.
+- The single proof (proofId `0x82f56aae…7650452`, block `38,764,446`) used
+  **non-zero `receiptId` `0xfad802ae…4f57225`**. **Zero `ProofAnchored` events
+  used `receiptId == 0`.**
+- Both committed intents are expired (`validUntil` 2026-09-17 and 2026-09-19);
+  the second intent has no proof. The deployed code size (`3128` bytes) and
+  `VERSION()` hash match the frozen Phase-3 record.
+- **Conclusion:** no live exposure observed; the defect is latent and only
+  reachable through a future zero-receipt anchor authorized by the intent
+  signer. This is why V4 is a hardening step, not an emergency migration. Full
+  evidence: [AUDIT-LOG.md](AUDIT-LOG.md) `AL-2026-12-25-001`.
+
 ## V4 upgrade plan (PLAN_ONLY)
 
 No V4 contract exists in this change. If the owner decides to deploy a new
@@ -77,7 +93,9 @@ registry, the plan is:
    commitment is rejected where a non-zero commitment is required.
 3. **Keep the V3 safety rules.** Exact flat fee (`msg.value == feeWei`,
    including zero), accounting-only treasury, operator-only withdrawal, and a
-   zero-address withdrawal check.
+   zero-address withdrawal check. Reject `receiptId == bytes32(0)`
+   (`InvalidReceiptId`) in addition to the value-independent singleton guard,
+   so the zero sentinel cannot exist in the first place.
 4. **No state import.** Existing V1/V2 records stay where they are and remain
    readable at their addresses. Off-chain verifiers pin the registry address
    and version they trust; no migration transaction is implied.
