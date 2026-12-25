@@ -16,12 +16,12 @@ function tmpCopy(src = DIR) {
   return tmp;
 }
 
-test("x402 payment assurance verifier computes decisions independently from inputs (12 cases)", async () => {
+test("x402 payment assurance verifier computes decisions independently from inputs (14 cases)", async () => {
   const { verifyBundle, evaluateCase } = await import("../../examples/x402-payment-assurance/verify.mjs");
   const bundle = load();
   const r = verifyBundle(bundle, DIR);
   assert.equal(r.ok, true, r.errors.join("; "));
-  assert.equal(r.caseCount, 12);
+  assert.equal(r.caseCount, 14);
 
   for (const c of bundle.cases) {
     const computed = evaluateCase(c);
@@ -32,21 +32,52 @@ test("x402 payment assurance verifier computes decisions independently from inpu
   }
 
   const byId = Object.fromEntries(bundle.cases.map((c) => [c.id, c]));
-  assert.equal(byId["case-01-not-landed-allow-retry"].expected.decision, "ALLOW_RETRY");
+  assert.equal(byId["case-01-not-landed-fresh-auth-allow"].expected.decision, "ALLOW_RETRY_WITH_FRESH_AUTHORIZATION");
   assert.equal(byId["case-02-unknown-outcome-hold"].expected.decision, "HOLD");
   assert.equal(byId["case-03-settled-confirmed-deny-retry"].expected.decision, "DENY");
   assert.equal(byId["case-04-landed-failed-require-new-auth"].expected.decision, "REQUIRE_NEW_AUTHORIZATION");
   assert.equal(byId["case-07-amount-mismatch-deny"].expected.reason, "INTENT_MISMATCH");
   assert.equal(byId["case-10-duplicate-no-new-evidence-hold"].expected.reason, "DUPLICATE_NO_NEW_EVIDENCE");
   assert.equal(byId["case-12-conflict-hold"].expected.reason, "EVIDENCE_CONFLICT");
+  assert.equal(byId["case-13-expiry-boundary-deny"].expected.reason, "AUTHORIZATION_EXPIRED");
+  assert.equal(byId["case-14-fresh-auth-missing-hold"].expected.reason, "FRESH_AUTHORIZATION_REQUIRED");
+});
+
+test("x402 payment assurance hardened guards fail closed", async () => {
+  const { evaluateCase } = await import("../../examples/x402-payment-assurance/verify.mjs");
+  const bundle = load();
+  const byId = Object.fromEntries(bundle.cases.map((c) => [c.id, JSON.parse(JSON.stringify(c))]));
+
+  // expiry boundary must deny (== validUntil)
+  const c13 = byId["case-13-expiry-boundary-deny"];
+  assert.deepEqual({ decision: evaluateCase(c13).decision, reason: evaluateCase(c13).reason }, { decision: "DENY", reason: "AUTHORIZATION_EXPIRED" });
+
+  // boolean newEvidence is NOT accepted as structured evidence
+  const c1 = byId["case-01-not-landed-fresh-auth-allow"];
+  c1.inputs.newEvidence = true;
+  const rBool = evaluateCase(c1);
+  assert.equal(rBool.decision, "HOLD");
+
+  // missing fresh authorization blocks allow
+  const c14 = byId["case-14-fresh-auth-missing-hold"];
+  delete c14.inputs.retry.freshAuthorization;
+  const rMissing = evaluateCase(c14);
+  assert.equal(rMissing.decision, "HOLD");
+  assert.equal(rMissing.reason, "FRESH_AUTHORIZATION_REQUIRED");
+
+  // same payload with no new evidence holds even if kind is fresh_signature
+  const c10 = byId["case-10-duplicate-no-new-evidence-hold"];
+  c10.inputs.retry.kind = "fresh_signature";
+  c10.inputs.retry.freshAuthorization = { authorizationId: "AUTH-PA-002", payer: "0.0.1001", payee: "0.0.9009", asset: "0.0.7208", amount: "4000", validUntil: 1766189800, status: "ACTIVE" };
+  const rDup = evaluateCase(c10);
+  assert.deepEqual({ decision: rDup.decision, reason: rDup.reason }, { decision: "HOLD", reason: "DUPLICATE_NO_NEW_EVIDENCE" });
 });
 
 test("x402 payment assurance fails closed on tampered manifest/bundle (real verifier, temp dir)", async () => {
   const { verifyBundle } = await import("../../examples/x402-payment-assurance/verify.mjs");
   const tmp = tmpCopy();
-  // tamper bundle: flip expected (should not make a wrong decision pass) and also tamper a case input
   const bundle = JSON.parse(fs.readFileSync(path.join(tmp, "bundle.json"), "utf8"));
-  bundle.cases[0].inputs.authorization.amount = "9999"; // break intent binding; but also manifest will fail because bundle bytes changed
+  bundle.cases[0].inputs.authorization.amount = "9999";
   fs.writeFileSync(path.join(tmp, "bundle.json"), JSON.stringify(bundle, null, 2) + "\n");
   const r = verifyBundle(bundle, tmp);
   assert.equal(r.ok, false);
