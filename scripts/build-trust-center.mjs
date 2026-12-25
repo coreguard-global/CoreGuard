@@ -8,7 +8,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_REPO = join(HERE, "..");
@@ -431,7 +431,7 @@ export function checkAll(repo = DEFAULT_REPO, overrides = {}) {
 }
 
 const mode = process.argv.slice(2)[0] ?? "--check";
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (!["--write", "--check"].includes(mode)) {
     console.error("usage: node scripts/build-trust-center.mjs [--write|--check]");
     process.exit(2);

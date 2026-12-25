@@ -15,6 +15,7 @@
  * Exit: 0 all checks agree, 1 a check disagreed, 2 usage/read/error.
  */
 import { spawnSync } from "node:child_process";
+const PYTHON3 = process.platform === 'win32' ? 'python' : 'python3';
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -108,7 +109,7 @@ const record = (id, ok, detail) => checks.push({ id, ok, detail });
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const nodeRun = spawnSync(process.execPath, [NODE_LEG, "--json"], { cwd: REPO, encoding: "utf8", env });
-  const pyRun = spawnSync("python3", [PY_LEG, "--json"], { cwd: REPO, encoding: "utf8", env });
+  const pyRun = spawnSync(PYTHON3, [PY_LEG, "--json"], { cwd: REPO, encoding: "utf8", env });
   let report = null;
   try {
     report = JSON.parse(nodeRun.stdout);
