@@ -1,6 +1,6 @@
-# CoreGuard Adoption Dashboard
+﻿# CoreGuard Adoption Dashboard
 
-Machine-backed board — every number below is read from committed sources
+Machine-backed board â€” every number below is read from committed sources
 (`docs/state-snapshot.json`, `docs/integration-registry.json`,
 `docs/adoption-milestones.json`, `docs/risk-findings.json`,
 `docs/reputation-registry.json`). External counters are 0 until a recorded,
@@ -8,21 +8,21 @@ authorized step appends a milestone; they are never invented upward.
 
 ## Platform level
 
-- **L0 — PUBLIC / REPRODUCIBLE / OFFLINE**
+- **L0 â€” PUBLIC / REPRODUCIBLE / OFFLINE**
 
 ## Control plane (derived from committed evidence only)
 
 | Surface | Status |
 |---|---|
-| Verification L0 | PASS — offline reproducible |
-| Verification L1 | RECORDED_ONLY — live receipts proven only when a real receipt is recorded |
-| Verification L2 | REPLAY_CAPABLE — deterministic replay engine online |
-| Verification L3 | AVAILABLE — merkle proof primitives |
-| Verification L4 | RESEARCH — interface boundary only, no fake ZK |
-| Integration — sandbox | AVAILABLE — npm run partner:sandbox (offline, mock chain) |
-| Integration — webhook | AVAILABLE — CG-WH/1 receiver: HMAC + replay window + idempotency (npm run webhook) |
-| Integration — adapters | DRY_RUN — 3 adapter(s), no live claim |
-| Integration — production | UNKNOWN |
+| Verification L0 | PASS â€” offline reproducible |
+| Verification L1 | RECORDED_ONLY â€” live receipts proven only when a real receipt is recorded |
+| Verification L2 | REPLAY_CAPABLE â€” deterministic replay engine online |
+| Verification L3 | AVAILABLE â€” merkle proof primitives |
+| Verification L4 | RESEARCH â€” interface boundary only, no fake ZK |
+| Integration â€” sandbox | AVAILABLE â€” npm run partner:sandbox (offline, mock chain) |
+| Integration â€” webhook | AVAILABLE â€” CG-WH/1 receiver: HMAC + replay window + idempotency (npm run webhook) |
+| Integration â€” adapters | DRY_RUN â€” 3 adapter(s), no live claim |
+| Integration â€” production | UNKNOWN |
 | Commercial revenue | $0 |
 | Commercial customers | 0 verified |
 | Commercial partners | 0 verified |
@@ -32,12 +32,12 @@ authorized step appends a milestone; they are never invented upward.
 | Surface | Value |
 |---|---|
 | Claims tracked | 35 |
-| Claims by status | VERIFIED 21 · UNKNOWN 6 · HYPOTHESIS 0 · RESEARCH 3 · GATED 3 · NOT_PERFORMED 2 |
+| Claims by status | VERIFIED 21 Â· UNKNOWN 6 Â· HYPOTHESIS 0 Â· RESEARCH 3 Â· GATED 3 Â· NOT_PERFORMED 2 |
 | Claims depending on an external outcome | undefined |
 | Claim-ceiling violations | 0 |
 | Badges issued to anyone | 0 |
 | Badge specimens (never issued) | 2 |
-| Release gate | GATE_PASS — 18/18 legs, independence PASS |
+| Release gate | GATE_PASS â€” 18/18 legs, independence PASS |
 
 The claim ceiling is the list of things this repository may say, with a
 status each. undefined of them depend on an external outcome and are therefore
@@ -53,8 +53,8 @@ default.
 | Metric | Value |
 |---|---|
 | Test suite | 2788 |
-| Boundary audit | 2182 files / 0 violations |
-| Docs-node contract | 140 executed · 91 skip-listed · 34 covered |
+| Boundary audit | 2190 files / 0 violations |
+| Docs-node contract | 140 executed Â· 91 skip-listed Â· 34 covered |
 | Live-submission harness | PEOPLES_COURT_HARNESS_READY |
 
 ## Adoption surface (from the integration registry)
@@ -68,7 +68,7 @@ default.
 | Conformant | 0 |
 | Outreach tracks | 6 |
 
-## Risk findings & reputation (CG-RF/1 · CG-RP/1)
+## Risk findings & reputation (CG-RF/1 Â· CG-RP/1)
 
 | Metric | Value |
 |---|---|
@@ -79,7 +79,7 @@ default.
 | Reputation grade | UNPROVEN |
 | Reputation score | 0 |
 
-Findings are risk findings only — never a fuzzy safety score. Reputation
+Findings are risk findings only â€” never a fuzzy safety score. Reputation
 equals only recorded external milestones; engineering numbers are evidence,
 not reputation.
 
