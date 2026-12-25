@@ -278,7 +278,11 @@ export function evaluateResignEvidence(input, caseId = null) {
           } else {
             coveredThrough = formatNs(coveredNs);
             coverageMinus = formatNs(coveredNs - validUntilNs);
-            railStatus = coveredNs >= validUntilNs ? "absent_after_coverage" : "absent_within_coverage";
+            if (lookup.finalized === false) {
+              railStatus = "lookup_unfinalized";
+            } else {
+              railStatus = coveredNs >= validUntilNs ? "absent_after_coverage" : "absent_within_coverage";
+            }
           }
         }
       }
@@ -351,6 +355,7 @@ export function evaluateResignEvidence(input, caseId = null) {
   out.recommendedNextStep = "hold_reservation_and_reconcile";
   if (railStatus === "absent_within_coverage") out.reason = "rail_absent_within_coverage";
   else if (railStatus === "coverage_absent") out.reason = "rail_coverage_absent";
+  else if (railStatus === "lookup_unfinalized") out.reason = "rail_lookup_unfinalized";
   else if (railStatus === "lookup_malformed") out.reason = "rail_lookup_malformed";
   else if (railStatus === "ambiguous") out.reason = "rail_ambiguous";
   else if (railStatus === "malformed") out.reason = "rail_malformed";

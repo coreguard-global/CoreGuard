@@ -263,7 +263,10 @@ def evaluate_resign_evidence(inp, case_id=None):
                         else:
                             covered_through = format_ns(covered_ns)
                             coverage_minus = format_ns(covered_ns - valid_until_ns)
-                            rail_status = "absent_after_coverage" if covered_ns >= valid_until_ns else "absent_within_coverage"
+                            if lookup.get("finalized") is False:
+                                rail_status = "lookup_unfinalized"
+                            else:
+                                rail_status = "absent_after_coverage" if covered_ns >= valid_until_ns else "absent_within_coverage"
     out["railStatus"] = rail_status
     out["railMatchedEntries"] = matched_entries
     out["railResultCode"] = rail_result_code
@@ -334,6 +337,8 @@ def evaluate_resign_evidence(inp, case_id=None):
         out["reason"] = "rail_absent_within_coverage"
     elif rail_status == "coverage_absent":
         out["reason"] = "rail_coverage_absent"
+    elif rail_status == "lookup_unfinalized":
+        out["reason"] = "rail_lookup_unfinalized"
     elif rail_status == "lookup_malformed":
         out["reason"] = "rail_lookup_malformed"
     elif rail_status == "ambiguous":

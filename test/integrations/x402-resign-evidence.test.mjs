@@ -201,3 +201,41 @@ test("x402 resign-evidence: malformed or contradictory evidence fails closed", (
   assert.ok(packetDigest(PACKET).startsWith("107980df"));
   assert.ok(BOUNDARY.includes("VERIFIED != SAFE"));
 });
+
+test("x402 resign-evidence: unfinalized rail coverage holds even when its timestamp passes validUntil", () => {
+  const out = evaluateResignEvidence(
+    {
+      attempt: clone(ATTEMPT),
+      rail: {
+        transactions: [],
+        lookup: {
+          coveredThroughConsensusTimestamp: "1766188920.000000001",
+          finalized: false,
+        },
+      },
+    },
+    "unfinalized",
+  );
+  assert.equal(out.verdict, "pending_unknown");
+  assert.equal(out.action, "hold_unknown");
+  assert.equal(out.reason, "rail_lookup_unfinalized");
+  assert.equal(out.coveredThrough, "1766188920.000000001");
+  assert.equal(out.coverageMinusValidUntilSeconds, "0.000000001");
+  assert.equal(out.resignPermitted, false);
+
+  const finalized = evaluateResignEvidence(
+    {
+      attempt: clone(ATTEMPT),
+      rail: {
+        transactions: [],
+        lookup: {
+          coveredThroughConsensusTimestamp: "1766188920.000000001",
+          finalized: true,
+        },
+      },
+    },
+    "finalized",
+  );
+  assert.equal(finalized.verdict, "not_landed_proven");
+  assert.equal(finalized.resignPermitted, true);
+});
