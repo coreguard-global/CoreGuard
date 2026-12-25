@@ -2,13 +2,15 @@
   "schema": "coreguard.vf-cg-02.v3.manifest/1",
   "fixture": "VF-CG-02-v3",
   "synthetic": true,
-  "note": "SHA-256 over raw published file bytes as stored (no reformatting). The immutable public commit is the git commit that adds these files.",
+  "note": "SHA-256 over raw published file bytes as stored (no reformatting). The immutable public commit is the git commit that adds these files. The verifier checks these hashes at runtime before using any authority record.",
   "files": {
-    "README.md": "sha256:90e93401cac512989d4e629a75ff9a6a05dc187cba12691d1566e2c663e44a20",
-    "wire-format-v3.schema.json": "sha256:42526cceeb03abc3c54637db3f23471fd17fb4ea6f61872463736ef8c3bb6e67",
-    "authority-status.json": "sha256:790a7453ee2b1b53180d49f7e637d6449665c67facb973fd42af83aa0853cc30",
-    "bundle.json": "sha256:514748d1098af6df7d8053fb61872abc9f1326c1a435e48169c66df653600252",
-    "verify.mjs": "sha256:55185ee9071d5dcc9ff860d68b9332aac5cf042c8cc5d1e21f6f6530b4547e80",
-    "build.mjs": "sha256:2d1aa4cd7768805260375eb2f705cc674181031292c38f53a65daae34a490bcd"
+    "README.md": "sha256:b9b8a8c518f81db9e169d5ec006549bb672293d471cf9e0dcf9aef94761027ff",
+    "wire-format-v3.schema.json": "sha256:4a56d6ec989f5bbbabcdae5663cbe5ffb6c54e5408f92a6eec9135c0fa5dfbb0",
+    "authority-status-active.json": "sha256:17280e064ec256b5be710fa9292f921e99b86929eeb50131623f2e009cdaf7d9",
+    "authority-status-revoked.json": "sha256:2d1cbad9e843f0ede8d6daf1f32bdf2cfb3b057dace953e8cfbde57d880ad770",
+    "bundle.json": "sha256:0f3029f53d1b3be64135ccbe4fbd552a6a87e17d48e7f05c13f5f622dc7ef167",
+    "verify.mjs": "sha256:e8babef1030dde69414fd0be1cd8b4ef2ea1135988ef7c864bc4768bf530dfe2",
+    "build.mjs": "sha256:13d0df8dff2b79255aabb58ea5d57813f7f221b7c790ad27667f68c26bd4966d",
+    "verify.py": "sha256:7f939d8120386cd291a7f76a32ac6b3977593116136f836e09a0268d719dd51c"
   }
 }
