@@ -2,6 +2,8 @@
 
 **Status:** NOTE + PLAN_ONLY · **V4:** NOT_IMPLEMENTED · **V4:** NOT_DEPLOYED · **broadcast:** NOT_PERFORMED
 
+**Audit log:** [AUDIT-LOG.md](AUDIT-LOG.md) entry `AL-2026-12-25-001`.
+
 This note records one finding in the live, immutable `EvidenceRegistryV2`
 contract, why its repository source is left unchanged, the status of the fix
 in `EvidenceRegistryV3` (source only, not deployed), and the plan for a future
