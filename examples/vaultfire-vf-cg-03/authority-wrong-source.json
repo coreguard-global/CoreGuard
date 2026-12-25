@@ -1,0 +1,12 @@
+{
+  "storeId": "VF-CG-03-AUTH-STORE-WRONGSRC",
+  "authoritySource": "vaultfire:authority:unexpected:v9",
+  "record": {
+    "recordId": "AS-001-BADSRC",
+    "mandateId": "MAND-001",
+    "mandateRevision": 7,
+    "status": "ACTIVE",
+    "statusSequence": 12,
+    "observedAt": 1766188800
+  }
+}

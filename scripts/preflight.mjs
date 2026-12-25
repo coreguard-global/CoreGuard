@@ -14,6 +14,7 @@
  * Exit: 0 all required present (warnings allowed), 1 a required check failed.
  */
 import { spawnSync } from "node:child_process";
+const PYTHON3 = process.platform === 'win32' ? 'python' : 'python3';
 import { networkInterfaces } from "node:os";
 
 const strict = process.argv.includes("--strict");

@@ -53,6 +53,10 @@ export async function probeAuthorization({
 }) {
   const binding = signerBinding || {};
   const sig = signature || {};
+  if (binding.kind !== undefined && binding.kind !== "EOA" && binding.kind !== "EIP1271") {
+    // An unknown kind is refused, never silently downgraded to EOA.
+    return { status: "NOT_PROVEN", label: "INVALID_AUTHORITY", reason: 'signerBinding.kind must be "EOA" or "EIP1271"', path: "UNKNOWN", atState: authorityAtState || null };
+  }
   const kind = binding.kind === "EIP1271" ? "EIP1271" : "EOA";
   const path = kind === "EIP1271" ? "EIP1271" : "EOA";
 

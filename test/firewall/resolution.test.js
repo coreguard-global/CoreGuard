@@ -209,6 +209,45 @@ test("resolution: re-deciding a DIFFERENT intent under the parent ref is not adm
   assert.match(res.error, /does not match the parent record binding/);
 });
 
+test("resolution: substituting a different policy to reach ALLOW is not admitted (Q-FW9a policy immutability)", async () => {
+  const intent = makeIntent({});
+  const declaration = await signDeclaration(await makeDeclaration({ intent }), seedKey(1).priv);
+  const reviewPolicy = makePolicy([{ ruleId: "rr", type: "REQUIRE_REVIEW", severity: "INFO", params: {} }], "pol-review");
+  const review = await decideFirewall({
+    intent,
+    declaration,
+    policy: reviewPolicy,
+    activePolicyIds: ["pol-review"],
+    simulation: makeSimulation({}, intent),
+    authorityAtState: "1024",
+    blockTimestamp: "1",
+    evm: EVM,
+    reviewPath: DEFAULT_REVIEW_PATH([WRITER]),
+  });
+  assert.equal(review.decision, "REQUIRE_REVIEW");
+
+  const looserPolicy = makePolicy([], "pol-looser");
+  const res = await resolveReview({
+    parentRecord: review.record,
+    writer: WRITER,
+    reviewPath: DEFAULT_REVIEW_PATH([WRITER]),
+    resolvedSimulation: makeSimulation({}, intent),
+    reason: "swap the policy to reach ALLOW",
+    inputs: {
+      intent,
+      declaration,
+      policy: looserPolicy,
+      activePolicyIds: ["pol-looser"],
+      authorityAtState: "1024",
+      blockTimestamp: "2",
+      evm: EVM,
+      reviewPath: DEFAULT_REVIEW_PATH([WRITER]),
+    },
+  });
+  assert.equal(res.admitted, false);
+  assert.match(res.error, /different policy hash/);
+});
+
 test("resolution: ALLOW parent is not a review obligation", async () => {
   const intent = makeIntent({});
   const declaration = await signDeclaration(await makeDeclaration({ intent }), seedKey(1).priv);

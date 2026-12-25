@@ -119,6 +119,19 @@ export function evaluateSimulation({ simulation, intent, policy }) {
     compareBig(maxGasRule.params.maxGas, sim.gasUsed, "le", "gasUsed <= policy MAX_GAS");
   }
 
+  // Policy rules that judge a modeled metric must never see a missing field
+  // collapse to a permissive default: absence is un-modelable (REQUIRE_REVIEW
+  // or DENY), never SIMCONSISTENT.
+  const slippageRule = (policy && Array.isArray(policy.rules) ? policy.rules : []).find(
+    (r) => r && r.type === "SLIPPAGE_BPS"
+  );
+  if (slippageRule) requireField(sim.slippageBps, "slippageBps");
+
+  const oracleRule = (policy && Array.isArray(policy.rules) ? policy.rules : []).find(
+    (r) => r && r.type === "ORACLE_BOUND"
+  );
+  if (oracleRule) requireField(sim.priceBps, "priceBps");
+
   const ts = sim.blockTimestamp;
   if (intent.validAfter !== undefined && intent.validAfter !== null) {
     if (ts === undefined || ts === null || ts === "") {

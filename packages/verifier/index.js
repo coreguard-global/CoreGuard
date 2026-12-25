@@ -13,6 +13,7 @@ import {
   hashEvidence,
   hashStateDelta,
   computeReceiptId,
+  isCanonicalUintString,
 } from "@coreguard/canonical";
 import { evaluatePolicy } from "@coreguard/policy";
 import { computeCanonicalStateDelta } from "@coreguard/trace";
@@ -27,6 +28,9 @@ export const CheckResult = {
   FAIL: "FAIL",
   NOT_RUN: "NOT_RUN",
 };
+
+/** Opt-in receipt marker for the state-pinning v2 rule (CGEP/1:STATEPIN2). */
+export const STATE_PINNING_SCHEME_V2 = "CGEP/1:STATEPIN2";
 
 /**
  * Required-evidence profile per claimed verification level (P0, closed).
@@ -271,7 +275,7 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   // 5c. Deterministic policy re-evaluation (P1) — the committed policy must be
   //     SATISFIED by the observed execution, evaluated from the trace alone.
   if (policy && trace) {
-    const policyResult = evaluatePolicy(policy, policyContextFromTrace(intent, trace));
+    const policyResult = safePolicyEvaluation(policy, trace, intent);
     const satisfied = policyResult.result === "SATISFIED";
     const failing = satisfied
       ? []
@@ -362,13 +366,11 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   }
 
   // 7. Verify state pinning
-  const statePinningValid = verifyStatePinning(receipt);
+  const statePinning = verifyStatePinning(receipt, trace, evidenceBundle);
   checks.push({
     check: "STATE_PINNING",
-    result: statePinningValid ? CheckResult.PASS : CheckResult.FAIL,
-    detail: statePinningValid
-      ? "State pinning is consistent"
-      : "State pinning inconsistency detected",
+    result: statePinning.result === CheckResult.PASS ? CheckResult.PASS : statePinning.result === CheckResult.NOT_RUN ? CheckResult.NOT_RUN : CheckResult.FAIL,
+    detail: statePinning.detail,
   });
 
   // Determine overall result (P0: required-evidence profile per claimed level)
@@ -531,6 +533,30 @@ function verifyIntentExecutionBinding(intent, trace, receipt) {
  * Mirrors the pipeline's evaluatePolicy context so the verifier re-evaluates
  * the committed policy identically without trusting a stored evaluation.
  */
+/**
+ * Fail-closed policy re-evaluation. An unreadable policy/trace pair is a
+ * contradiction (named POLICY_EVAL_ERROR → INVALID), never a verifier crash:
+ * a hostile trace must not be able to abort verification by throwing.
+ */
+function safePolicyEvaluation(policy, trace, intent) {
+  try {
+    return evaluatePolicy(policy, policyContextFromTrace(intent, trace));
+  } catch (e) {
+    return {
+      policyId: policy && policy.policyId,
+      result: "VIOLATED",
+      rules: [{
+        ruleId: "POLICY_EVAL_ERROR",
+        result: "FAIL",
+        severity: "CRITICAL",
+        observed: "unreadable",
+        expected: "evaluable policy/trace",
+        detail: e && e.message ? e.message : String(e),
+      }],
+    };
+  }
+}
+
 function policyContextFromTrace(intent, trace) {
   const calldata = trace.calldata || "0x";
   const selector = calldata.slice(0, 10).toLowerCase();
@@ -573,16 +599,149 @@ function extractRecipientFromCalldata(calldata, selector) {
   return null;
 }
 
-/**
- * Verify state pinning consistency
- */
-function verifyStatePinning(receipt) {
+const PIN_BLOCK_HASH_RE = /^0x[0-9a-fA-F]{64}$/;
+
+function normalizePin(pin) {
+  return {
+    blockNumber: pin && pin.blockNumber !== undefined && pin.blockNumber !== null ? String(pin.blockNumber) : null,
+    blockHash: pin && typeof pin.blockHash === "string" ? pin.blockHash.toLowerCase() : null,
+  };
+}
+
+function wellFormedPin(pin) {
+  if (!pin || typeof pin !== "object") return false;
+  const n = normalizePin(pin);
   return (
-    receipt.simulation &&
-    receipt.simulation.blockNumber &&
-    receipt.simulation.blockHash &&
-    receipt.execution &&
-    receipt.execution.blockNumber &&
-    receipt.execution.blockHash
+    n.blockNumber !== null &&
+    isCanonicalUintString(n.blockNumber) &&
+    n.blockHash !== null &&
+    PIN_BLOCK_HASH_RE.test(pin.blockHash)
   );
+}
+
+/**
+ * Verify state pinning consistency.
+ *
+ * Legacy v1 (no `statePinningScheme`): presence check only, unchanged.
+ * v2 (`statePinningScheme === "CGEP/1:STATEPIN2"`):
+ *   R1 wells-formed pins  R2 execution ↔ receipt block  R3 execution ↔ trace
+ *   block  R4 simulation pin distinct from execution pin  R5 evidence pins match.
+ */
+function verifyStatePinning(receipt, trace, evidenceBundle) {
+  const scheme = receipt.statePinningScheme;
+  if (scheme === undefined || scheme === null) {
+    const valid = !!(
+      receipt.simulation &&
+      receipt.simulation.blockNumber &&
+      receipt.simulation.blockHash &&
+      receipt.execution &&
+      receipt.execution.blockNumber &&
+      receipt.execution.blockHash
+    );
+    return {
+      result: valid ? CheckResult.PASS : CheckResult.FAIL,
+      detail: valid ? "State pinning is consistent" : "State pinning inconsistency detected",
+      violations: [],
+    };
+  }
+
+  if (scheme !== STATE_PINNING_SCHEME_V2) {
+    return {
+      result: CheckResult.FAIL,
+      detail: `State pinning inconsistency detected: unknown statePinningScheme "${scheme}"`,
+      violations: [{ rule: "R1", code: "STATE_PINNING_UNKNOWN_SCHEME", field: "statePinningScheme", observed: scheme }],
+    };
+  }
+
+  const violations = [];
+  const add = (rule, code, field, expected, observed) =>
+    violations.push({ rule, code, field, expected: expected === undefined ? null : expected, observed: observed === undefined ? null : observed });
+
+  const sim = receipt.simulation;
+  const exec = receipt.execution;
+
+  // R1 — well-formed pins (canonical block number, 32-byte hex block hash).
+  if (!wellFormedPin(sim)) {
+    add("R1", "STATE_PINNING_MALFORMED", "simulation", "blockNumber canonical uint + 0x-prefixed 32-byte blockHash", JSON.stringify(sim ?? null));
+  }
+  if (!wellFormedPin(exec)) {
+    add("R1", "STATE_PINNING_MALFORMED", "execution", "blockNumber canonical uint + 0x-prefixed 32-byte blockHash", JSON.stringify(exec ?? null));
+  }
+  if (violations.length > 0) {
+    return {
+      result: CheckResult.FAIL,
+      detail: `State pinning inconsistency detected: ${violations.map((v) => `${v.code}(${v.field})`).join(", ")}`,
+      violations,
+    };
+  }
+
+  const simPin = normalizePin(sim);
+  const execPin = normalizePin(exec);
+
+  // R2 — execution pin must be the receipt's own block.
+  const receiptBlockHash = String(receipt.blockHash ?? "").toLowerCase();
+  const receiptBlockNumber = String(receipt.blockNumber ?? "");
+  if (execPin.blockHash !== receiptBlockHash) {
+    add("R2", "STATE_PINNING_EXECUTION_BLOCK_MISMATCH", "execution.blockHash", receiptBlockHash, execPin.blockHash);
+  }
+  if (execPin.blockNumber !== receiptBlockNumber) {
+    add("R2", "STATE_PINNING_EXECUTION_NUMBER_MISMATCH", "execution.blockNumber", receiptBlockNumber, execPin.blockNumber);
+  }
+
+  // R4 — simulation pin must be distinct from the execution pin.
+  if (simPin.blockHash === execPin.blockHash) {
+    add("R4", "STATE_PINNING_SIMULATION_EQ_EXECUTION_HASH", "simulation.blockHash", "different from execution.blockHash", simPin.blockHash);
+  }
+  if (simPin.blockNumber === execPin.blockNumber) {
+    add("R4", "STATE_PINNING_SIMULATION_EQ_EXECUTION_NUMBER", "simulation.blockNumber", "different from execution.blockNumber", simPin.blockNumber);
+  }
+
+  // R5 — evidence bundle pins, when supplied, must match the receipt pins.
+  if (evidenceBundle) {
+    const evExec = normalizePin(evidenceBundle.execution);
+    const evSim = normalizePin(evidenceBundle.simulation);
+    if (evExec.blockHash !== execPin.blockHash) {
+      add("R5", "STATE_PINNING_EVIDENCE_PIN_MISMATCH", "evidence.execution.blockHash", execPin.blockHash, evExec.blockHash);
+    }
+    if (evExec.blockNumber !== execPin.blockNumber) {
+      add("R5", "STATE_PINNING_EVIDENCE_PIN_MISMATCH", "evidence.execution.blockNumber", execPin.blockNumber, evExec.blockNumber);
+    }
+    if (evSim.blockHash !== simPin.blockHash) {
+      add("R5", "STATE_PINNING_EVIDENCE_PIN_MISMATCH", "evidence.simulation.blockHash", simPin.blockHash, evSim.blockHash);
+    }
+    if (evSim.blockNumber !== simPin.blockNumber) {
+      add("R5", "STATE_PINNING_EVIDENCE_PIN_MISMATCH", "evidence.simulation.blockNumber", simPin.blockNumber, evSim.blockNumber);
+    }
+  }
+
+  // R3 — execution pin must be the trace's block. No trace => NOT_RUN (never VERIFIED).
+  if (trace) {
+    const tracePin = normalizePin(trace);
+    if (tracePin.blockHash !== execPin.blockHash) {
+      add("R3", "STATE_PINNING_TRACE_BLOCK_MISMATCH", "trace.blockHash", execPin.blockHash, tracePin.blockHash);
+    }
+    if (tracePin.blockNumber !== execPin.blockNumber) {
+      add("R3", "STATE_PINNING_TRACE_NUMBER_MISMATCH", "trace.blockNumber", execPin.blockNumber, tracePin.blockNumber);
+    }
+  }
+
+  if (violations.length > 0) {
+    return {
+      result: CheckResult.FAIL,
+      detail: `State pinning inconsistency detected: ${violations.map((v) => `${v.code}(${v.field})`).join(", ")}`,
+      violations,
+    };
+  }
+  if (!trace) {
+    return {
+      result: CheckResult.NOT_RUN,
+      detail: "State pinning requires the trace (CGEP/1:STATEPIN2): trace block binding not checked",
+      violations: [],
+    };
+  }
+  return {
+    result: CheckResult.PASS,
+    detail: "State pinning is consistent (CGEP/1:STATEPIN2: execution ↔ receipt ↔ trace; simulation pin distinct)",
+    violations: [],
+  };
 }

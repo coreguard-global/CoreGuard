@@ -113,8 +113,8 @@ perform a chain lookup, or prove safety.
 
 Regenerate the legs' output (both print identical canonical JSON):
 
-    node packages/x402/resign-evidence.mjs --packet spec/x402-resign-evidence-v0.1.json
-    python3 implementations/python/x402_resign_evidence_v01.py --packet spec/x402-resign-evidence-v0.1.json
+    node packages/x402/resign-evidence.mjs --packet spec/x402-resign-evidence-v0.2.json
+    python3 implementations/python/x402_resign_evidence_v01.py --packet spec/x402-resign-evidence-v0.2.json
 
 Run the guard and focused tests:
 

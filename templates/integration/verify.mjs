@@ -22,7 +22,9 @@ const policy = await load("policy.json");
 const trace = await load("trace.json");
 
 // Derive + verify a fresh receipt from the execution record (no receipt input).
-const result = await guard.verify({ chain: intent.chainId, intent, policy, trace });
+// Derivation needs an explicit simulation pin that differs from execution.
+const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+const result = await guard.verify({ chain: intent.chainId, intent, policy, trace, simulation });
 
 console.log(`\nCoreGuard Verification (guard.verify)`);
 console.log(`  receiptId:      ${result.receiptId}`);

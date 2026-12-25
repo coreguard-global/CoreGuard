@@ -1,0 +1,14 @@
+{
+  "schema": "coreguard.trust-registry/1",
+  "description": "SYNTHETIC demo trust registry (reference only). Do not use keys for production.",
+  "keys": [
+    {
+      "keyId": "demo-receipt-key-1",
+      "purpose": "receipt",
+      "status": "ACTIVE",
+      "validFrom": 0,
+      "validUntil": 4102444800,
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAv47YOetdzkhD8H4coAg3fFhcdgV2K9WhEsN3MzXwi8c=\n-----END PUBLIC KEY-----\n"
+    }
+  ]
+}

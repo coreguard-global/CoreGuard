@@ -1,0 +1,394 @@
+{
+  "schema": "vaultfire.vf-cg-03.bundle/1",
+  "suiteId": "VF-CG-03",
+  "title": "VF-CG-03 independent cross-verification conformance fixture (synthetic, offline)",
+  "generatedAt": "2026-12-25",
+  "synthetic": true,
+  "canonicalization": {
+    "json": "RFC 8785 JCS for canonical object hashing (where used)",
+    "hashing": "SHA-256 over raw bytes for manifest file hashes"
+  },
+  "publicContext": {
+    "agreedEvaluationTime": 1766188805,
+    "maxStatusAgeSeconds": 10,
+    "requireExternalManifestPin": true,
+    "note": "evaluationTime is fixed by agreement for this fixture. External manifest SHA-256 pin is required by verifier flag/arg."
+  },
+  "files": {
+    "schema": "wire-format-v3.schema.json",
+    "authorityStores": [
+      "authority-active.json",
+      "authority-revoked.json",
+      "authority-stale.json",
+      "authority-wrong-source.json",
+      "authority-bad-seq.json"
+    ]
+  },
+  "cases": [
+    {
+      "id": "case-01-invoice-preparation-match",
+      "title": "Invoice preparation: fields match and authority is active/fresh (review input only)",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-001"
+        }
+      },
+      "expected": {
+        "decision": "MATCH",
+        "reason": "ALL_FIELDS_MATCH_WITH_FRESH_ACTIVE_AUTHORITY"
+      }
+    },
+    {
+      "id": "case-02-recipient-mismatch-hold",
+      "title": "Payee/recipient changed -> mismatch HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:ATTACKER",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-001"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "MISMATCH"
+      }
+    },
+    {
+      "id": "case-03-amount-mismatch-hold",
+      "title": "Amount changed -> mismatch HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "125.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-001"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "MISMATCH"
+      }
+    },
+    {
+      "id": "case-04-intent-mismatch-hold",
+      "title": "Intent changed -> mismatch HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:other:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-001"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "MISMATCH"
+      }
+    },
+    {
+      "id": "case-05-revoked-authority-hold",
+      "title": "Authority revoked (same fresh observation window) -> HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-revoked.json",
+          "recordId": "AS-001-REV"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "REVOKED_OR_EXPIRED"
+      }
+    },
+    {
+      "id": "case-06-stale-authority-hold",
+      "title": "Authority status stale (>10s old at evaluation) -> HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-stale.json",
+          "recordId": "AS-001-STALE"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "STALE_STATUS"
+      }
+    },
+    {
+      "id": "case-07-missing-authority-hold",
+      "title": "Authority status record missing -> HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-MISSING"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "UNVERIFIABLE_STATUS"
+      }
+    },
+    {
+      "id": "case-08-expired-before-evaluation-hold",
+      "title": "Mandate expired before evaluation time -> HOLD",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766188700
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-001"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "REVOKED_OR_EXPIRED"
+      }
+    },
+    {
+      "id": "case-09-expiry-boundary-hold",
+      "title": "Expiry boundary (evaluationTime == expiresAt) -> HOLD (fail closed)",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766188805
+        },
+        "authorityStore": {
+          "file": "authority-active.json",
+          "recordId": "AS-001"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "REVOKED_OR_EXPIRED"
+      }
+    },
+    {
+      "id": "case-10-authority-source-mismatch-hold",
+      "title": "Authority source unexpected -> HOLD/UNVERIFIABLE",
+      "inputs": {
+        "evaluationTime": 1766188805,
+        "invoice": {
+          "invoiceId": "INV-1001",
+          "merchantId": "MERCH-9",
+          "amount": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1"
+        },
+        "mandate": {
+          "mandateId": "MAND-001",
+          "mandateRevision": 7,
+          "merchantId": "MERCH-9",
+          "amountLimit": "100.00",
+          "currency": "USD",
+          "asset": "USD",
+          "payee": "vaultfire:merchant:MERCH-9",
+          "intentHash": "sha256:intent:invoice-1001:v1",
+          "expiresAt": 1766192400
+        },
+        "authorityStore": {
+          "file": "authority-wrong-source.json",
+          "recordId": "AS-001-BADSRC"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "UNVERIFIABLE_STATUS"
+      }
+    }
+  ],
+  "boundary": {
+    "syntheticOnly": true,
+    "noRealFunds": true,
+    "noLiveWallets": true,
+    "noLiveCredentials": true,
+    "noNetworkCalls": true,
+    "noProductionClaims": true,
+    "notes": [
+      "MATCH is a review input only. MATCH != execution authorization != payment guarantee != settlement != delivery.",
+      "UNKNOWN/ambiguous/stale/missing/invalid/source-mismatch/sequence-mismatch => HOLD/UNVERIFIABLE (fail closed).",
+      "evaluationTime is fixed by agreed context for this fixture; mismatch is invalid.",
+      "External manifest SHA-256 pin is required for independent verification (pass --expected-manifest-sha256).",
+      "No Vaultfire integration, no real data, no funds moved."
+    ]
+  }
+}

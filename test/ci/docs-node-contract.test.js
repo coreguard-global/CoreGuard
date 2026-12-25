@@ -277,6 +277,10 @@ function buildSandbox(tmp) {
     "examples/platform-quickstart", "examples/stellar-dex-integration", "examples/stellar-presign",
     "examples/execution-trust", "examples/var1-pilot-kit", "examples/agentbadge-receipt-seam",
     "examples/agent-commerce-mcp",
+"examples/vaultfire-vf-cg-02-v3",
+"examples/vaultfire-vf-cg-03",
+"examples/x402-payment-assurance",
+"examples/x402-0xcon-compat-demo",
   ]) {
     assert.ok(existsSync(join(REPO, rel)), `sandbox staging source missing in repo: ${rel}`);
     cpSync(join(REPO, rel), join(tmp, rel), { recursive: true });

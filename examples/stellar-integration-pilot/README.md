@@ -10,7 +10,7 @@ A working, **runnable** demonstration of how an external Stellar project (a Soro
 2. **Authorize** (PRE) — `guard.authorize(intent, {declaration, policy, ...})` → ALLOW / DENY / HOLD. Fail-closed: missing context → DENY, never silent ALLOW.
 3. **Execute** the Stellar action (here: a Soroban `pathPaymentStrictSend`-shaped swap on the real mainnet order book — or your own action).
 4. **Capture** the execution (tx hash, block, trace).
-5. **Verify** (POST) — `guard.verify({chain, intent, policy, trace})` → VERIFIED / INVALID / UNKNOWN. A swapped trace → INVALID. No chain authority → UNKNOWN (never MATCH).
+5. **Verify** (POST) — `guard.verify({chain, intent, policy, trace, simulation})` → VERIFIED / INVALID / UNKNOWN. Deriving a receipt requires a `simulation` pin (`{blockNumber, blockHash}`) that differs from the execution block; a swapped trace → INVALID. No chain authority → UNKNOWN (never MATCH).
 6. **Anchor** — `guard.anchor(receipt)` → CGEP/1 commitment plan against the Stellar Soroban anchor (identity-enforced, owner-gated in the authorized lane).
 7. **HOLD until evidence closes** — `UNKNOWN` stays HELD; only a VERIFIED receipt + party acceptance (DDE/1) releases a payout.
 
@@ -32,7 +32,7 @@ import { mainnetConfig } from "../../packages/stellar/mainnet.mjs";
 
 const guard = createGuard();
 const pre   = await guard.authorize(intent, { declaration, policy, activePolicyIds, simulation, authorityAtState, evm });
-const v     = await guard.verify({ chain, intent, policy, trace });   // VERIFIED | INVALID | …
+const v     = await guard.verify({ chain, intent, policy, trace, simulation: simulationPin }); // VERIFIED | INVALID | …
 const plan  = await guard.anchor(v.receipt);                          // CGEP/1 commitment + proofId
 ```
 

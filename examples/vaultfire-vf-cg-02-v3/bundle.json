@@ -1,0 +1,211 @@
+{
+  "schema": "coreguard.vf-cg-02.v3.bundle/1",
+  "fixture": "VF-CG-02-v3",
+  "synthetic": true,
+  "date": "2026-12-25",
+  "title": "Vaultfire x CoreGuard VF-CG-02 v3 - pinned synthetic authority-lifecycle fixture (format-only, offline)",
+  "generatedBy": "examples/vaultfire-vf-cg-02-v3/build.mjs",
+  "boundaryStatement": "Independent Evaluation of a Pinned Synthetic Authority-Lifecycle Fixture. Synthetic/offline only. No real signer, wallet, customer data, funding, integration, or public result. A match is a review input, never authorization, settlement, or delivery evidence. VERIFIED != SAFE.",
+  "canonicalization": {
+    "objectCanonicalization": "RFC 8785 JCS: canonicalize the JSON object, then UTF-8 bytes, then SHA-256 where a digest is required",
+    "signingPayload": "RFC 8785 JCS of the statement body with the signature field excluded; sign/verify those bytes",
+    "fileHash": "SHA-256 over the raw published file bytes as stored (no reformatting)"
+  },
+  "publicContext": {
+    "protocolVersion": "VF-CG-02/v3",
+    "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+    "chainDomain": "offline-synthetic-no-chain",
+    "mandateId": "mandate-vf-001",
+    "mandateRevision": 3,
+    "operation": "prepare_payment",
+    "approvedExecutor": {
+      "role": "PAYMENT_PREPARER",
+      "keyId": "sha256:ed25519-payment-preparer-vf-cg-02"
+    },
+    "evaluationTime": 1799280060,
+    "maxStatusAgeSeconds": 10,
+    "approvedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+    "expectedManifestSha256": "PENDING_BUILD",
+    "note": "All identifiers are synthetic. Fixed evaluationTime is the preparation reference. Max status age is an illustrative test parameter (not a production setting / not a distributed freshness guarantee)."
+  },
+  "authorityStatusReference": {
+    "activeStoreFile": "authority-status-active.json",
+    "revokedStoreFile": "authority-status-revoked.json",
+    "authoritativeForFixture": true,
+    "rule": "Verifier MUST verify manifest/file integrity first, then load pinned authority-status store(s), resolve each case by recordId from the declared store, and compare store/record identity+revision+sequence+source to evaluation inputs. Embedded case copies are not authoritative."
+  },
+  "cases": [
+    {
+      "id": "case-1-exact-match",
+      "description": "Fresh ACTIVE authority (same observation window as revocation case) and prepared intent matches approved commitment.",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7"
+      },
+      "expected": {
+        "decision": "MATCH",
+        "reason": "MATCH_POLICY_INPUT_ONLY"
+      }
+    },
+    {
+      "id": "case-2-intent-mismatch",
+      "description": "Fresh ACTIVE authority but prepared intent differs from approved commitment.",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:different-intent-vf-cg-02-v3-999",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "MISMATCH"
+      }
+    },
+    {
+      "id": "case-3-isolated-revocation",
+      "description": "Revocation effective before evaluationTime; expiry still in future; same fresh observation window as exact match. Uses separate pinned revoked snapshot.",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-revoked.json",
+        "authorityStatusRecordId": "asr-revoked-seq8"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "REVOKED_OR_EXPIRED"
+      }
+    },
+    {
+      "id": "case-4-stale-active",
+      "description": "ACTIVE authority but observation is older than maxStatusAgeSeconds (11s old).",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-stale"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "STALE_STATUS"
+      }
+    },
+    {
+      "id": "case-5-boundary-freshness",
+      "description": "ACTIVE authority observed exactly maxStatusAgeSeconds ago (10s) - within illustrative window.",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-boundary"
+      },
+      "expected": {
+        "decision": "MATCH",
+        "reason": "MATCH_POLICY_INPUT_ONLY"
+      }
+    },
+    {
+      "id": "case-6-future-observation",
+      "description": "Authority observation is later than evaluationTime (cannot be used as preparation-time evidence).",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-futureobs"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "UNVERIFIABLE_STATUS"
+      }
+    },
+    {
+      "id": "case-7-unknown-authority",
+      "description": "Authority status record is missing from the pinned authoritative store (no authoritative reference available).",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-missing"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "UNVERIFIABLE_STATUS"
+      }
+    },
+    {
+      "id": "case-8-expiry-boundary",
+      "description": "Evaluation time is exactly at expiry (expiry boundary) - not eligible.",
+      "inputs": {
+        "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+        "mandateId": "mandate-vf-001",
+        "mandateRevision": 3,
+        "operation": "prepare_payment",
+        "approvedExecutorRole": "PAYMENT_PREPARER",
+        "evaluationTime": 1799280060,
+        "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-expiry-boundary"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "REVOKED_OR_EXPIRED"
+      }
+    }
+  ],
+  "boundary": {
+    "syntheticOnly": true,
+    "noLiveFunds": true,
+    "noWallets": true,
+    "noCustomerData": true,
+    "noCredentials": true,
+    "noIntegrationAccess": true,
+    "noRealSigner": true,
+    "verifiedNotSafe": true,
+    "notes": [
+      "VERIFIED != SAFE. A clean match is a review/policy input only, not execution authorization, settlement, or delivery proof.",
+      "Independent Evaluation of a Pinned Synthetic Authority-Lifecycle Fixture. Format-only, synthetic, offline.",
+      "The 10-second max status age is an illustrative test parameter, not a Vaultfire production setting or a distributed freshness guarantee.",
+      "Authority-status stores are declared authoritative within this fixture only; this does not make them trusted external sources. The verifier verifies manifest/file integrity, then loads and compares pinned store records; embedded case copies are not authoritative.",
+      "A matching identifier or observed timestamp alone is not proof of authority.",
+      "MATCH is a review input only ? not execution authorization, not settlement, not delivery evidence.",
+      "Missing/unknown/invalid/contradictory/stale/revoked/expired/tampered evidence must hold (fail closed).",
+      "No real signer, wallet, customer data, funding, integration, or public result is involved."
+    ]
+  }
+}

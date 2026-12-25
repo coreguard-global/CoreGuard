@@ -1,0 +1,22 @@
+{
+  "schema": "coreguard.vf-cg-02.v3.authority-status-store/1",
+  "synthetic": true,
+  "authoritativeForFixture": true,
+  "storeId": "synthetic-authority-registry-01/revoked",
+  "scenario": "isolated-revocation",
+  "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+  "mandateId": "mandate-vf-001",
+  "mandateRevision": 3,
+  "sourceId": "synthetic-authority-registry-01",
+  "note": "Pinned fictional REVOKED authority snapshot for the isolated revocation scenario. Separate from the active snapshot to avoid contradictory same-time history. Authoritative within this fixture scenario only.",
+  "records": [
+    {
+      "recordId": "asr-revoked-seq8",
+      "statusSequence": 8,
+      "status": "REVOKED",
+      "observedAt": 1799280055,
+      "revocationEffectiveAt": 1799280050,
+      "expiry": 1799289999
+    }
+  ]
+}

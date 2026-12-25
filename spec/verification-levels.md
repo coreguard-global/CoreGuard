@@ -67,7 +67,7 @@ evidence for its claimed level is missing.
 | TRACE_HASH | L2 | normalized trace commits to its digest |
 | EVIDENCE_COMMITMENT | (optional) | evidence bundle rehashes to stored root when supplied |
 | INTENT_EXECUTION_BINDING | L2 | trace fields conform to intent fields |
-| STATE_PINNING | L0+ | simulation vs execution block are explicitly distinct |
+| STATE_PINNING | L0+ | v1 (legacy, no `statePinningScheme`): simulation and execution pins are present. v2 (`statePinningScheme: "CGEP/1:STATEPIN2"`): execution pin equals the receipt block and the trace block, the simulation pin is distinct from the execution pin, and supplied evidence pins match the receipt (`docs/STATE-PINNING-V2.md`) |
 
 Offline verifier `REQUIRED_BY_LEVEL` (single source of truth in code):
 

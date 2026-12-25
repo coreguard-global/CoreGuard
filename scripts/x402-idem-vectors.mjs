@@ -22,6 +22,7 @@
  * Exit: 0 all checks agree, 1 a check disagreed, 2 usage/read/exec error.
  */
 import { createHash } from "node:crypto";
+const PYTHON3 = process.platform === 'win32' ? 'python' : 'python3';
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -92,7 +93,7 @@ let pyOut = null;
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const a = spawnSync(process.execPath, [NODE_RUNNER, vectorsPath, "--check"], { cwd: REPO, encoding: "utf8", env });
-  const b = spawnSync("python3", [PYTHON_HARNESS, "--matrix", vectorsPath, "--check"], { cwd: REPO, encoding: "utf8", env });
+  const b = spawnSync(PYTHON3, [PYTHON_HARNESS, "--matrix", vectorsPath, "--check"], { cwd: REPO, encoding: "utf8", env });
   const ok = a.status === 0 && b.status === 0;
   record(
     "vectors_run",

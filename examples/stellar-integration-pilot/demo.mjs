@@ -85,6 +85,8 @@ function encodeCalldata(to, amount) {
   return SELECTOR + to.slice(2).padStart(64, "0") + BigInt(amount).toString(16).padStart(64, "0");
 }
 
+const SIMULATION_PIN = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+
 function buildTrace(intent) {
   const calldata = encodeCalldata(intent.recipient, intent.amount);
   return {
@@ -180,7 +182,7 @@ async function main() {
 
   // 3. VERIFY (POST)
   hr("3. VERIFY (POST) - guard.verify");
-  const v = await guard.verify({ chain: "1116", intent: signed.intent, policy, trace });
+  const v = await guard.verify({ chain: "1116", intent: signed.intent, policy, trace, simulation: SIMULATION_PIN });
   console.log("  verdict:   " + v.verdict + "  (level=" + v.verificationLevel + ")");
   console.log("  receiptId: " + v.receiptId);
   if (v.verdict !== "VERIFIED") { console.error("expected VERIFIED, got " + v.verdict); process.exit(1); }

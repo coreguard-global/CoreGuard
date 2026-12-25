@@ -6,6 +6,9 @@
 
 import { canonicalize, hashEvidence, computeReceiptId } from "@coreguard/canonical";
 
+/** Opt-in receipt marker for the state-pinning v2 rule (CGEP/1:STATEPIN2). */
+export const STATE_PINNING_SCHEME_V2 = "CGEP/1:STATEPIN2";
+
 /**
  * Create an evidence bundle from intent, policy, and execution
  */
@@ -75,6 +78,10 @@ export function traceUnavailable(reason) {
 
 /**
  * Create an Execution Receipt
+ *
+ * @param {() => number|Date} [now=Date.now] injectable clock returning epoch
+ *   milliseconds (same contract as Date.now). Pass a fixed clock when a
+ *   receipt is a pinned artifact, so regeneration is byte-identical.
  */
 export async function createReceipt({
   chainId,
@@ -94,8 +101,17 @@ export async function createReceipt({
   traceAvailability,
   result,
   checks,
+  statePinningScheme,
+  now = Date.now,
 }) {
-  const timestamp = String(Math.floor(Date.now() / 1000));
+  if (typeof now !== "function") {
+    throw new TypeError("createReceipt: now must be a clock function returning epoch milliseconds");
+  }
+  const seconds = Math.floor(Number(now()) / 1000);
+  if (!Number.isSafeInteger(seconds) || seconds < 0) {
+    throw new RangeError("createReceipt: clock must return a finite non-negative epoch-millisecond value");
+  }
+  const timestamp = String(seconds);
 
   const receipt = {
     version: "CGEP/1",
@@ -127,6 +143,15 @@ export async function createReceipt({
   // when the caller does not supply them, so existing receipts stay byte-identical.
   if (traceAvailability) receipt.traceAvailability = traceAvailability;
   if (levelReason) receipt.levelReason = levelReason;
+
+  // State-pinning v2 is opt-in. Unknown schemes are refused here (fail closed);
+  // legacy receipts carry no field and keep the v1 presence-only rule.
+  if (statePinningScheme !== undefined) {
+    if (statePinningScheme !== STATE_PINNING_SCHEME_V2) {
+      throw new TypeError(`createReceipt: unknown statePinningScheme "${statePinningScheme}" — only "${STATE_PINNING_SCHEME_V2}" is accepted`);
+    }
+    receipt.statePinningScheme = statePinningScheme;
+  }
 
   const receiptId = await computeReceiptId(receipt);
 

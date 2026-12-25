@@ -375,11 +375,15 @@ test("tracePolicyContext decodes the EVM recipient from transfer/transferFrom ca
   });
   assert.equal(ctxFrom.recipient, recipient);
 
+  // Absent metrics stay null — never a permissive "0" / "10000" default.
   const fallback = tracePolicyContext({ to: MERCHANT });
   assert.equal(fallback.recipient, MERCHANT);
-  assert.equal(fallback.value, "0");
+  assert.equal(fallback.value, null);
   assert.equal(fallback.target, MERCHANT);
-  assert.equal(fallback.blockTimestamp, "0");
+  assert.equal(fallback.blockTimestamp, null);
+  assert.equal(fallback.slippageBps, null);
+  assert.equal(fallback.gasUsed, null);
+  assert.equal(fallback.priceBps, null);
 });
 
 test("the firewall and the risk engine judge the SAME rule context (one mapping, no drift)", async () => {
@@ -403,6 +407,26 @@ test("the committed demo artifacts record the exact arc honestly (offline, synth
   assert.equal(artifacts.determinism.decisionBytesStable, true);
   for (const leg of artifacts.attackLegs) assert.equal(leg.outcome, "DENY");
   assert.ok(artifacts.boundary.includes("VERIFIED ≠ SAFE"));
+});
+
+test("a policy rule on a metric the declared trace omits is DENIED, never defaulted to zero", async () => {
+  const { slippageBps: _omitted, ...traceWithoutSlippage } = declaredTrace;
+  const slippagePolicy = {
+    ...policy,
+    policyId: "0x00000000000000000000000000000000000000ad",
+    rules: [{ ruleId: "SLIP_001", type: "SLIPPAGE_BPS", params: { bps: "50" }, severity: "HIGH" }],
+  };
+  const denied = await authorizeRequest({ policy: slippagePolicy, declaredTrace: traceWithoutSlippage });
+  assert.equal(denied.decision, "DENY");
+  assert.deepEqual(denied.reasons.map((r) => r.code), ["POLICY_REFUSED"]);
+  assert.equal(denied.reasons[0].field, "policy.SLIP_001");
+  assert.equal(denied.reasons[0].observed, "missing");
+
+  const allowed = await authorizeRequest({
+    policy: slippagePolicy,
+    declaredTrace: { ...traceWithoutSlippage, slippageBps: "10" },
+  });
+  assert.equal(allowed.decision, "ALLOW");
 });
 
 test("the registry's product-1 entry is the composed firewall face, not the Stellar mandate gate", () => {

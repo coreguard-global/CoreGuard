@@ -1,0 +1,46 @@
+name: Go Verifier
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/verifier-go/**'
+      - 'examples/vaultfire-vf-cg-03/**'
+      - '.github/workflows/go-verifier.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/verifier-go/**'
+      - 'examples/vaultfire-vf-cg-03/**'
+      - '.github/workflows/go-verifier.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-verifier:
+    name: Go verifier (VF-CG-03 parity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.22.x'
+      - name: Go tests
+        working-directory: packages/verifier-go
+        run: go test ./...
+      - name: VF-CG-03 pinned-manifest parity
+        working-directory: packages/verifier-go
+        run: |
+          go run ./cmd/vf-cg-03-verify \
+            --dir ../../examples/vaultfire-vf-cg-03 \
+            --require-manifest-pin \
+            --expected-manifest-sha256 sha256:b8ce64f130779550dca5e863e5efdc300464e494ca47ec6e8ce995cee3afcd0c

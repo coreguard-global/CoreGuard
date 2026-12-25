@@ -27,7 +27,9 @@ console.log(`authorize(intent) → status=${pre.status}, decision=${pre.decision
 if (pre.errors.length) console.log(`  (expected pre-signature) ${pre.errors[0]}`);
 
 // 2) POST — derive + verify a receipt from the execution trace.
-const v = await guard.verify({ chain: intent.chainId, intent, policy, trace });
+// Derivation needs an explicit simulation pin that differs from execution.
+const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
+const v = await guard.verify({ chain: intent.chainId, intent, policy, trace, simulation });
 console.log(`verify(...)      → ${v.verdict} (${v.verificationLevel})`);
 
 // 3) ANCHOR — offline CGEP/1:PROOF commitment plan from the receipt payload.

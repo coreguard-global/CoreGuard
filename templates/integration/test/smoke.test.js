@@ -20,14 +20,16 @@ const root = resolve(here, "..");
 const load = (f) => readFile(resolve(root, f), "utf8").then(JSON.parse);
 
 const guard = createGuard();
+const simulation = { blockNumber: "123450", blockHash: "0x" + "cc".repeat(32) };
 
 test("verify derives a VERIFIED receipt from the fixtures", async () => {
   const intent = await load("intent.json");
   const policy = await load("policy.json");
   const trace = await load("trace.json");
 
-  const result = await guard.verify({ chain: intent.chainId, intent, policy, trace });
+  const result = await guard.verify({ chain: intent.chainId, intent, policy, trace, simulation });
   assert.equal(result.verdict, "VERIFIED");
+  assert.equal(result.receipt.statePinningScheme, "CGEP/1:STATEPIN2");
   assert.ok(result.receiptId && result.receiptId.startsWith("0x"));
 });
 
@@ -45,7 +47,7 @@ test("mutation of the recipient is detected (calldata tamper)", async () => {
       "0000000000000000000000000000000000000000000000000000000005f5e100",
   };
 
-  const result = await guard.verify({ chain: intent.chainId, intent, policy, trace: mutated });
+  const result = await guard.verify({ chain: intent.chainId, intent, policy, trace: mutated, simulation });
   assert.equal(result.verdict, "INVALID");
 });
 
@@ -54,7 +56,7 @@ test("anchor plans a consistent commitment + proofId", async () => {
   const policy = await load("policy.json");
   const trace = await load("trace.json");
 
-  const v = await guard.verify({ chain: intent.chainId, intent, policy, trace });
+  const v = await guard.verify({ chain: intent.chainId, intent, policy, trace, simulation });
   const plan = await guard.anchor(v.receipt);
 
   assert.equal(plan.status, "PLAN");
