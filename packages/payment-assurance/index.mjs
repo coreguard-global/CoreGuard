@@ -47,18 +47,18 @@ export function createReplayGuard() {
   const seen = new Map();
   return {
     register({ idempotencyKey, decisionDigest, now }) {
-      if (!nonEmpty(idempotencyKey)) return { ok: false, reason: 'INVALID_IDEMPOTENCY_KEY' };
+      if (!nonEmpty(idempotencyKey)) return { ok: false, reason: 'INVALID_IDEMPOTENCY_KEY', executionAllowed: false };
       const prev = seen.get(idempotencyKey);
       if (!prev) {
         const rec = { idempotencyKey, decisionDigest, firstSeenAt: now, count: 1 };
         seen.set(idempotencyKey, rec);
-        return { ok: true, kind: 'FIRST_SEEN', record: rec };
+        return { ok: true, kind: 'FIRST_SEEN', executionAllowed: true, record: rec };
       }
       if (prev.decisionDigest !== decisionDigest) {
-        return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', record: { ...prev, count: prev.count + 1 } };
+        return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', executionAllowed: false, record: { ...prev, count: prev.count + 1 } };
       }
       prev.count += 1;
-      return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', record: { ...prev } };
+      return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', executionAllowed: false, record: { ...prev } };
     },
     snapshot() { return Array.from(seen.values()).map(v => ({ ...v })); }
   };
@@ -170,34 +170,61 @@ export function verifyEvidenceAuthenticity(ev, { now, purchaseId = null, hmacKey
 
 export function createFileReplayGuard(filePath, opts = {}) {
   function load() {
-    try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return { records: {} }; }
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const state = JSON.parse(raw);
+      if (!state || typeof state !== 'object' || Array.isArray(state) || !state.records || typeof state.records !== 'object' || Array.isArray(state.records)) {
+        return { error: { ok: false, reason: 'REPLAY_STORE_CORRUPT', executionAllowed: false } };
+      }
+      return { state };
+    } catch (e) {
+      if (e && e.code === 'ENOENT') return { state: { records: {} } };
+      // fail-closed: unreadable/corrupt store must not become an empty store
+      return { error: { ok: false, reason: 'REPLAY_STORE_UNREADABLE', executionAllowed: false } };
+    }
   }
   function save(state) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     const tmp = filePath + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n', 'utf8');
+    const fd = fs.openSync(tmp, 'w');
+    try {
+      fs.writeFileSync(fd, JSON.stringify(state, null, 2) + '\n', 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     fs.renameSync(tmp, filePath);
+    // best-effort dir fsync (not supported everywhere)
+    try { const dfd = fs.openSync(path.dirname(filePath), 'r'); try { fs.fsyncSync(dfd); } finally { fs.closeSync(dfd); } } catch {}
   }
   const lockPath = filePath + '.lock';
   return {
     register({ idempotencyKey, decisionDigest, now }) {
-      if (!nonEmpty(idempotencyKey)) return { ok: false, reason: 'INVALID_IDEMPOTENCY_KEY' };
+      if (!nonEmpty(idempotencyKey)) return { ok: false, reason: 'INVALID_IDEMPOTENCY_KEY', executionAllowed: false };
       return withFileLock(lockPath, () => {
-        const state = load();
+        const loaded = load();
+        if (loaded.error) return loaded.error;
+        const state = loaded.state;
         const prev = state.records[idempotencyKey];
         if (!prev) {
           const rec = { idempotencyKey, decisionDigest, firstSeenAt: now, count: 1 };
           state.records[idempotencyKey] = rec; save(state);
-          return { ok: true, kind: 'FIRST_SEEN', record: rec };
+          return { ok: true, kind: 'FIRST_SEEN', executionAllowed: true, record: rec };
         }
         if (prev.decisionDigest !== decisionDigest) {
           prev.count += 1; state.records[idempotencyKey] = prev; save(state);
-          return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', record: { ...prev } };
+          return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', executionAllowed: false, record: { ...prev } };
         }
         prev.count += 1; state.records[idempotencyKey] = prev; save(state);
-        return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', record: { ...prev } };
+        return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', executionAllowed: false, record: { ...prev } };
       }, opts);
     },
-    snapshot() { return withFileLock(lockPath, () => { const state = load(); return Object.values(state.records); }, opts); }
+    snapshot() {
+      return withFileLock(lockPath, () => {
+        const loaded = load();
+        if (loaded.error) return loaded.error;
+        return { ok: true, records: Object.values(loaded.state.records) };
+      }, opts);
+    }
   };
 }
