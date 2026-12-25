@@ -125,6 +125,9 @@ four_field (changed line)      sha256:d3ceef2d282435b4dd5f3ac670719afe2da56ce263
   prove truth, safety, or authorization outside the stated comparisons.
 - `VERIFIED != SAFE`; `PASS != SAFE`.
 
+For the format-neutral conformance wording over exact carried octets, approved
+terms comparison, refusals and chain omission, see
+[`ACP-340-EVIDENCE-LINK-CONFORMANCE.md`](./ACP-340-EVIDENCE-LINK-CONFORMANCE.md).
 For the separate issue of carried-octet digests versus profile-internal hashes
 in VAR/1 and nachweis/v1, see
 [`ACP-340-EVIDENCE-DIGEST-MAPPING.md`](./ACP-340-EVIDENCE-DIGEST-MAPPING.md).
