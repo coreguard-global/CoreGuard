@@ -182,4 +182,6 @@ A reviewer can verify every claim on this tree, offline, with zero keys:
 
 ## 12. Standing boundaries
 
+- Gap names must never collapse into probe verdicts. A profile that merges them stops being readable offline.
+
 Execution verification never decides delivery conformity (DDE/1) · VERIFIED ≠ SAFE · the actor is declared, never detected · every demo order is synthetic (the credential is a placeholder, never a PAN) · no contact, integration or endorsement is claimed with OpenAI, American Express, Mastercard, Visa or any provider · durable single-use anchoring: AC-CS/1 file-backed host adapter BUILT (cross-process on host), on-chain marker OWNER-GATED / NOT_BUILT · cross-chain attestation is never bridge trust or a relay, and its on-chain broadcast legs are OWNER-GATED / NOT_PERFORMED · funding is $0 · the dated market-context instrument (`docs/agent-commerce-moment-chatgpt-wallet-2026-11-14.md`) records the public launch event and the honest adjacency — it is evidence of context, never of integration.
