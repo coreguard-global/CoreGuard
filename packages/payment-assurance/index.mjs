@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -64,6 +64,31 @@ export function createReplayGuard() {
   };
 }
 
+function sleepMs(ms) { const end = Date.now() + ms; while (Date.now() < end) { /* busy-wait small */ } }
+
+function withFileLock(lockPath, fn, { timeoutMs = 2000, staleMs = 10000 } = {}) {
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  const start = Date.now();
+  while (true) {
+    try {
+      const fd = fs.openSync(lockPath, 'wx');
+      try { fs.writeFileSync(fd, String(process.pid)); } finally { fs.closeSync(fd); }
+      try { return fn(); } finally { try { fs.unlinkSync(lockPath); } catch {} }
+    } catch (e) {
+      if (e && e.code === 'EEXIST') {
+        try {
+          const st = fs.statSync(lockPath);
+          if (Date.now() - st.mtimeMs > staleMs) { try { fs.unlinkSync(lockPath); } catch {} continue; }
+        } catch {}
+        if (Date.now() - start > timeoutMs) return { ok: false, reason: 'REPLAY_STORE_LOCK_TIMEOUT' };
+        sleepMs(10);
+        continue;
+      }
+      return { ok: false, reason: 'REPLAY_STORE_LOCK_ERROR' };
+    }
+  }
+}
+
 export function issueDecisionReceipt({
   schema = 'coreguard.payment-assurance.receipt/1',
   evaluationTime,
@@ -103,8 +128,47 @@ export function issueDecisionReceipt({
   return { ...body, receiptId, receiptDigest };
 }
 
+export function verifyDecisionReceipt(receipt) {
+  if (!receipt || typeof receipt !== 'object') return { ok: false, reason: 'RECEIPT_INVALID' };
+  const { receiptDigest, receiptId, ...body } = receipt;
+  if (!nonEmpty(receiptDigest) || !/^sha256:[a-f0-9]{64}$/i.test(receiptDigest)) return { ok: false, reason: 'RECEIPT_DIGEST_INVALID' };
+  const recomputed = digestObject(body);
+  if (recomputed !== receiptDigest) return { ok: false, reason: 'RECEIPT_DIGEST_MISMATCH', recomputed };
+  const expectedId = 'pa_' + receiptDigest.slice('sha256:'.length, 'sha256:'.length + 16);
+  if (receiptId !== expectedId) return { ok: false, reason: 'RECEIPT_ID_MISMATCH', expectedId };
+  return { ok: true, reason: 'OK', receiptDigest };
+}
 
-export function createFileReplayGuard(filePath) {
+export function verifyEvidenceAuthenticity(ev, { now, purchaseId = null, hmacKey = null, requireSignature = false } = {}) {
+  if (ev === false || ev === null || ev === undefined) return { ok: false, reason: 'NEW_EVIDENCE_REQUIRED' };
+  if (ev === true || typeof ev !== 'object' || Array.isArray(ev)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (!nonEmpty(ev.source) || !nonEmpty(ev.digest) || !isInt(ev.observedAt)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (!/^sha256:[a-f0-9]{64}$/i.test(ev.digest)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (isInt(now) && ev.observedAt > now) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (ev.boundToPurchaseId !== undefined && !nonEmpty(ev.boundToPurchaseId)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+  if (purchaseId && nonEmpty(ev.boundToPurchaseId) && ev.boundToPurchaseId !== purchaseId) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
+
+  // Optional payload-digest binding: if payload provided, digest must match canonical payload.
+  if (ev.payload !== undefined) {
+    const expected = digestObject(ev.payload);
+    if (expected !== ev.digest) return { ok: false, reason: 'EVIDENCE_DIGEST_MISMATCH' };
+  }
+
+  // Optional HMAC authenticity (reference). Fail closed when signature present but unverifiable/invalid.
+  const sig = ev.hmac;
+  if (sig !== undefined || requireSignature) {
+    if (!sig || typeof sig !== 'object') return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+    if (sig.alg !== 'hmac-sha256' || !nonEmpty(sig.value)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+    if (!nonEmpty(hmacKey)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_KEY_MISSING' };
+    const mac = 'sha256:' + createHmac('sha256', hmacKey).update(Buffer.from(canonicalJson({ source: ev.source, digest: ev.digest, observedAt: ev.observedAt, boundToPurchaseId: ev.boundToPurchaseId ?? null, payload: ev.payload ?? null }), 'utf8')).digest('hex');
+    const a = Buffer.from(mac);
+    const b = Buffer.from(String(sig.value));
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+  }
+  return { ok: true, reason: 'OK' };
+}
+
+export function createFileReplayGuard(filePath, opts = {}) {
   function load() {
     try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return { records: {} }; }
   }
@@ -114,23 +178,26 @@ export function createFileReplayGuard(filePath) {
     fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n', 'utf8');
     fs.renameSync(tmp, filePath);
   }
+  const lockPath = filePath + '.lock';
   return {
     register({ idempotencyKey, decisionDigest, now }) {
       if (!nonEmpty(idempotencyKey)) return { ok: false, reason: 'INVALID_IDEMPOTENCY_KEY' };
-      const state = load();
-      const prev = state.records[idempotencyKey];
-      if (!prev) {
-        const rec = { idempotencyKey, decisionDigest, firstSeenAt: now, count: 1 };
-        state.records[idempotencyKey] = rec; save(state);
-        return { ok: true, kind: 'FIRST_SEEN', record: rec };
-      }
-      if (prev.decisionDigest !== decisionDigest) {
+      return withFileLock(lockPath, () => {
+        const state = load();
+        const prev = state.records[idempotencyKey];
+        if (!prev) {
+          const rec = { idempotencyKey, decisionDigest, firstSeenAt: now, count: 1 };
+          state.records[idempotencyKey] = rec; save(state);
+          return { ok: true, kind: 'FIRST_SEEN', record: rec };
+        }
+        if (prev.decisionDigest !== decisionDigest) {
+          prev.count += 1; state.records[idempotencyKey] = prev; save(state);
+          return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', record: { ...prev } };
+        }
         prev.count += 1; state.records[idempotencyKey] = prev; save(state);
-        return { ok: false, kind: 'CONFLICT', reason: 'IDEMPOTENCY_CONFLICT', record: { ...prev } };
-      }
-      prev.count += 1; state.records[idempotencyKey] = prev; save(state);
-      return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', record: { ...prev } };
+        return { ok: true, kind: 'REPLAY', reason: 'DUPLICATE_SAME_DECISION', record: { ...prev } };
+      }, opts);
     },
-    snapshot() { const state = load(); return Object.values(state.records); }
+    snapshot() { return withFileLock(lockPath, () => { const state = load(); return Object.values(state.records); }, opts); }
   };
 }
