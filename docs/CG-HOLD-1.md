@@ -71,7 +71,7 @@ Limits that remain (do not overclaim):
 
 - A production human queue.
 - A named owner with a response SLA.
-- External identity binding for `ownerId`/`backupOwnerId` and managed key custody/KMS.
+- External identity binding for `ownerId`/`backupOwnerId` and managed key custody/KMS. A design-only plan for binding owner/backup keys to a verified human identity and for identity-bound rotation/revocation lives in `docs/PLAN-HOLD-IDENTITY-2026-12-25-ar.md`; it is not implemented and changes no current behavior.
 - A tamper-evident audit log and durable integration across separate processes beyond the JSON file.
 
 ## Core rule

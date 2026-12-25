@@ -100,7 +100,7 @@ https://github.com/coreguard-global/CoreGuard
 CoreGuard is open source. Every claim is machine-verified.
 
 2757 tests passing.
-2165 files scanned.
+2166 files scanned.
 0 boundary violations.
 18/18 release gate legs.
 
