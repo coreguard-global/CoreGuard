@@ -33,6 +33,17 @@ import { fileURLToPath } from "node:url";
 
 import { leafHash, verifyInclusionProof } from "../../ops/production/integrations/witness.mjs";
 import { VAR1_RECEIPT_ID } from "./assurance.mjs";
+import {
+  canonicalizeJcs,
+  canonicalizeJcsText,
+  parseJsonStrict,
+  rawJwksDigest,
+  jcsJwksDigest,
+  sha256Hex,
+  JWKS_RAW_DOMAIN_PREFIX,
+  JWKS_JCS_DOMAIN_PREFIX,
+} from "./rfc8785-jcs.mjs";
+import { verifyBitcoinBlockHeader, verifyOtsAttestationChain } from "./ots-proof.mjs";
 
 export const CLOCK_ANCHOR_REQUEST_SPEC = "CG-VAR1-CLOCK-ANCHOR-REQUEST/1";
 export const METRECEPT_EXTERNAL_LEAF_PREFIX = "metrecept-clock-external-leaf/v1";
@@ -51,6 +62,8 @@ export const FIXTURE_ANCHOR_CAPTURE_PATH = path.join(HERE, "clock-anchor-evidenc
 export const FIXTURE_ANCHOR_SLOT = "20261224T02Z";
 export const FIXTURE_ANCHOR_ROOT = "efca21082edbe4474732dbfcfda595f75a3387253525cad80632e8e241513674";
 export const FIXTURE_ANCHOR_BLOCK_HEIGHT = 981385;
+export const FIXTURE_ANCHOR_BLOCK_HEADER_SPEC = "CG-VAR1-BITCOIN-BLOCK-HEADER/1";
+export const FIXTURE_ANCHOR_BLOCK_HEADER_PATH = path.join(HERE, "bitcoin-block-header-981385.json");
 const FIXTURE_ANCHOR_OTS_MAGIC = "004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e89294";
 
 /** Strip `sha256:` or return a 32-byte lowercase hex digest; throw on bad shape. */
@@ -221,18 +234,308 @@ export function verifyClockAnchorEvidence(evidence, options = {}) {
 
 export const JWKS_SNAPSHOT_SPEC = "CG-VAR1-JWKS-SNAPSHOT-ANCHOR/1";
 
-/** Stable JSON: sorted keys, so the same JWKS bytes always digest the same way. */
+/**
+ * Legacy helper retained for old callers. It only sorts keys and is NOT a
+ * conformant RFC 8785 JCS implementation. Use `canonicalizeJcs` instead.
+ */
 export function stableStringify(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
   return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + stableStringify(value[key])).join(",") + "}";
 }
 
-/** SHA-256 over the canonical form of a JWKS response (returns `sha256:<hex>`). */
+/** SHA-256 over the RFC 8785 JCS canonical form of a JWKS value (`sha256:<hex>`). */
 export function canonicalJwksDigest(jwks) {
   if (!jwks || typeof jwks !== "object") throw new TypeError("jwks must be an object");
   if (!Array.isArray(jwks.keys)) throw new TypeError("jwks.keys must be an array");
-  return "sha256:" + createHash("sha256").update(stableStringify(jwks), "utf8").digest("hex");
+  return "sha256:" + sha256Hex(Buffer.from(canonicalizeJcs(jwks), "utf8"));
+}
+
+export const JWKS_SNAPSHOT_MANIFEST_SPEC = "CG-VAR1-JWKS-SNAPSHOT-ANCHOR/2";
+export const JWKS_SNAPSHOT_RFC = "RFC 8785 (JCS)";
+export const JWKS_RAW_DOMAIN = JWKS_RAW_DOMAIN_PREFIX;
+export const JWKS_JCS_DOMAIN = JWKS_JCS_DOMAIN_PREFIX;
+
+export {
+  canonicalizeJcs,
+  canonicalizeJcsText,
+  parseJsonStrict,
+  rawJwksDigest,
+  jcsJwksDigest,
+};
+
+export function decodeBase64StrictBytes(value, label = "base64") {
+  if (typeof value !== "string" || value.length === 0 || value.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    throw new TypeError(label + " is not valid base64");
+  }
+  const bytes = Buffer.from(value, "base64");
+  if (bytes.toString("base64") !== value) throw new TypeError(label + " is not canonical base64");
+  return bytes;
+}
+
+function decodeUtf8Strict(bytes) {
+  const text = bytes.toString("utf8");
+  if (!Buffer.from(text, "utf8").equals(bytes)) throw new TypeError("bytes are not valid UTF-8");
+  return text;
+}
+
+function resolveActiveKid(jwks, activeKid) {
+  const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
+  return (
+    activeKid ??
+    (keys.length ? keys.find((key) => key?.status !== "retired")?.kid ?? keys[0]?.kid : null)
+  );
+}
+
+/**
+ * Build the dual-digest JWKS snapshot manifest from the exact raw HTTP body.
+ * The raw bytes and the RFC 8785 JCS UTF-8 bytes are both domain-separated, so
+ * neither digest can be substituted for the other.
+ */
+export function buildJwksSnapshotManifest(rawBody, options = {}) {
+  const rawBytes = Buffer.isBuffer(rawBody) || rawBody instanceof Uint8Array
+    ? Buffer.from(rawBody)
+    : Buffer.from(String(rawBody), "utf8");
+  const rawText = decodeUtf8Strict(rawBytes);
+  const jwks = parseJsonStrict(rawText);
+  if (!jwks || typeof jwks !== "object" || Array.isArray(jwks) || !Array.isArray(jwks.keys)) {
+    throw new TypeError("JWKS body must be a JSON object with a keys array");
+  }
+  const canonical = canonicalizeJcs(jwks);
+  return {
+    spec: JWKS_SNAPSHOT_MANIFEST_SPEC,
+    rfc: JWKS_SNAPSHOT_RFC,
+    domain_prefixes: { raw: JWKS_RAW_DOMAIN, jcs: JWKS_JCS_DOMAIN },
+    raw_http_body_b64: rawBytes.toString("base64"),
+    raw_http_body_bytes: rawBytes.length,
+    raw_http_body_sha256: "sha256:" + sha256Hex(rawBytes),
+    jcs_canonical_utf8_b64: Buffer.from(canonical, "utf8").toString("base64"),
+    jcs_canonical_bytes: Buffer.byteLength(canonical, "utf8"),
+    raw_digest: rawJwksDigest(rawBytes),
+    jcs_digest: jcsJwksDigest(rawText),
+    active_kid: options.activeKid ?? resolveActiveKid(jwks, null),
+  };
+}
+
+/**
+ * Verify a dual-digest JWKS manifest and, when evidence is supplied, both
+ * same-slot clock anchors. The raw and JCS commitments must share one slot,
+ * one pinned root and two different leaves. Key freshness closes only when
+ * both digests are pinned and both anchors close under the pinned root.
+ */
+export function verifyJwksSnapshotManifest(manifest, options = {}) {
+  const issues = [];
+  if (!manifest || typeof manifest !== "object") {
+    return { ok: false, issues: ["JWKS_MANIFEST_NOT_OBJECT"], closes_key_status_freshness: false };
+  }
+  if (manifest.spec !== JWKS_SNAPSHOT_MANIFEST_SPEC) issues.push("JWKS_MANIFEST_SPEC");
+  if (manifest.rfc !== JWKS_SNAPSHOT_RFC) issues.push("JWKS_MANIFEST_RFC");
+  if (manifest.domain_prefixes?.raw !== JWKS_RAW_DOMAIN) issues.push("JWKS_RAW_DOMAIN_PREFIX_MISMATCH");
+  if (manifest.domain_prefixes?.jcs !== JWKS_JCS_DOMAIN) issues.push("JWKS_JCS_DOMAIN_PREFIX_MISMATCH");
+
+  let rawBytes = null;
+  let rawText = null;
+  let jwks = null;
+  let canonical = null;
+  let rawBodyHash = null;
+  let canonicalHash = null;
+  let computedRawDigest = null;
+  let computedJcsDigest = null;
+  try {
+    rawBytes = decodeBase64StrictBytes(manifest.raw_http_body_b64, "raw_http_body_b64");
+    rawText = decodeUtf8Strict(rawBytes);
+    rawBodyHash = "sha256:" + sha256Hex(rawBytes);
+    jwks = parseJsonStrict(rawText);
+    if (!jwks || typeof jwks !== "object" || Array.isArray(jwks) || !Array.isArray(jwks.keys)) {
+      issues.push("JWKS_KEYS_ARRAY_MISSING");
+    }
+    canonical = canonicalizeJcs(jwks);
+    canonicalHash = "sha256:" + sha256Hex(Buffer.from(canonical, "utf8"));
+    computedRawDigest = rawJwksDigest(rawBytes);
+    computedJcsDigest = jcsJwksDigest(rawText);
+  } catch (error) {
+    if (error?.code) issues.push(error.code);
+    else issues.push("JWKS_RAW_BODY_INVALID");
+  }
+
+  if (computedRawDigest !== null) {
+    if (manifest.raw_http_body_sha256 !== undefined && manifest.raw_http_body_sha256 !== rawBodyHash) {
+      issues.push("JWKS_RAW_BODY_SHA256_MISMATCH");
+    }
+    if (manifest.raw_http_body_bytes !== undefined && manifest.raw_http_body_bytes !== rawBytes.length) {
+      issues.push("JWKS_RAW_BODY_LENGTH_MISMATCH");
+    }
+    if (manifest.raw_digest !== computedRawDigest) issues.push("JWKS_RAW_DIGEST_MISMATCH");
+    if (manifest.jcs_digest !== computedJcsDigest) issues.push("JWKS_JCS_DIGEST_MISMATCH");
+    if (manifest.jcs_canonical_utf8_b64 !== undefined) {
+      let claimedCanonical = null;
+      try {
+        claimedCanonical = decodeBase64StrictBytes(manifest.jcs_canonical_utf8_b64, "jcs_canonical_utf8_b64").toString("utf8");
+      } catch {
+        issues.push("JWKS_JCS_CANONICAL_B64_INVALID");
+      }
+      if (claimedCanonical !== null && claimedCanonical !== canonical) issues.push("JWKS_JCS_CANONICAL_MISMATCH");
+    }
+    if (manifest.jcs_canonical_bytes !== undefined && manifest.jcs_canonical_bytes !== Buffer.byteLength(canonical, "utf8")) {
+      issues.push("JWKS_JCS_CANONICAL_LENGTH_MISMATCH");
+    }
+  } else {
+    issues.push("JWKS_DIGEST_MISSING");
+  }
+  if (computedRawDigest !== null && computedRawDigest === computedJcsDigest) {
+    issues.push("JWKS_DIGESTS_NOT_DOMAIN_SEPARATED");
+  }
+
+  const pinnedRawDigest = options.pinnedRawDigest ?? null;
+  const pinnedJcsDigest = options.pinnedJcsDigest ?? null;
+  let pinnedRawMatches = null;
+  let pinnedJcsMatches = null;
+  try {
+    if (pinnedRawDigest !== null) {
+      pinnedRawMatches = digestBytesHex(pinnedRawDigest) === digestBytesHex(computedRawDigest);
+      if (!pinnedRawMatches) issues.push("JWKS_RAW_DIGEST_NOT_PINNED");
+    }
+  } catch {
+    issues.push("PINNED_RAW_DIGEST_INVALID");
+  }
+  try {
+    if (pinnedJcsDigest !== null) {
+      pinnedJcsMatches = digestBytesHex(pinnedJcsDigest) === digestBytesHex(computedJcsDigest);
+      if (!pinnedJcsMatches) issues.push("JWKS_JCS_DIGEST_NOT_PINNED");
+    }
+  } catch {
+    issues.push("PINNED_JCS_DIGEST_INVALID");
+  }
+
+  const activeKid = manifest.active_kid ?? resolveActiveKid(jwks, null);
+  const resolvedKid = resolveActiveKid(jwks, activeKid);
+  const pinnedKid = options.pinnedKid ?? null;
+  let keyPinned = pinnedKid === null;
+  if (pinnedKid !== null) {
+    if (resolvedKid !== pinnedKid) {
+      issues.push("JWKS_ACTIVE_KID_NOT_PINNED");
+      keyPinned = false;
+    } else {
+      const jwk = Array.isArray(jwks?.keys) ? jwks.keys.find((key) => key?.kid === resolvedKid) : null;
+      if (!jwk) {
+        issues.push("JWKS_KEY_NOT_FOUND");
+        keyPinned = false;
+      } else if (options.pinnedKeyX !== undefined && jwk.x !== options.pinnedKeyX) {
+        issues.push("JWKS_KEY_VALUE_NOT_PINNED");
+        keyPinned = false;
+      } else {
+        keyPinned = true;
+      }
+    }
+  }
+
+  const evidenceBundle = options.clockAnchorEvidence ?? manifest.clock_anchor_evidence ?? null;
+  const pinnedRootHash = options.pinnedRootHash;
+  let rawEvidenceResult = null;
+  let jcsEvidenceResult = null;
+  let rawAnchored = false;
+  let jcsAnchored = false;
+  let sameSlot = null;
+  if (!evidenceBundle || typeof evidenceBundle !== "object") {
+    issues.push("CLOCK_ANCHOR_EVIDENCE_MISSING");
+  } else {
+    const rawEvidence = evidenceBundle.raw ?? null;
+    const jcsEvidence = evidenceBundle.jcs ?? null;
+    if (!rawEvidence) issues.push("CLOCK_RAW_EVIDENCE_MISSING");
+    if (!jcsEvidence) issues.push("CLOCK_JCS_EVIDENCE_MISSING");
+    if (rawEvidence && computedRawDigest !== null) {
+      rawEvidenceResult = verifyClockAnchorEvidence(rawEvidence, { bodyDigest: computedRawDigest, pinnedRootHash });
+      if (!rawEvidenceResult.ok) issues.push(...rawEvidenceResult.issues.map((issue) => "CLOCK_RAW_" + issue));
+      rawAnchored = rawEvidenceResult.closes_clock_anchor_missing === true;
+    }
+    if (jcsEvidence && computedJcsDigest !== null) {
+      jcsEvidenceResult = verifyClockAnchorEvidence(jcsEvidence, { bodyDigest: computedJcsDigest, pinnedRootHash });
+      if (!jcsEvidenceResult.ok) issues.push(...jcsEvidenceResult.issues.map((issue) => "CLOCK_JCS_" + issue));
+      jcsAnchored = jcsEvidenceResult.closes_clock_anchor_missing === true;
+    }
+    if (rawEvidence && jcsEvidence) {
+      const rawSlot = rawEvidence.slot_reference;
+      const jcsSlot = jcsEvidence.slot_reference;
+      sameSlot = rawSlot === jcsSlot;
+      if (!sameSlot) issues.push("JWKS_RAW_JCS_SLOT_MISMATCH");
+      if (evidenceBundle.same_slot !== undefined && evidenceBundle.same_slot !== rawSlot) {
+        issues.push("JWKS_EVIDENCE_SAME_SLOT_MISMATCH");
+      }
+      if (options.sameSlotAs !== undefined && (rawSlot !== options.sameSlotAs || jcsSlot !== options.sameSlotAs)) {
+        issues.push("SLOT_NOT_SAME_AS_BODY");
+      }
+      if (options.expectedSlot !== undefined && (rawSlot !== options.expectedSlot || jcsSlot !== options.expectedSlot)) {
+        issues.push("SLOT_REFERENCE_MISMATCH");
+      }
+      if (String(rawEvidence.leaf_bytes_hex).toLowerCase() === String(jcsEvidence.leaf_bytes_hex).toLowerCase()) {
+        issues.push("JWKS_RAW_JCS_LEAF_COLLISION");
+      }
+      if (String(rawEvidence.tree?.root_hash).toLowerCase() !== String(jcsEvidence.tree?.root_hash).toLowerCase()) {
+        issues.push("JWKS_RAW_JCS_ROOT_MISMATCH");
+      }
+      if (rawEvidence.leaf_index === jcsEvidence.leaf_index) issues.push("JWKS_RAW_JCS_INDEX_COLLISION");
+    }
+  }
+
+  const anchored = rawAnchored && jcsAnchored;
+  const ok = issues.length === 0 && anchored;
+  const closes =
+    ok &&
+    pinnedRootHash !== undefined &&
+    pinnedRawDigest !== null &&
+    pinnedJcsDigest !== null &&
+    pinnedRawMatches === true &&
+    pinnedJcsMatches === true &&
+    pinnedKid !== null &&
+    keyPinned === true &&
+    sameSlot === true;
+  const remainingGaps = closes
+    ? [
+        "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+        "CLOCK_ANCHOR_MISSING",
+        "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+        "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+        "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+      ]
+    : [
+        "ACCOUNTABLE_OWNER_NOT_ESTABLISHED",
+        "CLOCK_ANCHOR_MISSING",
+        "KEY_STATUS_FRESHNESS_NOT_ESTABLISHED",
+        "POLICY_EFFECTIVENESS_NOT_ESTABLISHED",
+        "GLOBAL_SINGLE_USE_NOT_ESTABLISHED",
+        "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
+      ];
+
+  return {
+    ok,
+    issues,
+    spec: JWKS_SNAPSHOT_MANIFEST_SPEC,
+    rfc: JWKS_SNAPSHOT_RFC,
+    raw_http_body_sha256: rawBodyHash,
+    raw_digest: computedRawDigest,
+    jcs_canonical_sha256: canonicalHash,
+    jcs_canonical_bytes: canonical === null ? null : Buffer.byteLength(canonical, "utf8"),
+    jcs_digest: computedJcsDigest,
+    active_kid: resolvedKid,
+    pinned_raw_digest_matches: pinnedRawMatches,
+    pinned_jcs_digest_matches: pinnedJcsMatches,
+    key_pinned: keyPinned,
+    same_slot: sameSlot,
+    slot_reference: rawEvidenceResult?.slot_reference ?? null,
+    raw_clock_anchor_status: rawEvidenceResult?.clock_anchor_status ?? "NOT_CHECKED",
+    jcs_clock_anchor_status: jcsEvidenceResult?.clock_anchor_status ?? "NOT_CHECKED",
+    raw_clock_anchor_closes: rawAnchored,
+    jcs_clock_anchor_closes: jcsAnchored,
+    closes_key_status_freshness: closes,
+    key_status_freshness_status: closes
+      ? "KEY_STATUS_ANCHORED_UNDER_PINNED_RAW_AND_JCS_SNAPSHOT"
+      : anchored
+        ? "KEY_NOT_PINNED_OR_DIGEST_MISMATCH"
+        : "NOT_ANCHORED",
+    remaining_gaps: remainingGaps,
+    boundary:
+      "The pinned raw and RFC 8785 JCS digests are both anchored under one pinned root in the same clock slot for this snapshot only. This proves which published JWKS bytes existed no later than slot T. It does not prove absence of silent compromise before revocation is published, identity or authority behind a key, later key rotation, or detect split-view equivocation without an independent party holding the root.",
+  };
 }
 
 /**
@@ -384,6 +687,12 @@ function decodeFixtureOts(b64) {
 /**
  * Verify a captured Metrecept inclusion/proof response for the synthetic VAR/1
  * fixture (slot 20261224T02Z, leaf index 0). Offline: no network or wall clock.
+ *
+ * In addition to the RFC 6962 inclusion proof, it now parses every detached
+ * OpenTimestamps proof, resolves the pending calendar commitment, walks the
+ * calendar's upgrade proof to a Bitcoin block-header attestation, and checks
+ * the attestation digest against the merkle root of the raw 80-byte Bitcoin
+ * block header. No API flag is trusted as proof.
  */
 export function computeFixtureAnchorVerdict(capture, options = {}) {
   const issues = [];
@@ -443,6 +752,8 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
   const attestations = inclusion.commitment?.attestations;
   const otsSummary = [];
   let allOtsMatch = Array.isArray(attestations) && attestations.length > 0;
+  let allChainsVerified = Array.isArray(attestations) && attestations.length > 0;
+  let confirmedBitcoinChains = 0;
   if (!Array.isArray(attestations) || attestations.length === 0) {
     issues.push("OTS_ATTESTATIONS_MISSING");
   } else {
@@ -456,11 +767,36 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
         if (att.bytes !== decoded.bytes.length) issues.push("OTS_BYTES_LENGTH_MISMATCH");
         allOtsMatch &&= digestMatches;
       }
+      const chain = verifyOtsAttestationChain({
+        ots_b64: att.ots_b64,
+        upgrade_b64: att.upgrade_b64,
+        root_hex: expectedRoot,
+        calendar: att.calendar,
+      });
+      if (!chain.ok) {
+        allChainsVerified = false;
+        issues.push(...chain.issues.map((issue) => "OTS_CHAIN_" + issue));
+      }
+      const declaredHeights = Array.isArray(att.bitcoin_heights) ? att.bitcoin_heights : [];
+      if (chain.ok) {
+        const backedHeight = chain.bitcoin_attestations.some((entry) => declaredHeights.includes(entry.height));
+        if (!backedHeight) {
+          issues.push("OTS_CHAIN_HEIGHT_NOT_IN_CAPTURE");
+          allChainsVerified = false;
+        }
+        if (att.calendar && chain.calendar !== att.calendar) {
+          issues.push("OTS_CHAIN_CALENDAR_MISMATCH");
+          allChainsVerified = false;
+        }
+      }
       otsSummary.push({
         calendar: att.calendar ?? null,
         bytes: decoded.bytes?.length ?? null,
         digest_matches_root: digestMatches,
-        bitcoin_heights: Array.isArray(att.bitcoin_heights) ? att.bitcoin_heights : [],
+        chain_ok: chain.ok,
+        pending_digest_hex: chain.pending_digest_hex,
+        bitcoin_attestations: chain.bitcoin_attestations,
+        bitcoin_heights: declaredHeights,
       });
     }
   }
@@ -470,6 +806,31 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
 
   if (bitcoin.block_height !== expectedHeight) issues.push("BITCOIN_BLOCK_HEIGHT_MISMATCH");
   if (typeof bitcoin.block_hash !== "string" || !/^[0-9a-f]{64}$/i.test(bitcoin.block_hash)) issues.push("BITCOIN_BLOCK_HASH_INVALID");
+
+  let blockHeader = options.blockHeader;
+  if (blockHeader === undefined) {
+    try {
+      blockHeader = loadFixtureBlockHeader();
+    } catch {
+      blockHeader = null;
+    }
+  }
+  let headerResult = null;
+  if (!blockHeader || typeof blockHeader !== "object") {
+    issues.push("BITCOIN_BLOCK_HEADER_MISSING");
+  } else {
+    if (blockHeader.spec !== FIXTURE_ANCHOR_BLOCK_HEADER_SPEC) issues.push("BITCOIN_BLOCK_HEADER_SPEC");
+    if (blockHeader.height !== bitcoin.block_height) issues.push("BITCOIN_BLOCK_HEADER_HEIGHT_MISMATCH");
+    if (blockHeader.block_hash !== bitcoin.block_hash) issues.push("BITCOIN_BLOCK_HEADER_HASH_MISMATCH");
+    headerResult = verifyBitcoinBlockHeader({
+      header_hex: blockHeader.header_hex,
+      expected_hash: bitcoin.block_hash,
+      expected_merkle_root_display_hex: blockHeader.merkle_root_display_hex,
+      expected_time: bitcoin.block_time,
+    });
+    if (!headerResult.ok) issues.push(...headerResult.issues);
+  }
+
   const transactions = Array.isArray(bitcoin.transactions) ? bitcoin.transactions : [];
   if (transactions.length < 2) issues.push("BITCOIN_TRANSACTIONS_MISSING");
   const txSummary = [];
@@ -487,6 +848,17 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
       if (typeof att.calendar_reason !== "string" || !att.calendar_reason.includes(tx.txid)) {
         issues.push("OTS_CALENDAR_TX_MISMATCH");
       }
+      const chainSummary = otsSummary.find((summary) => summary.calendar === tx.calendar);
+      if (chainSummary?.chain_ok) {
+        const matching = chainSummary.bitcoin_attestations.filter(
+          (entry) =>
+            entry.height === bitcoin.block_height &&
+            headerResult?.ok === true &&
+            entry.digest_hex === headerResult.merkle_root_internal_hex,
+        );
+        if (matching.length === 0) issues.push("OTS_BITCOIN_CHAIN_NOT_IN_EXPECTED_BLOCK");
+        else confirmedBitcoinChains += 1;
+      }
     }
     txSummary.push({
       txid: tx.txid,
@@ -494,6 +866,26 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
       confirmed: tx.status?.confirmed === true,
       block_height: tx.status?.block_height ?? null,
     });
+  }
+  if (confirmedBitcoinChains < 2) issues.push("OTS_BITCOIN_CHAINS_INSUFFICIENT");
+
+  if (options.live) {
+    const live = options.live;
+    if (live.ok !== true) issues.push("LIVE_BLOCKSTREAM_RECHECK_FAILED");
+    else {
+      if (live.block_hash !== bitcoin.block_hash) issues.push("LIVE_BLOCK_HASH_MISMATCH");
+      if (live.block_height !== bitcoin.block_height) issues.push("LIVE_BLOCK_HEIGHT_MISMATCH");
+      if (headerResult?.ok === true && live.header_merkle_root_internal_hex !== headerResult.merkle_root_internal_hex) {
+        issues.push("LIVE_MERKLE_ROOT_MISMATCH");
+      }
+      const liveByTxid = new Map((live.transactions ?? []).map((tx) => [tx.txid, tx]));
+      for (const tx of transactions) {
+        const liveTx = liveByTxid.get(tx.txid);
+        if (!liveTx || liveTx.confirmed !== true || liveTx.block_height !== bitcoin.block_height || liveTx.block_hash !== bitcoin.block_hash) {
+          issues.push("LIVE_TX_STATUS_MISMATCH");
+        }
+      }
+    }
   }
 
   const ok = issues.length === 0;
@@ -512,13 +904,25 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
     tree_size: inclusion.leaf_count ?? null,
     inclusion_proof_verified: proofResult?.ok === true,
     ots_digest_matches_root: allOtsMatch,
+    ots_proof_chain_verified: allChainsVerified,
+    ots_bitcoin_chains_verified: confirmedBitcoinChains,
     ots_attestations: otsSummary,
+    block_header: headerResult
+      ? {
+          verified: headerResult.ok,
+          block_hash: headerResult.block_hash,
+          merkle_root_internal_hex: headerResult.merkle_root_internal_hex,
+          merkle_root_display_hex: headerResult.merkle_root_display_hex,
+          block_time: headerResult.block_time,
+        }
+      : null,
     bitcoin: {
       block_height: bitcoin.block_height ?? null,
       block_hash: bitcoin.block_hash ?? null,
       block_time: bitcoin.block_time ?? null,
       transactions: txSummary,
     },
+    live_recheck: options.live ?? null,
     closes_clock_anchor_missing: ok,
     clock_anchor_status: ok ? "EXTERNALLY_ANCHORED_OTS_AND_BITCOIN_FIXTURE" : "NOT_ANCHORED",
     remaining_gaps: ok
@@ -538,7 +942,7 @@ export function computeFixtureAnchorVerdict(capture, options = {}) {
           "DELIVERY_AND_RAIL_SETTLEMENT_NOT_ESTABLISHED",
         ],
     boundary:
-      "Closes CLOCK_ANCHOR_MISSING for the synthetic VAR/1 fixture body digest only. The leaf, proof, OTS root commitment and captured explorer confirmations are checked offline; Bitcoin block-header validation and live re-fetch are separate, and authority, policy, delivery and settlement remain unproven.",
+      "Closes CLOCK_ANCHOR_MISSING for this synthetic VAR/1 fixture body digest only. The leaf, RFC 6962 proof, full OTS proof tree, pending commitment, calendar upgrade proof, Bitcoin block-header merkle root and captured explorer confirmations are checked. This does not prove authority, policy, delivery or settlement.",
   };
 }
 
@@ -546,15 +950,113 @@ export function loadFixtureAnchorCapture(file = FIXTURE_ANCHOR_CAPTURE_PATH) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
-function main(argv) {
+export function loadFixtureBlockHeader(file = FIXTURE_ANCHOR_BLOCK_HEADER_PATH) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+/** Fetch fresh Blockstream evidence for the fixture block and calendar transactions. */
+export async function fetchBlockstreamFixtureEvidence(capture, options = {}) {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  if (typeof fetchImpl !== "function") throw new Error("fetch is not available");
+  const timeout = options.timeoutMs ?? 15000;
+  const request = (url, asJson) =>
+    fetchImpl(url, { signal: AbortSignal.timeout(timeout), headers: { accept: asJson ? "application/json" : "text/plain" } }).then(async (response) => {
+      if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`);
+      return asJson ? response.json() : (await response.text()).trim();
+    });
+  const height = capture.bitcoin?.block_height;
+  const expectedHash = capture.bitcoin?.block_hash;
+  if (!Number.isInteger(height) || typeof expectedHash !== "string") throw new Error("capture has no block height/hash");
+  const base = "https://blockstream.info/api";
+  const liveHeightHash = await request(`${base}/block-height/${height}`, false);
+  const headerHex = await request(`${base}/block/${expectedHash}/header`, false);
+  const blockJson = await request(`${base}/block/${expectedHash}`, true);
+  const headerCheck = verifyBitcoinBlockHeader({
+    header_hex: headerHex,
+    expected_hash: expectedHash,
+    expected_merkle_root_display_hex: blockJson.merkle_root,
+    expected_time: blockJson.timestamp,
+  });
+  let ok =
+    liveHeightHash === expectedHash &&
+    blockJson.id === expectedHash &&
+    blockJson.height === height &&
+    headerCheck.ok === true;
+  const transactions = [];
+  for (const tx of capture.bitcoin?.transactions ?? []) {
+    const status = await request(`${base}/tx/${tx.txid}/status`, true);
+    const txOk = status.confirmed === true && status.block_height === height && status.block_hash === expectedHash;
+    if (!txOk) ok = false;
+    transactions.push({
+      txid: tx.txid,
+      calendar: tx.calendar ?? null,
+      confirmed: status.confirmed === true,
+      block_height: status.block_height ?? null,
+      block_hash: status.block_hash ?? null,
+      block_time: status.block_time ?? null,
+      ok: txOk,
+    });
+  }
+  return {
+    ok,
+    source: base,
+    fetched_at: new Date().toISOString(),
+    block_height: height,
+    block_hash: expectedHash,
+    header_hex: headerHex,
+    header_merkle_root_internal_hex: headerCheck.merkle_root_internal_hex,
+    header_merkle_root_display_hex: headerCheck.merkle_root_display_hex,
+    api_merkle_root: blockJson.merkle_root,
+    block_time: headerCheck.block_time,
+    transactions,
+  };
+}
+
+/** Verify the capture offline, then re-fetch the block header and transaction statuses live. */
+export async function verifyFixtureAnchorLive(capture, options = {}) {
+  const live = await fetchBlockstreamFixtureEvidence(capture, options);
+  return computeFixtureAnchorVerdict(capture, { ...options, live });
+}
+
+async function main(argv) {
   const usageError = (message) => {
     process.stderr.write(
-      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file] | --verify-jwks-snapshot [file] [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]\n" +
+      "usage: clock-anchor.mjs --request [--write] | --verify-evidence <file> [--root <hex>] | --verify-fixture-anchor [file] [--live] | --verify-jwks-snapshot [file] [--root <hex>] [--digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>] | --verify-jwks-manifest [file] [--root <hex>] [--raw-digest <hex>] [--jcs-digest <hex>] [--slot <slot>] [--same-slot <slot>] [--kid <kid>] [--key-x <x>]\n" +
         message +
         "\n",
     );
     return 2;
   };
+  if (argv[0] === "--verify-jwks-manifest") {
+    const hasFile = argv[1] && !argv[1].startsWith("--");
+    const file = hasFile ? path.resolve(argv[1]) : null;
+    let manifest = {};
+    if (file) {
+      try {
+        manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (error) {
+        return usageError("cannot read manifest: " + error.message);
+      }
+    }
+    const options = {};
+    const startIndex = hasFile ? 2 : 1;
+    for (let i = startIndex; i < argv.length; i += 1) {
+      const name = argv[i];
+      const value = argv[i + 1];
+      if (name === "--root") options.pinnedRootHash = value;
+      else if (name === "--raw-digest") options.pinnedRawDigest = value;
+      else if (name === "--jcs-digest") options.pinnedJcsDigest = value;
+      else if (name === "--slot") options.expectedSlot = value;
+      else if (name === "--same-slot") options.sameSlotAs = value;
+      else if (name === "--kid") options.pinnedKid = value;
+      else if (name === "--key-x") options.pinnedKeyX = value;
+      else return usageError("unknown option: " + name);
+      i += 1;
+    }
+    const result = verifyJwksSnapshotManifest(manifest, options);
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    return result.ok && result.closes_key_status_freshness ? 0 : 1;
+  }
   if (argv[0] === "--verify-jwks-snapshot") {
     const hasFile = argv[1] && !argv[1].startsWith("--");
     const file = hasFile ? path.resolve(argv[1]) : null;
@@ -585,15 +1087,30 @@ function main(argv) {
     return result.ok && result.closes_key_status_freshness ? 0 : 1;
   }
   if (argv[0] === "--verify-fixture-anchor") {
-    if (argv.length > 2) return usageError("--verify-fixture-anchor accepts optional file");
-    const file = argv[1] ? path.resolve(argv[1]) : FIXTURE_ANCHOR_CAPTURE_PATH;
+    let file = null;
+    let live = false;
+    for (const arg of argv.slice(1)) {
+      if (arg === "--live") live = true;
+      else if (arg.startsWith("--")) return usageError("unknown option: " + arg);
+      else if (file !== null) return usageError("--verify-fixture-anchor accepts at most one file");
+      else file = path.resolve(arg);
+    }
     let capture;
     try {
-      capture = loadFixtureAnchorCapture(file);
+      capture = loadFixtureAnchorCapture(file ?? FIXTURE_ANCHOR_CAPTURE_PATH);
     } catch (error) {
       return usageError("cannot read capture: " + error.message);
     }
-    const result = computeFixtureAnchorVerdict(capture);
+    let result;
+    if (live) {
+      try {
+        result = await verifyFixtureAnchorLive(capture);
+      } catch (error) {
+        return usageError("live Blockstream re-check failed: " + error.message);
+      }
+    } else {
+      result = computeFixtureAnchorVerdict(capture);
+    }
     process.stdout.write(JSON.stringify(result, null, 2) + "\n");
     return result.ok ? 0 : 1;
   }
@@ -635,5 +1152,5 @@ function main(argv) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }
