@@ -16,7 +16,9 @@ export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
 export const HOLD_STATES = Object.freeze(["ACTIVE", "EXPIRED", "ESCALATED", "CLOSED", "RELEASED", "REFUNDED"]);
 export const HOLD_APPROVAL_DOMAIN = "CGEP/1:HOLD_APPROVAL";
 export const HOLD_APPROVAL_VERSION = "CG-HOLD/1";
-export const HOLD_APPROVAL_ACTIONS = Object.freeze(["RELEASE", "CLOSE", "REFUND", "ACK_ESCALATION"]);
+export const HOLD_APPROVAL_ACTIONS = Object.freeze(["RELEASE", "CLOSE", "REFUND", "ACK_ESCALATION", "ROTATE_KEY", "REVOKE_KEY"]);
+export const HOLD_AUTHORITY_ROLES = Object.freeze(["OWNER", "BACKUP"]);
+export const HOLD_KEY_STATUSES = Object.freeze(["ACTIVE", "ROTATED", "REVOKED"]);
 const APPROVAL_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 export function holdReceiptId(input) {
@@ -33,6 +35,9 @@ export function holdApprovalDigest({
   action = null,
   holdId = null,
   actorId = null,
+  keyId = null,
+  role = null,
+  newKeyId = null,
   disposition = null,
   eventId = null,
   reason = null,
@@ -45,6 +50,9 @@ export function holdApprovalDigest({
     action,
     holdId,
     actorId,
+    keyId,
+    role,
+    newKeyId,
     disposition,
     eventId,
     reason,
@@ -52,6 +60,29 @@ export function holdApprovalDigest({
     expiresAt,
   };
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+}
+
+/**
+ * Stable key id for a hold authority key: sha256 over the SPKI DER bytes of
+ * the Ed25519 public key, prefixed with "sha256:". Accepts a PEM public key,
+ * a PEM private key, or a KeyObject. The key id is bound into approvals and
+ * key-change events so a revoked or rotated key has no ambiguity.
+ */
+export function holdKeyId(publicKey) {
+  if (!publicKey) {
+    throw new TypeError("holdKeyId: public key is required");
+  }
+  let key;
+  try {
+    key = createPublicKey(publicKey);
+  } catch {
+    throw new TypeError("holdKeyId: must be an Ed25519 SPKI PEM public key or KeyObject");
+  }
+  if (key.asymmetricKeyType !== "ed25519") {
+    throw new TypeError("holdKeyId: must be an Ed25519 SPKI PEM public key or KeyObject");
+  }
+  const der = key.export({ type: "spki", format: "der" });
+  return `sha256:${createHash("sha256").update(der).digest("hex")}`;
 }
 
 /**
@@ -70,9 +101,35 @@ export function signHoldApproval({
   issuedAt,
   expiresAt,
   privateKey,
+  role = null,
+  newPublicKey = null,
+  newKeyId = null,
 } = {}) {
   if (!HOLD_APPROVAL_ACTIONS.includes(action)) {
     throw new TypeError(`signHoldApproval: action must be one of ${HOLD_APPROVAL_ACTIONS.join(", ")}`);
+  }
+  const keyChangeAction = action === "ROTATE_KEY" || action === "REVOKE_KEY";
+  if (keyChangeAction) {
+    if (!HOLD_AUTHORITY_ROLES.includes(role)) {
+      throw new TypeError(`signHoldApproval: role must be one of ${HOLD_AUTHORITY_ROLES.join(", ")} for ${action}`);
+    }
+    if (disposition !== null || eventId !== null) {
+      throw new TypeError(`signHoldApproval: disposition/eventId are not valid for ${action}`);
+    }
+  } else if (role !== null) {
+    throw new TypeError("signHoldApproval: role is only valid for ROTATE_KEY and REVOKE_KEY");
+  }
+  if (action === "ROTATE_KEY") {
+    if (!newPublicKey && !newKeyId) {
+      throw new TypeError("signHoldApproval: newPublicKey is required for ROTATE_KEY");
+    }
+    const derivedNewKeyId = newPublicKey ? holdKeyId(newPublicKey) : newKeyId;
+    if (newKeyId !== null && newPublicKey !== null && newKeyId !== derivedNewKeyId) {
+      throw new TypeError("signHoldApproval: newKeyId does not match newPublicKey");
+    }
+    newKeyId = derivedNewKeyId;
+  } else if (newPublicKey !== null || newKeyId !== null) {
+    throw new TypeError("signHoldApproval: newPublicKey/newKeyId is only valid for ROTATE_KEY");
   }
   if (typeof holdId !== "string" || holdId.length === 0) throw new TypeError("signHoldApproval: holdId is required");
   if (typeof actorId !== "string" || actorId.length === 0) throw new TypeError("signHoldApproval: actorId is required");
@@ -86,9 +143,10 @@ export function signHoldApproval({
     throw new RangeError("signHoldApproval: expiresAt must be after issuedAt");
   }
   if (!privateKey) throw new TypeError("signHoldApproval: privateKey is required");
-  const digest = holdApprovalDigest({ action, holdId, actorId, disposition, eventId, reason, issuedAt, expiresAt });
+  const keyId = holdKeyId(privateKey);
+  const digest = holdApprovalDigest({ action, holdId, actorId, keyId, role, newKeyId, disposition, eventId, reason, issuedAt, expiresAt });
   const signature = edSign(null, Buffer.from(digest, "utf8"), privateKey).toString("hex");
-  return { actorId, issuedAt, expiresAt, signature };
+  return { actorId, keyId, issuedAt, expiresAt, signature };
 }
 
 function validateHoldPublicKey(label, pem) {
@@ -106,6 +164,47 @@ function validateHoldPublicKey(label, pem) {
     throw new TypeError(`${label} must be an Ed25519 SPKI PEM public key`);
   }
   return pem;
+}
+
+function keyEntry(publicKeyPem, { registeredAt = null, addedBy = null } = {}) {
+  return {
+    keyId: holdKeyId(publicKeyPem),
+    publicKey: publicKeyPem,
+    status: "ACTIVE",
+    registeredAt,
+    addedBy,
+    endedAt: null,
+    endedBy: null,
+    reason: null,
+  };
+}
+
+function buildAuthorityKeys(ownerPublicKey, backupOwnerPublicKey, registeredAt = null) {
+  return {
+    OWNER: ownerPublicKey ? [keyEntry(ownerPublicKey, { registeredAt })] : [],
+    BACKUP: backupOwnerPublicKey ? [keyEntry(backupOwnerPublicKey, { registeredAt })] : [],
+  };
+}
+
+function activeAuthorityKey(hold, role) {
+  const entries = hold.authorityKeys?.[role] ?? [];
+  return entries.find((entry) => entry.status === "ACTIVE") ?? null;
+}
+
+function normalizeHold(hold) {
+  if (!hold.authorityKeys || typeof hold.authorityKeys !== "object") {
+    hold.authorityKeys = { OWNER: [], BACKUP: [] };
+  }
+  const legacyFields = { OWNER: "ownerPublicKey", BACKUP: "backupOwnerPublicKey" };
+  for (const role of HOLD_AUTHORITY_ROLES) {
+    if (!Array.isArray(hold.authorityKeys[role])) hold.authorityKeys[role] = [];
+    const field = legacyFields[role];
+    if (hold.authorityKeys[role].length === 0 && typeof hold[field] === "string" && hold[field].length > 0) {
+      hold.authorityKeys[role].push(keyEntry(hold[field], { registeredAt: hold.createdAt ?? null }));
+    }
+  }
+  if (!Array.isArray(hold.keyEvents)) hold.keyEvents = [];
+  return hold;
 }
 
 export function createHoldLifecycle({
@@ -129,7 +228,7 @@ export function createHoldLifecycle({
     if (!parsed || typeof parsed !== "object" || !parsed.holds || typeof parsed.holds !== "object") {
       throw new Error("HOLD_STORE_INVALID");
     }
-    holds = new Map(Object.entries(parsed.holds));
+    holds = new Map(Object.entries(parsed.holds).map(([id, hold]) => [id, normalizeHold(hold)]));
     escalations = Array.isArray(parsed.escalations) ? parsed.escalations : [];
   }
 
@@ -180,7 +279,8 @@ export function createHoldLifecycle({
     if (Number.isNaN(Date.parse(escalation))) {
       throw new TypeError("createHold: escalationAt must be an ISO instant");
     }
-    const id = holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: now() });
+    const createdAt = now();
+    const id = holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt });
     if (holds.has(id)) {
       // Never overwrite an existing hold (a closed/released hold would be
       // silently re-opened as ACTIVE). Fail closed on an id collision.
@@ -194,9 +294,11 @@ export function createHoldLifecycle({
       backupOwnerId,
       ownerPublicKey: ownerKey,
       backupOwnerPublicKey: backupKey,
+      authorityKeys: buildAuthorityKeys(ownerKey, backupKey, createdAt),
+      keyEvents: [],
       applicationId,
       reason,
-      createdAt: now(),
+      createdAt,
       expiresAt,
       escalationAt: escalation,
       state: "ACTIVE",
@@ -276,19 +378,23 @@ export function createHoldLifecycle({
    * Real signed-approval authentication (Ed25519), not a self-asserted flag.
    *
    * The authority object must carry a signature over the canonical approval
-   * digest bound to this hold, action, actor, disposition/event and reason.
-   * The public key is taken ONLY from the key registered on the hold (or its
-   * escalation event) at creation time; a caller-supplied key is never trusted.
+   * digest bound to this hold, action, actor, signing key id, role/new key id
+   * for key changes, disposition/event and reason. The public key is taken ONLY
+   * from the key registry stored on the hold (or its escalation event); a
+   * caller-supplied key is never trusted. A key whose status is ROTATED or
+   * REVOKED can never approve again.
    * Fail-closed codes: UNDOCUMENTED_AUTHORITY (unsigned/malformed authority),
    * UNAUTHORIZED_ACTOR (actor is not owner/backup), HOLD_AUTHORITY_UNCONFIGURED
-   * (no Ed25519 key registered for that actor), INVALID_APPROVAL (bad validity
-   * window), APPROVAL_EXPIRED, INVALID_APPROVAL_SIGNATURE.
+   * (no Ed25519 key registered for that actor), HOLD_KEY_REVOKED (signing key
+   * was rotated out or revoked), INVALID_APPROVAL (bad validity window),
+   * APPROVAL_EXPIRED, INVALID_APPROVAL_SIGNATURE.
    */
   function authorityDenial(authority, hold, context) {
     if (!authority || typeof authority !== "object") return "UNDOCUMENTED_AUTHORITY";
-    const { actorId, issuedAt, expiresAt, signature } = authority;
+    const { actorId, keyId, issuedAt, expiresAt, signature } = authority;
     if (
       typeof actorId !== "string" || actorId.length === 0 ||
+      typeof keyId !== "string" || keyId.length === 0 ||
       typeof issuedAt !== "string" || typeof expiresAt !== "string" ||
       typeof signature !== "string"
     ) {
@@ -299,11 +405,17 @@ export function createHoldLifecycle({
     }
     const allowed = [hold.ownerId, hold.backupOwnerId].filter((id) => typeof id === "string" && id.length > 0);
     if (!allowed.includes(actorId)) return "UNAUTHORIZED_ACTOR";
-    const publicKeyPem = actorId === hold.ownerId ? hold.ownerPublicKey ?? null : hold.backupOwnerPublicKey ?? null;
-    if (!publicKeyPem) return "HOLD_AUTHORITY_UNCONFIGURED";
+    const role = actorId === hold.ownerId ? "OWNER" : "BACKUP";
+    const entries = hold.authorityKeys?.[role] ?? [];
+    if (entries.length === 0) return "HOLD_AUTHORITY_UNCONFIGURED";
+    const entry = entries.find((candidate) => candidate.keyId === keyId);
+    // A key that is not registered for this hold/actor is treated exactly like
+    // a bad signature: the caller cannot learn whether a key exists.
+    if (!entry) return "INVALID_APPROVAL_SIGNATURE";
+    if (entry.status !== "ACTIVE") return "HOLD_KEY_REVOKED";
     let publicKey;
     try {
-      publicKey = createPublicKey(publicKeyPem);
+      publicKey = createPublicKey(entry.publicKey);
     } catch {
       return "HOLD_AUTHORITY_UNCONFIGURED";
     }
@@ -316,6 +428,9 @@ export function createHoldLifecycle({
       action: context.action ?? null,
       holdId: context.holdId ?? hold.holdId ?? null,
       actorId,
+      keyId,
+      role: context.role ?? null,
+      newKeyId: context.newKeyId ?? null,
       disposition: context.disposition ?? null,
       eventId: context.eventId ?? null,
       reason: context.reason ?? null,
@@ -400,6 +515,189 @@ export function createHoldLifecycle({
     return { ok: true, holdId, state: hold.state, decision: hold.decision, closedBy: hold.closedBy };
   }
 
+  /**
+   * Rotate the active OWNER or BACKUP key on a hold. The caller must submit a
+   * ROTATE_KEY approval signed by an ACTIVE owner or backup key for THIS hold,
+   * bound to role and newKeyId. The old key becomes ROTATED (permanently
+   * unusable for later approvals) and the new key becomes ACTIVE. A key id that
+   * is already anywhere in the hold's registry (including revoked keys) cannot
+   * be registered again. Fail closed: INVALID_AUTHORITY_ROLE,
+   * KEY_ALREADY_REGISTERED, HOLD_AUTHORITY_UNCONFIGURED, plus the approval
+   * denial codes.
+   */
+  function rotateAuthorityKey({ holdId, role, newPublicKey, authority, reason = null } = {}) {
+    const hold = getHold(holdId);
+    if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    if (!HOLD_AUTHORITY_ROLES.includes(role)) {
+      return { ok: false, code: "INVALID_AUTHORITY_ROLE", holdId };
+    }
+    const validatedKey = validateHoldPublicKey("rotateAuthorityKey: newPublicKey", newPublicKey);
+    if (!validatedKey) throw new TypeError("rotateAuthorityKey: newPublicKey is required");
+    const newKeyId = holdKeyId(validatedKey);
+    const registered = [...hold.authorityKeys.OWNER, ...hold.authorityKeys.BACKUP];
+    if (registered.some((entry) => entry.keyId === newKeyId)) {
+      return { ok: false, code: "KEY_ALREADY_REGISTERED", holdId, role, keyId: newKeyId };
+    }
+    const previous = activeAuthorityKey(hold, role);
+    if (!previous) return { ok: false, code: "HOLD_AUTHORITY_UNCONFIGURED", holdId, role };
+    const effectiveReason = reason || `rotated ${role.toLowerCase()} authority key`;
+    const denial = authorityDenial(authority, hold, {
+      action: "ROTATE_KEY",
+      holdId,
+      role,
+      newKeyId,
+      reason: effectiveReason,
+    });
+    if (denial) return { ok: false, code: denial, holdId };
+    const previousAuthorityKeys = JSON.parse(JSON.stringify(hold.authorityKeys));
+    const previousKeyEvents = JSON.parse(JSON.stringify(hold.keyEvents));
+    const previousOwnerPublicKey = hold.ownerPublicKey;
+    const previousBackupPublicKey = hold.backupOwnerPublicKey;
+    const at = now();
+    const approvalDigest = holdApprovalDigest({
+      action: "ROTATE_KEY",
+      holdId,
+      actorId: authority.actorId,
+      keyId: authority.keyId,
+      role,
+      newKeyId,
+      reason: effectiveReason,
+      issuedAt: authority.issuedAt,
+      expiresAt: authority.expiresAt,
+    });
+    previous.status = "ROTATED";
+    previous.endedAt = at;
+    previous.endedBy = authority.actorId;
+    previous.reason = effectiveReason;
+    hold.authorityKeys[role].push({
+      keyId: newKeyId,
+      publicKey: validatedKey,
+      status: "ACTIVE",
+      registeredAt: at,
+      addedBy: authority.actorId,
+      endedAt: null,
+      endedBy: null,
+      reason: null,
+    });
+    if (role === "OWNER") hold.ownerPublicKey = validatedKey;
+    else hold.backupOwnerPublicKey = validatedKey;
+    const keyEvent = {
+      eventId: `keyevt_${randomUUID()}`,
+      holdId,
+      action: "ROTATE_KEY",
+      role,
+      actorId: authority.actorId,
+      signerKeyId: authority.keyId,
+      previousKeyId: previous.keyId,
+      newKeyId,
+      reason: effectiveReason,
+      approvalDigest,
+      at,
+      authority,
+    };
+    hold.keyEvents.push(keyEvent);
+    try {
+      persist();
+    } catch (error) {
+      hold.authorityKeys = previousAuthorityKeys;
+      hold.keyEvents = previousKeyEvents;
+      hold.ownerPublicKey = previousOwnerPublicKey;
+      hold.backupOwnerPublicKey = previousBackupPublicKey;
+      throw error;
+    }
+    return {
+      ok: true,
+      holdId,
+      role,
+      previousKeyId: previous.keyId,
+      keyId: newKeyId,
+      keyEventId: keyEvent.eventId,
+      keyEvents: hold.keyEvents.length,
+    };
+  }
+
+  /**
+   * Revoke the active OWNER or BACKUP key on a hold. The caller must submit a
+   * REVOKE_KEY approval signed by an ACTIVE owner or backup key for THIS hold,
+   * bound to role. Revocation is permanent for the hold: the key status becomes
+   * REVOKED, its key id can never be re-registered, and every later approval
+   * signed by it fails with HOLD_KEY_REVOKED even inside its validity window.
+   * Fail closed: INVALID_AUTHORITY_ROLE, HOLD_AUTHORITY_UNCONFIGURED,
+   * HOLD_KEY_ALREADY_REVOKED, plus the approval denial codes.
+   */
+  function revokeAuthorityKey({ holdId, role, authority, reason = null } = {}) {
+    const hold = getHold(holdId);
+    if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    if (!HOLD_AUTHORITY_ROLES.includes(role)) {
+      return { ok: false, code: "INVALID_AUTHORITY_ROLE", holdId };
+    }
+    const entries = hold.authorityKeys?.[role] ?? [];
+    if (entries.length === 0) return { ok: false, code: "HOLD_AUTHORITY_UNCONFIGURED", holdId, role };
+    const current = activeAuthorityKey(hold, role);
+    if (!current) return { ok: false, code: "HOLD_KEY_ALREADY_REVOKED", holdId, role };
+    const effectiveReason = reason || `revoked ${role.toLowerCase()} authority key`;
+    const denial = authorityDenial(authority, hold, {
+      action: "REVOKE_KEY",
+      holdId,
+      role,
+      reason: effectiveReason,
+    });
+    if (denial) return { ok: false, code: denial, holdId };
+    const previousAuthorityKeys = JSON.parse(JSON.stringify(hold.authorityKeys));
+    const previousKeyEvents = JSON.parse(JSON.stringify(hold.keyEvents));
+    const previousOwnerPublicKey = hold.ownerPublicKey;
+    const previousBackupPublicKey = hold.backupOwnerPublicKey;
+    const at = now();
+    const approvalDigest = holdApprovalDigest({
+      action: "REVOKE_KEY",
+      holdId,
+      actorId: authority.actorId,
+      keyId: authority.keyId,
+      role,
+      reason: effectiveReason,
+      issuedAt: authority.issuedAt,
+      expiresAt: authority.expiresAt,
+    });
+    current.status = "REVOKED";
+    current.endedAt = at;
+    current.endedBy = authority.actorId;
+    current.reason = effectiveReason;
+    if (role === "OWNER") hold.ownerPublicKey = null;
+    else hold.backupOwnerPublicKey = null;
+    const keyEvent = {
+      eventId: `keyevt_${randomUUID()}`,
+      holdId,
+      action: "REVOKE_KEY",
+      role,
+      actorId: authority.actorId,
+      signerKeyId: authority.keyId,
+      previousKeyId: current.keyId,
+      newKeyId: null,
+      reason: effectiveReason,
+      approvalDigest,
+      at,
+      authority,
+    };
+    hold.keyEvents.push(keyEvent);
+    try {
+      persist();
+    } catch (error) {
+      hold.authorityKeys = previousAuthorityKeys;
+      hold.keyEvents = previousKeyEvents;
+      hold.ownerPublicKey = previousOwnerPublicKey;
+      hold.backupOwnerPublicKey = previousBackupPublicKey;
+      throw error;
+    }
+    return {
+      ok: true,
+      holdId,
+      role,
+      revokedKeyId: current.keyId,
+      keyEventId: keyEvent.eventId,
+      keyEvents: hold.keyEvents.length,
+    };
+  }
+
   function pendingEscalations() {
     return escalations.filter((e) => !e.acknowledged);
   }
@@ -407,15 +705,23 @@ export function createHoldLifecycle({
   function acknowledgeEscalation(eventId, authority) {
     const event = escalations.find((e) => e.eventId === eventId);
     if (!event) return { ok: false, code: "NO_SUCH_ESCALATION" };
+    // Prefer the hold's live key registry so rotation/revocation after the
+    // escalation event is honored. Fall back to the keys copied onto the event
+    // only when the hold record itself is absent (older stores).
+    const hold = holds.get(event.holdId) || null;
+    const target = hold || {
+      holdId: event.holdId,
+      ownerId: event.ownerId,
+      backupOwnerId: event.backupOwnerId,
+      authorityKeys: buildAuthorityKeys(
+        event.ownerPublicKey ?? null,
+        event.backupOwnerPublicKey ?? null,
+        event.escalatedAt ?? null
+      ),
+    };
     const denial = authorityDenial(
       authority,
-      {
-        holdId: event.holdId,
-        ownerId: event.ownerId,
-        backupOwnerId: event.backupOwnerId,
-        ownerPublicKey: event.ownerPublicKey ?? null,
-        backupOwnerPublicKey: event.backupOwnerPublicKey ?? null,
-      },
+      target,
       { action: "ACK_ESCALATION", holdId: event.holdId, eventId, reason: null }
     );
     if (denial) return { ok: false, code: denial };
@@ -467,15 +773,21 @@ export function createHoldLifecycle({
       humanEscalation: "IMPLEMENTED_IN_PROCESS",
       authorityModel: "ED25519_SIGNED_APPROVAL_BOUND_TO_HOLD",
       authorityAssurance: "SIGNATURE_VERIFIED_AGAINST_HOLD_REGISTERED_KEY",
-      note: "In-process prototype. Not a production service. Hold approvals are Ed25519 signatures bound to hold/action/actor and checked against keys registered on the hold; external identity and key provisioning are not production features.",
+      keyRotation: "IMPLEMENTED_IN_PROCESS",
+      keyRevocation: "IMPLEMENTED_IN_PROCESS",
+      note: "In-process prototype. Not a production service. Hold approvals are Ed25519 signatures bound to hold/action/actor and checked against keys registered on the hold. Owner and backup keys rotate or revoke only through signed approvals bound to the hold; a rotated or revoked key cannot approve later actions. External identity and key provisioning are not production features.",
     };
   }
 
   function selfCheck() {
     const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
     const ownerKeys = generateKeyPairSync("ed25519");
+    const backupKeys = generateKeyPairSync("ed25519");
+    const nextBackupKeys = generateKeyPairSync("ed25519");
     const strangerKeys = generateKeyPairSync("ed25519");
     const ownerPublicKey = ownerKeys.publicKey.export({ type: "spki", format: "pem" });
+    const backupPublicKey = backupKeys.publicKey.export({ type: "spki", format: "pem" });
+    const nextBackupPublicKey = nextBackupKeys.publicKey.export({ type: "spki", format: "pem" });
     const created = lifecycle.createHold({
       jobId: "job-1",
       amountCents: 100,
@@ -503,6 +815,61 @@ export function createHoldLifecycle({
       issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z", privateKey: ownerKeys.privateKey,
     });
     const released = lifecycle.releaseHold({ holdId: created.holdId, authority: signedAuth, reason: "owner approved" });
+    const rotating = lifecycle.createHold({
+      jobId: "job-2",
+      amountCents: 50,
+      ownerId: "owner-1",
+      backupOwnerId: "owner-2",
+      ownerPublicKey,
+      backupOwnerPublicKey: backupPublicKey,
+      expiresAt: "2026-12-24T01:00:00.000Z",
+    });
+    const revokeAuth = signHoldApproval({
+      action: "REVOKE_KEY", role: "OWNER", holdId: rotating.holdId, actorId: "owner-2",
+      reason: "owner key compromised",
+      issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z",
+      privateKey: backupKeys.privateKey,
+    });
+    const revoked = lifecycle.revokeAuthorityKey({
+      holdId: rotating.holdId, role: "OWNER", authority: revokeAuth, reason: "owner key compromised",
+    });
+    const revokedOwnerRelease = lifecycle.releaseHold({
+      holdId: rotating.holdId,
+      reason: "owner approved",
+      authority: signHoldApproval({
+        action: "RELEASE", holdId: rotating.holdId, actorId: "owner-1", reason: "owner approved",
+        issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z",
+        privateKey: ownerKeys.privateKey,
+      }),
+    });
+    const rotateAuth = signHoldApproval({
+      action: "ROTATE_KEY", role: "BACKUP", newPublicKey: nextBackupPublicKey,
+      holdId: rotating.holdId, actorId: "owner-2", reason: "routine rotation",
+      issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z",
+      privateKey: backupKeys.privateKey,
+    });
+    const rotated = lifecycle.rotateAuthorityKey({
+      holdId: rotating.holdId, role: "BACKUP", newPublicKey: nextBackupPublicKey,
+      authority: rotateAuth, reason: "routine rotation",
+    });
+    const rotatedOutRelease = lifecycle.releaseHold({
+      holdId: rotating.holdId,
+      reason: "backup approved",
+      authority: signHoldApproval({
+        action: "RELEASE", holdId: rotating.holdId, actorId: "owner-2", reason: "backup approved",
+        issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z",
+        privateKey: backupKeys.privateKey,
+      }),
+    });
+    const rotatedRelease = lifecycle.releaseHold({
+      holdId: rotating.holdId,
+      reason: "backup approved",
+      authority: signHoldApproval({
+        action: "RELEASE", holdId: rotating.holdId, actorId: "owner-2", reason: "backup approved",
+        issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z",
+        privateKey: nextBackupKeys.privateKey,
+      }),
+    });
     const cases = [
       ["hold is created as HOLD", created.ok && created.state === "ACTIVE" && created.decision === "HOLD"],
       ["active hold stays HOLD", active.state === "ACTIVE" && active.decision === "HOLD" && active.failClosed === true],
@@ -512,6 +879,11 @@ export function createHoldLifecycle({
       ["self-asserted authority cannot release", noAuth.ok === false && noAuth.code === "UNDOCUMENTED_AUTHORITY"],
       ["forged signature cannot release", forged.ok === false && forged.code === "INVALID_APPROVAL_SIGNATURE"],
       ["signed owner approval can release", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"],
+      ["backup can revoke a compromised owner key", revoked.ok === true && revoked.role === "OWNER" && typeof revoked.revokedKeyId === "string"],
+      ["revoked owner key cannot approve release", revokedOwnerRelease.ok === false && revokedOwnerRelease.code === "HOLD_KEY_REVOKED"],
+      ["backup key rotates by signed approval", rotated.ok === true && rotated.role === "BACKUP" && typeof rotated.previousKeyId === "string" && typeof rotated.keyId === "string"],
+      ["rotated-out key cannot approve release", rotatedOutRelease.ok === false && rotatedOutRelease.code === "HOLD_KEY_REVOKED"],
+      ["rotated-in key can release", rotatedRelease.ok === true && rotatedRelease.state === "RELEASED" && rotatedRelease.decision === "ALLOW"],
     ];
     const ok = cases.every(([, pass]) => pass);
     return { ok, cases };
@@ -529,6 +901,8 @@ export function createHoldLifecycle({
     escalateExpired,
     releaseHold,
     closeHold,
+    rotateAuthorityKey,
+    revokeAuthorityKey,
     pendingEscalations,
     acknowledgeEscalation,
     listHolds,

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -10,6 +10,7 @@ import {
   HOLD_LIFECYCLE_VERSION,
   createHoldLifecycle,
   holdApprovalDigest,
+  holdKeyId,
   selfCheck,
   signHoldApproval,
   status,
@@ -302,6 +303,8 @@ test("hold lifecycle: prototype status is honest", () => {
   assert.equal(s.humanEscalation, "IMPLEMENTED_IN_PROCESS");
   assert.equal(s.authorityModel, "ED25519_SIGNED_APPROVAL_BOUND_TO_HOLD");
   assert.equal(s.authorityAssurance, "SIGNATURE_VERIFIED_AGAINST_HOLD_REGISTERED_KEY");
+  assert.equal(s.keyRotation, "IMPLEMENTED_IN_PROCESS");
+  assert.equal(s.keyRevocation, "IMPLEMENTED_IN_PROCESS");
 });
 
 test("hold lifecycle: missing registered authority key fails closed", () => {
@@ -443,6 +446,345 @@ test("hold lifecycle: close/refund and escalation acknowledgement require signed
   assert.equal(acked.ok, true);
   assert.equal(acked.acknowledgedBy, "owner-2");
   assert.equal(lifecycle.pendingEscalations().length, 0);
+});
+
+test("hold lifecycle: owner key rotates by signed approval and the old key is rejected", () => {
+  const lifecycle = createHoldLifecycle({ now: () => APPROVAL_NOW });
+  const owner = newKey();
+  const backup = newKey();
+  const nextOwner = newKey();
+  const attacker = newKey();
+  const created = lifecycle.createHold({
+    jobId: "job-rotate-owner", amountCents: 100, ownerId: "owner-1", backupOwnerId: "owner-2",
+    ownerPublicKey: owner.publicKeyPem, backupOwnerPublicKey: backup.publicKeyPem,
+    expiresAt: "2026-12-24T01:00:00.000Z",
+  });
+  const reason = "routine rotation";
+  const unsigned = lifecycle.rotateAuthorityKey({
+    holdId: created.holdId, role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+    authority: { actorId: "owner-1", documented: true }, reason,
+  });
+  assert.equal(unsigned.ok, false);
+  assert.equal(unsigned.code, "UNDOCUMENTED_AUTHORITY");
+  const forged = lifecycle.rotateAuthorityKey({
+    holdId: created.holdId, role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+    authority: approval(attacker.privateKey, {
+      action: "ROTATE_KEY", role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+      holdId: created.holdId, actorId: "owner-1", reason,
+    }),
+    reason,
+  });
+  assert.equal(forged.ok, false);
+  assert.equal(forged.code, "INVALID_APPROVAL_SIGNATURE");
+  assert.throws(() => lifecycle.rotateAuthorityKey({
+    holdId: created.holdId, role: "OWNER", newPublicKey: "not-a-key",
+    authority: approval(owner.privateKey, {
+      action: "ROTATE_KEY", role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+      holdId: created.holdId, actorId: "owner-1", reason,
+    }),
+    reason,
+  }), /Ed25519 SPKI PEM/);
+  const rotateAuthority = approval(owner.privateKey, {
+    action: "ROTATE_KEY", role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+    holdId: created.holdId, actorId: "owner-1", reason,
+  });
+  const rotated = lifecycle.rotateAuthorityKey({
+    holdId: created.holdId, role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+    authority: rotateAuthority, reason,
+  });
+  assert.equal(rotated.ok, true);
+  assert.equal(rotated.role, "OWNER");
+  assert.equal(rotated.previousKeyId, holdKeyId(owner.publicKeyPem));
+  assert.equal(rotated.keyId, holdKeyId(nextOwner.publicKeyPem));
+  const hold = lifecycle.getHold(created.holdId);
+  assert.equal(hold.ownerPublicKey, nextOwner.publicKeyPem);
+  assert.deepEqual(hold.authorityKeys.OWNER.map((k) => k.status), ["ROTATED", "ACTIVE"]);
+  assert.equal(hold.authorityKeys.OWNER[0].endedBy, "owner-1");
+  assert.equal(hold.keyEvents.length, 1);
+  assert.equal(hold.keyEvents[0].action, "ROTATE_KEY");
+  assert.equal(hold.keyEvents[0].approvalDigest, holdApprovalDigest({
+    action: "ROTATE_KEY", holdId: created.holdId, actorId: "owner-1",
+    keyId: holdKeyId(owner.publicKeyPem), role: "OWNER",
+    newKeyId: holdKeyId(nextOwner.publicKeyPem), reason,
+    issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES,
+  }));
+  const oldKeyRelease = lifecycle.releaseHold({
+    holdId: created.holdId, reason: "owner approved",
+    authority: approval(owner.privateKey, {
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+    }),
+  });
+  assert.equal(oldKeyRelease.ok, false);
+  assert.equal(oldKeyRelease.code, "HOLD_KEY_REVOKED");
+  assert.equal(lifecycle.getHold(created.holdId).state, "ACTIVE");
+  const newKeyRelease = lifecycle.releaseHold({
+    holdId: created.holdId, reason: "owner approved",
+    authority: approval(nextOwner.privateKey, {
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+    }),
+  });
+  assert.equal(newKeyRelease.ok, true);
+  assert.equal(newKeyRelease.state, "RELEASED");
+});
+
+test("hold lifecycle: revocation is bound to the hold, role and signed approval", () => {
+  const lifecycle = createHoldLifecycle({ now: () => APPROVAL_NOW });
+  const owner = newKey();
+  const backup = newKey();
+  const make = (jobId) => lifecycle.createHold({
+    jobId, amountCents: 100, ownerId: "owner-1", backupOwnerId: "owner-2",
+    ownerPublicKey: owner.publicKeyPem, backupOwnerPublicKey: backup.publicKeyPem,
+    expiresAt: "2026-12-24T01:00:00.000Z",
+  });
+  const first = make("job-revoke-a");
+  const second = make("job-revoke-b");
+  const reason = "backup key compromised";
+  const forFirst = approval(owner.privateKey, {
+    action: "REVOKE_KEY", role: "BACKUP", holdId: first.holdId, actorId: "owner-1", reason,
+  });
+  const wrongHold = lifecycle.revokeAuthorityKey({
+    holdId: second.holdId, role: "BACKUP", authority: forFirst, reason,
+  });
+  assert.equal(wrongHold.ok, false);
+  assert.equal(wrongHold.code, "INVALID_APPROVAL_SIGNATURE");
+  const wrongRole = lifecycle.revokeAuthorityKey({
+    holdId: first.holdId, role: "BACKUP", reason,
+    authority: approval(owner.privateKey, {
+      action: "REVOKE_KEY", role: "OWNER", holdId: first.holdId, actorId: "owner-1", reason,
+    }),
+  });
+  assert.equal(wrongRole.ok, false);
+  assert.equal(wrongRole.code, "INVALID_APPROVAL_SIGNATURE");
+  const stranger = lifecycle.revokeAuthorityKey({
+    holdId: first.holdId, role: "BACKUP", reason,
+    authority: approval(backup.privateKey, {
+      action: "REVOKE_KEY", role: "BACKUP", holdId: first.holdId, actorId: "app-1", reason,
+    }),
+  });
+  assert.equal(stranger.ok, false);
+  assert.equal(stranger.code, "UNAUTHORIZED_ACTOR");
+  const invalidRole = lifecycle.revokeAuthorityKey({
+    holdId: first.holdId, role: "ADMIN", authority: forFirst, reason,
+  });
+  assert.equal(invalidRole.ok, false);
+  assert.equal(invalidRole.code, "INVALID_AUTHORITY_ROLE");
+  const revoked = lifecycle.revokeAuthorityKey({
+    holdId: first.holdId, role: "BACKUP", authority: forFirst, reason,
+  });
+  assert.equal(revoked.ok, true);
+  assert.equal(revoked.role, "BACKUP");
+  assert.equal(revoked.revokedKeyId, holdKeyId(backup.publicKeyPem));
+  const hold = lifecycle.getHold(first.holdId);
+  assert.equal(hold.backupOwnerPublicKey, null);
+  assert.equal(hold.authorityKeys.BACKUP[0].status, "REVOKED");
+  assert.equal(hold.authorityKeys.BACKUP[0].endedBy, "owner-1");
+  assert.equal(hold.keyEvents[0].action, "REVOKE_KEY");
+  assert.equal(hold.keyEvents[0].approvalDigest, holdApprovalDigest({
+    action: "REVOKE_KEY", holdId: first.holdId, actorId: "owner-1",
+    keyId: holdKeyId(owner.publicKeyPem), role: "BACKUP", reason,
+    issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES,
+  }));
+  const revokedSignedRelease = lifecycle.releaseHold({
+    holdId: first.holdId, reason: "backup approved",
+    authority: approval(backup.privateKey, {
+      action: "RELEASE", holdId: first.holdId, actorId: "owner-2", reason: "backup approved",
+    }),
+  });
+  assert.equal(revokedSignedRelease.ok, false);
+  assert.equal(revokedSignedRelease.code, "HOLD_KEY_REVOKED");
+  const again = lifecycle.revokeAuthorityKey({
+    holdId: first.holdId, role: "BACKUP", reason,
+    authority: approval(owner.privateKey, {
+      action: "REVOKE_KEY", role: "BACKUP", holdId: first.holdId, actorId: "owner-1", reason,
+    }),
+  });
+  assert.equal(again.ok, false);
+  assert.equal(again.code, "HOLD_KEY_ALREADY_REVOKED");
+  const reactivate = lifecycle.rotateAuthorityKey({
+    holdId: first.holdId, role: "BACKUP", newPublicKey: backup.publicKeyPem, reason: "restore old key",
+    authority: approval(owner.privateKey, {
+      action: "ROTATE_KEY", role: "BACKUP", newPublicKey: backup.publicKeyPem,
+      holdId: first.holdId, actorId: "owner-1", reason: "restore old key",
+    }),
+  });
+  assert.equal(reactivate.ok, false);
+  assert.equal(reactivate.code, "KEY_ALREADY_REGISTERED");
+  const unaffected = lifecycle.releaseHold({
+    holdId: second.holdId, reason: "backup approved",
+    authority: approval(backup.privateKey, {
+      action: "RELEASE", holdId: second.holdId, actorId: "owner-2", reason: "backup approved",
+    }),
+  });
+  assert.equal(unaffected.ok, true);
+  assert.equal(unaffected.state, "RELEASED");
+});
+
+test("hold lifecycle: revoking both owner and backup keys fails closed", () => {
+  const lifecycle = createHoldLifecycle({ now: () => APPROVAL_NOW });
+  const owner = newKey();
+  const backup = newKey();
+  const created = lifecycle.createHold({
+    jobId: "job-lock", amountCents: 100, ownerId: "owner-1", backupOwnerId: "owner-2",
+    ownerPublicKey: owner.publicKeyPem, backupOwnerPublicKey: backup.publicKeyPem,
+    expiresAt: "2026-12-24T01:00:00.000Z",
+  });
+  const revokeBackup = lifecycle.revokeAuthorityKey({
+    holdId: created.holdId, role: "BACKUP", reason: "backup revoked",
+    authority: approval(owner.privateKey, {
+      action: "REVOKE_KEY", role: "BACKUP", holdId: created.holdId, actorId: "owner-1", reason: "backup revoked",
+    }),
+  });
+  assert.equal(revokeBackup.ok, true);
+  const revokeOwner = lifecycle.revokeAuthorityKey({
+    holdId: created.holdId, role: "OWNER", reason: "owner revoked",
+    authority: approval(owner.privateKey, {
+      action: "REVOKE_KEY", role: "OWNER", holdId: created.holdId, actorId: "owner-1", reason: "owner revoked",
+    }),
+  });
+  assert.equal(revokeOwner.ok, true);
+  const release = lifecycle.releaseHold({
+    holdId: created.holdId, reason: "owner approved",
+    authority: approval(owner.privateKey, {
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+    }),
+  });
+  assert.equal(release.ok, false);
+  assert.equal(release.code, "HOLD_KEY_REVOKED");
+  const close = lifecycle.closeHold({
+    holdId: created.holdId, disposition: "REFUNDED", reason: "refund",
+    authority: approval(backup.privateKey, {
+      action: "REFUND", holdId: created.holdId, actorId: "owner-2", disposition: "REFUNDED", reason: "refund",
+    }),
+  });
+  assert.equal(close.ok, false);
+  assert.equal(close.code, "HOLD_KEY_REVOKED");
+  const s = lifecycle.status(created.holdId);
+  assert.equal(s.state, "ACTIVE");
+  assert.equal(s.decision, "HOLD");
+  const esc = lifecycle.escalateExpired("2026-12-24T02:00:00.000Z");
+  assert.equal(esc.escalated, 1);
+  assert.equal(esc.events[0].humanQueue, true);
+  const eventId = esc.events[0].eventId;
+  const ack = lifecycle.acknowledgeEscalation(eventId, approval(owner.privateKey, {
+    action: "ACK_ESCALATION", holdId: created.holdId, eventId, actorId: "owner-1", reason: null,
+  }));
+  assert.equal(ack.ok, false);
+  assert.equal(ack.code, "HOLD_KEY_REVOKED");
+});
+
+test("hold lifecycle: escalation acknowledgement honors key rotation after escalation", () => {
+  const lifecycle = createHoldLifecycle({ now: () => APPROVAL_NOW });
+  const owner = newKey();
+  const nextOwner = newKey();
+  const created = lifecycle.createHold({
+    jobId: "job-ack-rotate", amountCents: 100, ownerId: "owner-1",
+    ownerPublicKey: owner.publicKeyPem, expiresAt: "2026-12-24T01:00:00.000Z",
+  });
+  const esc = lifecycle.escalateExpired("2026-12-24T02:00:00.000Z");
+  const event = esc.events.find((e) => e.holdId === created.holdId);
+  const rotated = lifecycle.rotateAuthorityKey({
+    holdId: created.holdId, role: "OWNER", newPublicKey: nextOwner.publicKeyPem, reason: "owner rotation",
+    authority: approval(owner.privateKey, {
+      action: "ROTATE_KEY", role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+      holdId: created.holdId, actorId: "owner-1", reason: "owner rotation",
+    }),
+  });
+  assert.equal(rotated.ok, true);
+  const oldAck = lifecycle.acknowledgeEscalation(event.eventId, approval(owner.privateKey, {
+    action: "ACK_ESCALATION", holdId: created.holdId, eventId: event.eventId, actorId: "owner-1", reason: null,
+  }));
+  assert.equal(oldAck.ok, false);
+  assert.equal(oldAck.code, "HOLD_KEY_REVOKED");
+  const newAck = lifecycle.acknowledgeEscalation(event.eventId, approval(nextOwner.privateKey, {
+    action: "ACK_ESCALATION", holdId: created.holdId, eventId: event.eventId, actorId: "owner-1", reason: null,
+  }));
+  assert.equal(newAck.ok, true);
+  assert.equal(newAck.acknowledgedBy, "owner-1");
+});
+
+test("hold lifecycle: key rotation persists across reload and legacy stores migrate", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cg-hold-keys-"));
+  try {
+    const storePath = join(dir, "holds.json");
+    const owner = newKey();
+    const nextOwner = newKey();
+    const lc1 = createHoldLifecycle({ storePath, now: () => APPROVAL_NOW });
+    const created = lc1.createHold({
+      jobId: "job-persist-keys", amountCents: 100, ownerId: "owner-1",
+      ownerPublicKey: owner.publicKeyPem, expiresAt: "2026-12-24T01:00:00.000Z",
+    });
+    const rotated = lc1.rotateAuthorityKey({
+      holdId: created.holdId, role: "OWNER", newPublicKey: nextOwner.publicKeyPem, reason: "routine rotation",
+      authority: approval(owner.privateKey, {
+        action: "ROTATE_KEY", role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
+        holdId: created.holdId, actorId: "owner-1", reason: "routine rotation",
+      }),
+    });
+    assert.equal(rotated.ok, true);
+    const lc2 = createHoldLifecycle({ storePath, now: () => APPROVAL_NOW });
+    const reloaded = lc2.getHold(created.holdId);
+    assert.deepEqual(reloaded.authorityKeys.OWNER.map((k) => k.status), ["ROTATED", "ACTIVE"]);
+    assert.equal(reloaded.keyEvents.length, 1);
+    assert.equal(reloaded.keyEvents[0].action, "ROTATE_KEY");
+    assert.equal(reloaded.keyEvents[0].previousKeyId, holdKeyId(owner.publicKeyPem));
+    assert.equal(reloaded.keyEvents[0].newKeyId, holdKeyId(nextOwner.publicKeyPem));
+    const oldRelease = lc2.releaseHold({
+      holdId: created.holdId, reason: "owner approved",
+      authority: approval(owner.privateKey, {
+        action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+      }),
+    });
+    assert.equal(oldRelease.ok, false);
+    assert.equal(oldRelease.code, "HOLD_KEY_REVOKED");
+
+    const legacyPath = join(dir, "legacy.json");
+    const legacyId = "hold_legacy000000000000";
+    const legacyHold = {
+      holdId: legacyId, jobId: "job-legacy", amountCents: 100, ownerId: "owner-1", backupOwnerId: null,
+      ownerPublicKey: owner.publicKeyPem, backupOwnerPublicKey: null, applicationId: null, reason: "legacy",
+      createdAt: APPROVAL_NOW, expiresAt: "2026-12-24T01:00:00.000Z", escalationAt: "2026-12-24T01:00:00.000Z",
+      state: "ACTIVE", decision: "HOLD", ownerResponse: null, closedBy: null, closedReason: null, escalationEvents: [],
+    };
+    writeFileSync(
+      legacyPath,
+      JSON.stringify({ version: HOLD_LIFECYCLE_VERSION, holds: { [legacyId]: legacyHold }, escalations: [] }),
+      "utf8"
+    );
+    const lc3 = createHoldLifecycle({ storePath: legacyPath, now: () => APPROVAL_NOW });
+    const migrated = lc3.getHold(legacyId);
+    assert.equal(migrated.authorityKeys.OWNER.length, 1);
+    assert.equal(migrated.authorityKeys.OWNER[0].keyId, holdKeyId(owner.publicKeyPem));
+    assert.deepEqual(migrated.keyEvents, []);
+    const legacyRelease = lc3.releaseHold({
+      holdId: legacyId, reason: "owner approved",
+      authority: approval(owner.privateKey, {
+        action: "RELEASE", holdId: legacyId, actorId: "owner-1", reason: "owner approved",
+      }),
+    });
+    assert.equal(legacyRelease.ok, true);
+    assert.equal(legacyRelease.state, "RELEASED");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("hold lifecycle: key ids and key-change approval fields are validated", () => {
+  const owner = newKey();
+  assert.equal(holdKeyId(owner.publicKeyPem), holdKeyId(owner.privateKey));
+  assert.match(holdKeyId(owner.publicKeyPem), /^sha256:[0-9a-f]{64}$/);
+  assert.throws(() => holdKeyId("not-a-key"), /Ed25519 SPKI PEM/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "ROTATE_KEY", role: "OWNER", holdId: "hold_x", actorId: "owner-1", reason: "r",
+  }), /newPublicKey/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "ROTATE_KEY", newPublicKey: owner.publicKeyPem, holdId: "hold_x", actorId: "owner-1", reason: "r",
+  }), /role/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "REVOKE_KEY", role: "OWNER", newPublicKey: owner.publicKeyPem, holdId: "hold_x", actorId: "owner-1", reason: "r",
+  }), /newPublicKey/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "RELEASE", role: "OWNER", holdId: "hold_x", actorId: "owner-1", reason: "r",
+  }), /role/);
 });
 
 test("agent-gate: hold fields are vocabulary only", () => {
