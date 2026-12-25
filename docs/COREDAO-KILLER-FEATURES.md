@@ -33,6 +33,6 @@ Core DAO • Core Chain • Core DeFi • Core DApps • Core Wallets • AI Age
 
 ## Recent developments (Nov 10–12 2026, measured)
 - **Evidence-registry proofs (chain 1116 lane):** Foundry invariant + fuzz proofs over the Evidence Registry with deterministic seed/config (`foundry.toml`); invariants run as the test contract's own actions (not a cheatcode target); CI executes `forge test --match-path "test/contract/*invariant*"`. **43/43 Foundry tests pass** (CI-measured, pinned to `forge` output) — `.github/workflows/ci.yml`, `test/contract/*invariant*`, [STATUS.md](STATUS.md).
-- **Measured repo state:** 2823 / 2823 npm tests, 2217 files / 0 violations, docs-node 144/91/38 — [state-snapshot.json](state-snapshot.json).
+- **Measured repo state:** 2825 / 2825 npm tests, 2228 files / 0 violations, docs-node 145/91/39 — [state-snapshot.json](state-snapshot.json).
 
 **Status:** Core anchors **LIVE/recorded** on chain 1116 (see STATUS); this COREDao-KILLER packaging surface remains an integration/product wrapper with ecosystem integrations **NOT BUILT** unless separately evidenced. | **Version:** COREDao-KILLER/1

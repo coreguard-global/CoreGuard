@@ -1,0 +1,12 @@
+{
+  "storeId": "VF-CG-03-AUTH-STORE-REVOKED",
+  "authoritySource": "vaultfire:authority:synthetic:v1",
+  "record": {
+    "recordId": "AS-001-REV",
+    "mandateId": "MAND-001",
+    "mandateRevision": 7,
+    "status": "REVOKED",
+    "statusSequence": 13,
+    "observedAt": 1766188800
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "storeId": "VF-CG-03-AUTH-STORE-BADSEQ",
+  "authoritySource": "vaultfire:authority:synthetic:v1",
+  "record": {
+    "recordId": "AS-001-BADSEQ",
+    "mandateId": "MAND-001",
+    "mandateRevision": 7,
+    "status": "ACTIVE",
+    "statusSequence": 0,
+    "observedAt": 1766188800
+  }
+}

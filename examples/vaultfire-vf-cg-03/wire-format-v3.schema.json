@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vaultfire VC-CG-03 wire format (synthetic conformance fixture)",
+  "type": "object",
+  "required": [
+    "invoice",
+    "mandate",
+    "authorityStatus",
+    "evaluationTime"
+  ],
+  "properties": {
+    "evaluationTime": {
+      "type": "integer"
+    },
+    "invoice": {
+      "type": "object",
+      "required": [
+        "invoiceId",
+        "merchantId",
+        "amount",
+        "currency",
+        "asset",
+        "payee",
+        "intentHash"
+      ],
+      "properties": {
+        "invoiceId": {
+          "type": "string"
+        },
+        "merchantId": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "payee": {
+          "type": "string"
+        },
+        "intentHash": {
+          "type": "string"
+        }
+      }
+    },
+    "mandate": {
+      "type": "object",
+      "required": [
+        "mandateId",
+        "mandateRevision",
+        "merchantId",
+        "amountLimit",
+        "currency",
+        "asset",
+        "payee",
+        "intentHash",
+        "expiresAt"
+      ],
+      "properties": {
+        "mandateId": {
+          "type": "string"
+        },
+        "mandateRevision": {
+          "type": "integer"
+        },
+        "merchantId": {
+          "type": "string"
+        },
+        "amountLimit": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "payee": {
+          "type": "string"
+        },
+        "intentHash": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "authorityStatus": {
+      "type": "object",
+      "required": [
+        "recordId",
+        "authoritySource",
+        "mandateId",
+        "mandateRevision",
+        "status",
+        "statusSequence",
+        "observedAt"
+      ],
+      "properties": {
+        "recordId": {
+          "type": "string"
+        },
+        "authoritySource": {
+          "type": "string"
+        },
+        "mandateId": {
+          "type": "string"
+        },
+        "mandateRevision": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "statusSequence": {
+          "type": "integer"
+        },
+        "observedAt": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}
