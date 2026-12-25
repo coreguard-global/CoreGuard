@@ -1,0 +1,1 @@
+SYNTHETIC demo registry only. Private key is intentionally not published. Use packages/payment-assurance verify-receipt.mjs with your own generated keypair for real verification flows.

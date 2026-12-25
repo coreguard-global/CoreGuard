@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual, generateKeyPairSync, sign as cryptoSign, verify as cryptoVerify, createPublicKey } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -139,7 +139,7 @@ export function verifyDecisionReceipt(receipt) {
   return { ok: true, reason: 'OK', receiptDigest };
 }
 
-export function verifyEvidenceAuthenticity(ev, { now, purchaseId = null, hmacKey = null, requireSignature = false } = {}) {
+export function verifyEvidenceAuthenticity(ev, { now, purchaseId = null, hmacKey = null, requireSignature = false, trustRegistry = null } = {}) {
   if (ev === false || ev === null || ev === undefined) return { ok: false, reason: 'NEW_EVIDENCE_REQUIRED' };
   if (ev === true || typeof ev !== 'object' || Array.isArray(ev)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
   if (!nonEmpty(ev.source) || !nonEmpty(ev.digest) || !isInt(ev.observedAt)) return { ok: false, reason: 'INVALID_NEW_EVIDENCE' };
@@ -154,16 +154,28 @@ export function verifyEvidenceAuthenticity(ev, { now, purchaseId = null, hmacKey
     if (expected !== ev.digest) return { ok: false, reason: 'EVIDENCE_DIGEST_MISMATCH' };
   }
 
-  // Optional HMAC authenticity (reference). Fail closed when signature present but unverifiable/invalid.
-  const sig = ev.hmac;
+  const sig = ev.signature || ev.hmac;
   if (sig !== undefined || requireSignature) {
     if (!sig || typeof sig !== 'object') return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
-    if (sig.alg !== 'hmac-sha256' || !nonEmpty(sig.value)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
-    if (!nonEmpty(hmacKey)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_KEY_MISSING' };
-    const mac = 'sha256:' + createHmac('sha256', hmacKey).update(Buffer.from(canonicalJson({ source: ev.source, digest: ev.digest, observedAt: ev.observedAt, boundToPurchaseId: ev.boundToPurchaseId ?? null, payload: ev.payload ?? null }), 'utf8')).digest('hex');
-    const a = Buffer.from(mac);
-    const b = Buffer.from(String(sig.value));
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+    if (sig.alg === 'hmac-sha256') {
+      if (!nonEmpty(sig.value)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+      if (!nonEmpty(hmacKey)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_KEY_MISSING' };
+      const mac = 'sha256:' + createHmac('sha256', hmacKey).update(Buffer.from(canonicalJson({ source: ev.source, digest: ev.digest, observedAt: ev.observedAt, boundToPurchaseId: ev.boundToPurchaseId ?? null, payload: ev.payload ?? null }), 'utf8')).digest('hex');
+      const a = Buffer.from(mac);
+      const b = Buffer.from(String(sig.value));
+      if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+      return { ok: true, reason: 'OK', signature: 'hmac-sha256' };
+    }
+    if (sig.alg === 'ed25519') {
+      if (!nonEmpty(sig.value) || !nonEmpty(sig.keyId)) return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+      const rk = resolveTrustedKey({ trustRegistry, keyId: sig.keyId, now, purpose: 'evidence' });
+      if (!rk.ok) return { ok: false, reason: rk.reason };
+      const payload = Buffer.from(canonicalJson({ source: ev.source, digest: ev.digest, observedAt: ev.observedAt, boundToPurchaseId: ev.boundToPurchaseId ?? null, payload: ev.payload ?? null }), 'utf8');
+      let ok = false;
+      try { ok = cryptoVerify(null, payload, rk.key.publicKeyPem, Buffer.from(sig.value, 'base64')); } catch { ok = false; }
+      return ok ? { ok: true, reason: 'OK', signature: 'ed25519', keyId: sig.keyId } : { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
+    }
+    return { ok: false, reason: 'EVIDENCE_SIGNATURE_INVALID' };
   }
   return { ok: true, reason: 'OK' };
 }
@@ -227,4 +239,64 @@ export function createFileReplayGuard(filePath, opts = {}) {
       }, opts);
     }
   };
+}
+
+
+export function generateEd25519Keypair() {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  return { publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }), privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }) };
+}
+
+export function normalizeTrustRegistry(registry) {
+  if (!registry || typeof registry !== 'object') return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+  const keys = Array.isArray(registry.keys) ? registry.keys : null;
+  if (!keys) return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+  const out = [];
+  for (const k of keys) {
+    if (!k || typeof k !== 'object') return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+    if (!nonEmpty(k.keyId) || !nonEmpty(k.publicKeyPem) || !nonEmpty(k.status)) return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+    if (!['ACTIVE','REVOKED'].includes(k.status)) return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+    if (k.validFrom !== undefined && !isInt(k.validFrom)) return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+    if (k.validUntil !== undefined && !isInt(k.validUntil)) return { ok: false, reason: 'TRUST_REGISTRY_INVALID' };
+    out.push(k);
+  }
+  return { ok: true, registry: { schema: registry.schema || 'coreguard.trust-registry/1', keys: out } };
+}
+
+export function resolveTrustedKey({ trustRegistry, keyId, now, purpose = 'receipt' }) {
+  const norm = normalizeTrustRegistry(trustRegistry);
+  if (!norm.ok) return norm;
+  const k = norm.registry.keys.find(x => x.keyId === keyId);
+  if (!k) return { ok: false, reason: 'TRUST_KEY_NOT_FOUND' };
+  if (k.status === 'REVOKED') return { ok: false, reason: 'TRUST_KEY_REVOKED' };
+  if (k.status !== 'ACTIVE') return { ok: false, reason: 'TRUST_KEY_INACTIVE' };
+  if (k.purpose && k.purpose !== purpose && k.purpose !== 'any') return { ok: false, reason: 'TRUST_KEY_PURPOSE_MISMATCH' };
+  if (isInt(k.validFrom) && isInt(now) && now < k.validFrom) return { ok: false, reason: 'TRUST_KEY_NOT_YET_VALID' };
+  if (isInt(k.validUntil) && isInt(now) && now >= k.validUntil) return { ok: false, reason: 'TRUST_KEY_EXPIRED' };
+  try { createPublicKey(k.publicKeyPem); } catch { return { ok: false, reason: 'TRUST_KEY_INVALID' }; }
+  return { ok: true, key: k };
+}
+
+export function signReceiptEd25519(receipt, { privateKeyPem, keyId }) {
+  const vr = verifyDecisionReceipt(receipt);
+  if (!vr.ok) return { ok: false, reason: 'RECEIPT_INVALID_FOR_SIGNING', detail: vr.reason };
+  if (!nonEmpty(privateKeyPem) || !nonEmpty(keyId)) return { ok: false, reason: 'SIGNING_INPUT_INVALID' };
+  const payload = Buffer.from(canonicalJson({ receiptDigest: receipt.receiptDigest, receiptId: receipt.receiptId }), 'utf8');
+  const sig = cryptoSign(null, payload, privateKeyPem).toString('base64');
+  return { ok: true, signedReceipt: { ...receipt, signature: { alg: 'ed25519', keyId, value: sig } } };
+}
+
+export function verifyReceiptEd25519(signedReceipt, { trustRegistry, now } = {}) {
+  if (!signedReceipt || typeof signedReceipt !== 'object') return { ok: false, reason: 'RECEIPT_INVALID' };
+  const { signature, ...receipt } = signedReceipt;
+  const vr = verifyDecisionReceipt({ ...receipt, receiptDigest: signedReceipt.receiptDigest, receiptId: signedReceipt.receiptId });
+  if (!vr.ok) return vr;
+  if (!signature || typeof signature !== 'object') return { ok: false, reason: 'RECEIPT_SIGNATURE_MISSING' };
+  if (signature.alg !== 'ed25519' || !nonEmpty(signature.keyId) || !nonEmpty(signature.value)) return { ok: false, reason: 'RECEIPT_SIGNATURE_INVALID' };
+  const rk = resolveTrustedKey({ trustRegistry, keyId: signature.keyId, now, purpose: 'receipt' });
+  if (!rk.ok) return { ok: false, reason: rk.reason };
+  const payload = Buffer.from(canonicalJson({ receiptDigest: signedReceipt.receiptDigest, receiptId: signedReceipt.receiptId }), 'utf8');
+  let ok = false;
+  try { ok = cryptoVerify(null, payload, rk.key.publicKeyPem, Buffer.from(signature.value, 'base64')); } catch { ok = false; }
+  return ok ? { ok: true, reason: 'OK', keyId: signature.keyId } : { ok: false, reason: 'RECEIPT_SIGNATURE_INVALID' };
 }
