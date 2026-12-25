@@ -25,15 +25,14 @@
     "evaluationTime": 1799280060,
     "maxStatusAgeSeconds": 10,
     "approvedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-    "note": "All identifiers are synthetic. Fixed evaluationTime is the preparation reference. Max status age is an illustrative test parameter (not a production setting / not a distributed freshness guarantee).",
-    "authoritativeStatusStoreId": "synthetic-authority-registry-01",
-    "authoritativeStatusStoreFile": "authority-status.json"
+    "expectedManifestSha256": "PENDING_BUILD",
+    "note": "All identifiers are synthetic. Fixed evaluationTime is the preparation reference. Max status age is an illustrative test parameter (not a production setting / not a distributed freshness guarantee)."
   },
   "authorityStatusReference": {
-    "storeFile": "authority-status.json",
-    "storeId": "synthetic-authority-registry-01",
+    "activeStoreFile": "authority-status-active.json",
+    "revokedStoreFile": "authority-status-revoked.json",
     "authoritativeForFixture": true,
-    "rule": "The verifier MUST load the pinned authority-status store, select the referenced record by recordId, and compare store/record identity+revision+sequence+source fields to the evaluation inputs. A record embedded in a case is not authoritative; the pinned store is the reference."
+    "rule": "Verifier MUST verify manifest/file integrity first, then load pinned authority-status store(s), resolve each case by recordId from the declared store, and compare store/record identity+revision+sequence+source to evaluation inputs. Embedded case copies are not authoritative."
   },
   "cases": [
     {
@@ -47,7 +46,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-        "authorityStatusRecordId": "asr-001-seq7"
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7"
       },
       "expected": {
         "decision": "MATCH",
@@ -65,7 +65,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:different-intent-vf-cg-02-v3-999",
-        "authorityStatusRecordId": "asr-001-seq7"
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7"
       },
       "expected": {
         "decision": "HOLD",
@@ -74,7 +75,7 @@
     },
     {
       "id": "case-3-isolated-revocation",
-      "description": "Revocation effective before evaluationTime; expiry still in future; same fresh observation window as exact match.",
+      "description": "Revocation effective before evaluationTime; expiry still in future; same fresh observation window as exact match. Uses separate pinned revoked snapshot.",
       "inputs": {
         "syntheticInstance": "vaultfire-coreguard-synthetic-01",
         "mandateId": "mandate-vf-001",
@@ -83,7 +84,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-        "authorityStatusRecordId": "asr-001-seq8"
+        "authorityStoreFile": "authority-status-revoked.json",
+        "authorityStatusRecordId": "asr-revoked-seq8"
       },
       "expected": {
         "decision": "HOLD",
@@ -101,7 +103,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-        "authorityStatusRecordId": "asr-001-seq7-stale"
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-stale"
       },
       "expected": {
         "decision": "HOLD",
@@ -119,7 +122,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-        "authorityStatusRecordId": "asr-001-seq7-boundary"
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-boundary"
       },
       "expected": {
         "decision": "MATCH",
@@ -137,7 +141,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-        "authorityStatusRecordId": "asr-001-seq7-futureobs"
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-futureobs"
       },
       "expected": {
         "decision": "HOLD",
@@ -146,7 +151,7 @@
     },
     {
       "id": "case-7-unknown-authority",
-      "description": "Authority status record is missing from the pinned authoritative store (no authoritative reference available) - cannot verify authority.",
+      "description": "Authority status record is missing from the pinned authoritative store (no authoritative reference available).",
       "inputs": {
         "syntheticInstance": "vaultfire-coreguard-synthetic-01",
         "mandateId": "mandate-vf-001",
@@ -155,6 +160,7 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
+        "authorityStoreFile": "authority-status-active.json",
         "authorityStatusRecordId": "asr-missing"
       },
       "expected": {
@@ -173,7 +179,8 @@
         "approvedExecutorRole": "PAYMENT_PREPARER",
         "evaluationTime": 1799280060,
         "preparedIntentCommitment": "sha256:approved-intent-vf-cg-02-v3-001",
-        "authorityStatusRecordId": "asr-001-seq7-expiry-boundary"
+        "authorityStoreFile": "authority-status-active.json",
+        "authorityStatusRecordId": "asr-active-seq7-expiry-boundary"
       },
       "expected": {
         "decision": "HOLD",
@@ -194,10 +201,10 @@
       "VERIFIED != SAFE. A clean match is a review/policy input only, not execution authorization, settlement, or delivery proof.",
       "Independent Evaluation of a Pinned Synthetic Authority-Lifecycle Fixture. Format-only, synthetic, offline.",
       "The 10-second max status age is an illustrative test parameter, not a Vaultfire production setting or a distributed freshness guarantee.",
-      "The authority-status store is declared authoritative within this fixture only; this does not make it a trusted external source. The verifier loads and compares the pinned store record; embedded case copies are not authoritative.",
+      "Authority-status stores are declared authoritative within this fixture only; this does not make them trusted external sources. The verifier verifies manifest/file integrity, then loads and compares pinned store records; embedded case copies are not authoritative.",
       "A matching identifier or observed timestamp alone is not proof of authority.",
       "MATCH is a review input only ? not execution authorization, not settlement, not delivery evidence.",
-      "Missing/unknown/invalid/contradictory/stale/revoked/expired evidence must hold (fail closed).",
+      "Missing/unknown/invalid/contradictory/stale/revoked/expired/tampered evidence must hold (fail closed).",
       "No real signer, wallet, customer data, funding, integration, or public result is involved."
     ]
   }

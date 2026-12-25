@@ -1,0 +1,54 @@
+{
+  "schema": "coreguard.vf-cg-02.v3.authority-status-store/1",
+  "synthetic": true,
+  "authoritativeForFixture": true,
+  "storeId": "synthetic-authority-registry-01/active",
+  "scenario": "active-baseline",
+  "syntheticInstance": "vaultfire-coreguard-synthetic-01",
+  "mandateId": "mandate-vf-001",
+  "mandateRevision": 3,
+  "sourceId": "synthetic-authority-registry-01",
+  "note": "Pinned fictional ACTIVE authority snapshot. Authoritative within this fixture scenario only. Not a trusted external source.",
+  "records": [
+    {
+      "recordId": "asr-active-seq7",
+      "statusSequence": 7,
+      "status": "ACTIVE",
+      "observedAt": 1799280055,
+      "revocationEffectiveAt": null,
+      "expiry": 1799289999
+    },
+    {
+      "recordId": "asr-active-seq7-stale",
+      "statusSequence": 7,
+      "status": "ACTIVE",
+      "observedAt": 1799280049,
+      "revocationEffectiveAt": null,
+      "expiry": 1799289999
+    },
+    {
+      "recordId": "asr-active-seq7-boundary",
+      "statusSequence": 7,
+      "status": "ACTIVE",
+      "observedAt": 1799280050,
+      "revocationEffectiveAt": null,
+      "expiry": 1799289999
+    },
+    {
+      "recordId": "asr-active-seq7-futureobs",
+      "statusSequence": 7,
+      "status": "ACTIVE",
+      "observedAt": 1799280061,
+      "revocationEffectiveAt": null,
+      "expiry": 1799289999
+    },
+    {
+      "recordId": "asr-active-seq7-expiry-boundary",
+      "statusSequence": 7,
+      "status": "ACTIVE",
+      "observedAt": 1799280055,
+      "revocationEffectiveAt": null,
+      "expiry": 1799280060
+    }
+  ]
+}
