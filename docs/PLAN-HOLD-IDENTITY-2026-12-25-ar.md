@@ -1,6 +1,6 @@
 # خطة: ربط مفاتيح سلطة الـ hold بهوية بشرية موثقة وإدارة التدوير والإبطال
 
-**الحالة:** خطة تصميم فقط — **غير منفّذة**. لا تغيير في شيفرة `packages/hold-lifecycle/index.mjs` ولا في الاختبارات ولا في الإيصال المرجعي v1 ولا في مرساته. هذا المستند يحدد النموذج والعقود والمراحل ومعايير القبول قبل أي تنفيذ.
+**الحالة:** **نُفِّذ جزء أول (PR-A + ربط التدوير والإبطال):** شهادات هوية موقّعة من مُصدِّق (`CGEP/1:HOLD_IDENTITY`)، `identityAttesters` عند تهيئة الـ lifecycle، `signIdentityClaim` و`holdRequestDigest` و`identityClaimDigest`، ربط `OWNER`/`BACKUP` بـ `subjectId` و`keyId` و`actorId` عند `createHold` بشكل opt-in (`identityRequired` / `identityScheme`)، فحص الربط والانتهاء عند كل موافقة، اشتراط شهادة جديدة لنفس الشخص عند التدوير، ووسم الربط `KEY_INACTIVE` عند الإبطال، مع تخزين `identityBindings`/`identityEvents` وترقية المخازن القديمة إلى `UNBOUND`، و7 اختبارات جديدة وتحديث `docs/CG-HOLD-1.md`. **لم تُنفّذ بعد:** `identityStatusResolver`/الإبطال العالمي، `reattestAuthorityIdentity`، `revokeIdentityBinding`، `TRANSFER_AUTHORITY`، وتكامل مزوّد WebAuthn/OIDC حقيقي أو KMS. الإيصال المرجعي v1 ومرساته لم تُمس.
 **المدخلات:** `packages/hold-lifecycle/index.mjs` (الموافقات الموقّعة Ed25519، سجل المفاتيح لكل hold، `rotateAuthorityKey` / `revokeAuthorityKey`)، `docs/CG-HOLD-1.md`، `docs/REVIEW-2026-12-24-ar.md`.
 **الحد الثابت:** الإيصال المرجعي v1 (`examples/transfer/receipt-valid.json`، sha256 `dae65025…82669`) و`verify-bundle.json` و`scripts/anchor-proof.json` لا تُلمس بايتًا. الخطة مضافة فوق `CG-HOLD/1` بشكل اختياري (opt-in) ولا تغيّر سلوك الـ holds القائمة.
 
