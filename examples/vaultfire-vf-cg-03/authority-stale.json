@@ -1,0 +1,12 @@
+{
+  "storeId": "VF-CG-03-AUTH-STORE-STALE",
+  "authoritySource": "vaultfire:authority:synthetic:v1",
+  "record": {
+    "recordId": "AS-001-STALE",
+    "mandateId": "MAND-001",
+    "mandateRevision": 7,
+    "status": "ACTIVE",
+    "statusSequence": 12,
+    "observedAt": 1766188700
+  }
+}

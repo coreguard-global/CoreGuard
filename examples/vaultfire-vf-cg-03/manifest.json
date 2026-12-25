@@ -1,0 +1,20 @@
+{
+  "suiteId": "VF-CG-03",
+  "schema": "vaultfire.vf-cg-03.manifest/1",
+  "canonicalization": {
+    "fileHash": "SHA-256 over raw bytes"
+  },
+  "files": {
+    "README.md": "sha256:c0a2b2ad5680beb69743c4fe6ea8dc3fceb547d93bce418213802f21f1d31b4b",
+    "wire-format-v3.schema.json": "sha256:fd64b49abc243a1983bb941742ceb7afaf0768260b8e75aee2b3e1dfff9c3c96",
+    "authority-active.json": "sha256:1878da50a6a8a63a3876ecc18282cadbaedc99973704b1a688b2ea93eacdc9c2",
+    "authority-revoked.json": "sha256:1aa54f8d9130c4727652e10162666fc29f69a6cb07681f551127d7df3d33f1b1",
+    "authority-stale.json": "sha256:6a9a1e10cb48710b993fcd751a9bb0c8fea171018e2d4348789a0c563d3af768",
+    "authority-wrong-source.json": "sha256:1ed8dbbc29366fe78ec786c69f82506d2b3c9149b55928f6d4e9e7bcbb31f01e",
+    "authority-bad-seq.json": "sha256:f1eba8910b5f8cad5edb08fcf865874df3864bb37805af4823c248e7a9d7ff05",
+    "bundle.json": "sha256:cc8de432c63a0d4e80eeaf03d65ef0817931b51e0d0751851b74edb54aaf54c7",
+    "verify.mjs": "sha256:674a051d2ed7db58457282feab356d168293ff35be27a68552895de90fac69ce",
+    "verify.py": "sha256:87c8ddbebb34c832e92b32920741a5604b7ff0d5aae03c4ea7b20992c4202ed6",
+    "build.mjs": "sha256:461e851ebbace47d9ad0ac2901759a10cb8f2feb87b061b28f6a90a2dcc05952"
+  }
+}
