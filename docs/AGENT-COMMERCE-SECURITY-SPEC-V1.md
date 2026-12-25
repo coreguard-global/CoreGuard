@@ -193,7 +193,7 @@ A total can match while the split underneath drifts. The execution echo therefor
 
 For `ATOMIC`, every allocation must be `SETTLED`. For `FORWARDED`, the seller allocation is `SETTLED` and the platform fee is a separate obligation. A forwarded second hop is `INCOMPLETE` until a second-hop receipt exists, and the verdict carries the obligation age. A second hop verifies only when both links exist: the first hop names the second-hop receipt, and the second hop names the first as `follows`.
 
-Offline rules: `VERIFIED` is consistency, not truth. `INCOMPLETE` is not `FAILED` and not `VERIFIED`. `VERIFIED != SAFE` and `PASS != SAFE`.
+Offline rules: `VERIFIED` is consistency, not truth. `INCOMPLETE` is not `FAILED` and not `VERIFIED`. `VERIFIED != SAFE` and `PASS != SAFE`. The committed R1/R2 rows and their executable check live in `spec/three-way-boundary-matrix-v0.1.json` (`settlement_split_rows`) and `examples/three-way-boundary/run.mjs`.
 
 ## 12. Standing boundaries
 

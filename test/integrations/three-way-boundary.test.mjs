@@ -9,6 +9,8 @@ import {
   checkBoundaryReport,
   checkMatrix,
   checkRecordNamespaces,
+  checkSettlementSplitRows,
+  evaluateSettlementSplitRows,
   MATRIX_PATH,
   MATRIX_SPEC,
 } from "../../examples/three-way-boundary/run.mjs";
@@ -78,6 +80,47 @@ test("three-way boundary: collapsed namespaces and matrix overclaims fail by nam
   const missingLayer = structuredClone(matrix);
   missingLayer.layers = missingLayer.layers.filter((l) => l.id !== "clock_anchoring");
   assert.ok(checkMatrix(missingLayer).includes("LAYER_MISSING:clock_anchoring"));
+});
+
+test("three-way boundary: CG-SPLIT/1 R1/R2 rows are executable and age-sensitive", () => {
+  const matrix = readJson(MATRIX_PATH);
+  const rows = matrix.settlement_split_rows?.rows ?? [];
+  const evaluated = evaluateSettlementSplitRows(rows);
+  assert.deepEqual(evaluated.issues, []);
+  assert.deepEqual(evaluated.results.map((r) => r.id), ["R1", "R2"]);
+  const r1 = evaluated.results.find((r) => r.id === "R1");
+  assert.equal(r1.evaluations.length, 1);
+  assert.equal(r1.evaluations[0].verdict, "VERIFIED");
+  assert.equal(r1.evaluations[0].namedSignal, "SPLIT_VERIFIED");
+  const r2 = evaluated.results.find((r) => r.id === "R2");
+  assert.equal(r2.evaluations.length, 2);
+  assert.ok(r2.evaluations.every((e) => e.verdict === "INCOMPLETE"));
+  assert.ok(r2.evaluations.every((e) => e.namedSignal === "OBLIGATION_OUTSTANDING"));
+  assert.notEqual(r2.evaluations[0].obligationAgeSeconds, r2.evaluations[1].obligationAgeSeconds);
+  assert.equal(r2.evaluations[0].overdue, false);
+  assert.equal(r2.evaluations[1].overdue, true);
+
+  const mutated = structuredClone(matrix);
+  mutated.settlement_split_rows.rows.find((r) => r.id === "R2").evaluations[0].expected.verdict = "FAILED";
+  const bad = checkSettlementSplitRows(mutated.settlement_split_rows.rows);
+  assert.ok(bad.some((i) => /R2\[0\]: VERDICT INCOMPLETE != FAILED/.test(i)), bad.join(","));
+
+  const dropped = structuredClone(matrix);
+  dropped.settlement_split_rows.rows.find((r) => r.id === "R2").evaluations.pop();
+  assert.ok(checkSettlementSplitRows(dropped.settlement_split_rows.rows).includes("R2: INCOMPLETE_AGE_NOT_DISTINCT"));
+
+  const doc = fs.readFileSync(path.join(REPO, "docs", "THREE-WAY-BOUNDARY-MATRIX.md"), "utf8");
+  assert.match(doc, /CG-SPLIT\/1 pre-registered rows/);
+  assert.match(doc, /R1[^\n]*VERIFIED[^\n]*SPLIT_VERIFIED/);
+  assert.match(doc, /R2[^\n]*INCOMPLETE[^\n]*OBLIGATION_OUTSTANDING/);
+  assert.match(doc, /10 minutes/);
+  assert.match(doc, /10 days/);
+
+  const cli = run([CLI, "--json"]);
+  assert.equal(cli.status, 0, cli.stdout + cli.stderr);
+  const parsed = JSON.parse(cli.stdout);
+  assert.equal(parsed.settlement_split_rows.spec, "CG-SPLIT-R1-R2/1");
+  assert.equal(parsed.settlement_split_rows.rows.length, 2);
 });
 
 test("three-way boundary: doc, matrix and runnable commands agree; no overclaim or relicensing", () => {

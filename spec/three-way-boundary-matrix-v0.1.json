@@ -97,6 +97,126 @@
       ]
     }
   ],
+  "settlement_split_rows": {
+    "spec": "CG-SPLIT-R1-R2/1",
+    "scope": "Offline execution consistency only. Does not verify signatures, authority, policy effectiveness, delivery, settlement, or single use. VERIFIED != SAFE and PASS != SAFE.",
+    "pre_registered_by": "agentic-commerce-protocol#329 comments 8054356613, 8054510506, 8063779150",
+    "fixture_policy": "Synthetic inputs only; no participant data or participant fixture is copied or consumed.",
+    "rows": [
+      {
+        "id": "R1",
+        "title": "atomic split echo",
+        "approved": {
+          "sellerId": "seller-1",
+          "platformId": "platform-1",
+          "totalCents": 10000,
+          "currency": "USD",
+          "sellerNetCents": 9800,
+          "platformFeeCents": 200,
+          "settlementMode": "ATOMIC"
+        },
+        "execution": {
+          "firstHopReceiptId": "rcpt-1",
+          "executedAt": "2026-12-25T11:00:00.000Z",
+          "totalCents": 10000,
+          "currency": "USD",
+          "sellerNetCents": 9800,
+          "platformFeeCents": 200,
+          "settlementMode": "ATOMIC",
+          "allocations": [
+            {
+              "partyId": "seller-1",
+              "role": "SELLER",
+              "amountCents": 9800,
+              "outcome": "SETTLED"
+            },
+            {
+              "partyId": "platform-1",
+              "role": "PLATFORM",
+              "amountCents": 200,
+              "outcome": "SETTLED"
+            }
+          ]
+        },
+        "now": "2026-12-25T12:00:00.000Z",
+        "expected": {
+          "verdict": "VERIFIED",
+          "ok": true,
+          "namedSignal": "SPLIT_VERIFIED",
+          "codes": []
+        }
+      },
+      {
+        "id": "R2",
+        "title": "forwarded echo, second hop missing",
+        "approved": {
+          "sellerId": "seller-1",
+          "platformId": "platform-1",
+          "totalCents": 10000,
+          "currency": "USD",
+          "sellerNetCents": 9800,
+          "platformFeeCents": 200,
+          "settlementMode": "FORWARDED"
+        },
+        "execution": {
+          "firstHopReceiptId": "rcpt-1",
+          "executedAt": "2026-12-25T11:00:00.000Z",
+          "totalCents": 10000,
+          "currency": "USD",
+          "sellerNetCents": 9800,
+          "platformFeeCents": 200,
+          "settlementMode": "FORWARDED",
+          "allocations": [
+            {
+              "partyId": "seller-1",
+              "role": "SELLER",
+              "amountCents": 9800,
+              "outcome": "SETTLED"
+            },
+            {
+              "partyId": "platform-1",
+              "role": "PLATFORM",
+              "amountCents": 200,
+              "outcome": "FORWARDED"
+            }
+          ],
+          "forwarded": {
+            "amountCents": 200,
+            "dueAt": "2026-12-26T11:00:00.000Z",
+            "secondHopReceiptId": "rcpt-2"
+          }
+        },
+        "evaluations": [
+          {
+            "now": "2026-12-25T11:10:00.000Z",
+            "expected": {
+              "verdict": "INCOMPLETE",
+              "ok": false,
+              "namedSignal": "OBLIGATION_OUTSTANDING",
+              "codes": [
+                "OBLIGATION_OUTSTANDING"
+              ],
+              "obligationAgeSeconds": 600,
+              "overdue": false
+            }
+          },
+          {
+            "now": "2027-01-04T11:00:00.000Z",
+            "expected": {
+              "verdict": "INCOMPLETE",
+              "ok": false,
+              "namedSignal": "OBLIGATION_OUTSTANDING",
+              "codes": [
+                "OBLIGATION_OUTSTANDING"
+              ],
+              "obligationAgeSeconds": 864000,
+              "overdue": true
+            }
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "Every row names the layer it exercises.",
     "No stack is credited for a layer its offline artifact cannot check.",

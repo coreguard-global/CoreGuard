@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifySettlementSplit } from "../../packages/agent-commerce/settlement-split.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, "..", "..");
@@ -109,6 +110,95 @@ export function checkMatrix(matrix) {
   return issues;
 }
 
+const sameCodeSet = (actual, expected) =>
+  Array.isArray(actual) &&
+  Array.isArray(expected) &&
+  actual.length === expected.length &&
+  [...actual].sort().join(",") === [...expected].sort().join(",");
+
+function splitSignal(result) {
+  if (result.verdict === "VERIFIED") return "SPLIT_VERIFIED";
+  if (result.verdict === "INCOMPLETE" && (result.codes ?? []).includes("OBLIGATION_OUTSTANDING")) {
+    return "OBLIGATION_OUTSTANDING";
+  }
+  return (result.codes ?? [])[0] ?? null;
+}
+
+function checkSplitEvaluation(row, evaluation, label) {
+  const issues = [];
+  const result = verifySettlementSplit(
+    { approved: row.approved, execution: row.execution },
+    { now: evaluation.now },
+  );
+  const expected = evaluation.expected ?? {};
+  if (result.verdict !== expected.verdict) issues.push(`${label}: VERDICT ${result.verdict} != ${expected.verdict}`);
+  if (result.ok !== expected.ok) issues.push(`${label}: OK ${result.ok} != ${expected.ok}`);
+  const signal = splitSignal(result);
+  if (signal !== expected.namedSignal) issues.push(`${label}: SIGNAL ${signal} != ${expected.namedSignal}`);
+  if (!sameCodeSet(result.codes, expected.codes)) {
+    issues.push(`${label}: CODES ${JSON.stringify(result.codes)} != ${JSON.stringify(expected.codes)}`);
+  }
+  if (expected.obligationAgeSeconds !== undefined && result.obligationAgeSeconds !== expected.obligationAgeSeconds) {
+    issues.push(`${label}: AGE ${result.obligationAgeSeconds} != ${expected.obligationAgeSeconds}`);
+  }
+  if (expected.overdue !== undefined && result.overdue !== expected.overdue) {
+    issues.push(`${label}: OVERDUE ${result.overdue} != ${expected.overdue}`);
+  }
+  if (result.verdict === "INCOMPLETE" && !Number.isInteger(result.obligationAgeSeconds)) {
+    issues.push(`${label}: INCOMPLETE_AGE_MISSING`);
+  }
+  return { issues, result };
+}
+
+/** Run the committed R1/R2 split rows and compare every printed field. */
+export function evaluateSettlementSplitRows(rows) {
+  const issues = [];
+  const results = [];
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return { issues: ["SPLIT_ROWS_MISSING"], results };
+  }
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || typeof row.id !== "string") {
+      issues.push("SPLIT_ROW_ID_MISSING");
+      continue;
+    }
+    const evaluations =
+      Array.isArray(row.evaluations) && row.evaluations.length > 0
+        ? row.evaluations
+        : [{ now: row.now, expected: row.expected }];
+    const rowSummary = { id: row.id, title: row.title ?? null, evaluations: [] };
+    for (const [index, evaluation] of evaluations.entries()) {
+      const label = `${row.id}[${index}]`;
+      if (!evaluation || typeof evaluation !== "object" || typeof evaluation.now !== "string") {
+        issues.push(`${label}: EVALUATION_MALFORMED`);
+        continue;
+      }
+      const { issues: evalIssues, result } = checkSplitEvaluation(row, evaluation, label);
+      issues.push(...evalIssues);
+      rowSummary.evaluations.push({
+        now: evaluation.now,
+        verdict: result.verdict,
+        namedSignal: splitSignal(result),
+        codes: result.codes,
+        obligationAgeSeconds: result.obligationAgeSeconds ?? null,
+        overdue: result.overdue ?? null,
+      });
+    }
+    if (evaluations.some((e) => e?.expected?.verdict === "INCOMPLETE")) {
+      const ages = rowSummary.evaluations.map((e) => e.obligationAgeSeconds).filter((v) => Number.isInteger(v));
+      if (ages.length < 2 || new Set(ages).size < 2) {
+        issues.push(`${row.id}: INCOMPLETE_AGE_NOT_DISTINCT`);
+      }
+    }
+    results.push(rowSummary);
+  }
+  return { issues, results };
+}
+
+export function checkSettlementSplitRows(rows) {
+  return evaluateSettlementSplitRows(rows).issues;
+}
+
 function main(argv) {
   if (argv.length > 1 || (argv.length === 1 && argv[0] !== "--json")) {
     process.stderr.write("usage: three-way-boundary/run.mjs [--json]\n");
@@ -125,7 +215,8 @@ function main(argv) {
   }
   const reportIssues = checkBoundaryReport(report);
   const matrixIssues = checkMatrix(matrix);
-  const issues = [...reportIssues, ...matrixIssues];
+  const split = evaluateSettlementSplitRows(matrix.settlement_split_rows?.rows ?? []);
+  const issues = [...reportIssues, ...matrixIssues, ...split.issues];
   const result = {
     ok: issues.length === 0,
     issues,
@@ -149,6 +240,10 @@ function main(argv) {
       offline_artifact: l.offline_artifact,
       stacks: (l.participants ?? []).map((p) => p.stack),
     })),
+    settlement_split_rows: {
+      spec: matrix.settlement_split_rows?.spec ?? null,
+      rows: split.results,
+    },
     boundary:
       "Checks CoreGuard's own output and the proposed matrix only. Prokura and Correctover artifacts are not executed or consumed here; their scope statements are attributed to their public comments, not endorsed or relicensed.",
   };
@@ -159,7 +254,8 @@ function main(argv) {
         "  gap namespace rule: " + result.gap_namespace_rule + "\n" +
         (result.ok ? "" : "  issues: " + issues.join("; ") + "\n") +
         "  profiles: " + Object.entries(result.profiles).map(([k, v]) => k + "(" + v.probes + " probes, " + v.named_gaps + " gaps)").join(", ") + "\n" +
-        "  layers: " + result.matrix.map((l) => l.id + " [" + l.stacks.join(" | ") + "]").join("; ") + "\n",
+        "  layers: " + result.matrix.map((l) => l.id + " [" + l.stacks.join(" | ") + "]").join("; ") + "\n" +
+        "  split rows: " + result.settlement_split_rows.rows.map((r) => r.id + "(" + r.evaluations.map((e) => e.verdict + "/" + e.namedSignal + "@" + e.obligationAgeSeconds + "s").join(",") + ")").join("; ") + "\n",
     );
   }
   return result.ok ? 0 : 1;
