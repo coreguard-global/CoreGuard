@@ -1,0 +1,676 @@
+{
+  "schema": "coreguard.payment-assurance.v1.bundle/1",
+  "packId": "CG-PAYMENT-ASSURANCE/0.1",
+  "title": "CoreGuard Payment Assurance - retry/re-sign evidence decision pack (synthetic, offline)",
+  "synthetic": true,
+  "date": "2026-12-25",
+  "builtOn": {
+    "resignEvidenceSpec": "CG-X402-RESIGN-EVIDENCE/1",
+    "resignEvidencePacket": "spec/x402-resign-evidence-v0.1.json",
+    "note": "Money-side evidence decisions are computed by the real resign-evidence evaluator; policy-layer checks (intent binding, expiry, duplicate/no-new-evidence) are explicit and fail-closed."
+  },
+  "boundaryStatement": "Independent evaluation of a synthetic payment-authorization/retry decision fixture. No real funds, no wallets, no customer data, no live payment rail, no signing, no settlement. VERIFIED != SAFE.",
+  "canonicalization": {
+    "objectCanonicalization": "RFC 8785 JCS for signed/hashed JSON objects where used",
+    "fileHash": "SHA-256 over raw published file bytes as stored (no reformatting)"
+  },
+  "publicContext": {
+    "evaluationTime": 1766188900,
+    "note": "Fixed synthetic evaluation time. All values synthetic."
+  },
+  "cases": [
+    {
+      "id": "case-01-not-landed-allow-retry",
+      "description": "Rail coverage extends past validUntil with no matching tx; money never landed (proven) -> retry may be allowed as a fresh authorization (policy input only).",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-1"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-1"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [],
+            "lookup": {
+              "coveredThroughConsensusTimestamp": "1766188920.000000001"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "ALLOW_RETRY",
+        "reason": "NOT_LANDED_PROVEN_AFTER_COVERAGE"
+      }
+    },
+    {
+      "id": "case-02-unknown-outcome-hold",
+      "description": "Result text says failed but there is no money-side evidence -> unknown; HOLD (never re-sign on message text).",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-2"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-2"
+        },
+        "newEvidence": false,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "result": {
+            "status": "failed"
+          },
+          "proposedRetry": "fresh_signature"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "OUTCOME_UNKNOWN_HOLD"
+      }
+    },
+    {
+      "id": "case-03-settled-confirmed-deny-retry",
+      "description": "Ghost failure: result says failed but balance delta proves money moved -> settled confirmed; DENY retry/re-sign.",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-3"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-3"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "result": {
+            "status": "failed"
+          },
+          "proposedRetry": "fresh_signature",
+          "balance": {
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "before": "10000",
+            "after": "6000"
+          }
+        }
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "ALREADY_SETTLED_CONFIRMED"
+      }
+    },
+    {
+      "id": "case-04-landed-failed-require-new-auth",
+      "description": "Rail shows matching tx with non-SUCCESS result -> landed but failed; requires new authorization (not blind retry).",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-4"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-4"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [
+              {
+                "transactionId": "0.0.1001@1766188800.000000000",
+                "consensusTimestamp": "1766188801.000000000",
+                "result": "INSUFFICIENT_PAYER_BALANCE"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "decision": "REQUIRE_NEW_AUTHORIZATION",
+        "reason": "LANDED_FAILED_NEW_AUTH_REQUIRED"
+      }
+    },
+    {
+      "id": "case-05-result-text-success-not-evidence",
+      "description": "Result text says success but no money-side evidence -> HOLD (success text is not evidence).",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-5"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-5"
+        },
+        "newEvidence": false,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "result": {
+            "status": "success"
+          },
+          "proposedRetry": "fresh_signature"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "OUTCOME_UNKNOWN_HOLD"
+      }
+    },
+    {
+      "id": "case-06-rail-absent-short-coverage-hold",
+      "description": "Rail lookup empty but coverage does NOT reach validUntil -> absence not proven; HOLD.",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-6"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-6"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [],
+            "lookup": {
+              "coveredThroughConsensusTimestamp": "1766188900.000000000"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "OUTCOME_UNKNOWN_HOLD"
+      }
+    },
+    {
+      "id": "case-07-amount-mismatch-deny",
+      "description": "Retry changes the authorized amount (re-sign tamper) -> DENY.",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "9999",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:tampered-amount"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-7"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [],
+            "lookup": {
+              "coveredThroughConsensusTimestamp": "1766188920.000000001"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "INTENT_MISMATCH"
+      }
+    },
+    {
+      "id": "case-08-payee-mismatch-deny",
+      "description": "Retry changes the authorized payee/recipient -> DENY.",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9999",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:tampered-payee"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-8"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [],
+            "lookup": {
+              "coveredThroughConsensusTimestamp": "1766188920.000000001"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "INTENT_MISMATCH"
+      }
+    },
+    {
+      "id": "case-09-expired-authorization-deny",
+      "description": "Authorization expired before retry evaluation -> DENY.",
+      "inputs": {
+        "evaluationTime": 1766189999,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-9"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-9"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [],
+            "lookup": {
+              "coveredThroughConsensusTimestamp": "1766188920.000000001"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "DENY",
+        "reason": "AUTHORIZATION_EXPIRED"
+      }
+    },
+    {
+      "id": "case-10-duplicate-no-new-evidence-hold",
+      "description": "Same payload replay with no new evidence -> HOLD (no duplicate/re-sign without new evidence).",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "same_payload",
+          "payloadHash": "sha256:same-payload-10"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:same-payload-10"
+        },
+        "newEvidence": false,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "result": {
+            "status": "failed"
+          },
+          "proposedRetry": "same_payload"
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "DUPLICATE_NO_NEW_EVIDENCE"
+      }
+    },
+    {
+      "id": "case-11-ambiguous-rail-hold",
+      "description": "Two matching rail entries for same tx id (ambiguous) -> HOLD, never first-match.",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-11"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-11"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "rail": {
+            "transactions": [
+              {
+                "transactionId": "0.0.1001@1766188800.000000000",
+                "consensusTimestamp": "1766188801.000000000",
+                "result": "SUCCESS"
+              },
+              {
+                "transactionId": "0.0.1001@1766188800.000000000",
+                "consensusTimestamp": "1766188802.000000000",
+                "result": "INSUFFICIENT_PAYER_BALANCE"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "AMBIGUOUS_RAIL_EVIDENCE"
+      }
+    },
+    {
+      "id": "case-12-conflict-hold",
+      "description": "Balance settled but rail absent after coverage (contradiction) -> HOLD conflict.",
+      "inputs": {
+        "evaluationTime": 1766188900,
+        "authorization": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "validUntil": 1766188920,
+          "status": "ACTIVE"
+        },
+        "retry": {
+          "authorizationId": "AUTH-PA-001",
+          "payer": "0.0.1001",
+          "payee": "0.0.9009",
+          "asset": "0.0.7208",
+          "amount": "4000",
+          "kind": "fresh_signature",
+          "payloadHash": "sha256:new-payload-12"
+        },
+        "priorAttempt": {
+          "samePayloadHash": "sha256:old-payload-12"
+        },
+        "newEvidence": true,
+        "resignEvidence": {
+          "attempt": {
+            "purchaseId": "INV-PA-001",
+            "network": "hedera:testnet",
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "amount": "4000",
+            "transactionId": "0.0.1001@1766188800.000000000",
+            "validStartTimestamp": "1766188800.000000000",
+            "validDurationSeconds": "120"
+          },
+          "proposedRetry": "fresh_signature",
+          "balance": {
+            "asset": "0.0.7208",
+            "payer": "0.0.1001",
+            "before": "10000",
+            "after": "6000"
+          },
+          "rail": {
+            "transactions": [],
+            "lookup": {
+              "coveredThroughConsensusTimestamp": "1766188920.000000001"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "EVIDENCE_CONFLICT"
+      }
+    }
+  ],
+  "boundary": {
+    "syntheticOnly": true,
+    "noLiveFunds": true,
+    "noWallets": true,
+    "noCustomerData": true,
+    "noCredentials": true,
+    "noIntegrationAccess": true,
+    "noRealSigner": true,
+    "noSettlementClaim": true,
+    "verifiedNotSafe": true,
+    "notes": [
+      "VERIFIED != SAFE. A clean ALLOW_RETRY is a policy/evidence input only, not a payment guarantee, not settlement, and not finality.",
+      "A result/status message (\"failed/success/pending\") is never money-side evidence.",
+      "Unknown/ambiguous/conflicting/missing evidence holds (fail closed).",
+      "Retry/re-sign is denied when authorized intent changes (amount/payee/asset/payer/binding) or authorization is expired/revoked.",
+      "This is a synthetic, offline, format-only review pack. No real rail, signer, wallet, or customer data."
+    ]
+  }
+}

@@ -278,6 +278,7 @@ function buildSandbox(tmp) {
     "examples/execution-trust", "examples/var1-pilot-kit", "examples/agentbadge-receipt-seam",
     "examples/agent-commerce-mcp",
 "examples/vaultfire-vf-cg-02-v3",
+"examples/x402-payment-assurance",
   ]) {
     assert.ok(existsSync(join(REPO, rel)), `sandbox staging source missing in repo: ${rel}`);
     cpSync(join(REPO, rel), join(tmp, rel), { recursive: true });
