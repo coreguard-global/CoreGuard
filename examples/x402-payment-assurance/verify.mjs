@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { evaluateResignEvidence } from '../../packages/x402/resign-evidence.mjs';
+import { verifyPinnedManifest, issueDecisionReceipt, digestObject } from '../../packages/payment-assurance/index.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -10,25 +11,9 @@ function sha256(buf) { return 'sha256:' + crypto.createHash('sha256').update(buf
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
 function nonEmptyStr(v) { return typeof v === 'string' && v.length > 0; }
 
-function verifyManifestAndFiles(here = HERE) {
-  const manifestPath = path.join(here, 'manifest.json');
-  let manifestRaw, manifest;
-  try { manifestRaw = fs.readFileSync(manifestPath); manifest = JSON.parse(manifestRaw.toString('utf8')); }
-  catch { return { ok: false, errors: ['manifest missing or unreadable'], manifest: null, manifestSha256: null }; }
-  const errors = [];
-  const manifestSha256 = sha256(manifestRaw);
-  const files = manifest?.files;
-  if (!files || typeof files !== 'object') return { ok: false, errors: ['manifest.files missing'], manifest, manifestSha256 };
-  for (const [name, expected] of Object.entries(files)) {
-    if (typeof name !== 'string' || name.includes('..') || path.isAbsolute(name) || name.includes('/') || name.includes('\\')) {
-      errors.push(`invalid manifest entry name: ${name}`); continue;
-    }
-    let actual;
-    try { actual = sha256(fs.readFileSync(path.join(here, name))); }
-    catch { errors.push(`missing/unreadable file: ${name}`); continue; }
-    if (actual !== expected) errors.push(`file hash mismatch: ${name}`);
-  }
-  return { ok: errors.length === 0, errors, manifest, manifestSha256 };
+function verifyManifestAndFiles(here = HERE, expectedManifestSha256 = null) {
+  const r = verifyPinnedManifest({ dir: here, expectedManifestSha256 });
+  return { ok: r.ok, errors: r.errors, manifest: r.manifest ?? null, manifestSha256: r.manifestSha256, reason: r.reason };
 }
 
 function validNewEvidence(ev, now) {
@@ -134,7 +119,8 @@ export function evaluateCase(testCase) {
 export function verifyBundle(bundle, here = HERE) {
   const errors = [];
   const caseResults = [];
-  const integrity = verifyManifestAndFiles(here);
+  const expectedManifestSha256 = bundle?.publicContext?.expectedManifestSha256 ?? null;
+  const integrity = verifyManifestAndFiles(here, expectedManifestSha256);
   if (!integrity.ok) for (const e of integrity.errors) errors.push('integrity: ' + e);
   if (bundle?.schema !== 'coreguard.payment-assurance.v1.bundle/1') errors.push('bad schema');
   if (bundle?.synthetic !== true) errors.push('synthetic must be true');
@@ -156,7 +142,10 @@ export function verifyBundle(bundle, here = HERE) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const argIdx = process.argv.indexOf('--expected-manifest-sha256');
+  const expectedManifestSha256 = argIdx >= 0 ? process.argv[argIdx + 1] : null;
   const bundle = JSON.parse(fs.readFileSync(path.join(HERE, 'bundle.json'), 'utf8'));
+  if (expectedManifestSha256) bundle.publicContext = { ...(bundle.publicContext||{}), expectedManifestSha256 };
   const r = verifyBundle(bundle, HERE);
   for (const c of r.caseResults) {
     const mark = c.ok ? 'OK' : 'FAIL';
@@ -164,6 +153,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`${mark} ${c.id} -> computed=${c.computed.decision}/${c.computed.reason}${eng} expected=${c.expected.decision}/${c.expected.reason}`);
   }
   if (!r.ok) { console.error('PAYMENT-ASSURANCE: FAIL'); for (const e of r.errors) console.error(' - '+e); process.exit(1); }
+  const receipt = issueDecisionReceipt({
+    evaluationTime: bundle?.publicContext?.evaluationTime ?? null,
+    caseId: 'bundle',
+    decision: 'PACK_VERIFIED',
+    reason: 'ALL_CASES_COMPUTED',
+    inputDigest: digestObject({ schema: bundle?.schema, caseCount: r.caseCount, cases: bundle?.cases?.map(c=>({id:c.id, expected:c.expected})) }),
+    evidenceDigests: (bundle?.cases||[]).map(c => digestObject(c.inputs)),
+    manifestSha256: r.manifestSha256,
+    notes: ['Synthetic/offline review pack receipt. Not a payment guarantee.']
+  });
   console.log(`PAYMENT-ASSURANCE: OK (${r.caseCount} cases, decision computed independently from inputs + money-side evidence)`);
   console.log(`Manifest SHA-256: ${r.manifestSha256}`);
+  console.log(`Receipt digest: ${receipt.receiptDigest}`);
 }
