@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 
 import { deriveObservationViews } from "../../packages/x402/two-authorities-observations.mjs";
 
+const PYTHON = process.platform === "win32" ? "python" : "python3";
+
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PACKET = join(REPO, "spec", "x402-two-authorities-observations-v0.1.json");
 const V01_PACKET = join(REPO, "spec", "x402-two-authorities-v0.1.json");
@@ -46,7 +48,7 @@ test("x402 two authorities observations v0.1: frozen packet runs 17/17 with byte
   assert.match(packet.claimBoundary, /VERIFIED != SAFE, PASS != SAFE/);
 
   const nodeRun = run(process.execPath, [NODE_LEG, "--packet", PACKET]);
-  const pyRun = run("python3", [PY_LEG, "--packet", PACKET]);
+  const pyRun = run(PYTHON, [PY_LEG, "--packet", PACKET]);
   assert.equal(nodeRun.status, 0, nodeRun.stdout + nodeRun.stderr);
   assert.equal(pyRun.status, 0, pyRun.stdout + pyRun.stderr);
   assert.equal(nodeRun.stdout, pyRun.stdout, "Node and Python must print identical bytes");
@@ -222,7 +224,7 @@ test("x402 two authorities observations v0.1: mutated expectation fails identica
   writeFileSync(badPath, JSON.stringify(mutated, null, 2) + "\n");
 
   const nodeRun = run(process.execPath, [NODE_LEG, "--packet", badPath]);
-  const pyRun = run("python3", [PY_LEG, "--packet", badPath]);
+  const pyRun = run(PYTHON, [PY_LEG, "--packet", badPath]);
   assert.equal(nodeRun.status, 1);
   assert.equal(pyRun.status, 1);
   assert.equal(nodeRun.stdout, pyRun.stdout, "both legs must report the same mismatch bytes");
@@ -375,11 +377,11 @@ test("x402 two authorities observations v0.1: mutated expectation fails identica
 
   for (const [cmd, args] of [
     [process.execPath, [NODE_LEG, "--packet"]],
-    ["python3", [PY_LEG, "--packet"]],
+    [PYTHON, [PY_LEG, "--packet"]],
     [process.execPath, [NODE_LEG, "--bogus"]],
-    ["python3", [PY_LEG, "--bogus"]],
+    [PYTHON, [PY_LEG, "--bogus"]],
     [process.execPath, [NODE_LEG, "--packet", join(work, "missing.json")]],
-    ["python3", [PY_LEG, "--packet", join(work, "missing.json")]],
+    [PYTHON, [PY_LEG, "--packet", join(work, "missing.json")]],
   ]) {
     const result = run(cmd, args);
     assert.equal(result.status, 2, `${cmd} ${args.join(" ")}: ${result.stdout}${result.stderr}`);
@@ -498,7 +500,7 @@ test("x402 two authorities observations v0.1: malformed and edge shapes stay ali
   const placeholderPath = join(work, "edge-placeholder.json");
   writeFileSync(placeholderPath, JSON.stringify(packet, null, 2) + "\n");
   const placeholderNode = run(process.execPath, [NODE_LEG, "--packet", placeholderPath]);
-  const placeholderPy = run("python3", [PY_LEG, "--packet", placeholderPath]);
+  const placeholderPy = run(PYTHON, [PY_LEG, "--packet", placeholderPath]);
   assert.equal(placeholderNode.status, 1);
   assert.equal(placeholderPy.status, 1);
   assert.equal(placeholderNode.stdout, placeholderPy.stdout, "placeholder pass must print identical bytes");
@@ -521,7 +523,7 @@ test("x402 two authorities observations v0.1: malformed and edge shapes stay ali
   const filledPath = join(work, "edge-filled.json");
   writeFileSync(filledPath, filledText);
   const nodeRun = run(process.execPath, [NODE_LEG, "--packet", filledPath]);
-  const pyRun = run("python3", [PY_LEG, "--packet", filledPath]);
+  const pyRun = run(PYTHON, [PY_LEG, "--packet", filledPath]);
   assert.equal(nodeRun.signal, null);
   assert.equal(pyRun.signal, null);
   assert.doesNotMatch(nodeRun.stderr, /Error/);
