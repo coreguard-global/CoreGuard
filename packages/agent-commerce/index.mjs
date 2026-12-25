@@ -488,3 +488,13 @@ export {
   verifyGrantFirstSeen,
   selfCheck as firstSeenSelfCheck,
 } from "./first-seen.mjs";
+
+// CG-SPLIT/1 — split-aware execution echo: a total can match while the split
+// underneath drifts. Checks the split, the settlement mode, and the forwarded
+// second hop, offline and fail-closed.
+export {
+  SETTLEMENT_SPLIT_SPEC,
+  SPLIT_VERDICTS,
+  SPLIT_CODES,
+  verifySettlementSplit,
+} from "./settlement-split.mjs";

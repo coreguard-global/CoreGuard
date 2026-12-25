@@ -1385,3 +1385,109 @@ export declare function firstSeenSelfCheck(): Readonly<{
   checks: ReadonlyArray<{ id: string; pass: boolean }>;
   boundary: string;
 }>;
+
+// ---------------------------------------------------------------------------
+// CG-SPLIT/1 — split-aware execution echo: the total can match while the split
+// underneath drifts. Verifies the split, settlement mode, and forwarded second
+// hop; offline, deterministic, fail-closed.
+// ---------------------------------------------------------------------------
+
+export const SETTLEMENT_SPLIT_SPEC: "CG-SPLIT/1";
+
+export const SPLIT_VERDICTS: Readonly<{
+  VERIFIED: "VERIFIED";
+  INCOMPLETE: "INCOMPLETE";
+  FAILED: "FAILED";
+  INVALID: "INVALID";
+}>;
+
+export const SPLIT_CODES: Readonly<{
+  MALFORMED_SPLIT: "MALFORMED_SPLIT";
+  TOTAL_DRIFT: "TOTAL_DRIFT";
+  CURRENCY_DRIFT: "CURRENCY_DRIFT";
+  SELLER_NET_DRIFT: "SELLER_NET_DRIFT";
+  PLATFORM_FEE_DRIFT: "PLATFORM_FEE_DRIFT";
+  MODE_DRIFT: "MODE_DRIFT";
+  ALLOCATION_SUM_MISMATCH: "ALLOCATION_SUM_MISMATCH";
+  ALLOCATION_DRIFT: "ALLOCATION_DRIFT";
+  ALLOCATION_NOT_SETTLED: "ALLOCATION_NOT_SETTLED";
+  OBLIGATION_OUTSTANDING: "OBLIGATION_OUTSTANDING";
+  SECOND_HOP_LINK_MISSING: "SECOND_HOP_LINK_MISSING";
+  SECOND_HOP_LINK_MISMATCH: "SECOND_HOP_LINK_MISMATCH";
+  SECOND_HOP_AMOUNT_DRIFT: "SECOND_HOP_AMOUNT_DRIFT";
+  SECOND_HOP_TIME_ORDER: "SECOND_HOP_TIME_ORDER";
+  SECOND_HOP_VERIFIED: "SECOND_HOP_VERIFIED";
+}>;
+
+export type SettlementSplitVerdict = "VERIFIED" | "INCOMPLETE" | "FAILED" | "INVALID";
+export type SettlementMode = "ATOMIC" | "FORWARDED";
+export type SettlementAllocationRole = "SELLER" | "PLATFORM";
+
+export interface SettlementApproved {
+  sellerId: string;
+  platformId: string;
+  totalCents: number;
+  currency: string;
+  sellerNetCents: number;
+  platformFeeCents: number;
+  settlementMode: SettlementMode;
+}
+
+export interface SettlementAllocation {
+  partyId: string;
+  role: SettlementAllocationRole;
+  amountCents: number;
+  outcome: "SETTLED" | "FORWARDED";
+}
+
+export interface SettlementForwarded {
+  amountCents: number;
+  dueAt: string;
+  secondHopReceiptId?: string;
+}
+
+export interface SettlementExecution {
+  firstHopReceiptId: string;
+  executedAt: string;
+  totalCents: number;
+  currency: string;
+  sellerNetCents: number;
+  platformFeeCents: number;
+  settlementMode: SettlementMode;
+  allocations: SettlementAllocation[];
+  forwarded?: SettlementForwarded;
+}
+
+export interface SettlementSecondHop {
+  receiptId: string;
+  follows: string;
+  amountCents: number;
+  settledAt: string;
+}
+
+export interface SettlementSplitInput {
+  approved: SettlementApproved;
+  execution: SettlementExecution;
+  secondHop?: SettlementSecondHop | null;
+}
+
+export interface SettlementSplitResult {
+  spec: "CG-SPLIT/1";
+  verdict: SettlementSplitVerdict;
+  ok: boolean;
+  codes: string[];
+  malformed?: string[];
+  allocationSumCents?: number;
+  settlementMode?: SettlementMode;
+  obligationAgeMs?: number;
+  obligationAgeSeconds?: number;
+  dueAt?: string;
+  overdue?: boolean;
+  secondHopSettledAt?: string;
+  secondHopPendingAtNow?: boolean;
+}
+
+export declare function verifySettlementSplit(
+  input: SettlementSplitInput,
+  options?: { now?: string },
+): SettlementSplitResult;
