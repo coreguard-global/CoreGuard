@@ -206,7 +206,7 @@ claim of world novelty.
 - **DEX integration example (TESTNET/OFFLINE VERIFIED, example):** `examples/stellar-dex-integration/` — Soroban swap calls gated by DEX-GATE/1 and DDE/1 fail-closed escrow (`verify-offline.mjs`, `run-dex-swap.mjs`, tests).
 
 ### Core DAO (chain 1116 — evidence-registry proofs)
-- **Invariant + fuzz proofs (SHIPPED / CI-measured):** Foundry invariant suite and fuzz properties over the Evidence Registry with deterministic seed/config (`foundry.toml`); invariants run as the test contract's own actions; CI runs `forge test --match-path "test/contract/*invariant*"`. **44/44 Foundry tests pass** (pinned to `forge` output per STATUS). Live Core Mainnet anchors (V1/V2, Gate 4.1 commit) remain as recorded in `docs/STATUS.md`; no new broadcast claimed.
+- **Invariant + fuzz proofs (SHIPPED / CI-measured):** Foundry invariant suite and fuzz properties over the Evidence Registry with deterministic seed/config (`foundry.toml`); invariants run as the test contract's own actions; CI runs `forge test --match-path "test/contract/*invariant*"`. **65/65 Foundry tests pass** (pinned to `forge` output per STATUS). Live Core Mainnet anchors (V1/V2, Gate 4.1 commit) remain as recorded in `docs/STATUS.md`; no new broadcast claimed.
 
 ### Pi Network (cross-network, honesty-preserved)
 - **PREPARED / DRY_RUN / PLAN_ONLY (unchanged):** Pi Network docs/killer-features/Trinity surfaces kept consistent with the measured snapshot and cross-network truth table; no Pi mainnet TX/anchor verified, no live integration, no customer, no revenue claimed in this cycle.
