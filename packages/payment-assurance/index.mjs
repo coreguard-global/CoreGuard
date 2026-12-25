@@ -300,3 +300,9 @@ export function verifyReceiptEd25519(signedReceipt, { trustRegistry, now } = {})
   try { ok = cryptoVerify(null, payload, rk.key.publicKeyPem, Buffer.from(signature.value, 'base64')); } catch { ok = false; }
   return ok ? { ok: true, reason: 'OK', keyId: signature.keyId } : { ok: false, reason: 'RECEIPT_SIGNATURE_INVALID' };
 }
+
+
+// Reference controls (Phase 8 / evidence-first hardening)
+export * from './evidence-contract.mjs';
+export * from './assurance-controls.mjs';
+export * from './replay-cas.mjs';
