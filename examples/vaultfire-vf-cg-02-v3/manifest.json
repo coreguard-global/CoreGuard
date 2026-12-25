@@ -1,0 +1,14 @@
+{
+  "schema": "coreguard.vf-cg-02.v3.manifest/1",
+  "fixture": "VF-CG-02-v3",
+  "synthetic": true,
+  "note": "SHA-256 over raw published file bytes as stored (no reformatting). The immutable public commit is the git commit that adds these files.",
+  "files": {
+    "README.md": "sha256:c88f029d780af24241ff07575320edcc8d13e3fc7bf2c210e5b94f71d0eddc4a",
+    "wire-format-v3.schema.json": "sha256:ed48d3187f43a103cd514773104bb0bfa3a5d5abc1d0696606470163231edc12",
+    "authority-status.json": "sha256:cc735192d8869f7ae6c69fbe2530db74262c755c75185d78663d2d638bc879f1",
+    "bundle.json": "sha256:26e64e1c3782b0ba329fb13839e29733f869e82cb451ebb3cef4ff4db19d68d3",
+    "verify.mjs": "sha256:03a41fe769dc32123e92a1f2ce43ce1481131b4c5641126a01f7363ef8e5bd49",
+    "build.mjs": "sha256:2d1aa4cd7768805260375eb2f705cc674181031292c38f53a65daae34a490bcd"
+  }
+}
