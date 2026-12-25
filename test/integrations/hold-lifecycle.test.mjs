@@ -794,6 +794,192 @@ test("hold lifecycle: key ids and key-change approval fields are validated", () 
   assert.throws(() => approval(owner.privateKey, {
     action: "RELEASE", role: "OWNER", holdId: "hold_x", actorId: "owner-1", reason: "r",
   }), /role/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "BIND_IDENTITY", holdId: "hold_x", actorId: "owner-1", reason: "r",
+  }), /role/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "BIND_IDENTITY", role: "OWNER", newPublicKey: owner.publicKeyPem, holdId: "hold_x", actorId: "owner-1", reason: "r",
+  }), /newPublicKey/);
+});
+
+test("hold lifecycle: existing hold binds identity later with signed approval and attester claim", () => {
+  const attester = newKey();
+  const owner = newKey();
+  const backup = newKey();
+  const lifecycle = createHoldLifecycle({
+    now: () => APPROVAL_NOW,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+  });
+  const created = lifecycle.createHold({
+    jobId: "job-bind-later", amountCents: 100, ownerId: "owner-1", backupOwnerId: "owner-2",
+    ownerPublicKey: owner.publicKeyPem, backupOwnerPublicKey: backup.publicKeyPem,
+    expiresAt: APPROVAL_EXPIRES, escalationAt: APPROVAL_EXPIRES, applicationId: "app-1",
+  });
+  assert.equal(created.ok, true);
+  assert.equal(lifecycle.getHold(created.holdId).identityScheme, "UNBOUND");
+  const reason = "bind identity";
+  const bindClaim = (role, key, subjectId) => signIdentityClaim({
+    attesterId: "idp-1",
+    actorId: role === "OWNER" ? "owner-1" : "owner-2",
+    role,
+    subjectId,
+    publicKey: key.publicKeyPem,
+    provider: role === "OWNER" ? "webauthn" : "oidc-sso",
+    assurance: "ATTESTED",
+    evidenceDigest: `sha256:evidence-${role.toLowerCase()}`,
+    holdId: created.holdId,
+    issuedAt: APPROVAL_NOW,
+    expiresAt: APPROVAL_EXPIRES,
+    privateKey: attester.privateKey,
+  });
+  const ownerBind = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId,
+    role: "OWNER",
+    claim: bindClaim("OWNER", owner, "sub-alice"),
+    authority: approval(owner.privateKey, {
+      action: "BIND_IDENTITY", role: "OWNER", holdId: created.holdId, actorId: "owner-1", reason,
+    }),
+    reason,
+  });
+  assert.equal(ownerBind.ok, true);
+  assert.equal(ownerBind.role, "OWNER");
+  assert.equal(ownerBind.subjectId, "sub-alice");
+  assert.equal(ownerBind.keyId, holdKeyId(owner.publicKeyPem));
+  const hold = lifecycle.getHold(created.holdId);
+  assert.equal(hold.identityScheme, HOLD_IDENTITY_SCHEME);
+  assert.equal(hold.identityBindings.OWNER.status, "VERIFIED");
+  assert.equal(hold.identityBindings.BACKUP.status, "UNBOUND");
+  assert.equal(hold.identityEvents.length, 1);
+  assert.equal(hold.identityEvents[0].action, "BIND_IDENTITY");
+  assert.equal(hold.identityEvents[0].approvalDigest, holdApprovalDigest({
+    action: "BIND_IDENTITY", holdId: created.holdId, actorId: "owner-1",
+    keyId: holdKeyId(owner.publicKeyPem), role: "OWNER", reason,
+    issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES,
+  }));
+
+  const unboundBackupRelease = lifecycle.releaseHold({
+    holdId: created.holdId, reason: "backup approved",
+    authority: approval(backup.privateKey, {
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-2", reason: "backup approved",
+    }),
+  });
+  assert.equal(unboundBackupRelease.ok, false);
+  assert.equal(unboundBackupRelease.code, "HOLD_IDENTITY_UNVERIFIED");
+  const backupBind = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId,
+    role: "BACKUP",
+    claim: bindClaim("BACKUP", backup, "sub-bob"),
+    authority: approval(backup.privateKey, {
+      action: "BIND_IDENTITY", role: "BACKUP", holdId: created.holdId, actorId: "owner-2", reason,
+    }),
+    reason,
+  });
+  assert.equal(backupBind.ok, true);
+  assert.equal(backupBind.subjectId, "sub-bob");
+  const backupRelease = lifecycle.releaseHold({
+    holdId: created.holdId, reason: "backup approved",
+    authority: approval(backup.privateKey, {
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-2", reason: "backup approved",
+    }),
+  });
+  assert.equal(backupRelease.ok, true);
+  assert.equal(backupRelease.state, "RELEASED");
+});
+
+test("hold lifecycle: binding identity later fails closed on bad proof or duplicate human", () => {
+  const attester = newKey();
+  const stranger = newKey();
+  const owner = newKey();
+  const backup = newKey();
+  const other = newKey();
+  const lifecycle = createHoldLifecycle({
+    now: () => APPROVAL_NOW,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+  });
+  const created = lifecycle.createHold({
+    jobId: "job-bind-fail", amountCents: 100, ownerId: "owner-1", backupOwnerId: "owner-2",
+    ownerPublicKey: owner.publicKeyPem, backupOwnerPublicKey: backup.publicKeyPem,
+    expiresAt: APPROVAL_EXPIRES, escalationAt: APPROVAL_EXPIRES,
+  });
+  const reason = "bind identity";
+  const claimFor = (fields = {}) => signIdentityClaim({
+    attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
+    publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
+    evidenceDigest: "sha256:evidence-owner", holdId: created.holdId,
+    issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
+    ...fields,
+  });
+  const bindAuth = (key, fields = {}) => approval(key.privateKey, {
+    action: "BIND_IDENTITY", role: "OWNER", holdId: created.holdId, actorId: "owner-1", reason, ...fields,
+  });
+  const unsigned = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", claim: claimFor(), authority: { actorId: "owner-1", documented: true }, reason,
+  });
+  assert.equal(unsigned.ok, false);
+  assert.equal(unsigned.code, "UNDOCUMENTED_AUTHORITY");
+  const noClaim = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", authority: bindAuth(owner), reason,
+  });
+  assert.equal(noClaim.ok, false);
+  assert.equal(noClaim.code, "INVALID_IDENTITY_ATTESTATION");
+  const wrongSigner = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", claim: claimFor(),
+    authority: bindAuth(backup, { actorId: "owner-2" }), reason,
+  });
+  assert.equal(wrongSigner.ok, false);
+  assert.equal(wrongSigner.code, "UNAUTHORIZED_ACTOR");
+  const wrongKeyClaim = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER",
+    claim: claimFor({ publicKey: other.publicKeyPem }), authority: bindAuth(owner), reason,
+  });
+  assert.equal(wrongKeyClaim.ok, false);
+  assert.equal(wrongKeyClaim.code, "IDENTITY_KEY_MISMATCH");
+  const requestBoundClaim = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER",
+    claim: signIdentityClaim({
+      attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
+      publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
+      evidenceDigest: "sha256:evidence-owner", requestDigest: holdRequestDigest(identityRequest(owner, backup)),
+      issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
+    }),
+    authority: bindAuth(owner), reason,
+  });
+  assert.equal(requestBoundClaim.ok, false);
+  assert.equal(requestBoundClaim.code, "INVALID_IDENTITY_ATTESTATION");
+
+  const bound = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", claim: claimFor(), authority: bindAuth(owner), reason,
+  });
+  assert.equal(bound.ok, true);
+  const again = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", claim: claimFor({ subjectId: "sub-alice-2" }), authority: bindAuth(owner), reason,
+  });
+  assert.equal(again.ok, false);
+  assert.equal(again.code, "IDENTITY_BINDING_ALREADY_VERIFIED");
+  const duplicateHuman = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "BACKUP",
+    claim: claimFor({ role: "BACKUP", actorId: "owner-2", publicKey: backup.publicKeyPem, subjectId: "sub-alice" }),
+    authority: bindAuth(backup, { role: "BACKUP", actorId: "owner-2" }), reason,
+  });
+  assert.equal(duplicateHuman.ok, false);
+  assert.equal(duplicateHuman.code, "DUPLICATE_IDENTITY_SUBJECT");
+  const invalidRole = lifecycle.bindAuthorityIdentity({
+    holdId: created.holdId, role: "ADMIN", claim: claimFor(), authority: bindAuth(owner), reason,
+  });
+  assert.equal(invalidRole.ok, false);
+  assert.equal(invalidRole.code, "INVALID_AUTHORITY_ROLE");
+  const unconfigured = lifecycle.createHold({
+    jobId: "job-bind-nokey", amountCents: 100, ownerId: "owner-1",
+    ownerPublicKey: owner.publicKeyPem, expiresAt: APPROVAL_EXPIRES,
+  });
+  const noBackupKey = lifecycle.bindAuthorityIdentity({
+    holdId: unconfigured.holdId, role: "BACKUP", claim: claimFor({ role: "BACKUP", actorId: "owner-2", publicKey: backup.publicKeyPem }),
+    authority: bindAuth(backup, { role: "BACKUP", actorId: "owner-2", holdId: unconfigured.holdId }),
+    reason,
+  });
+  assert.equal(noBackupKey.ok, false);
+  assert.equal(noBackupKey.code, "HOLD_AUTHORITY_UNCONFIGURED");
+  assert.equal(lifecycle.getHold(created.holdId).identityBindings.OWNER.status, "VERIFIED");
 });
 
 function identityRequest(owner, backup, overrides = {}) {
