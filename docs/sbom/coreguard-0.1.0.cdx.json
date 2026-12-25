@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:76b71079-7f06-1499-62d4-0e1e40e6d928",
+  "serialNumber": "urn:uuid:87b0bc3e-ab9b-762d-571b-efbf49d8554a",
   "version": 1,
   "metadata": {
     "tools": [
@@ -199,6 +199,12 @@
           }
         }
       ]
+    },
+    {
+      "type": "library",
+      "name": "@coreguard/payment-assurance",
+      "version": "0.1.0",
+      "purl": "pkg:npm/%40coreguard/payment-assurance@0.1.0"
     },
     {
       "type": "library",
