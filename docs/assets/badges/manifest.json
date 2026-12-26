@@ -1,14 +1,14 @@
 {
   "schema": "CG-BADGES/1",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-26T13:15:54.623Z",
-  "gitCommit": "d1a3fcffcd7df4d1e5aee3c120b6e42f11fb94c5",
+  "measuredAtUtc": "2026-12-26T13:21:35Z",
+  "gitCommit": "683c6e899e14421c6c0c3c0cbac008f7cc7ecd0c",
   "badges": [
     {
       "id": "tests",
       "file": "state-tests.svg",
       "label": "tests",
-      "value": "2849 passing",
+      "value": "2854 passing",
       "source": "docs/state-snapshot.json#testsTotal"
     },
     {
