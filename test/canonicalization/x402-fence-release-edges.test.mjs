@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const PYTHON = process.platform === "win32" ? "python" : "python3";
+
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const NODE_LEG = join(REPO, "scripts", "x402-fence-release-edges-prereg.mjs");
 const PY_LEG = join(REPO, "implementations", "python", "x402_fence_release_edges_prereg.py");
@@ -42,7 +44,7 @@ test("x402 fence-release edges: four frozen cases pass on Node and Python with b
   assert.deepEqual(packet.cases.map((c) => c.id), CASE_IDS);
 
   const node = runJson(process.execPath, NODE_LEG);
-  const python = runJson("python3", PY_LEG);
+  const python = runJson(PYTHON, PY_LEG);
   assert.equal(node.status, 0, node.stdout + node.stderr);
   assert.equal(python.status, 0, python.stdout + python.stderr);
   assert.equal(node.stdout, python.stdout, "Node and Python must print identical bytes");
@@ -80,7 +82,7 @@ test("x402 fence-release edges: a mutated packet or case list is refused before 
   const p1 = join(work, "changed-expectation.json");
   writeFileSync(p1, JSON.stringify(changed, null, 2) + "\n");
   const n1 = runJson(process.execPath, NODE_LEG, ["--packet", p1]);
-  const y1 = runJson("python3", PY_LEG, ["--packet", p1]);
+  const y1 = runJson(PYTHON, PY_LEG, ["--packet", p1]);
   assert.equal(n1.status, 2);
   assert.match(n1.stderr, /packet digest mismatch/);
   assert.equal(y1.status, 2);
@@ -92,7 +94,7 @@ test("x402 fence-release edges: a mutated packet or case list is refused before 
   const p2 = join(work, "dropped-case.json");
   writeFileSync(p2, JSON.stringify(dropped, null, 2) + "\n");
   const n2 = runJson(process.execPath, NODE_LEG, ["--packet", p2]);
-  const y2 = runJson("python3", PY_LEG, ["--packet", p2]);
+  const y2 = runJson(PYTHON, PY_LEG, ["--packet", p2]);
   assert.equal(n2.status, 2);
   assert.match(n2.stderr, /packet digest mismatch/);
   assert.equal(y2.status, 2);
@@ -104,7 +106,7 @@ test("x402 fence-release edges: a mutated packet or case list is refused before 
   const p3 = join(work, "widened-scope.json");
   writeFileSync(p3, JSON.stringify(widened, null, 2) + "\n");
   const n3 = runJson(process.execPath, NODE_LEG, ["--packet", p3]);
-  const y3 = runJson("python3", PY_LEG, ["--packet", p3]);
+  const y3 = runJson(PYTHON, PY_LEG, ["--packet", p3]);
   assert.equal(n3.status, 2);
   assert.match(n3.stderr, /packet digest mismatch/);
   assert.equal(y3.status, 2);

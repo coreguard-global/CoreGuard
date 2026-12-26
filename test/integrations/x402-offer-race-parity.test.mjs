@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const PYTHON = process.platform === "win32" ? "python" : "python3";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const PACKET = join(ROOT, "spec/x402-identical-offer-v0.1.json");
 const NODE_SYNC = join(ROOT, "scripts/x402-offer-race-sync.mjs");
@@ -13,7 +15,7 @@ const NODE_PREREG = join(ROOT, "scripts/x402-offer-race-prereg.mjs");
 const PY_SYNC = join(ROOT, "implementations/python/x402_offer_race_sync.py");
 const PY_PREREG = join(ROOT, "implementations/python/x402_offer_race_prereg.py");
 
-const hasPython = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
+const hasPython = spawnSync(PYTHON, ["--version"], { encoding: "utf8" }).status === 0;
 const node = (script, args = []) => {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
@@ -22,10 +24,10 @@ const node = (script, args = []) => {
 const python = (script, args = []) => {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync("python3", [script, ...args], { cwd: ROOT, encoding: "utf8", env });
+  return spawnSync(PYTHON, [script, ...args], { cwd: ROOT, encoding: "utf8", env });
 };
 
-test("CG-X402-OFFER-RACE/1: the Node and Python sync links print byte-identical reports on the same packet", { skip: !hasPython && "python3 not installed" }, () => {
+test("CG-X402-OFFER-RACE/1: the Node and Python sync links print byte-identical reports on the same packet", { skip: !hasPython && "python/python3 not installed" }, () => {
   const a = node(NODE_SYNC, ["--json"]);
   const b = python(PY_SYNC, ["--json"]);
   assert.equal(a.status, 0, a.stderr);
@@ -53,7 +55,7 @@ test("CG-X402-OFFER-RACE/1: the Node and Python sync links print byte-identical 
   assert.equal(ta.stdout, tb.stdout, "Node and Python sync text must match byte for byte");
 });
 
-test("CG-X402-OFFER-RACE/1: the Node and Python prereg links print byte-identical reports on the same packet", { skip: !hasPython && "python3 not installed" }, () => {
+test("CG-X402-OFFER-RACE/1: the Node and Python prereg links print byte-identical reports on the same packet", { skip: !hasPython && "python/python3 not installed" }, () => {
   const a = node(NODE_PREREG, ["--json"]);
   const b = python(PY_PREREG, ["--json"]);
   assert.equal(a.status, 0, a.stderr);
@@ -82,7 +84,7 @@ test("CG-X402-OFFER-RACE/1: the Node and Python prereg links print byte-identica
   assert.equal(ta.stdout, tb.stdout, "Node and Python prereg text must match byte for byte");
 });
 
-test("CG-X402-OFFER-RACE/1: seals written by either runtime verify identically in both", { skip: !hasPython && "python3 not installed" }, () => {
+test("CG-X402-OFFER-RACE/1: seals written by either runtime verify identically in both", { skip: !hasPython && "python/python3 not installed" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "x402-offer-race-parity-"));
   try {
     const nodeSeal = join(dir, "node-seal.json");
@@ -120,7 +122,7 @@ test("CG-X402-OFFER-RACE/1: seals written by either runtime verify identically i
   }
 });
 
-test("CG-X402-OFFER-RACE/1: a tampered expectation fails both sync links identically", { skip: !hasPython && "python3 not installed" }, () => {
+test("CG-X402-OFFER-RACE/1: a tampered expectation fails both sync links identically", { skip: !hasPython && "python/python3 not installed" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "x402-offer-race-mutant-"));
   try {
     const doc = JSON.parse(readFileSync(PACKET, "utf8"));
@@ -145,8 +147,8 @@ test("CG-X402-OFFER-RACE/1: a tampered expectation fails both sync links identic
   }
 });
 
-test("the Python offer-race harness passes its own unit tests without network or third-party packages", { skip: !hasPython && "python3 not installed" }, () => {
-  const r = spawnSync("python3", [
+test("the Python offer-race harness passes its own unit tests without network or third-party packages", { skip: !hasPython && "python/python3 not installed" }, () => {
+  const r = spawnSync(PYTHON, [
     "-m", "unittest", "discover", "-s", "implementations/python",
     "-p", "test_x402_offer_race.py",
   ], { cwd: ROOT, encoding: "utf8" });
