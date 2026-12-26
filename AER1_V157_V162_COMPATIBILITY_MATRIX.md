@@ -1,4 +1,4 @@
-﻿# AER-1 v1.5.7 / v1.6.2 Compatibility Matrix
+# AER-1 v1.5.7 / v1.6.2 Compatibility Matrix
 
 ## Scope
 Worktree: C:\Users\dell\AppData\Local\Temp\opencode\coreguard-aer1-work

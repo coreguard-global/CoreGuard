@@ -1,4 +1,4 @@
-﻿# AER-1 Phase 1 Final Evidence (G-001 Closure)
+# AER-1 Phase 1 Final Evidence (G-001 Closure)
 
 ## Baseline
 - Worktree: C:\Users\dell\AppData\Local\Temp\opencode\coreguard-aer1-work

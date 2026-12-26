@@ -1,4 +1,4 @@
-﻿case,corpus_version,vector_or_fixture,expected_by_corpus,parser_observed,classification,notes
+case,corpus_version,vector_or_fixture,expected_by_corpus,parser_observed,classification,notes
 optional_inner_provenance,v1.6.2,base/test-vectors/valid/optional-inner-provenance.json,verified,verified,INTENTIONAL_VERSION_BEHAVIOR,"v1.6.2/draft-26: issuer_claims.provenance_class optional when inner member absent. Parser accepts."
 payload_omits_issuer_claims,v1.5.7,base/test-vectors/invalid/payload-omits-issuer-claims.json,invalid,verified,INTENTIONAL_VERSION_DELTA,"Same bytes/case as optional-inner-provenance. v1.5.7 corpus expects invalid; v1.6.2 makes it valid. CG-AER1/1 follows v1.6.2 semantics. Reported as named divergence (not hidden)."
 tampered_provenance,both,base/test-vectors/invalid/tampered-provenance.json,invalid,invalid,REGRESSION_GUARD,"Inner provenance present but mismatched must still fail."

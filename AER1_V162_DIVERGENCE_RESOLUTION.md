@@ -1,4 +1,4 @@
-﻿# AER-1 v1.6.2 Divergence Resolution (G-001)
+# AER-1 v1.6.2 Divergence Resolution (G-001)
 
 ## Baseline
 - Worktree: C:\Users\dell\AppData\Local\Temp\opencode\coreguard-aer1-work

@@ -1,4 +1,4 @@
-﻿# AER-1 Corpus Integrity Review
+# AER-1 Corpus Integrity Review
 
 ## Reviewed change
 - scripts/aer1-corpus.mjs schema-0.4 evaluation no longer hardcodes \ows.length === 21\.
