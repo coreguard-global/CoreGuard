@@ -50,21 +50,14 @@ test("the id-binding family matches every published pin", () => {
 
 test("the families this build does not judge are counted, not claimed", () => {
   const report = runCorpus(DEFAULT_CORPUS);
-  assert.ok(report.notEvaluatedVectors > 0);
-  assert.equal(report.notEvaluatedVectors, 84);
-  assert.ok(report.notEvaluated.every((f) => !EVALUATED_FAMILIES.includes(f.path)));
-  const families = new Set(report.notEvaluated.map((f) => f.family));
-  for (const expected of ["invalid", "valid", "chain-vectors-v07", "commitment-vectors"]) {
-    assert.ok(families.has(expected), `missing family ${expected}`);
-  }
-  for (const judged of ["merkle-vectors", "unicode-vectors", "anchor-vectors"]) {
-    assert.ok(!families.has(judged), `the ${judged} family is judged now, not not-checked`);
-  }
+  assert.equal(report.notEvaluatedVectors, 0);
+  assert.deepEqual(report.notEvaluated, []);
 });
 
 test("the newly judged families are replayed, not merely listed", () => {
   const report = runCorpus(DEFAULT_CORPUS);
   assert.equal(report.ok, true);
+  assert.deepEqual(report.accountingProblems, []);
   assert.deepEqual(
     report.alsoEvaluated.map((f) => [f.family, f.rows.length, f.rows.filter((r) => r.ok).length]),
     [
@@ -73,8 +66,18 @@ test("the newly judged families are replayed, not merely listed", () => {
       ["anchor", 8, 8],
       ["anchored", 6, 6],
       ["schema-0.4", 22, 22],
+      ["single-record-non-0.4", 36, 36],
+      ["invalid-profile", 1, 1],
+      ["chain-vectors", 7, 7],
+      ["chain-vectors-v07", 28, 28],
+      ["commitment-vectors", 8, 8],
+      ["workflow-merkle-seq-output-v1", 8, 8],
     ],
   );
+  // G-004A: invalid-profile path must exercise the profile resolver, not only parseAer1Record.
+  const invalidProfile = report.alsoEvaluated.find((f) => f.family === "invalid-profile");
+  assert.equal(invalidProfile.rows[0].profileOutcome, "verification_failed");
+  assert.equal(invalidProfile.rows[0].profileReason, "STRUCTURE_INVALID");
 });
 
 test("integrity has teeth: one flipped byte fails by path", () => {
@@ -97,6 +100,36 @@ test("integrity has teeth: one flipped byte fails by path", () => {
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
+});
+
+
+test("G-007: anchored records in valid/ are evaluated (no silent skip)", () => {
+  const report = runCorpus(DEFAULT_CORPUS);
+  const legacy = report.alsoEvaluated.find((f) => f.family === "single-record-non-0.4");
+  for (const name of ["legacy-real-2.json", "real-1-bare.json", "receipt-02.json", "receipt-03-live.json"]) {
+    const row = legacy.rows.find((r) => r.name === name);
+    assert.ok(row, `missing row for ${name}`);
+    assert.equal(row.ok, true, `${name} not ok`);
+    assert.equal(row.expected, "verified");
+    assert.equal(row.observed, "verified");
+  }
+  assert.equal(report.accountingProblems.length, 0);
+});
+
+test("G-007: accounting invariant reconciles discovered manifest entries (no silent omission)", () => {
+  const report = runCorpus(DEFAULT_CORPUS);
+  assert.deepEqual(report.accountingProblems, []);
+  // Every manifest file is either in a judged/evaluated family or explicitly notEvaluated.
+  const manifest = JSON.parse(readFileSync(join(DEFAULT_CORPUS, "corpus-index.json"), "utf8"));
+  const notEval = new Set(report.notEvaluated.map((f) => f.path));
+  // all 4 formerly-silent fixtures must be evaluated (not notEvaluated)
+  for (const name of ["legacy-real-2.json", "real-1-bare.json", "receipt-02.json", "receipt-03-live.json"]) {
+    const entry = manifest.files.find((f) => f.path.endsWith("/" + name));
+    assert.ok(entry, "manifest entry missing");
+    assert.equal(notEval.has(entry.path), false, `${name} must not be notEvaluated`);
+  }
+  // no silent omissions: notEvaluated + evaluated families cover manifest
+  assert.equal(report.ok, true);
 });
 
 test("an AER-1 schema this build does not implement is NOT_CHECKED, version named", () => {
