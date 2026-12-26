@@ -15,6 +15,12 @@ import json
 import os
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 from x402_offer_race import (
     OFFER_RACE_BOUNDARY,
     OFFER_RACE_CASES,

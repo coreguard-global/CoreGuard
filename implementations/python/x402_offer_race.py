@@ -16,6 +16,13 @@ import copy
 import json
 import math
 import time
+import sys
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
 
 from x402_idempotency import create_purchase_gate, intent_digest_of
 

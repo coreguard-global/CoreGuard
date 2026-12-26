@@ -26,6 +26,12 @@ import json
 import math
 import re
 import sys
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

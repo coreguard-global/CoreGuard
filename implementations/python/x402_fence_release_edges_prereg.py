@@ -22,6 +22,12 @@ import os
 import subprocess
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 from x402_idempotency import create_purchase_gate, intent_digest_of
 from x402_offer_race import (
     create_fence_memory_store,

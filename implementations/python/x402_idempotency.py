@@ -17,6 +17,12 @@ import json
 import re
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 SPEC = "CG-X402-IDEM/1"
 BOUNDARY = (
     "VERIFIED ≠ SAFE — no network, no signing, no settlement; "
