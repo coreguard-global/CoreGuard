@@ -40,8 +40,9 @@ test("0XCON Stripe contract-snapshot PoC reference (synthetic) produces expected
   // settled but NOT delivered yet => allow one-time delivery (settlement != delivery)
   assert.equal(byId["cs-08-settled-delivery-not-issued-allow-once"].decision, "ALLOW");
 
-  // no unjustified retry / no second charge
-  assert.ok(["HOLD","DENY"].includes(byId["cs-09-unjustified-retry-expired-auth"].decision));
+  // no unjustified retry / no second charge (deterministic)
+  assert.equal(byId["cs-09-unjustified-retry-expired-auth"].decision, "HOLD");
+  assert.equal(byId["cs-09-unjustified-retry-expired-auth"].reason, "HOLD_AUTHORIZATION_EXPIRED");
   assert.equal(byId["cs-10-settled-no-second-charge"].decision, "DENY");
 
   for (const row of summary) assert.equal(row.receiptVerified, true);
