@@ -142,10 +142,33 @@ function main() {
   const doc = JSON.parse(readFileSync(path, "utf8"));
   const out = runMatrix(doc);
   if (check) {
-    const pinned = new Map(doc.cases.map((c) => [c.name, c.expect ?? null]));
+    const pinned = new Map();
+    for (const c of doc.cases) {
+      if (pinned.has(c.name)) {
+        console.error(IDEMPOTENCY_SPEC + " MATRIX DRIFT: duplicate case " + c.name);
+        process.exitCode = 1;
+        return;
+      }
+      if (c.expect === undefined || c.expect === null) {
+        console.error(IDEMPOTENCY_SPEC + " MATRIX DRIFT: missing expectation for " + c.name);
+        process.exitCode = 1;
+        return;
+      }
+      pinned.set(c.name, c.expect);
+    }
+    if (out.cases.length !== pinned.size) {
+      console.error(IDEMPOTENCY_SPEC + " MATRIX DRIFT: case count mismatch");
+      process.exitCode = 1;
+      return;
+    }
     for (const item of out.cases) {
+      if (!pinned.has(item.name)) {
+        console.error(IDEMPOTENCY_SPEC + " MATRIX DRIFT: unexpected case " + item.name);
+        process.exitCode = 1;
+        return;
+      }
       const expected = pinned.get(item.name);
-      if (expected && canonicalJson(item.results) !== canonicalJson(expected)) {
+      if (canonicalJson(item.results) !== canonicalJson(expected)) {
         console.error(IDEMPOTENCY_SPEC + " MATRIX DRIFT: " + item.name);
         process.exitCode = 1;
         return;

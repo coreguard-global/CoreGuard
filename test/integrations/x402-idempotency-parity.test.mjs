@@ -6,16 +6,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const PYTHON = process.platform === "win32" ? "python" : "python3";
+
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const MATRIX = join(ROOT, "test/fixtures/x402/idempotency-matrix.json");
 const NODE_RUNNER = join(ROOT, "scripts/x402-matrix-run.mjs");
 const PYTHON_HARNESS = join(ROOT, "implementations/python/x402_idempotency.py");
 
-const hasPython = spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0;
+const hasPython = spawnSync(PYTHON, ["--version"], { encoding: "utf8" }).status === 0;
 const node = (args) => spawnSync("node", [NODE_RUNNER, ...args], { cwd: ROOT, encoding: "utf8" });
-const python = (args) => spawnSync("python3", [PYTHON_HARNESS, ...args], { cwd: ROOT, encoding: "utf8" });
+const python = (args) => spawnSync(PYTHON, [PYTHON_HARNESS, ...args], { cwd: ROOT, encoding: "utf8" });
 
-test("CG-X402-IDEM/1: the two harnesses produce byte-identical output on the same 14-case matrix", { skip: !hasPython && "python3 not installed" }, () => {
+test("CG-X402-IDEM/1: the two harnesses produce byte-identical output on the same 14-case matrix", { skip: !hasPython && "python/python3 not installed" }, () => {
   const a = node([MATRIX, "--check"]);
   const b = python(["--matrix", MATRIX, "--check"]);
   assert.equal(a.status, 0, a.stderr);
@@ -37,8 +39,8 @@ test("CG-X402-IDEM/1: the two harnesses produce byte-identical output on the sam
   assert.ok(codes.includes("RECEIPT_REPLAY"), "the return-the-original path must be in the matrix");
 });
 
-test("the Python harness passes its own unit tests without network or third-party packages", { skip: !hasPython && "python3 not installed" }, () => {
-  const r = spawnSync("python3", [
+test("the Python harness passes its own unit tests without network or third-party packages", { skip: !hasPython && "python/python3 not installed" }, () => {
+  const r = spawnSync(PYTHON, [
     "-m", "unittest", "discover", "-s", "implementations/python",
     "-p", "test_x402_idempotency.py",
   ], { cwd: ROOT, encoding: "utf8" });
@@ -47,7 +49,7 @@ test("the Python harness passes its own unit tests without network or third-part
   assert.match(r.stderr, /\bOK\b/);
 });
 
-test("the pinned matrix is not decorative: a tampered expectation fails both runners", { skip: !hasPython && "python3 not installed" }, () => {
+test("the pinned matrix is not decorative: a tampered expectation fails both runners", { skip: !hasPython && "python/python3 not installed" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "x402-parity-"));
   try {
     const doc = JSON.parse(readFileSync(MATRIX, "utf8"));
@@ -63,6 +65,21 @@ test("the pinned matrix is not decorative: a tampered expectation fails both run
     assert.equal(b.status, 1);
     assert.match(a.stderr, /MATRIX DRIFT: lapsed-read-matches-closed-write/);
     assert.match(b.stderr, /MATRIX DRIFT: lapsed-read-matches-closed-write/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the Node matrix runner --check fails closed when an expectation is missing", () => {
+  const dir = mkdtempSync(join(tmpdir(), "x402-parity-"));
+  try {
+    const doc = JSON.parse(readFileSync(MATRIX, "utf8"));
+    delete doc.cases[0].expect;
+    const path = join(dir, "missing-expect.json");
+    writeFileSync(path, JSON.stringify(doc));
+    const a = node([path, "--check"]);
+    assert.equal(a.status, 1);
+    assert.match(a.stderr, /MATRIX DRIFT: missing expectation for/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -10,6 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 function sha256(buf) { return 'sha256:' + crypto.createHash('sha256').update(buf).digest('hex'); }
 function isInt(n) { return Number.isInteger(n) && Number.isFinite(n); }
 function nonEmptyStr(v) { return typeof v === 'string' && v.length > 0; }
+function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 
 function verifyManifestAndFiles(here = HERE, expectedManifestSha256 = null, requirePin = false) {
   const r = verifyPinnedManifest({ dir: here, expectedManifestSha256, requirePin });
@@ -112,10 +113,15 @@ function evidenceDecision(input) {
 }
 
 export function evaluateCase(testCase) {
-  const input = testCase?.inputs ?? {};
-  const p = policyDecision(input);
-  if (p) return p;
-  return evidenceDecision(input);
+  // Fail closed on malformed input: an exception must never become an implicit allow.
+  try {
+    const input = (testCase && typeof testCase === 'object' && testCase.inputs && typeof testCase.inputs === 'object') ? testCase.inputs : {};
+    const p = policyDecision(input);
+    if (p) return p;
+    return evidenceDecision(input);
+  } catch {
+    return { decision: 'HOLD', reason: 'EVALUATION_ERROR' };
+  }
 }
 
 export function verifyBundle(bundle, here = HERE) {
@@ -129,14 +135,20 @@ export function verifyBundle(bundle, here = HERE) {
   if (bundle?.synthetic !== true) errors.push('synthetic must be true');
   const cases = Array.isArray(bundle?.cases) ? bundle.cases : [];
   const required = ['case-01-not-landed-fresh-auth-allow','case-02-unknown-outcome-hold','case-03-settled-confirmed-deny-retry','case-04-landed-failed-require-new-auth','case-05-result-text-success-not-evidence','case-06-rail-absent-short-coverage-hold','case-07-amount-mismatch-deny','case-08-payee-mismatch-deny','case-09-expired-authorization-deny','case-10-duplicate-no-new-evidence-hold','case-11-ambiguous-rail-hold','case-12-conflict-hold','case-13-expiry-boundary-deny','case-14-fresh-auth-missing-hold'];
-  const ids = cases.map(c=>c.id);
+  const ids = cases.map(c => isObj(c) ? c.id : undefined);
   for (const r of required) if (!ids.includes(r)) errors.push('missing '+r);
   for (const c of cases) {
+    const id = isObj(c) ? c.id : undefined;
+    if (!isObj(c) || typeof id !== 'string' || id === '') {
+      caseResults.push({ id: id ?? null, computed: null, expected: null, ok: false });
+      errors.push('malformed case entry');
+      continue;
+    }
     const computed = evaluateCase(c);
-    const expected = c.expected ?? {};
+    const expected = isObj(c.expected) ? c.expected : {};
     const ok = computed.decision === expected.decision && computed.reason === expected.reason;
-    caseResults.push({ id: c.id, computed, expected, ok });
-    if (!ok) errors.push(`${c.id}: computed ${computed.decision}/${computed.reason} != expected ${expected.decision}/${expected.reason}`);
+    caseResults.push({ id, computed, expected, ok });
+    if (!ok) errors.push(`${id}: computed ${computed.decision}/${computed.reason} != expected ${expected.decision}/${expected.reason}`);
   }
   const notes = bundle?.boundary?.notes || [];
   if (!notes.some(n=>/VERIFIED != SAFE/i.test(n))) errors.push('boundary must state VERIFIED != SAFE');

@@ -88,68 +88,82 @@ const FAIL = "FAIL";
  * @returns {Array<{check,result,detail}>}
  */
 export function deriveRpcBindings(receipt, snapshot = {}) {
+  // Fail closed on a malformed snapshot instead of throwing or reporting PASS.
+  if (snapshot === null || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    return ["CHAIN_ID_BINDING", "TX_BINDING", "RECEIPT_BINDING", "BLOCK_BINDING"].map((check) => ({
+      check,
+      result: FAIL,
+      detail: "RPC snapshot is not an object",
+    }));
+  }
+  const r = receipt && typeof receipt === "object" && !Array.isArray(receipt) ? receipt : {};
+  const safeUint = (value) => {
+    try { return canonicalUintString(value); } catch { return null; }
+  };
+  const lower = (value) => (typeof value === "string" && value.length > 0 ? value.toLowerCase() : null);
   const checks = [];
 
   const chainId = snapshot.chainId;
-  checks.push(
-    chainId === undefined
-      ? { check: "CHAIN_ID_BINDING", result: NOT_RUN, detail: "chainId not queried (optional binding)" }
-      : chainId === null
-        ? { check: "CHAIN_ID_BINDING", result: FAIL, detail: "chainId not returned by RPC" }
-        : canonicalUintString(chainId) === canonicalUintString(receipt.chainId || "0")
-          ? { check: "CHAIN_ID_BINDING", result: PASS, detail: "RPC chainId matches receipt chainId" }
-          : {
-              check: "CHAIN_ID_BINDING",
-              result: FAIL,
-              detail: `RPC chainId ${chainId} does not match receipt chainId ${receipt.chainId}`,
-            }
-  );
+  if (chainId === undefined) {
+    checks.push({ check: "CHAIN_ID_BINDING", result: NOT_RUN, detail: "chainId not queried (optional binding)" });
+  } else if (chainId === null) {
+    checks.push({ check: "CHAIN_ID_BINDING", result: FAIL, detail: "chainId not returned by RPC" });
+  } else {
+    const got = safeUint(chainId);
+    const want = r.chainId === undefined || r.chainId === null || r.chainId === "" ? null : safeUint(r.chainId);
+    checks.push(
+      got !== null && want !== null && got === want
+        ? { check: "CHAIN_ID_BINDING", result: PASS, detail: "RPC chainId matches receipt chainId" }
+        : { check: "CHAIN_ID_BINDING", result: FAIL, detail: "RPC chainId is malformed or does not match receipt chainId" }
+    );
+  }
 
   const tx = snapshot.tx;
-  checks.push(
-    tx === undefined
-      ? { check: "TX_BINDING", result: NOT_RUN, detail: "transaction not queried (optional binding)" }
-      : tx === null
-        ? { check: "TX_BINDING", result: FAIL, detail: `transaction ${receipt.txHash} not found on chain` }
-        : (tx.hash || "").toLowerCase() === (receipt.txHash || "").toLowerCase()
-          ? { check: "TX_BINDING", result: PASS, detail: "RPC transaction hash matches receipt txHash" }
-          : {
-              check: "TX_BINDING",
-              result: FAIL,
-              detail: `RPC transaction ${tx.hash} does not match receipt txHash ${receipt.txHash}`,
-            }
-  );
+  if (tx === undefined) {
+    checks.push({ check: "TX_BINDING", result: NOT_RUN, detail: "transaction not queried (optional binding)" });
+  } else if (tx === null) {
+    checks.push({ check: "TX_BINDING", result: FAIL, detail: "transaction not found on chain" });
+  } else {
+    const got = tx && typeof tx === "object" && !Array.isArray(tx) ? lower(tx.hash) : null;
+    const want = lower(r.txHash);
+    checks.push(
+      got !== null && want !== null && got === want
+        ? { check: "TX_BINDING", result: PASS, detail: "RPC transaction hash matches receipt txHash" }
+        : { check: "TX_BINDING", result: FAIL, detail: "RPC transaction hash is malformed or does not match receipt txHash" }
+    );
+  }
 
   const log = snapshot.receiptLog;
-  checks.push(
-    log === undefined
-      ? { check: "RECEIPT_BINDING", result: NOT_RUN, detail: "receipt not queried (optional binding)" }
-      : log === null
-        ? { check: "RECEIPT_BINDING", result: FAIL, detail: `receipt for ${receipt.txHash} not found on chain` }
-        : (log.blockHash || "").toLowerCase() === (receipt.blockHash || "").toLowerCase() &&
-            canonicalUintString(log.blockNumber || "0x0") === canonicalUintString(receipt.blockNumber || "0x0")
-          ? { check: "RECEIPT_BINDING", result: PASS, detail: "RPC receipt blockHash+blockNumber matches receipt" }
-          : {
-              check: "RECEIPT_BINDING",
-              result: FAIL,
-              detail: "RPC receipt blockHash/blockNumber does not match receipt",
-            }
-  );
+  if (log === undefined) {
+    checks.push({ check: "RECEIPT_BINDING", result: NOT_RUN, detail: "receipt not queried (optional binding)" });
+  } else if (log === null) {
+    checks.push({ check: "RECEIPT_BINDING", result: FAIL, detail: "receipt not found on chain" });
+  } else {
+    const gotHash = log && typeof log === "object" && !Array.isArray(log) ? lower(log.blockHash) : null;
+    const wantHash = lower(r.blockHash);
+    const gotNum = log && typeof log === "object" && !Array.isArray(log) ? safeUint(log.blockNumber) : null;
+    const wantNum = r.blockNumber === undefined || r.blockNumber === null || r.blockNumber === "" ? null : safeUint(r.blockNumber);
+    checks.push(
+      gotHash !== null && wantHash !== null && gotHash === wantHash && gotNum !== null && wantNum !== null && gotNum === wantNum
+        ? { check: "RECEIPT_BINDING", result: PASS, detail: "RPC receipt blockHash+blockNumber matches receipt" }
+        : { check: "RECEIPT_BINDING", result: FAIL, detail: "RPC receipt blockHash/blockNumber is malformed or does not match receipt" }
+    );
+  }
 
   const block = snapshot.block;
-  checks.push(
-    block === undefined
-      ? { check: "BLOCK_BINDING", result: NOT_RUN, detail: "block not queried (optional binding)" }
-      : block === null
-        ? { check: "BLOCK_BINDING", result: FAIL, detail: `block ${receipt.blockNumber} not found on chain` }
-        : (block.hash || "").toLowerCase() === (receipt.blockHash || "").toLowerCase()
-          ? { check: "BLOCK_BINDING", result: PASS, detail: "RPC block hash matches receipt blockHash" }
-          : {
-              check: "BLOCK_BINDING",
-              result: FAIL,
-              detail: `RPC block ${block.hash} does not match receipt blockHash ${receipt.blockHash}`,
-            }
-  );
+  if (block === undefined) {
+    checks.push({ check: "BLOCK_BINDING", result: NOT_RUN, detail: "block not queried (optional binding)" });
+  } else if (block === null) {
+    checks.push({ check: "BLOCK_BINDING", result: FAIL, detail: "block not found on chain" });
+  } else {
+    const got = block && typeof block === "object" && !Array.isArray(block) ? lower(block.hash) : null;
+    const want = lower(r.blockHash);
+    checks.push(
+      got !== null && want !== null && got === want
+        ? { check: "BLOCK_BINDING", result: PASS, detail: "RPC block hash matches receipt blockHash" }
+        : { check: "BLOCK_BINDING", result: FAIL, detail: "RPC block hash is malformed or does not match receipt blockHash" }
+    );
+  }
 
   return checks;
 }
@@ -188,12 +202,14 @@ export async function runVerification({
   const verdict = evaluateCheckVerdict(claimedLevel, verified);
 
   // DERIVED — independent recomputation (surfaces commitments only).
+  // Malformed bodies must not crash the report; engine checks already recorded FAIL.
+  const safeDerive = async (fn) => { try { return await fn(); } catch { return null; } };
   const derived = {
-    receiptId: await computeReceiptId(payload),
-    intentHash: intent ? await hashIntent(intent) : null,
-    policyHash: policy ? await hashPolicy(policy) : null,
-    traceHash: trace ? await hashTrace(trace) : null,
-    evidenceHash: evidence ? await hashEvidence(evidence) : null,
+    receiptId: await safeDerive(() => computeReceiptId(payload)),
+    intentHash: intent ? await safeDerive(() => hashIntent(intent)) : null,
+    policyHash: policy ? await safeDerive(() => hashPolicy(policy)) : null,
+    traceHash: trace ? await safeDerive(() => hashTrace(trace)) : null,
+    evidenceHash: evidence ? await safeDerive(() => hashEvidence(evidence)) : null,
   };
 
   const report = {
