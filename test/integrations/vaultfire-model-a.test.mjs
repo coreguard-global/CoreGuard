@@ -3,55 +3,191 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { consumeReviewReceipt, makeReviewReceipt, digestObject } from "../../examples/vaultfire-model-a/downstream-consumer.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
 const DIR = path.join(ROOT, "examples", "vaultfire-model-a");
+const PY = process.platform === "win32" ? "python" : "python3";
 
-function manifestPin() {
-  const raw = fs.readFileSync(path.join(DIR, "manifest.json"));
+function manifestPin(dir) {
+  const raw = fs.readFileSync(path.join(dir, "manifest.json"));
   return "sha256:" + createHash("sha256").update(raw).digest("hex");
 }
+function runJs(dir, args = []) {
+  return spawnSync(process.execPath, [path.join(dir, "verify.mjs"), ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
+}
+function runPy(dir, args = []) {
+  return spawnSync(PY, [path.join(dir, "verify.py"), ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
+}
+function copyPackage() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cg-modela-"));
+  const dest = path.join(tmp, "vaultfire-model-a");
+  fs.cpSync(DIR, dest, { recursive: true });
+  return { tmp, dest };
+}
+function retamperManifest(dir, filename) {
+  const mp = path.join(dir, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(mp, "utf8"));
+  manifest.files[filename] = "sha256:" + createHash("sha256").update(fs.readFileSync(path.join(dir, filename))).digest("hex");
+  fs.writeFileSync(mp, JSON.stringify(manifest, null, 2) + "\n");
+  return manifestPin(dir);
+}
 
-test("Model A (synthetic): JS verifier passes pinned 17-case matrix", () => {
-  const pin = manifestPin();
-  const r = spawnSync(process.execPath, [path.join(DIR, "verify.mjs"), "--require-manifest-pin", "--expected-manifest-sha256", pin], {
-    cwd: ROOT,
-    encoding: "utf8",
-    timeout: 120000,
-  });
+test("Model A (synthetic): JS verifier passes pinned 24-case matrix + conformance", () => {
+  const pin = manifestPin(DIR);
+  const r = runJs(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, r.stderr + "\n" + r.stdout);
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(17 cases, decision computed independently\)/);
-  assert.match(r.stdout, new RegExp(`Manifest SHA-256: ${pin.replace("sha256:", "sha256:")}`));
-  for (const id of ["A01", "A02", "A03a", "A03b", "A04", "A05", "A06a", "A06h", "A07", "A08", "A09"]) {
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(24 cases, 7 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /Manifest SHA-256: sha256:[0-9a-f]{64}/);
+  for (const id of ["A01", "A02", "A03a", "A03b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A10"]) {
     assert.match(r.stdout, new RegExp(`OK ${id} ->`));
   }
   assert.match(r.stdout, /A01 -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
+  assert.match(r.stdout, /A07b -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
   assert.match(r.stdout, /A09 -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /A09b -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
 });
 
 test("Model A (synthetic): Python verifier parity on same pinned manifest", () => {
-  const pin = manifestPin();
-  const py = spawnSync("python", [path.join(DIR, "verify.py"), "--require-manifest-pin", "--expected-manifest-sha256", pin], {
-    cwd: ROOT,
-    encoding: "utf8",
-    timeout: 120000,
-  });
-  if (py.error && py.error.code === "ENOENT") {
-    // python not available in this environment; JS coverage above still binds the matrix.
-    return;
-  }
-  assert.equal(py.status, 0, (py.stderr || "") + "\n" + (py.stdout || ""));
-  assert.match(py.stdout, /VAULTFIRE-MODEL-A: OK \(17 cases, decision computed independently\)/);
+  const pin = manifestPin(DIR);
+  const r = runPy(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+  assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(24 cases, 7 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, new RegExp(`Manifest SHA-256: ${pin}`));
 });
 
-test("Model A (synthetic): wrong manifest pin fails closed", () => {
-  const r = spawnSync(process.execPath, [path.join(DIR, "verify.mjs"), "--require-manifest-pin", "--expected-manifest-sha256", "sha256:" + "0".repeat(64)], {
-    cwd: ROOT,
-    encoding: "utf8",
-    timeout: 120000,
-  });
-  assert.notEqual(r.status, 0);
+test("Model A (synthetic): wrong manifest pin and evaluation-mode-without-pin fail closed", () => {
+  const wrong = runJs(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", "sha256:" + "0".repeat(64)]);
+  assert.notEqual(wrong.status, 0);
+  assert.match(wrong.stdout, /MANIFEST_PIN_MISMATCH/);
+  const noPin = runJs(DIR, ["--evaluation-mode"]);
+  assert.notEqual(noPin.status, 0);
+  assert.match(noPin.stdout, /MANIFEST_PIN_REQUIRED/);
+});
+
+test("Model A (synthetic): JS and Python reports are byte-identical", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    assert.equal(runJs(dest, []).status, 0);
+    const rj = path.join(tmp, "report-js.json");
+    const rp = path.join(tmp, "report-py.json");
+    assert.equal(runJs(dest, ["--report", rj]).status, 0);
+    const pr = runPy(dest, ["--report", rp]);
+    assert.equal(pr.status, 0, (pr.stderr || "") + (pr.stdout || ""));
+    const a = fs.readFileSync(rj);
+    const b = fs.readFileSync(rp);
+    assert.ok(a.equals(b), "JS/Python reports must be byte-identical");
+    const report = JSON.parse(a.toString("utf8"));
+    assert.equal(report.cases.length, 24);
+    assert.equal(report.conformance.vectors.length, 7);
+    assert.ok(report.cases.every((c) => c.ok === true));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): duplicate JSON keys rejected by strict parser (JS and Python)", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const bp = path.join(dest, "bundle.json");
+    let text = fs.readFileSync(bp, "utf8");
+    const needle = '"schema": "coreguard.vf-model-a.bundle/2",';
+    assert.ok(text.includes(needle));
+    text = text.replace(needle, needle + '\n  "schema": "coreguard.vf-model-a.bundle/2",');
+    fs.writeFileSync(bp, text);
+    const pin = retamperManifest(dest, "bundle.json");
+    const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /DUPLICATE_KEY/);
+    const rp = runPy(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rp.status, 0);
+    assert.match(rp.stdout || "", /DUPLICATE_KEY/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): unsafe integer token rejected by strict parser", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const bp = path.join(dest, "bundle.json");
+    let text = fs.readFileSync(bp, "utf8");
+    assert.ok(text.includes('"amount_minor": 250000'));
+    text = text.replace('"amount_minor": 250000', '"amount_minor": 9007199254740993');
+    fs.writeFileSync(bp, text);
+    const pin = retamperManifest(dest, "bundle.json");
+    const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /UNSAFE_INTEGER/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): tampered receiver expectations flip A01 to HOLD (manifest resealed)", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const rp = path.join(dest, "receiver-expectations.json");
+    let text = fs.readFileSync(rp, "utf8");
+    assert.ok(text.includes('"amount_minor": 250000'));
+    text = text.replace('"amount_minor": 250000', '"amount_minor": 999999');
+    fs.writeFileSync(rp, text);
+    const pin = retamperManifest(dest, "receiver-expectations.json");
+    const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/AMOUNT_MISMATCH/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): manifest file-set tampering fails closed (extra and missing files)", () => {
+  const extra = copyPackage();
+  try {
+    fs.writeFileSync(path.join(extra.dest, "extra.txt"), "smuggled\n");
+    const rj = runJs(extra.dest, []);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /MANIFEST_FILE_SET_MISMATCH/);
+  } finally {
+    fs.rmSync(extra.tmp, { recursive: true, force: true });
+  }
+  const missing = copyPackage();
+  try {
+    fs.unlinkSync(path.join(missing.dest, "downstream_consumer.py"));
+    const rj = runJs(missing.dest, []);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /MANIFEST_FILE_SET_MISMATCH/);
+  } finally {
+    fs.rmSync(missing.tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): downstream consumer never elevates REVIEW_ONLY to financial authority (JS)", () => {
+  const receipt = makeReviewReceipt();
+  assert.deepEqual(consumeReviewReceipt(receipt, "PRESENT_FOR_REVIEW"), { decision: "ALLOW_REVIEW_ONLY", reason: "REVIEW_EVIDENCE_ACCEPTED" });
+  for (const action of ["PAYMENT", "ESCROW_RELEASE", "SETTLEMENT", "DELIVERY", "APPROVE_INVOICE"]) {
+    assert.deepEqual(consumeReviewReceipt(receipt, action), { decision: "HOLD", reason: "NO_FINANCIAL_AUTHORITY" }, action);
+  }
+  // Relabeled with a self-consistent digest over the false claim: still denied.
+  const body = { decision: "PAYMENT_AUTHORIZED", action: "PAYMENT", case_id: "A09b", request_id: "REQ-MA-001" };
+  const relabeled = { ...body, digest: digestObject(body) };
+  assert.deepEqual(consumeReviewReceipt(relabeled, "PAYMENT"), { decision: "HOLD", reason: "NO_FINANCIAL_AUTHORITY" });
+  // Tampered after signing (stale digest): denied as tampered.
+  const tampered = { ...receipt, decision: "PAYMENT_AUTHORIZED" };
+  assert.deepEqual(consumeReviewReceipt(tampered, "PAYMENT"), { decision: "HOLD", reason: "RECEIPT_TAMPERED" });
+});
+
+test("Model A (synthetic): downstream consumer parity (Python CLI self-check)", () => {
+  const r = spawnSync(PY, [path.join(DIR, "downstream_consumer.py")], { cwd: DIR, encoding: "utf8", timeout: 120000 });
+  assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
+  assert.match(r.stdout, /PRESENT_FOR_REVIEW -> ALLOW_REVIEW_ONLY\/REVIEW_EVIDENCE_ACCEPTED/);
+  assert.match(r.stdout, /PAYMENT -> HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /ESCROW_RELEASE -> HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /SETTLEMENT -> HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /DELIVERY -> HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /PAYMENT -> HOLD\/RECEIPT_TAMPERED/);
 });

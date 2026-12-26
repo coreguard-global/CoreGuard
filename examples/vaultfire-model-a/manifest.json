@@ -4,11 +4,16 @@
   "canonicalization": {
     "fileHash": "SHA-256 over raw bytes"
   },
+  "trustAnchor": "External manifest SHA-256 pin supplied by the reviewer out-of-package (e.g. from the evaluated commit). A pin computed from this same directory is self-referential and is NOT independent verification.",
   "files": {
-    "README.md": "sha256:b709d71fefb27287b992441ea44df5b360cad3a9df64bb394601ce2267205a51",
-    "build.mjs": "sha256:b731c3982efd86d3a8d86342af63b901d53c97c292249a066195ea237d075aa9",
-    "bundle.json": "sha256:3beb3ffb8e3811c1d75900d2f44e73d7c8eaefaed64c29c10c5ac088716f5eca",
-    "verify.mjs": "sha256:4763bece7f573e604ee5264e7e639c7a7f4e8ecd0bf556808bcf6b2959c5ef02",
-    "verify.py": "sha256:45b9eb6480810d5c7431b2105f340da975261d1f6132d240cef462e72d9ffdb0"
+    "README.md": "sha256:3e77c04a844b29325fd62bdb66ca79c0e54638799813980010a7b518848251c2",
+    "build.mjs": "sha256:6d197b68bd93d3eeb6ee8bde2b4b340d0264cf60c03492f0e209d9f8fb36ca8b",
+    "bundle.json": "sha256:44afeb5e2a753cd8e701a6220fac42e33e898a1bddd409fbe96490dac5c61f60",
+    "downstream-consumer.mjs": "sha256:817daa03b1228f4f2e98cc74897ece73800fab5d3421d3607cef9515f1a205be",
+    "downstream_consumer.py": "sha256:308106f772611fe068c2beb64bce7a1145de84233588fdb883e128f5690cd499",
+    "jcs-vectors.json": "sha256:160ad587e16f899d00469226c26e0bae90f37a645d18d10c8ed43f2a1dbca8d4",
+    "receiver-expectations.json": "sha256:5ba189132fa5dc7f899b5b28a53cffcd118bc98cb129627cafe48eda67945200",
+    "verify.mjs": "sha256:3fa510a8f6fc41397b15407e1a64afab973b0e249968ab9f4b7c55e733185d5c",
+    "verify.py": "sha256:77a7a6777d2e51753e5362b2510004659b7896f175c3beb99540d3120d2e42b1"
   }
 }

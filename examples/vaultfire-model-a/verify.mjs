@@ -4,86 +4,270 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+const EXPECTED_FILES = [
+  "README.md",
+  "build.mjs",
+  "bundle.json",
+  "downstream-consumer.mjs",
+  "downstream_consumer.py",
+  "jcs-vectors.json",
+  "receiver-expectations.json",
+  "verify.mjs",
+  "verify.py",
+];
+const MAX_SAFE = 9007199254740991n;
 
-function canonicalJson(value) {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
-  const keys = Object.keys(value).sort();
-  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
-}
 function sha256Hex(buf) { return "sha256:" + createHash("sha256").update(buf).digest("hex"); }
-function digestObject(obj) { return sha256Hex(Buffer.from(canonicalJson(obj), "utf8")); }
-function isNonEmptyStr(v) { return typeof v === "string" && v.length > 0; }
-function isInt(v) { return Number.isInteger(v); }
+function fail(code) { const e = new Error(code); e.code = code; throw e; }
 
-function parseArgs(argv) {
-  const out = { requirePin: false, expectedPin: null };
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--require-manifest-pin") out.requirePin = true;
-    else if (argv[i] === "--expected-manifest-sha256") out.expectedPin = argv[++i] ?? null;
-  }
-  return out;
+/* ---------- Strict JSON parser (restricted profile) ---------- */
+function strictParseBuffer(buf) {
+  let text;
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+  catch { fail("INVALID_UTF8"); }
+  if (text.charCodeAt(0) === 0xFEFF) fail("BOM_REJECTED");
+  return strictParseText(text);
 }
 
-function verifyManifestPin(expectedPin, requirePin) {
-  const manifestPath = path.join(dir, "manifest.json");
-  const raw = fs.readFileSync(manifestPath);
+function strictParseText(text) {
+  let i = 0;
+  const n = text.length;
+  const ws = () => { while (i < n && (text[i] === " " || text[i] === "\t" || text[i] === "\n" || text[i] === "\r")) i++; };
+  function parseValue(depth) {
+    if (depth > 100) fail("TOO_DEEP");
+    ws();
+    if (i >= n) fail("MALFORMED_JSON");
+    const c = text[i];
+    if (c === "{") return parseObject(depth);
+    if (c === "[") return parseArray(depth);
+    if (c === '"') return parseString();
+    if (c === "-" || (c >= "0" && c <= "9")) return parseNumber();
+    if (text.startsWith("true", i)) { i += 4; return true; }
+    if (text.startsWith("false", i)) { i += 5; return false; }
+    if (text.startsWith("null", i)) { i += 4; return null; }
+    fail("MALFORMED_JSON");
+  }
+  function parseObject(depth) {
+    i++; // {
+    const obj = {};
+    const seen = new Set();
+    ws();
+    if (text[i] === "}") { i++; return obj; }
+    for (;;) {
+      ws();
+      if (text[i] !== '"') fail("MALFORMED_JSON");
+      const key = parseString();
+      if (seen.has(key)) fail("DUPLICATE_KEY");
+      seen.add(key);
+      ws();
+      if (text[i] !== ":") fail("MALFORMED_JSON");
+      i++;
+      obj[key] = parseValue(depth + 1);
+      ws();
+      if (text[i] === ",") { i++; continue; }
+      if (text[i] === "}") { i++; return obj; }
+      fail("MALFORMED_JSON");
+    }
+  }
+  function parseArray(depth) {
+    i++; // [
+    const arr = [];
+    ws();
+    if (text[i] === "]") { i++; return arr; }
+    for (;;) {
+      arr.push(parseValue(depth + 1));
+      ws();
+      if (text[i] === ",") { i++; continue; }
+      if (text[i] === "]") { i++; return arr; }
+      fail("MALFORMED_JSON");
+    }
+  }
+  function parseString() {
+    i++; // "
+    let out = "";
+    while (i < n) {
+      const ch = text[i];
+      if (ch === '"') { i++; return out; }
+      if (ch === "\\") {
+        i++;
+        if (i >= n) fail("MALFORMED_JSON");
+        const e = text[i++];
+        if (e === '"') out += '"';
+        else if (e === "\\") out += "\\";
+        else if (e === "/") out += "/";
+        else if (e === "b") out += "\b";
+        else if (e === "f") out += "\f";
+        else if (e === "n") out += "\n";
+        else if (e === "r") out += "\r";
+        else if (e === "t") out += "\t";
+        else if (e === "u") {
+          const hex = text.slice(i, i + 4);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail("INVALID_UNICODE");
+          i += 4;
+          const code = parseInt(hex, 16);
+          if (code >= 0xD800 && code <= 0xDBFF) {
+            if (!(text[i] === "\\" && text[i + 1] === "u")) fail("INVALID_UNICODE");
+            const hex2 = text.slice(i + 2, i + 6);
+            if (!/^[0-9a-fA-F]{4}$/.test(hex2)) fail("INVALID_UNICODE");
+            const code2 = parseInt(hex2, 16);
+            if (!(code2 >= 0xDC00 && code2 <= 0xDFFF)) fail("INVALID_UNICODE");
+            i += 6;
+            out += String.fromCharCode(code, code2);
+          } else if (code >= 0xDC00 && code <= 0xDFFF) {
+            fail("INVALID_UNICODE");
+          } else {
+            out += String.fromCharCode(code);
+          }
+        } else fail("MALFORMED_JSON");
+        continue;
+      }
+      if (ch.charCodeAt(0) < 0x20) fail("MALFORMED_JSON");
+      out += ch;
+      i++;
+    }
+    fail("MALFORMED_JSON");
+  }
+  function parseNumber() {
+    const start = i;
+    if (text[i] === "-") i++;
+    if (text[i] === "0") i++;
+    else if (text[i] >= "1" && text[i] <= "9") { while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
+    else fail("MALFORMED_JSON");
+    let restricted = true;
+    if (text[i] === ".") { restricted = false; i++; if (!(text[i] >= "0" && text[i] <= "9")) fail("MALFORMED_JSON"); while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
+    if (text[i] === "e" || text[i] === "E") { restricted = false; i++; if (text[i] === "+" || text[i] === "-") i++; if (!(text[i] >= "0" && text[i] <= "9")) fail("MALFORMED_JSON"); while (i < n && text[i] >= "0" && text[i] <= "9") i++; }
+    const token = text.slice(start, i);
+    if (!restricted || token === "-0") fail("UNSUPPORTED_NUMBER");
+    let v;
+    try { v = BigInt(token); } catch { fail("MALFORMED_JSON"); }
+    if (v > MAX_SAFE || v < -MAX_SAFE) fail("UNSAFE_INTEGER");
+    return Number(token);
+  }
+  const value = parseValue(0);
+  ws();
+  if (i !== n) fail("MALFORMED_JSON");
+  return value;
+}
+
+/* ---------- Restricted canonicalizer (CG-VF-MA-JCS-PROFILE/1) ---------- */
+function canonicalize(value) {
+  if (value === null) return "null";
+  if (value === true) return "true";
+  if (value === false) return "false";
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value) || Object.is(value, -0)) fail("UNSUPPORTED_NUMBER");
+    return String(value);
+  }
+  if (typeof value === "string") return canonicalString(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalize).join(",") + "]";
+  if (typeof value === "object") {
+    const keys = Object.keys(value).sort(); // JS default: UTF-16 code-unit order (RFC 8785)
+    return "{" + keys.map((k) => canonicalString(k) + ":" + canonicalize(value[k])).join(",") + "}";
+  }
+  fail("UNSUPPORTED_VALUE");
+}
+function canonicalString(s) {
+  let out = '"';
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code >= 0xD800 && code <= 0xDBFF) {
+      const next = s.charCodeAt(i + 1);
+      if (!(next >= 0xDC00 && next <= 0xDFFF)) fail("INVALID_UNICODE");
+      out += s[i] + s[++i];
+      continue;
+    }
+    if (code >= 0xDC00 && code <= 0xDFFF) fail("INVALID_UNICODE");
+    const ch = s[i];
+    if (ch === '"') out += '\\"';
+    else if (ch === "\\") out += "\\\\";
+    else if (ch === "\b") out += "\\b";
+    else if (ch === "\f") out += "\\f";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (code < 0x20) out += "\\u" + code.toString(16).padStart(4, "0");
+    else out += ch;
+  }
+  return out + '"';
+}
+function digestObject(obj) { return sha256Hex(Buffer.from(canonicalize(obj), "utf8")); }
+
+/* ---------- Manifest ---------- */
+function verifyManifest(expectedPin, requirePin) {
+  const raw = fs.readFileSync(path.join(dir, "manifest.json"));
   const actual = sha256Hex(raw);
   if (requirePin && !expectedPin) return { ok: false, reason: "MANIFEST_PIN_REQUIRED", actual };
   if (expectedPin && expectedPin !== actual) return { ok: false, reason: "MANIFEST_PIN_MISMATCH", actual };
-  const manifest = JSON.parse(raw.toString("utf8"));
-  for (const [name, expected] of Object.entries(manifest.files || {})) {
-    if (name.includes("/") || name.includes("\\") || name.includes("..")) return { ok: false, reason: "MANIFEST_INVALID_ENTRY", actual };
-    const p = path.join(dir, name);
-    if (!fs.existsSync(p)) return { ok: false, reason: `MANIFEST_FILE_MISSING:${name}`, actual };
-    if (sha256Hex(fs.readFileSync(p)) !== expected) return { ok: false, reason: `MANIFEST_HASH_MISMATCH:${name}`, actual };
+  let manifest;
+  try { manifest = strictParseBuffer(raw); } catch (e) { return { ok: false, reason: "MANIFEST_PARSE_" + (e.code || "MALFORMED_JSON"), actual }; }
+  const listed = Object.keys(manifest.files || {}).sort();
+  const expectedSorted = [...EXPECTED_FILES].sort();
+  if (listed.length !== expectedSorted.length || listed.some((v, idx) => v !== expectedSorted[idx])) {
+    return { ok: false, reason: "MANIFEST_FILE_SET_MISMATCH", actual };
+  }
+  const onDisk = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+  const allowed = [...expectedSorted, "manifest.json"].sort();
+  if (onDisk.length !== allowed.length || onDisk.some((v, idx) => v !== allowed[idx])) {
+    return { ok: false, reason: "MANIFEST_FILE_SET_MISMATCH", actual, detail: `onDisk=${onDisk.join(",")}` };
+  }
+  for (const name of expectedSorted) {
+    if (sha256Hex(fs.readFileSync(path.join(dir, name))) !== manifest.files[name]) {
+      return { ok: false, reason: `MANIFEST_HASH_MISMATCH:${name}`, actual };
+    }
   }
   return { ok: true, actual };
 }
 
-function authorityFailure(auth, kind, ctx, expectedScope) {
-  // kind: PREPARATION | HANDOFF
-  const prefix = kind === "PREPARATION" ? "PREPARATION" : "HANDOFF";
-  if (auth === null || auth === undefined) return `${prefix}_AUTHORITY_MISSING`;
-  if (!auth || typeof auth !== "object") return `${prefix}_AUTHORITY_MISSING`;
-  if (auth.source !== ctx.acceptedAuthoritySource) return "PROVENANCE_UNVERIFIABLE";
+function loadJsonStrict(name) {
+  return strictParseBuffer(fs.readFileSync(path.join(dir, name)));
+}
+
+function isInt(v) { return typeof v === "number" && Number.isSafeInteger(v); }
+function isNonEmptyStr(v) { return typeof v === "string" && v.length > 0; }
+
+function authorityFailure(auth, kind, receiver, evaluationTime, maxAge) {
+  const prefix = kind === "preparation" ? "PREPARATION" : "HANDOFF";
+  const other = kind === "preparation" ? "handoff" : "preparation";
+  const expectedSource = receiver.acceptedAuthoritySources[kind];
+  const otherSource = receiver.acceptedAuthoritySources[other];
+  const expectedAuth = receiver.expectedAuthorities[kind];
+  if (auth === null || auth === undefined || typeof auth !== "object" || Array.isArray(auth)) return `${prefix}_AUTHORITY_MISSING`;
+  if (auth.source === otherSource) return "SOURCE_SUBSTITUTION";
+  if (auth.source !== expectedSource) return "PROVENANCE_UNVERIFIABLE";
   if (!isNonEmptyStr(auth.provenance)) return "PROVENANCE_UNVERIFIABLE";
-  if (!isInt(auth.status_sequence) || auth.status_sequence < 1) return "PROVENANCE_UNVERIFIABLE";
-  if (auth.status !== "ACTIVE") return `${prefix}_AUTHORITY_REVOKED`;
+  if (auth.status_sequence !== expectedAuth.status_sequence) return `${prefix}_AUTHORITY_SEQUENCE_MISMATCH`;
+  if (auth.status !== "ACTIVE") return auth.status === "REVOKED" ? `${prefix}_AUTHORITY_REVOKED` : `${prefix}_AUTHORITY_NOT_ACTIVE`;
   if (!isInt(auth.not_before) || !isInt(auth.expires_at)) return `${prefix}_AUTHORITY_EXPIRED`;
-  if (!(auth.not_before <= ctx.evaluationTime && ctx.evaluationTime < auth.expires_at)) return `${prefix}_AUTHORITY_EXPIRED`;
+  if (!(auth.not_before <= evaluationTime && evaluationTime < auth.expires_at)) return `${prefix}_AUTHORITY_EXPIRED`;
   if (!isInt(auth.observed_at)) return "PROVENANCE_UNVERIFIABLE";
-  if (auth.observed_at > ctx.evaluationTime) return "PROVENANCE_UNVERIFIABLE";
-  if ((ctx.evaluationTime - auth.observed_at) > ctx.maxAge) return "PROVENANCE_UNVERIFIABLE";
-  if (auth.scope !== expectedScope) return `${prefix}_AUTHORITY_OUT_OF_SCOPE`;
+  if (auth.observed_at > evaluationTime) return "PROVENANCE_UNVERIFIABLE";
+  if ((evaluationTime - auth.observed_at) > maxAge) return `${prefix}_AUTHORITY_STALE`;
+  if (auth.scope !== expectedAuth.scope) return `${prefix}_AUTHORITY_OUT_OF_SCOPE`;
+  if (auth.mandate_id !== expectedAuth.mandate_id) return `${prefix}_MANDATE_MISMATCH`;
   return null;
 }
 
-function evaluateCase(c, bundle) {
-  const ctx = {
-    evaluationTime: bundle.publicContext.evaluationTime,
-    maxAge: bundle.publicContext.maxEvidenceAgeSeconds,
-    acceptedAuthoritySource: bundle.publicContext.acceptedAuthoritySource,
-    currencies: bundle.publicContext.currencies,
-  };
-  const exp = bundle.expected;
+function evaluateCase(c, bundle, receiver) {
+  const ctx = bundle.publicContext;
+  const evaluationTime = ctx.evaluationTime;
+  const maxAge = ctx.maxEvidenceAgeSeconds;
+  const exp = receiver.expected;
   const ev = c.evidence || {};
   const hold = (reason) => ({ decision: "HOLD", reason });
 
-  // Schema / types (fail closed)
   if (ev.schema_id !== "CG-VF-MA-EVIDENCE" || ev.schema_version !== "0.1") return hold("SCHEMA_INVALID");
+  if (!isNonEmptyStr(ev.handoff_id)) return hold("MISSING_HANDOFF_ID");
   if (!isInt(ev.amount_minor) || !isInt(ev.currency_exponent) || !isInt(ev.revision)) return hold("SCHEMA_INVALID");
   if (!isNonEmptyStr(ev.request_id) || !isNonEmptyStr(ev.beneficiary_id) || !isNonEmptyStr(ev.review_recipient_id)) return hold("SCHEMA_INVALID");
+  if (!isNonEmptyStr(ev.preparer_id) || !isNonEmptyStr(ev.preparation_mandate_id) || !isNonEmptyStr(ev.handoff_mandate_id)) return hold("SCHEMA_INVALID");
   const cur = ctx.currencies[ev.currency_code];
   if (!cur || cur.exponent !== ev.currency_exponent) return hold("CURRENCY_METADATA_MISMATCH");
 
-  // Temporal validity of envelope
   if (!isInt(ev.issued_at) || !isInt(ev.not_before) || !isInt(ev.expires_at)) return hold("TEMPORAL_UNVERIFIABLE");
-  if (!(ev.not_before <= ctx.evaluationTime && ctx.evaluationTime < ev.expires_at)) return hold("TEMPORAL_UNVERIFIABLE");
-  if (ev.issued_at > ctx.evaluationTime) return hold("TEMPORAL_UNVERIFIABLE");
-  if ((ctx.evaluationTime - ev.issued_at) > ctx.maxAge) return hold("EVIDENCE_STALE");
+  if (!(ev.not_before <= evaluationTime && evaluationTime < ev.expires_at)) return hold("TEMPORAL_UNVERIFIABLE");
+  if (ev.issued_at > evaluationTime) return hold("TEMPORAL_UNVERIFIABLE");
+  if ((evaluationTime - ev.issued_at) > maxAge) return hold("EVIDENCE_STALE");
 
-  // Independent expectations (receiver-held)
   if (ev.request_id !== exp.request_id || ev.revision !== exp.revision) return hold("REVISION_MISMATCH");
   if (ev.amount_minor !== exp.amount_minor || ev.currency_code !== exp.currency_code || ev.currency_exponent !== exp.currency_exponent) return hold("AMOUNT_MISMATCH");
   if (ev.beneficiary_id !== exp.beneficiary_id) return hold("BENEFICIARY_MISMATCH");
@@ -91,54 +275,130 @@ function evaluateCase(c, bundle) {
   if (ev.preparation_mandate_id !== exp.preparation_mandate_id) return hold("PREPARATION_MANDATE_MISMATCH");
   if (ev.handoff_mandate_id !== exp.handoff_mandate_id) return hold("HANDOFF_MANDATE_MISMATCH");
 
-  // Artifact digest over actual artifact bytes (canonical)
-  if (!ev.artifact || typeof ev.artifact !== "object") return hold("ARTIFACT_DIGEST_MISMATCH");
+  if (!ev.artifact || typeof ev.artifact !== "object" || Array.isArray(ev.artifact)) return hold("ARTIFACT_DIGEST_MISMATCH");
   if (ev.digest_algorithm !== "SHA-256") return hold("SCHEMA_INVALID");
-  if (digestObject(ev.artifact) !== ev.artifact_digest) return hold("ARTIFACT_DIGEST_MISMATCH");
+  let actualDigest;
+  try { actualDigest = digestObject(ev.artifact); } catch { return hold("ARTIFACT_DIGEST_MISMATCH"); }
+  if (actualDigest !== ev.artifact_digest) return hold("ARTIFACT_DIGEST_MISMATCH");
 
-  // Authorities (separate mandates)
-  const prepFail = authorityFailure(ev.preparation_authority, "PREPARATION", ctx, exp.preparation_scope);
+  const prepFail = authorityFailure(ev.preparation_authority, "preparation", receiver, evaluationTime, maxAge);
   if (prepFail) return hold(prepFail);
-  if (ev.preparation_authority.mandate_id !== exp.preparation_mandate_id) return hold("PREPARATION_MANDATE_MISMATCH");
-  const handFail = authorityFailure(ev.handoff_authority, "HANDOFF", ctx, exp.handoff_scope);
+  const handFail = authorityFailure(ev.handoff_authority, "handoff", receiver, evaluationTime, maxAge);
   if (handFail) return hold(handFail);
-  if (ev.handoff_authority.mandate_id !== exp.handoff_mandate_id) return hold("HANDOFF_MANDATE_MISMATCH");
 
-  // Replay (recipient-scoped)
-  const replayKey = `${ev.review_recipient_id}|${ev.request_id}|${ev.revision}|${ev.handoff_id}`;
-  const consumed = Array.isArray(c.consumed_replay_keys) ? c.consumed_replay_keys : [];
-  if (consumed.includes(replayKey)) return hold("REPLAY_CONSUMED");
+  const replayDigest = digestObject({
+    review_recipient_id: ev.review_recipient_id,
+    request_id: ev.request_id,
+    revision: ev.revision,
+    handoff_id: ev.handoff_id,
+  });
+  if ((receiver.consumed_replay_digests || []).includes(replayDigest)) return hold("REPLAY_CONSUMED");
 
-  // A09 boundary: review receipt must never become financial authority
+  if (ev.receipt !== undefined) {
+    const r = ev.receipt;
+    if (!r || typeof r !== "object" || Array.isArray(r)) return hold("RECEIPT_INVALID");
+    const { digest, ...body } = r;
+    for (const f of ["decision", "action", "case_id", "request_id"]) {
+      if (!isNonEmptyStr(body[f])) return hold("RECEIPT_INVALID");
+    }
+    let expectedDigest;
+    try { expectedDigest = digestObject(body); } catch { return hold("RECEIPT_INVALID"); }
+    if (digest !== expectedDigest) return hold("RECEIPT_TAMPERED");
+    if (body.decision !== "REVIEW_ONLY") return hold("NO_FINANCIAL_AUTHORITY");
+  }
   if (ev.claimed_financial_authority) return hold("NO_FINANCIAL_AUTHORITY");
 
   return { decision: "REVIEW_ONLY", reason: "ALL_CHECKS_MATCH" };
 }
 
+function parseArgs(argv) {
+  const out = { requirePin: false, expectedPin: null, evaluationMode: false, reportPath: null };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--require-manifest-pin") out.requirePin = true;
+    else if (argv[i] === "--evaluation-mode") out.evaluationMode = true;
+    else if (argv[i] === "--expected-manifest-sha256") out.expectedPin = argv[++i] ?? null;
+    else if (argv[i] === "--report") out.reportPath = argv[++i] ?? null;
+  }
+  if (out.evaluationMode) out.requirePin = true;
+  return out;
+}
+
+const LIMITATIONS = [
+  "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
+  "Independence: receiver expectations are a separate fixture file, but both fixtures ship in one synthetic package; genuine external independence is NOT_PROVEN.",
+  "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
+  "Go verifier for Model A: NOT_BUILT.",
+  "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
+];
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  const bundle = JSON.parse(fs.readFileSync(path.join(dir, "bundle.json"), "utf8"));
-  const pinCheck = verifyManifestPin(args.expectedPin, args.requirePin);
-  let failures = 0;
+
+  const pinCheck = verifyManifest(args.expectedPin, args.requirePin);
   if (!pinCheck.ok) {
-    console.error(`FAIL manifest pin: ${pinCheck.reason}`);
-    failures++;
+    console.log(`FAIL manifest -> ${pinCheck.reason}${pinCheck.detail ? " " + pinCheck.detail : ""}`);
+    console.log("VAULTFIRE-MODEL-A: FAIL (manifest)");
+    process.exitCode = 1;
+    return;
   }
-  const results = [];
+
+  let bundle, receiver, vectorsDoc;
+  try {
+    bundle = loadJsonStrict("bundle.json");
+    receiver = loadJsonStrict("receiver-expectations.json");
+    vectorsDoc = loadJsonStrict("jcs-vectors.json");
+  } catch (e) {
+    console.log(`FAIL strict-parse -> ${e.code || "MALFORMED_JSON"}`);
+    console.log("VAULTFIRE-MODEL-A: FAIL (parse)");
+    process.exitCode = 1;
+    return;
+  }
+
+  let failures = 0;
+
+  // Conformance vectors (restricted profile)
+  const vectorResults = [];
+  for (const v of vectorsDoc.vectors || []) {
+    let ok = false; let digest = null; let computed = null;
+    try { computed = canonicalize(v.input); digest = sha256Hex(Buffer.from(computed, "utf8")); ok = computed === v.canonical; } catch { ok = false; }
+    if (!ok) failures++;
+    console.log(`${ok ? "OK" : "FAIL"} CONFORMANCE ${v.id}`);
+    vectorResults.push({ id: v.id, ok, digest });
+  }
+
+  const caseResults = [];
   for (const c of bundle.cases) {
-    const computed = pinCheck.ok ? evaluateCase(c, bundle) : { decision: "HOLD", reason: "MANIFEST_UNVERIFIED" };
+    let computed;
+    try { computed = evaluateCase(c, bundle, receiver); }
+    catch { computed = { decision: "HOLD", reason: "EVALUATION_ERROR" }; }
     const ok = computed.decision === c.expected.decision && computed.reason === c.expected.reason;
     if (!ok) failures++;
     console.log(`${ok ? "OK" : "FAIL"} ${c.id} -> computed=${computed.decision}/${computed.reason} expected=${c.expected.decision}/${c.expected.reason}`);
-    results.push({ id: c.id, computed, expected: c.expected, ok });
+    caseResults.push({ id: c.id, computed, expected: c.expected, ok });
   }
+
+  if (args.reportPath) {
+    const report = {
+      schema: "coreguard.vf-model-a.report/1",
+      synthetic: true,
+      status: "PROPOSED_NOT_JOINTLY_APPROVED",
+      manifestSha256: pinCheck.actual,
+      conformance: { profile: "CG-VF-MA-JCS-PROFILE/1", vectors: vectorResults },
+      parser: { strict: true, rejectsDuplicateKeys: true, integersOnly: true },
+      cases: caseResults,
+      limitations: LIMITATIONS,
+    };
+    fs.writeFileSync(args.reportPath, canonicalize(report) + "\n");
+  }
+
   if (failures > 0) {
-    console.error(`VAULTFIRE-MODEL-A: FAIL (${failures} failure(s))`);
-    process.exit(1);
+    console.log(`VAULTFIRE-MODEL-A: FAIL (${failures} failure(s))`);
+    process.exitCode = 1;
+    return;
   }
-  console.log(`VAULTFIRE-MODEL-A: OK (${results.length} cases, decision computed independently)`);
+  console.log(`VAULTFIRE-MODEL-A: OK (${caseResults.length} cases, ${vectorResults.length} conformance vectors, decision computed independently)`);
   console.log(`Manifest SHA-256: ${pinCheck.actual}`);
-  if (!args.expectedPin) console.log("NOTE: no external manifest pin supplied (use --require-manifest-pin --expected-manifest-sha256 <sha256:...>).");
+  if (!args.expectedPin) console.log("NOTE: no external manifest pin supplied (use --require-manifest-pin --expected-manifest-sha256 <sha256:...>; --evaluation-mode requires it).");
 }
 
 main();
