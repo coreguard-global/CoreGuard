@@ -21,10 +21,17 @@ Core question: *May the system issue/deliver a Contract Snapshot when payment ev
 | Missing/delayed webhook / unknown outcome | HOLD |
 | Interrupted processing / ambiguous/conflicting state | HOLD |
 | Stale/expired evidence or expired authorization | HOLD |
-| Amount/payee/intent mismatch | DENY |
+| Amount/payee/intent mismatch (evidence vs request) | HOLD (fail-closed: HOLD_EVIDENCE_INTENT_MISMATCH) |
+| Evidence intentId mismatch | HOLD (fail-closed: HOLD_EVIDENCE_INTENT_MISMATCH) |
+| Unsigned evidence | HOLD (evidence authenticity required) |
+| Tampered evidence signature | HOLD (evidence authenticity required) |
 | Settled but delivery NOT issued | ALLOW once (settlement != delivery) |
 | Unjustified retry (no fresh auth / no new evidence) | HOLD/DENY (fail-closed) |
 | Already settled / no second charge | DENY |
+| Duplicate evidence collection (same evidenceId, new event) | DENY (DENY_DUPLICATE_EVIDENCE_NO_RECOLLECTION) |
+| Persistent identity after simulated restart (delivery key already recorded) | DENY (DENY_DUPLICATE_DELIVERY) |
+
+Gap closures implemented in the reference (P0 of the review): evidence/request intent binding (evidence intentId/amount/asset/payee must match the request), required evidence signature verification against a trust registry (unsigned/tampered evidence fails closed), file-backed versioned replay stores (`createVersionedReplayGuard`) so operation identity survives a simulated restart, duplicate evidence collection prevention, and an independent receipt verifier (`verify-poc.mjs`) that re-derives receipts from `result.json` alone.
 
 ## 4) Deliverables
 1. Written case matrix + evidence schema mapping (Stripe evidence -> CoreGuard contract).

@@ -11,7 +11,7 @@ Deterministic, fail-closed **payment retry / re-sign assurance** reference (synt
 Boundaries: reference/offline. No live rails, no custody, no signing, no settlement. `VERIFIED != SAFE`.
 
 ## Reference controls (evidence-first hardening)
-- `evidence-contract.mjs` ? Rail Evidence Contract (Base/Stripe/generic shape validation + intent/authorization binding). Fail-closed.
+- `evidence-contract.mjs` ? Rail Evidence Contract (Base/Stripe/generic shape validation + intent/authorization binding + evidence/request intent binding). Fail-closed.
 - `assurance-controls.mjs` ? Trusted Evidence Provenance, Temporal Consistency policy, Payment Lifecycle State Machine, Operational Observability (decision log + reason catalog).
 - `replay-cas.mjs` ? Versioned/CAS replay guard reference (fail-closed; single-host reference, not distributed HA).
 - `docs/payment-assurance/SECURITY-THREAT-MODEL.md` ? threat model, trust boundaries, fail-closed invariants, residual risks.
