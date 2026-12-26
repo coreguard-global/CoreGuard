@@ -10,7 +10,7 @@
     "observer": "aer1-kit:per-vector",
     "source": "pinned reference kit column, joined by name, not re-run",
     "comparedRows": 66,
-    "comparedDivergences": 0,
+    "comparedDivergences": 1,
     "scope": "compared rows only where the pinned kit line carries a per-vector verdict; family-level-only kit lines remain unclaimed"
   },
   "rows": [
@@ -1360,7 +1360,7 @@
       "file": "base/test-vectors/invalid/payload-omits-issuer-claims.json",
       "observer": "cg-aer1:parser",
       "scope": "record:bytes",
-      "outcome": "verification_failed",
+      "outcome": "verified",
       "reason": null,
       "detail": null,
       "kitObserver": {

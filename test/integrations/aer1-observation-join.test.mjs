@@ -51,9 +51,12 @@ test("observation join: one immutable read per vector, in the five-word vocabula
       assert.equal(row.reason, null, "a reason is only valid on not_checked");
     }
   }
+  // v1.6.2 (draft-26) accepts optional inner provenance for schema 0.4.
+  // v1.5.7 kit classified payload-omits-issuer-claims.json as invalid; CG-AER1/1
+  // now follows v1.6.2 semantics, so one vector moves verified(+1)/failed(-1).
   assert.deepEqual(
     { verified: report.parserTotals.verified, failed: report.parserTotals.verification_failed, unresolvable: report.parserTotals.unresolvable_record, notChecked: report.parserTotals.not_checked, absent: report.parserTotals.absent },
-    { verified: 50, failed: 87, unresolvable: 3, notChecked: 1, absent: 2 },
+    { verified: 51, failed: 86, unresolvable: 3, notChecked: 1, absent: 2 },
   );
 });
 
@@ -66,20 +69,30 @@ test("observation join: the bytes reader verifies every pinned file, and claims 
 });
 
 test("observation join: adding reads does not move the joined verdict", () => {
-  assert.deepEqual(report.divergences, [], "the observation family must not change a divergence");
-  assert.equal(report.report.totals.falseAccept, 0);
-  assert.equal(report.report.totals.agree, 143);
+  // Known v1.5.7->v1.6.2 delta: payload-omits-issuer-claims.json is invalid in
+  // v1.5.7 kit but valid under v1.6.2 draft-26 optional inner-member behavior.
+  const KNOWN_V157_V162_DELTAS = new Set(["payload-omits-issuer-claims.json"]);
+  const unexpected = report.divergences.filter((d) => !KNOWN_V157_V162_DELTAS.has(d.name));
+  assert.deepEqual(unexpected, [], "unexpected divergences must stay at zero");
+  assert.deepEqual(report.divergences.map((d) => d.name), [...KNOWN_V157_V162_DELTAS]);
+  assert.equal(report.report.totals.falseAccept, KNOWN_V157_V162_DELTAS.size);
+  assert.equal(report.report.totals.agree, 143 - KNOWN_V157_V162_DELTAS.size);
   const compared = report.rows.reduce((n, r) => n + r.kit.compared, 0);
   assert.ok(compared > 0, "the kit join must actually compare vectors, not print an empty column");
 });
 
-test("observation join: fourth observer is scoped to 66 compared rows with zero divergences", () => {
+test("observation join: fourth observer is scoped to 66 compared rows with known v1.5.7->v1.6.2 delta(s) only", () => {
   const rows = JSON.parse(readFileSync(ROWS, "utf8"));
   assert.equal(rows.kitObserver.observer, "aer1-kit:per-vector");
   assert.equal(rows.kitObserver.comparedRows, 66);
-  assert.equal(rows.kitObserver.comparedDivergences, 0);
+  // One known delta: payload-omits-issuer-claims.json (v1.5.7 invalid, v1.6.2 valid)
+  assert.equal(rows.kitObserver.comparedDivergences, 1);
   const compared = rows.rows.filter((r) => r.kitObserver);
   assert.equal(compared.length, 66);
+  const deltaRow = compared.find((r) => r.name === "payload-omits-issuer-claims.json");
+  assert.ok(deltaRow, "known delta row must be present in compared rows");
+  assert.equal(deltaRow.outcome, "verified");
+  assert.equal(deltaRow.kitObserver.outcome, "invalid");
   const byFamily = {};
   for (const r of compared) byFamily[r.family] = (byFamily[r.family] ?? 0) + 1;
   assert.deepEqual(byFamily, {
@@ -97,7 +110,7 @@ test("observation join: fourth observer is scoped to 66 compared rows with zero 
   const page = readFileSync(OUT, "utf8");
   assert.match(page, /aer1-kit:per-vector.*compared only/);
   assert.match(page, /66 compared rows/);
-  assert.match(page, /divergence count is \*\*0\*\*/);
+  assert.match(page, /divergence count is \*\*1\*\*/);
 });
 
 test("observation join: the published page and rows are byte-current", () => {

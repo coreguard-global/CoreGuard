@@ -39,7 +39,7 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
-export const DEFAULT_CORPUS = join(REPO, "test", "fixtures", "aer1-corpus-v1.5.7");
+export const DEFAULT_CORPUS = join(REPO, "test", "fixtures", "aer1-corpus-v1.6.2");
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -175,13 +175,18 @@ function runSchema04Records(dir) {
   const index = JSON.parse(readFileSync(join(dir, "corpus-index.json"), "utf8"));
   const rows = [];
   const problems = [];
+  let expectedCount = 0;
   for (const entry of index.files ?? []) {
     if (!entry.path.startsWith("base/test-vectors/")) continue;
     const file = join(dir, entry.path);
-    if (!existsSync(file)) continue;
+    if (!existsSync(file)) {
+      problems.push(`${entry.path}: missing (schema-0.4 scan)`);
+      continue;
+    }
     const text = readFileSync(file, "utf8");
     const record = JSON.parse(text);
     if (record.receipt_schema_version !== "0.4") continue;
+    expectedCount += 1;
     const expected = entry.path.includes("/invalid/") ? "invalid" : "verified";
     const parsed = parseAer1Record(record, { rawText: text });
     const observed = parsed.supportedVersion ? (parsed.verdict === "pass" ? "verified" : "invalid") : "not_checked";
@@ -189,7 +194,11 @@ function runSchema04Records(dir) {
     rows.push({ name: entry.path.split("/").pop(), expected, observed, ok, reason: parsed.structure.filter((c) => !c.ok).map((c) => c.name) });
     if (!ok) problems.push(`${entry.path}: expected ${expected} got ${observed}`);
   }
-  return { family: "schema-0.4", rows, problems, ok: rows.length === 21 && problems.length === 0 };
+  // Count must match discovered schema-0.4 records (no silent drops). The
+  // integrity check also enforces manifest/file completeness.
+  const countOk = rows.length === expectedCount && expectedCount > 0;
+  if (!countOk) problems.push(`schema-0.4 row count mismatch: got ${rows.length} expected ${expectedCount}`);
+  return { family: "schema-0.4", rows, problems, ok: problems.length === 0 && countOk };
 }
 
 const ANCHORED_EXPECTED = Object.freeze({

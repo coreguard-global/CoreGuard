@@ -356,18 +356,24 @@ export function parseAer1Record(record, { expectedId, resolvedRecord, rawText } 
             }),
           );
         }
-        // Schema 0.4 commits the provenance claim twice: outside the digest and
-        // inside issuer_claims. One side missing, or a different class, is a
-        // broken binding, not a weaker provenance claim.
+        // Schema 0.4 may commit the provenance claim inside issuer_claims.
+        // When issuer_claims.provenance_class is present and the outer
+        // provenance_class is present, they must match (binding). When
+        // issuer_claims or its provenance_class member is absent, the binding
+        // check is not applicable (draft-26 optional inner-member behavior; v1.6.2).
         const committed = payload.issuer_claims;
-        const committedClass = isObject(committed) && typeof committed.provenance_class === "string" ? committed.provenance_class : null;
-        structure.push(
-          check(
-            "provenance_class matches the committed issuer_claims",
-            committedClass !== null && record.provenance_class === committedClass,
-            { outer: record.provenance_class ?? null, committed: committedClass },
-          ),
-        );
+        const innerProvenancePresent = isObject(committed) && Object.prototype.hasOwnProperty.call(committed, "provenance_class");
+        const outerProvenancePresent = Object.prototype.hasOwnProperty.call(record, "provenance_class");
+        if (innerProvenancePresent && outerProvenancePresent) {
+          const committedClass = committed.provenance_class;
+          structure.push(
+            check(
+              "provenance_class matches the committed issuer_claims",
+              record.provenance_class === committedClass,
+              { outer: record.provenance_class ?? null, committed: committedClass ?? null },
+            ),
+          );
+        }
       }
     }
   }

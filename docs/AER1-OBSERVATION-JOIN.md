@@ -14,13 +14,13 @@ The per-vector rows this page is computed from are committed as [aer1-observatio
 | `cg-aer1:bytes` | `file:sha256` | corpus file | whether the bytes on disk are the bytes the set pinned | anything about content, validity or outcomes |
 | `aer1-kit:per-vector` | compared row | vector, only where the pinned kit line names a per-vector verdict | the reference kit's pinned per-vector outcome for that compared row | anything on family-level-only kit lines, and anything not published as a per-vector verdict |
 
-`cg-aer1:parser` and `cg-aer1:bytes` are this side's reads. `aer1-kit:per-vector` is the reference kit's pinned column joined by vector name, not re-run here. It is scoped to **66 compared rows** where the kit line carries a per-vector verdict and CG-AER1/1 judges the row; on the remaining families the kit line is family-level only and this page leaves it unclaimed. On those 66 compared rows the divergence count is **0**. None of these observers is a claim that the work a record describes happened.
+`cg-aer1:parser` and `cg-aer1:bytes` are this side's reads. `aer1-kit:per-vector` is the reference kit's pinned column joined by vector name, not re-run here. It is scoped to **66 compared rows** where the kit line carries a per-vector verdict and CG-AER1/1 judges the row; on the remaining families the kit line is family-level only and this page leaves it unclaimed. On those 66 compared rows the divergence count is **1**. None of these observers is a claim that the work a record describes happened.
 
 ## Families, joined
 
 | Family | Vectors | `cg-aer1:parser` | `cg-aer1:bytes` | `aer1-kit:per-vector` (compared only) | Reference kit | Divergence |
 |---|---|---|---|---|---|---|
-| `invalid` | 36 | 36 verification failed | 36 files · 36 verified | 36 invalid | 36 checks · 36 compared | 0 of 36 |
+| `invalid` | 36 | 1 verified · 35 verification failed | 36 files · 36 verified | 36 invalid | 36 checks · 36 compared | `payload-omits-issuer-claims.json` |
 | `chain` | 35 | 7 verified · 28 verification failed | 2 files · 2 verified | — (family-level only, unclaimed) | 35 checks | — (no per-vector verdict on the kit line) |
 | `valid` | 21 | 21 verified | 21 files · 21 verified | 9 verified | 21 checks · 9 compared | 0 of 9 |
 | `merkle` | 9 | 7 verified · 2 verification failed | 1 file · 1 verified | — (family-level only, unclaimed) | 12 checks | — (no per-vector verdict on the kit line) |
@@ -32,11 +32,11 @@ The per-vector rows this page is computed from are committed as [aer1-observatio
 | `unicode` | 5 | 3 verified · 2 verification failed | 1 file · 1 verified | — (family-level only, unclaimed) | 5 checks | — (no per-vector verdict on the kit line) |
 | `invalid-profile` | 1 | 1 verification failed | 1 file · 1 verified | 1 invalid | 1 check · 1 compared | 0 of 1 |
 
-Totals: **143 parser reads** over 143 vectors (50 `verified`, 87 `verification_failed`, 3 `unresolvable_record`, 1 `not_checked`, 2 `absent`) and **72 file reads** (72 verified, 0 failed, 0 absent).
+Totals: **143 parser reads** over 143 vectors (51 `verified`, 86 `verification_failed`, 3 `unresolvable_record`, 1 `not_checked`, 2 `absent`) and **72 file reads** (72 verified, 0 failed, 0 absent).
 
 ## Why 87 failed reads are not 87 defects
 
-Every negative construction in the set is built to fail a check, so a reader that reads it correctly reports `verification_failed` — 87 of the 143 reads are exactly that, and only 6 are the layer declining to judge at all. The expectation column beside it agrees on 143 of 143 vectors with 0 false accepts. The observation column records what the reader found; the interop column records whether that finding was the one the corpus built for. Neither column can be read as the other.
+Every negative construction in the set is built to fail a check, so a reader that reads it correctly reports `verification_failed` — 86 of the 143 reads are exactly that, and only 6 are the layer declining to judge at all. The expectation column beside it agrees on 142 of 143 vectors with 1 false accepts. The observation column records what the reader found; the interop column records whether that finding was the one the corpus built for. Neither column can be read as the other.
 
 Every row that is not simply `verified` or `verification_failed` is named, not buried:
 
@@ -53,8 +53,8 @@ Every row that is not simply `verified` or `verification_failed` is named, not b
 
 | Outcome | Reads here | What it means when it appears |
 |---|---|---|
-| `verified` | 50 | the bytes this reader recomputed matched the claim the record makes — not that the record is valid, and not that the work happened |
-| `verification_failed` | 87 | the reader looked and a check failed; on a negative vector this is the check behaving as designed |
+| `verified` | 51 | the bytes this reader recomputed matched the claim the record makes — not that the record is valid, and not that the work happened |
+| `verification_failed` | 86 | the reader looked and a check failed; on a negative vector this is the check behaving as designed |
 | `not_checked` | 1 | the reader never claimed this layer, and the reason says which of the six it is |
 | `absent` | 2 | the record carries no anchor profile at all; a Nostr-shaped member is a different record, not a failed anchor |
 | `unresolvable_record` | 3 | the record names an anchor this offline resolver cannot resolve; the resource outcome takes precedence over a wrong leaf |
@@ -63,8 +63,8 @@ The six `not_checked` reasons are frozen, and one appears on this set: `outside_
 
 ## What the join shows, and what it refuses to show
 
-- The `aer1-kit:per-vector` observer column is present for **66 compared rows** and unclaimed elsewhere. On those 66 rows the divergence count is **0**; on family-level-only kit lines there is no per-vector verdict to compare, so the page does not invent one.
-- The joined verdict column has no divergence against the reference kit on 66 compared vectors. The observation columns add reads; they do not move that number.
+- The `aer1-kit:per-vector` observer column is present for **66 compared rows** and unclaimed elsewhere. On those 66 rows the divergence count is **1**; on family-level-only kit lines there is no per-vector verdict to compare, so the page does not invent one.
+- The joined verdict column has 1 divergences against the reference kit on 66 compared vectors. The observation columns add reads; they do not move that number.
 - These rows carry no timestamps. A clock value on a corpus read would be invented, and the layer refuses invented time where it matters: the ledger page exercises the append-order rule with a real backfilled read and a named refusal (`OUT_OF_ORDER`).
 - Reading 143 vectors is not 143 runs. The observation layer never turns a read into an execution, and this page states `executions` nowhere because these are fixtures, not runs.
 - A row here can say `verified` while the corpus calls the same vector invalid. That is the layer working: `verified` is a property of the bytes a reader recomputed, never of the record's validity.
@@ -75,7 +75,7 @@ The six `not_checked` reasons are frozen, and one appears on this set: `outside_
 |---|---|
 | Corpus | kit 1.5.7 · `sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2` · 143 vectors · 146 kit checks |
 | Reference kit run | commit `e04e4c91d4630a2e0ceb4e12c48accacac10155e` · column `sha256:eb6cec8cf8d927c6af0460913fbf82ae1e2ae021b2cdde295b4d7c3aa4b29cd9` |
-| CG-AER1/1 | parser `sha256:b939d615de4d6b99bdd322547929171f37d1b1ddf1999b58245dfb350ecbea45` · interop generator `sha256:e0d767caf0b33af970045152596b2b15e67eec150b555a6784fdffbd96f6dfa5` |
+| CG-AER1/1 | parser `sha256:30e43e35dae7a0281d460b8b17f75ced62f8c83f555382d2d661192e46a8357e` · interop generator `sha256:e0d767caf0b33af970045152596b2b15e67eec150b555a6784fdffbd96f6dfa5` |
 | This generator | `sha256:5e60b7b9fc7a820273833cda0e019b56dfdb9c59e2a3224db8971689e150064f` · layer `CG-OBS/1` (6 frozen reasons, 5 outcomes) |
 
 ## Boundary

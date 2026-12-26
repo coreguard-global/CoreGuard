@@ -92,7 +92,7 @@ The five outcomes, spelled exactly as the corpus spells them — an observation 
 |---|---|
 | Corpus | kit 1.5.7 · `sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2` |
 | Subject | `130da435-e157-498e-af90-605866a86a27` · `sha256:0492c18e09059aa2e30ba0864f6aada2ef08475a5b35944cbf2a9ce46d12b9f1` · parser verdict `pass` |
-| Code | observations `sha256:ff5d821d3a1174ca29025ef700723d33e76ca0405119aed56b67423593487b7c` · parser `sha256:b939d615de4d6b99bdd322547929171f37d1b1ddf1999b58245dfb350ecbea45` |
+| Code | observations `sha256:ff5d821d3a1174ca29025ef700723d33e76ca0405119aed56b67423593487b7c` · parser `sha256:30e43e35dae7a0281d460b8b17f75ced62f8c83f555382d2d661192e46a8357e` |
 
 ## Boundary
 

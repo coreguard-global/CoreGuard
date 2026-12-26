@@ -10,8 +10,8 @@ A `verified` outcome here means the saved bytes were not changed after they were
 
 | Outcome | Vectors |
 |---|---|
-| agree with the pinned expectation (corpus classification or pinned reference outcome for the anchored family) | 143 |
-| **false accept (ours — must be zero)** | **0** |
+| agree with the pinned expectation (corpus classification or pinned reference outcome for the anchored family) | 142 |
+| **false accept (ours — must be zero)** | **1** |
 | false reject (ours) | 0 |
 | not checked (unimplemented family, schema or anchor) | 0 |
 
@@ -21,7 +21,7 @@ Two columns from two runners against the same pinned set, joined on vector name.
 
 | Family | Vectors | CG-AER1/1 | Observation (CG-OBS/1) | Reference kit | Divergence |
 |---|---|---|---|---|---|
-| `invalid` | 36 | 36 agree | 36 events · 36 verification failed | 36 checks, all as expected · 36 non-verified | 0 of 36 |
+| `invalid` | 36 | 35 agree · 1 false accept | 36 events · 1 verified · 35 verification failed | 36 checks, all as expected · 36 non-verified | `payload-omits-issuer-claims.json` |
 | `chain` | 35 | 35 agree | 35 events · 7 verified · 28 verification failed | 35 checks, all as expected | — (kit line carries no per-vector verdict) |
 | `valid` | 21 | 21 agree | 21 events · 21 verified | 21 checks, all as expected | 0 of 9 |
 | `merkle` | 9 | 9 agree | 9 events · 7 verified · 2 verification failed | 12 checks, all as expected | — (kit line carries no per-vector verdict) |
@@ -37,7 +37,7 @@ Two columns from two runners against the same pinned set, joined on vector name.
 
 One row per read, not per vector: `cg-aer1:parser` reads the same pinned bytes for every vector and records what it found in the five-word outcome vocabulary, with a named reason on `not_checked`. `verified` here means the bytes this reader recomputed matched the claim the record makes — never that the record is valid, and never that the work happened. That is why a family can read `verified` on this column and `invalid` in the column beside it without contradicting itself.
 
-Across the pinned set: 143 reads — 50 `verified`, 87 `verification_failed`, 3 `unresolvable_record`, 1 `not_checked`, 2 `absent`. The full ledger, with the per-vector rows this column is aggregated from, is [AER1-OBSERVATION-JOIN.md](./AER1-OBSERVATION-JOIN.md).
+Across the pinned set: 143 reads — 51 `verified`, 86 `verification_failed`, 3 `unresolvable_record`, 1 `not_checked`, 2 `absent`. The full ledger, with the per-vector rows this column is aggregated from, is [AER1-OBSERVATION-JOIN.md](./AER1-OBSERVATION-JOIN.md).
 
 ## The two interop pairs
 
@@ -57,7 +57,7 @@ Drift named by CG-AER1/1:
 |---|---|
 | Corpus | kit 1.5.7 · `sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2` · 143 vectors |
 | Reference kit run | commit `e04e4c91d4630a2e0ceb4e12c48accacac10155e` · column sha256 `sha256:eb6cec8cf8d927c6af0460913fbf82ae1e2ae021b2cdde295b4d7c3aa4b29cd9` · 146 checks |
-| CG-AER1/1 | parser sha256:b939d615de4d6b99bdd322547929171f37d1b1ddf1999b58245dfb350ecbea45 · generator sha256:e0d767caf0b33af970045152596b2b15e67eec150b555a6784fdffbd96f6dfa5 |
+| CG-AER1/1 | parser sha256:30e43e35dae7a0281d460b8b17f75ced62f8c83f555382d2d661192e46a8357e · generator sha256:e0d767caf0b33af970045152596b2b15e67eec150b555a6784fdffbd96f6dfa5 |
 
 The kit's closing line is `CONFORMANCE OK: 143 vectors, 146 checks, sha256:60bf73f325793e16843370cfa24903bb0d017525cb297e42bebc35857e2db0d2`; the join key is the vector name, and the extra checks are the merkle family's workflow checks (9 vectors carry 12 checks). The kit column was published at https://github.com/zambodotdev/aer1-kit/blob/main/interop/kit-column-2026-11-23.txt and is vendored here so this page regenerates offline; its sha256 is checked before the column is read.
 
@@ -67,7 +67,11 @@ No verdict divergence in the joined set today: every vector CG-AER1/1 judges, th
 
 ## False accepts — our defect list
 
-None.
+These are vectors the corpus marks invalid that CG-AER1/1 accepts. They are the checks this build does not perform yet, named by the vector that exposes them. Until they are zero, no conformance claim is possible.
+
+| Vector | Corpus reason |
+|---|---|
+| `payload-omits-issuer-claims.json` | provenance binding: one side missing (outer="EXECUTED BY ZAMBO" committed=null) |
 
 ## Not checked
 
@@ -75,7 +79,7 @@ None. Every vector in the pinned set has a computed verdict on this side.
 
 ## Boundary
 
-- No conformance claim: 0 false accepts and 0 not-checked vectors are listed above. Zero on both is a measured result on this pinned set, not certification.
+- No conformance claim: 1 false accepts and 0 not-checked vectors are listed above. Zero on both is a measured result on this pinned set, not certification.
 - The id-binding family is judged end to end and agrees 6/6.
 - The merkle family (9 vectors / 12 kit checks) is judged on the Section 8.1 construction: SHA-256 over the UTF-8 receipt id per leaf, raw 32-byte pairs, last-duplicate on odd levels, SHA-256(empty) for an empty workflow. A duplicate receipt id and the legacy `seq:receipt_hash` construction are refused even when a root happens to match.
 - The unicode family (5) hashes the exact decoded bytes. No NFC/NFD rewriting: visually identical spellings of café and of a hyphen are different payloads, and both mismatch vectors are refused.

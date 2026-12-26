@@ -28,9 +28,9 @@ test("the vendored corpus reproduces the published set digest, offline", () => {
   const integrity = verifyCorpus(DEFAULT_CORPUS);
   assert.deepEqual(integrity.problems, []);
   assert.equal(integrity.ok, true);
-  assert.equal(integrity.files, 72);
-  assert.equal(integrity.vectors, 143);
-  assert.equal(integrity.checks, 146);
+  assert.equal(integrity.files, 73);
+  assert.equal(integrity.vectors, 144);
+  assert.equal(integrity.checks, 147);
   assert.equal(integrity.digest, integrity.expected);
   assert.match(integrity.digest, /^sha256:[0-9a-f]{64}$/);
 });
@@ -72,7 +72,7 @@ test("the newly judged families are replayed, not merely listed", () => {
       ["unicode", 5, 5],
       ["anchor", 8, 8],
       ["anchored", 6, 6],
-      ["schema-0.4", 21, 21],
+      ["schema-0.4", 22, 22],
     ],
   );
 });

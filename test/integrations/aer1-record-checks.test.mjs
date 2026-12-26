@@ -11,11 +11,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { createHash } from "node:crypto";
 import { parseAer1Record, findDuplicateMembers, KNOWN_PROVENANCE_CLASSES } from "../../packages/agent-commerce/aer1.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CORPUS = join(here, "../fixtures/aer1-corpus-v1.5.7/base/test-vectors");
+const CORPUS_V162 = join(here, "../fixtures/aer1-corpus-v1.6.2/base/test-vectors");
 const vector = (p) => JSON.parse(readFileSync(join(CORPUS, p), "utf8"));
+const vectorV162 = (p) => JSON.parse(readFileSync(join(CORPUS_V162, p), "utf8"));
 
 test("canonical base64: unpadded and pad-bit encodings are refused", () => {
   for (const name of ["invalid/ax-base64-unpadded.json", "invalid/base64-unpadded.json", "invalid/base64-pad-bit.json"]) {
@@ -192,11 +195,11 @@ const SCHEMA04_VALID = [
 ];
 const SCHEMA04_INVALID = [
   "input-hash-key-order-20.json", "input-hash-mismatch.json", "lowercase-timestamp.json",
-  "nil-uuid.json", "payload-is-array.json", "payload-omits-issuer-claims.json",
+  "nil-uuid.json", "payload-is-array.json",
   "provenance-control-char.json", "tampered-provenance.json", "timestamp-no-timezone.json",
 ];
 
-test("schema 0.4: all 12 valid records verify, all 9 invalid records refuse by name", () => {
+test("schema 0.4: all 12 valid records verify, all 8 invalid records refuse by name", () => {
   for (const name of SCHEMA04_VALID) {
     const { text, record } = load(`valid/${name}`);
     const parsed = parseAer1Record(record, { expectedId: record.id, rawText: text });
@@ -226,11 +229,32 @@ test("schema 0.4: input_hash binds the canonical spelling, not the parsed object
 });
 
 test("schema 0.4: provenance is bound on both sides of the commitment", () => {
-  for (const name of ["tampered-provenance.json", "payload-omits-issuer-claims.json"]) {
-    const { text, record } = load(`invalid/${name}`);
-    const parsed = parseAer1Record(record, { rawText: text });
-    assert.ok(refusedBy(parsed, "provenance_class matches the committed issuer_claims"), name);
-  }
+  // tampered-provenance must still fail (inner present but mismatched).
+  const tampered = load("invalid/tampered-provenance.json");
+  const tamperedParsed = parseAer1Record(tampered.record, { rawText: tampered.text });
+  assert.ok(refusedBy(tamperedParsed, "provenance_class matches the committed issuer_claims"), "tampered-provenance.json");
+
+  // v1.5.7 corpus classified payload-omits-issuer-claims.json as invalid;
+  // v1.6.2 (draft-26 optional inner-member behavior) makes inner
+  // issuer_claims.provenance_class optional. The same bytes are now accepted.
+  // See valid/optional-inner-provenance.json in the v1.6.2 corpus.
+  const omitted = load("invalid/payload-omits-issuer-claims.json");
+  const omittedParsed = parseAer1Record(omitted.record, { rawText: omitted.text, expectedId: omitted.record.id });
+  assert.equal(omittedParsed.verdict, "pass", `v1.6.2 optional inner-member delta: ${JSON.stringify(omittedParsed.structure.filter((c) => !c.ok))}`);
+
+  // v1.6.2 canonical vector: optional inner provenance is valid.
+  const v162 = vectorV162("valid/optional-inner-provenance.json");
+  const v162Parsed = parseAer1Record(v162, { expectedId: v162.id, rawText: JSON.stringify(v162) });
+  assert.equal(v162Parsed.verdict, "pass", `v1.6.2 optional-inner-provenance: ${JSON.stringify(v162Parsed.structure.filter((c) => !c.ok))}`);
+
+  // A present-but-mismatched inner provenance must still fail (binding holds when present).
+  const badInner = JSON.parse(Buffer.from(v162.canonical_bytes, "base64").toString("utf8"));
+  badInner.issuer_claims = { provenance_class: "LOGGED BY AGENT" };
+  const badBytes = Buffer.from(JSON.stringify(badInner), "utf8");
+  const badRecord = { ...v162, canonical_bytes: badBytes.toString("base64"), canonical_byte_length: badBytes.length, output_hash: `sha256:${createHash("sha256").update(badBytes).digest("hex")}` };
+  const badParsed = parseAer1Record(badRecord);
+  assert.ok(refusedBy(badParsed, "provenance_class matches the committed issuer_claims"), "present-but-mismatched inner provenance must fail");
+
   const good = load("valid/bound-04.json");
   assert.equal(parseAer1Record(good.record, { rawText: good.text }).verdict, "pass");
 });
