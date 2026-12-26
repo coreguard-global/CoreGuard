@@ -193,11 +193,13 @@ An outside payments team — **AgentBadge** (buidl25) — reported an independen
 | **Stellar Mainnet** | Soroban commitment anchor `CCKA2GYV…QMMXPSP` · first `commit()` tx `69044807…5dbc9fec` (ledger 65,337,373) | ✅ EXECUTED |
 | **Stellar Mainnet** | First signed funded swap gated by DEX-GATE/1 · tx `ac2a7990…640b9097` · **ledger 65,338,112** | ✅ CONFIRMED |
 | **Stellar** | PSAR/1 pre-sign authorization receipts · 11 frozen reject codes · [Freighter technical comment](https://github.com/stellar/freighter/issues/3087) | 🟠 BUILT · wallet integration not built |
-| **Core DAO Mainnet** | EvidenceRegistry `0x037dF08F…6AFf9EA6E` · verified agent execution · 43/43 Foundry proofs | ✅ LIVE |
+| **Core DAO Mainnet** | EvidenceRegistry `0x037dF08F…6AFf9EA6E` · V2 `0x66268a47…b13fd` (deployed, **immutable** — cannot be edited) · verified agent execution · 65/65 Foundry proofs | ✅ LIVE |
 | **Agent Commerce** | AC-FW/1 · CGCR/1 · AGR/1 · AC-CS/1 on synthetic fixtures | 🟠 BUILT · TEST_EXECUTED |
 | **Pi Network** | Execution-truth plan prepared | ⏳ DRY_RUN / PLAN_ONLY |
 
 Every hash above is re-derivable offline from `docs/evidence/`. Full detail is in the technical reference below.
+
+> **EvidenceRegistryV2 is immutable.** The V2 contract deployed on Core Mainnet (`0x66268a47e81b8f657798d7b5bbedc956df7b13fd`) cannot be edited. Its `receiptId = 0` anchor-overwrite caveat is recorded in the [audit log](docs/AUDIT-LOG.md) (AL-2026-12-25-001) and the [V4 upgrade plan](docs/EVIDENCE-REGISTRY-V4-UPGRADE-PLAN.md). The source fix exists only in `EvidenceRegistryV3.sol` (**not deployed**); fixing the live V2 gap requires deploying a **new contract**. No live fix, deployment or broadcast is claimed.
 
 ---
 
@@ -670,6 +672,12 @@ contract bytecode, both `commitIntent`/`anchorProof` receipts, their events, and
 Full evidence bundle: [scripts/verify-live.json](scripts/verify-live.json)
 (frozen historical record; live re-runs write to `scripts/verify-live.regenerated.json`).
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for how to reproduce every value.
+
+**V2 registry (immutable):** `0x66268a47e81b8f657798d7b5bbedc956df7b13fd`.
+The deployed contract cannot be edited. The `receiptId = 0` guard caveat and its
+source-only fix are recorded in the [audit log](docs/AUDIT-LOG.md)
+(AL-2026-12-25-001); fixing the live gap needs a **new contract deployment**
+(V4 plan, `NOT_DEPLOYED`). V3 source is **not deployed**.
 
 ## Stellar mainnet — verified & executed · شبكة ستيلار الرئيسية — موثّقة ثم منفّذة
 
@@ -1170,6 +1178,13 @@ The product shows a three-tier structure — **Starter (free, 10/week)** →
 `EvidenceRegistryV3` charges a **flat, explicit `feeWei`** paid atomically with
 the anchor (any mismatch reverts), routed to an operator-only treasury, with
 `feeWei = 0` degenerating to the free path.
+
+A planned `EvidenceRegistryV4.sol` exists in **source only** (**not deployed**,
+**not broadcast**): it rejects zero ids and zero commitments, uses
+payload-independent write-once maps and its own EIP-712 domain (version 4), and
+keeps the V3 fee/treasury/withdraw rules. It closes the live V2
+zero-`receiptId` caveat only when a new contract is actually deployed; see
+[docs/EVIDENCE-REGISTRY-V4-UPGRADE-PLAN.md](docs/EVIDENCE-REGISTRY-V4-UPGRADE-PLAN.md).
 
 **No committed pricing.** Per standing governance, pricing stays locked until
 the Decision Gate opens (after Counterparty #1). The machine view stamps
