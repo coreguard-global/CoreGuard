@@ -23,7 +23,7 @@ a gap.
 
 | Layer | Offline artifact covers it? | CoreGuard | Prokura | Correctover | Metrecept |
 |---|---|---|---|---|---|
-| signature/integrity verification (offline) | yes | VAR/1 + nachweis/v1 offline baseline, `examples/var1-offline-assurance/baseline.json` | `prokura-verify` offline checks (Apache-2.0), integrity and signatures only | verifier-divergence corpus, 11 implementations x fixed vectors (DOI `10.5281/zenodo.24618874`) | not its layer |
+| signature/integrity verification (offline) | yes | VAR/1 + nachweis/v1 offline baseline, `examples/var1-offline-assurance/baseline.json` | `prokura-verify` offline checks (Apache-2.0), integrity and signatures only | verifier-divergence corpus, 11 implementations x fixed vectors (DOI `10.5281/zenodo.24618874`); CCS receipt vectors (CC0-1.0 data, MIT checker) | not its layer |
 | gate decision (policy-bound) | no | CoreGuard hosted gate — not covered by offline verifiers | Prokura hosted gate — not covered by offline verifiers | not its layer | not its layer |
 | clock anchoring (independent time) | no | `clock-anchor.mjs` verifies an external proof; it supplies no clock | operator-clock comparison orders revocations; it does not establish clock correctness | not its layer | public clock-leaf layer: external leaf, inclusion proof, OTS/Bitcoin commitment |
 
@@ -51,10 +51,14 @@ relicense or verify it:
   credited as rows in `spec/prokura-verify-fixture-credit-v0.1.json`.
 - **Correctover:** verifier-divergence corpus (11 mainstream signature-verifier
   implementations x fixed vectors, SHA-256 manifest-locked, single-command
-  clean-env replay); offline-baseline replay harness; gap/verdict vocabulary.
-  Commercial assurance use needs license terms from
-  `wangguigui@correctover.com`; public non-commercial replay needs no
-  permission. Scope is signature-verifier divergence, not clock or gate.
+  clean-env replay); CCS receipt conformance vectors; offline-baseline replay
+  harness; gap/verdict vocabulary. At pinned commit `dfdc80d4` the repository
+  licences are CC0 1.0 Universal for vector data and MIT for the checker, and
+  comment `8093579243` confirms that carrying fixtures needs no grant; earlier
+  comment `8022709872` had noted scoped terms for commercial assurance use.
+  Scope is signature-verifier divergence, not clock or gate, and the corpus is
+  not a native VAR/1 approval-receipt set. Credited rows live in
+  `spec/correctover-vector-credit-v0.1.json` and in the joint table.
 - **Metrecept (external clock):** public clock-leaf layer with inclusion proof
   and OpenTimestamps/Bitcoin commitment. Its fixture anchor for CoreGuard's
   synthetic VAR/1 body digest is slot `20261224T02Z`, leaf index 0, root
@@ -136,6 +140,141 @@ manifest version, each row file list and the tree digests. These rows stay on
 independent clock correctness, delivery, rail settlement or authority. Credit
 by name is not endorsement, adoption, partnership or relicensing.
 
+## Correctover vector rows (credited, divergence evidence)
+
+DSHCorrectover's comment on #329 (`8093579243`) gave the pinned source, the
+licence pair, the clean-clone replay shape and the boundary condition for a
+joint table: the corpus is a verifier-divergence corpus, not a native
+approval-receipt vector set. CoreGuard pins the rows in
+`spec/correctover-vector-credit-v0.1.json` and checks them with
+`node examples/three-way-boundary/correctover-vectors.mjs`.
+
+Upstream: `DSHCorrectover/ccs-conformance-vectors` at commit
+`dfdc80d423d98752c9b05bbd170c403d39848e23` (2026-12-26, package version
+1.4.3). At the pinned commit `LICENSE` is Creative Commons CC0 1.0 Universal
+for vector data and `checkers/LICENSE` is MIT for the checker; comment
+`8093579243` confirms CC0/MIT and that fixture-carrying needs no grant. The
+earlier comment `8022709872` noted scoped terms for commercial assurance use;
+these facts are recorded, not argued as a legal opinion. The rows carry names,
+file lists and tree digests only; no Correctover vector bytes are copied into
+this repository.
+
+> Offline vector data: DSHCorrectover/ccs-conformance-vectors at dfdc80d4 (CC0-1.0 vector data, MIT checker), credited by name as verifier-divergence evidence; not native VAR/1 fixtures and not copied into this repository.
+
+Every Correctover row carries `evidence_kind: "verifier_divergence_evidence"`,
+`native_var1_fixture: false`, `feeds: "three_way_boundary_tests"`, and lists
+native VAR/1 approval receipts, hosted gate decisions, independent clock
+knowledge and delivery/rail settlement/authority under `does_not_cover`. The
+checker rejects any row or annotation that claims native VAR/1 status.
+
+| Row | Vector set | Files | What it witnesses | Tree SHA-256 (prefix) |
+|---|---|---|---|---|
+| `cv-v141-conformance` | `vectors/v1.4.0-conformance/` | 514 | 66 signed CCS receipt cases: allow, deny and chain positives; tampered, temporal, structure, identity, chain, integrity and nonce negatives | `993bbf8f41da` |
+| `cv-canonicalization-v1` | `vectors/canonicalization-v1/` | 17 | JCS (RFC 8785) numeric boundary vectors: integer -0 vs 0 preimages, rejected literal and numeric/string confusion with signature evidence | `5b26e9c5d931` |
+| `cv-ed25519-small-order-divergence` | `vectors/ed25519-small-order-divergence-v0.1/` | 3 | zero-secret forged signature accepted by tweetnacl-1.4.0 and pyca-cryptography on identity-pk; both reject order2 | `3e3ca67f4981` |
+| `cv-envelope-tamper` | `vectors/envelope-tamper-v1/` | 3 | top-level integrity field tampered while signed_payload stays intact, plus genuine control | `8b5f1d470c16` |
+| `cv-detached-sig` | `vectors/detached-sig-v1/` | 8 | detached-signature allow, missing signature ERROR, payload tamper FAIL and signature tamper FAIL | `b0abcc59f5d2` |
+| `cv-genuine-allow` | `vectors/genuine-allow-v0.1/` | 2 | genuine allow receipt signed by the corpus key with a caller-side pin | `a0ae756875c3` |
+| `cv-goose-shell-policy` | `vectors/goose-shell-policy-negatives-v0.1/` | 9 | shell policy negatives: wrapper-hidden destructive program, git config override, find exec, compound command and deny precedence | `909042046ae1` |
+| `cv-key-anchoring` | `vectors/key-anchoring-v0.1/` | 3 | self-consistent forged receipt accepted unpinned and rejected when pinned to the caller-held corpus key | `3cb163f405e5` |
+| `cv-l3-rollback-evidence` | `vectors/l3-rollback-evidence-v0.1/` | 24 | linked rollback-evidence extension: valid, unbound, no transaction reference and unresolvable reference; provider pins | `5aba2d3f19f4` |
+| `cv-mustfail-v1` | `vectors/mustfail-v1/` | 33 | admission-decision vectors: 11 single-call scenarios, 3 workflow chains, 14 MUST-FAIL plus 1 MUST-PASS control across seven dimensions | `1c28124e47f3` |
+| `cv-v1120-reference` | `vectors/v1.1.20/` | 2 | single reference signed L1 receipt (legacy inventory-only set) | `2366b889a590` |
+| `cv-v130-paired` | `vectors/v1.3.0/` | 11 | paired vectors: sidecar-key and in-process-key variants of two actions plus signed behavior observations | `11d27b64bb49` |
+| `cv-x402-payto-custody` | `vectors/x402-payto-custody-verdicts-v0.1/` | 4 | x402 payTo custody verdicts with manifest pins | `0d459aa49294` |
+
+The full digests, file lists and manifests are in the spec. Two sets without
+`manifest.json` (`envelope-tamper-v1`, `genuine-allow-v0.1`) are pinned by
+file list and tree digest; their replay text points at the CLI and the pin
+stated in each README.
+
+Seven per-vector divergence annotations travel with the rows:
+
+| Annotation | Vector | Divergence evidence | File SHA-256 (prefix) |
+|---|---|---|---|
+| `cv-div-identity-accept` | `identity-accept.json` | tweetnacl-1.4.0 ACCEPT, pyca-cryptography ACCEPT; expected FAIL | `155ca1e6e418` |
+| `cv-div-order2-reject` | `order2-reject.json` | tweetnacl-1.4.0 REJECT, pyca-cryptography REJECT; expected PASS | `c3d396183d88` |
+| `cv-div-negzero` | `negzero/input.json` | integer -0 vs string "-0" wire text; canonical preimage differs from literal-preserving and numeric/string confusion preimages | `1aa8c6061a7e` |
+| `cv-div-pluszero` | `pluszero/input.json` | plain 0/"0" baseline; different canonical preimage and signature | `9dd85d4aa4cb` |
+| `cv-div-envelope-tampered-receipt` | `envelope-tampered-receipt.json` | top-level integrity.packages tampered while signed_payload and signature stay intact; ccs-verifier 1.8.1 reads PASS, 1.8.3 reads FAIL with envelope_divergence | `868a192a09ec` |
+| `cv-div-control-genuine-receipt` | `control-genuine-receipt.json` | untampered control for the envelope divergence pair; expected PASS | `b4ccc9b15331` |
+| `cv-div-forged-self-consistent-receipt` | `forged-self-consistent-receipt.json` | unpinned PASS-UNPINNED, pinned FAIL with anchor_match false | `8952b143130c` |
+
+Each annotation carries vector, set, path, sha256, divergence, expected,
+`evidence_kind: "verifier_divergence_evidence"`, `native_var1_fixture: false`
+and `feeds: "three_way_boundary_tests"`. They are divergence evidence feeding
+the three-way boundary tests, not native VAR/1 fixtures.
+
+On a clean clone of the pinned commit, CoreGuard ran the repository's
+independent checker (Python 3.12 with cryptography and jcs) on 2026-12-26:
+
+```text
+python checkers/independent_checker.py vectors/v1.4.0-conformance/
+python checkers/independent_checker.py vectors/canonicalization-v1/
+python checkers/independent_checker.py vectors/l3-rollback-evidence-v0.1/
+python checkers/independent_checker.py vectors/v1.3.0/
+python checkers/independent_checker.py vectors/ed25519-small-order-divergence-v0.1/
+```
+
+The conformance set verifies 66 cases and admits 73 receipts; canonicalization
+verifies 2 cases; l3-rollback verifies 4 cases; v1.3.0 verifies its closed
+legacy inventory of 10 pinned files. The small-order set verifies its manifest
+and then exits 1 because it carries divergence inputs (`expected_results` and
+`impl_results`) rather than `expected.json` case directories; that nonzero exit
+is recorded in the spec, not hidden. Rows that replay through the
+`ccs-verifier` CLI (`envelope-tamper`, `genuine-allow`, `key-anchoring`) record
+the README pins in their replay text; CoreGuard did not run that CLI in this
+pass. CoreGuard CI does not clone or install upstream.
+
+Verify the pinned bytes from a local clone:
+
+```text
+git clone https://github.com/DSHCorrectover/ccs-conformance-vectors ../ccs-conformance-vectors
+node examples/three-way-boundary/correctover-vectors.mjs --dir ../ccs-conformance-vectors
+```
+
+The checker compares the pinned commit, the CC0 and MIT licence headers, the
+`pyproject.toml` version and MIT declaration, each row's file list and tree
+digest, every listed manifest and every annotation digest. It also rejects a
+vendored vector file if one appears in this repository. These rows stay on
+`offline_signature_integrity` only; credit by name is not endorsement,
+adoption, partnership or relicensing.
+
+## Joint replayable fixture table
+
+The next iteration DSHCorrectover asked for on #329: `prokura-verify`, CoreGuard
+VAR/1 and the Correctover corpus in one replayable row shape. It lives in
+`spec/three-way-joint-fixture-table-v0.1.json` and is checked by
+`node examples/three-way-boundary/joint-fixture-table.mjs`.
+
+| Participant | Rows | Evidence kind | Native VAR/1 fixture? | Pin | Licence |
+|---|---|---|---|---|---|
+| CoreGuard VAR/1 | 1 | `native_var1_fixture` | yes | `examples/var1-offline-assurance/fixtures/var1-receipt.json` | MIT (CoreGuard repo) |
+| Prokura | 8 | `native_prokura_format_fixture` | no | `prokura-network/prokura-verify` @ `ecd108b5` | Apache-2.0 |
+| Correctover | 13 | `verifier_divergence_evidence` | no | `DSHCorrectover/ccs-conformance-vectors` @ `dfdc80d4` | CC0-1.0 vector data, MIT checker |
+
+Every row names layer, participant, `evidence_kind`, `native_var1_fixture`,
+`feeds`, fixture, files, `tree_sha256`, expected, replay, licence, credit and
+annotation. Row ids are `cg-var1-receipt` for the CoreGuard VAR/1 receipt,
+`pv-row-<credit row>` for Prokura and `cv-row-<credit row>` for Correctover.
+The 7 per-vector divergence annotations travel with the table so a reader sees
+the divergence being exercised, not only a directory name. Only
+the CoreGuard VAR/1 row may set `native_var1_fixture: true`; the checker fails
+any Prokura or Correctover row that claims it, any Correctover row without the
+divergence annotation, and any row that leaves `offline_signature_integrity`.
+Hosted gate decisions, independent clocks, delivery, settlement and authority
+stay out of the table. No participant fixture bytes are copied. Correctover is
+invited to supply or replace rows per set or per vector under the same
+annotation; the checker reads the table and both credit specs, so new rows are
+held to the same rules.
+
+Run it, or verify local clones in the same pass:
+
+```text
+node examples/three-way-boundary/joint-fixture-table.mjs
+node examples/three-way-boundary/joint-fixture-table.mjs --prokura-dir ../prokura-verify --correctover-dir ../ccs-conformance-vectors
+```
+
 ## CG-SPLIT/1 pre-registered rows (R1/R2)
 
 The split case from this thread is executable, not advisory. The two
@@ -172,15 +311,18 @@ data or fixture is copied or consumed. `VERIFIED != SAFE` and `PASS != SAFE`.
 ```text
 node examples/three-way-boundary/run.mjs
 node examples/three-way-boundary/prokura-fixtures.mjs
+node examples/three-way-boundary/correctover-vectors.mjs
+node examples/three-way-boundary/joint-fixture-table.mjs
 node examples/var1-offline-assurance/run.mjs
 node examples/var1-offline-assurance/metrecept-exhibit.mjs
 node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor
 ```
 
 The first command checks only CoreGuard's committed report, this matrix, the
-Prokura fixture credit rows and the R1/R2 split rows; it does not execute
-Prokura or Correctover code and does not claim their endorsement. Prokura's
-fixture paths are credited by name with tree digests, not copied into this repo.
-Correctover can add its fixture paths in the ACP thread; CoreGuard will add rows
-that name their source and licence without copying their fixtures into this
-repo unless they choose to contribute them.
+Prokura and Correctover fixture credit rows and the R1/R2 split rows; it does
+not execute Prokura or Correctover code and does not claim their endorsement.
+Prokura's fixture paths and Correctover's vector names are credited by name
+with tree digests, not copied into this repo. Correctover can refine or
+replace its rows in the ACP thread; the joint table holds every Correctover
+row as divergence evidence feeding the three-way boundary tests, never as a
+native VAR/1 fixture.

@@ -20,6 +20,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifySettlementSplit } from "../../packages/agent-commerce/settlement-split.mjs";
 import { CREDIT_PATH, checkCreditSpec } from "./prokura-fixtures.mjs";
+import {
+  CREDIT_PATH as CORRECTOVER_CREDIT_PATH,
+  checkCreditSpec as checkCorrectoverCreditSpec,
+} from "./correctover-vectors.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, "..", "..");
@@ -121,8 +125,37 @@ export function checkMatrix(matrix) {
         }
       }
     }
-    if (!offlineParticipants.some((p) => p.stack === "Correctover")) {
+    const correctoverOffline = offlineParticipants.find((p) => p.stack === "Correctover");
+    if (!correctoverOffline) {
       issues.push("OFFLINE_PARTICIPANT_MISSING:Correctover verifier-divergence corpus");
+    } else {
+      if (correctoverOffline.fixture_credit !== "spec/correctover-vector-credit-v0.1.json") {
+        issues.push("CORRECTOVER_FIXTURE_CREDIT_MISSING");
+      }
+      if (correctoverOffline.fixture_repo !== "DSHCorrectover/ccs-conformance-vectors") {
+        issues.push("CORRECTOVER_FIXTURE_REPO_MISSING");
+      }
+      if (correctoverOffline.fixture_rows !== 13) {
+        issues.push("CORRECTOVER_FIXTURE_ROWS_MISSING");
+      }
+      if (correctoverOffline.fixture_files !== 633) {
+        issues.push("CORRECTOVER_FIXTURE_FILES_MISSING");
+      }
+      if (correctoverOffline.evidence_kind !== "verifier_divergence_evidence") {
+        issues.push("CORRECTOVER_EVIDENCE_KIND_MISSING");
+      }
+      if (correctoverOffline.native_var1_fixture !== false) {
+        issues.push("CORRECTOVER_CLAIMS_NATIVE_VAR1");
+      }
+      if (correctoverOffline.feeds !== "three_way_boundary_tests") {
+        issues.push("CORRECTOVER_FEEDS_MISSING");
+      }
+      if (typeof correctoverOffline.source !== "string" || !correctoverOffline.source.includes("8093579243")) {
+        issues.push("CORRECTOVER_CREDIT_SOURCE_MISSING");
+      }
+      if (!Array.isArray(correctoverOffline.does_not_cover) || !correctoverOffline.does_not_cover.some((s) => /native VAR\/1/i.test(s))) {
+        issues.push("CORRECTOVER_NATIVE_VAR1_NOT_SEPARATED");
+      }
     }
     if (!offlineParticipants.some((p) => p.stack === "CoreGuard")) {
       issues.push("OFFLINE_PARTICIPANT_MISSING:CoreGuard VAR/1 verifier");
@@ -256,10 +289,12 @@ function main(argv) {
   let report;
   let matrix;
   let credit;
+  let correctoverCredit;
   try {
     report = readJson(BASELINE_PATH);
     matrix = readJson(MATRIX_PATH);
     credit = readJson(CREDIT_PATH);
+    correctoverCredit = readJson(CORRECTOVER_CREDIT_PATH);
   } catch (error) {
     process.stderr.write("cannot read input: " + error.message + "\n");
     return 2;
@@ -267,8 +302,9 @@ function main(argv) {
   const reportIssues = checkBoundaryReport(report);
   const matrixIssues = checkMatrix(matrix);
   const creditIssues = checkCreditSpec(credit, matrix);
+  const correctoverIssues = checkCorrectoverCreditSpec(correctoverCredit, matrix);
   const split = evaluateSettlementSplitRows(matrix.settlement_split_rows?.rows ?? []);
-  const issues = [...reportIssues, ...matrixIssues, ...creditIssues, ...split.issues];
+  const issues = [...reportIssues, ...matrixIssues, ...creditIssues, ...correctoverIssues, ...split.issues];
   const result = {
     ok: issues.length === 0,
     issues,
@@ -302,6 +338,19 @@ function main(argv) {
       files: (credit.rows ?? []).reduce((sum, r) => sum + (r.files ?? 0), 0),
       commands: credit.commands ?? null,
     },
+    correctover_fixture_credit: {
+      spec: correctoverCredit.spec,
+      repo: correctoverCredit.upstream?.repo ?? null,
+      commit: correctoverCredit.upstream?.commit ?? null,
+      license: correctoverCredit.upstream?.license ?? null,
+      layer: correctoverCredit.layer ?? null,
+      evidence_kind: correctoverCredit.evidence_kind ?? null,
+      native_var1_fixture: correctoverCredit.native_var1_fixture ?? null,
+      feeds: correctoverCredit.feeds ?? null,
+      rows: (correctoverCredit.rows ?? []).length,
+      files: (correctoverCredit.rows ?? []).reduce((sum, r) => sum + (r.files ?? 0), 0),
+      divergence_annotations: (correctoverCredit.divergence_annotations ?? []).length,
+    },
     settlement_split_rows: {
       spec: matrix.settlement_split_rows?.spec ?? null,
       rows: split.results,
@@ -320,6 +369,10 @@ function main(argv) {
         "  prokura fixture credit: " + result.prokura_fixture_credit.rows + " rows, " + result.prokura_fixture_credit.files +
         " files (" + result.prokura_fixture_credit.repo + "@" + String(result.prokura_fixture_credit.commit).slice(0, 8) +
         ", " + result.prokura_fixture_credit.license + ", " + result.prokura_fixture_credit.layer + ")\n" +
+        "  correctover fixture credit: " + result.correctover_fixture_credit.rows + " rows, " + result.correctover_fixture_credit.files +
+        " files (" + result.correctover_fixture_credit.repo + "@" + String(result.correctover_fixture_credit.commit).slice(0, 8) +
+        ", " + result.correctover_fixture_credit.license + ", " + result.correctover_fixture_credit.evidence_kind +
+        ", native_var1_fixture=" + result.correctover_fixture_credit.native_var1_fixture + ")\n" +
         "  split rows: " + result.settlement_split_rows.rows.map((r) => r.id + "(" + r.evaluations.map((e) => e.verdict + "/" + e.namedSignal + "@" + e.obligationAgeSeconds + "s").join(",") + ")").join("; ") + "\n",
     );
   }

@@ -46,16 +46,28 @@
         },
         {
           "stack": "Correctover",
-          "artifact": "verifier-divergence corpus DOI 10.5281/zenodo.24618874 and CCS receipt vectors",
+          "artifact": "verifier-divergence corpus DOI 10.5281/zenodo.24618874, CCS receipt vectors (DSHCorrectover/ccs-conformance-vectors)",
           "covers": [
-            "signature-verifier divergence fixtures over fixed vectors"
+            "signature-verifier divergence fixtures over fixed vectors",
+            "CCS receipt conformance, canonicalization, detached-signature, key-anchoring and rollback-evidence vectors",
+            "divergence evidence feeding the three-way boundary tests"
           ],
           "does_not_cover": [
+            "native VAR/1 approval receipts",
             "clock anchoring",
             "gate decisions"
           ],
-          "license_note": "Commercial assurance use requires license terms from wangguigui@correctover.com; public non-commercial replay needs no permission. This note does not grant or imply a license.",
-          "source": "agentic-commerce-protocol#329 comment 8022709872"
+          "license_note": "Repository licence files at the pinned commit: CC0 1.0 Universal for vector data (LICENSE) and MIT for the checker (checkers/LICENSE). DSHCorrectover confirmed CC0/MIT and that fixture-carrying needs no grant in comment 8093579243; earlier comment 8022709872 noted scoped terms for commercial assurance use. This row pin carries names, hashes and annotations only; it is not a legal opinion.",
+          "repo": "DSHCorrectover/ccs-conformance-vectors",
+          "fixture_credit": "spec/correctover-vector-credit-v0.1.json",
+          "fixture_repo": "DSHCorrectover/ccs-conformance-vectors",
+          "fixture_commit": "dfdc80d423d98752c9b05bbd170c403d39848e23",
+          "fixture_rows": 13,
+          "fixture_files": 633,
+          "evidence_kind": "verifier_divergence_evidence",
+          "native_var1_fixture": false,
+          "feeds": "three_way_boundary_tests",
+          "source": "agentic-commerce-protocol#329 comments 8022709872, 8093579243"
         }
       ]
     },
@@ -232,13 +244,16 @@
     "Gap names and probe verdicts stay in separate namespaces.",
     "The gate row names both CoreGuard hosted gate and Prokura hosted gate; neither is credited by an offline artifact.",
     "Cite another participant's fixture only with its stated license or scope; no silent relicensing.",
-    "Prokura offline fixture rows reference spec/prokura-verify-fixture-credit-v0.1.json; names and tree digests only, no fixture bytes copied, hosted gate stays uncredited."
+    "Prokura offline fixture rows reference spec/prokura-verify-fixture-credit-v0.1.json; names and tree digests only, no fixture bytes copied, hosted gate stays uncredited.",
+    "Correctover offline rows reference spec/correctover-vector-credit-v0.1.json; names and tree digests only, no vector bytes copied, every row annotated evidence_kind=verifier_divergence_evidence and native_var1_fixture=false, feeding the three-way boundary tests."
   ],
   "runnable_checks": [
     "node examples/var1-offline-assurance/run.mjs",
     "node examples/var1-offline-assurance/metrecept-exhibit.mjs",
     "node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor",
     "node examples/three-way-boundary/run.mjs",
-    "node examples/three-way-boundary/prokura-fixtures.mjs"
+    "node examples/three-way-boundary/prokura-fixtures.mjs",
+    "node examples/three-way-boundary/correctover-vectors.mjs",
+    "node examples/three-way-boundary/joint-fixture-table.mjs"
   ]
 }
