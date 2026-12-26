@@ -15,14 +15,16 @@ Core question: *May the system issue/deliver a Contract Snapshot when payment ev
 ## 3) In-scope case matrix (acceptance targets)
 | Case | Expected |
 |---|---|
-| Confirmed payment, amount/payee/intent match | ALLOW (reference decision; not fund movement) |
-| Duplicate webhook / duplicate delivery attempt | DENY duplicate delivery (no double-issue) |
+| Confirmed payment, amount/payee/intent match, not delivered yet | ALLOW once (reference decision; not fund movement) |
+| Duplicate webhook event (same event redelivered) | DENY no-redelivery (event dedupe; no double processing) |
+| Settled/confirmed but delivery already issued | DENY duplicate delivery (delivery dedupe; separate from webhook dedupe) |
 | Missing/delayed webhook / unknown outcome | HOLD |
 | Interrupted processing / ambiguous/conflicting state | HOLD |
 | Stale/expired evidence or expired authorization | HOLD |
 | Amount/payee/intent mismatch | DENY |
-| Already settled / no second charge | DENY |
+| Settled but delivery NOT issued | ALLOW once (settlement != delivery) |
 | Unjustified retry (no fresh auth / no new evidence) | HOLD/DENY (fail-closed) |
+| Already settled / no second charge | DENY |
 
 ## 4) Deliverables
 1. Written case matrix + evidence schema mapping (Stripe evidence -> CoreGuard contract).
@@ -38,6 +40,7 @@ Core question: *May the system issue/deliver a Contract Snapshot when payment ev
 - Binding enforced (amount/asset/payee/intent/authorization).
 - Every decision has reason code + verifiable receipt.
 - No live funds moved; no production credentials used.
+- CoreGuard receipt signatures verified; **Stripe raw webhook signature verification** is a funded sandbox-integration step (not claimed by this offline reference).
 
 ## 6) Responsibilities (proposed)
 - **BeyondGlobal/0XCON:** workflow owner; provide sandbox/test evidence shape or redacted samples; confirm acceptance criteria; designate reviewer.

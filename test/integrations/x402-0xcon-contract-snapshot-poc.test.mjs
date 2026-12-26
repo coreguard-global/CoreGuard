@@ -19,13 +19,30 @@ test("0XCON Stripe contract-snapshot PoC reference (synthetic) produces expected
   const jsonEnd = r.stdout.indexOf("]\nPOC_REFERENCE_OK");
   const summary = JSON.parse(r.stdout.slice(jsonStart, jsonEnd + 1));
   const byId = Object.fromEntries(summary.map(s => [s.caseId, s]));
-  assert.equal(byId["cs-01-confirmed-match"].decision, "ALLOW");
-  assert.equal(byId["cs-02-duplicate-webhook"].decision, "DENY");
-  assert.equal(byId["cs-03-missing-webhook-unknown"].decision, "HOLD");
-  assert.equal(byId["cs-04-interrupted-ambiguous"].decision, "HOLD");
-  assert.equal(byId["cs-05-stale-evidence"].decision, "HOLD");
-  assert.equal(byId["cs-06-amount-mismatch"].decision, "DENY");
-  assert.equal(byId["cs-07-settled-no-second-charge"].decision, "DENY");
-  assert.ok(["HOLD","DENY"].includes(byId["cs-08-unjustified-retry-no-fresh-auth"].decision));
+
+  // delivery allowed once when confirmed+matched and not yet delivered
+  assert.equal(byId["cs-01-confirmed-match-allow-once"].decision, "ALLOW");
+
+  // webhook duplicate != delivery duplicate (both denied as no-op, but different reasons)
+  assert.equal(byId["cs-02-duplicate-webhook-event"].decision, "DENY");
+  assert.match(byId["cs-02-duplicate-webhook-event"].reason, /DUPLICATE_WEBHOOK_EVENT/);
+
+  // settled but delivery already issued => deny duplicate delivery (separate from webhook dedupe)
+  assert.equal(byId["cs-03-settled-but-delivery-already-issued"].decision, "DENY");
+  assert.match(byId["cs-03-settled-but-delivery-already-issued"].reason, /DUPLICATE_DELIVERY/);
+
+  // unknown / ambiguous / stale / mismatch => fail closed
+  assert.equal(byId["cs-04-missing-webhook-unknown"].decision, "HOLD");
+  assert.equal(byId["cs-05-interrupted-ambiguous"].decision, "HOLD");
+  assert.equal(byId["cs-06-stale-evidence"].decision, "HOLD");
+  assert.equal(byId["cs-07-amount-mismatch"].decision, "DENY");
+
+  // settled but NOT delivered yet => allow one-time delivery (settlement != delivery)
+  assert.equal(byId["cs-08-settled-delivery-not-issued-allow-once"].decision, "ALLOW");
+
+  // no unjustified retry / no second charge
+  assert.ok(["HOLD","DENY"].includes(byId["cs-09-unjustified-retry-expired-auth"].decision));
+  assert.equal(byId["cs-10-settled-no-second-charge"].decision, "DENY");
+
   for (const row of summary) assert.equal(row.receiptVerified, true);
 });
