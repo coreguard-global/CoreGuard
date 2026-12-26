@@ -214,6 +214,20 @@ contract EvidenceRegistryV3Test {
 
     function testFreeRegistryAnchorsWithoutCommission() public {
         _commit(freeRegistry, INTENT_ID, INTENT_COMMITMENT, alice, VALID_UNTIL, ALICE_KEY);
+        // A zero-fee registry is free: even 1 wei of stray value is refused
+        // (pure V2 behaviour), so nothing gets parked in the treasury.
+        bytes memory straySig = _anchorSign(freeRegistry, PROOF_ID, INTENT_ID, RECEIPT_ID, PROOF_COMMITMENT, uint8(EvidenceRegistryV3.ProofResult.VALID), VERIFIER_V1, ALICE_KEY);
+        vm.deal(address(this), 1);
+        vm.expectRevert(abi.encodeWithSelector(EvidenceRegistryV3.CommissionMismatch.selector, 0, 1));
+        freeRegistry.anchorProof{ value: 1 }(
+            PROOF_ID,
+            INTENT_ID,
+            RECEIPT_ID,
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV3.ProofResult.VALID),
+            VERIFIER_V1,
+            straySig
+        );
         _anchorFree(freeRegistry, PROOF_ID, INTENT_ID, RECEIPT_ID, PROOF_COMMITMENT, uint8(EvidenceRegistryV3.ProofResult.VALID), ALICE_KEY);
         (
             ,
@@ -277,6 +291,39 @@ contract EvidenceRegistryV3Test {
         vm.prank(treasury);
         registry.withdrawTreasury(rand);
         require(registry.treasuryBalance() == 0, "treasury not emptied");
+        vm.prank(treasury);
+        vm.expectRevert(EvidenceRegistryV3.InvalidAuthority.selector);
+        registry.withdrawTreasury(address(0));
+    }
+
+    function testZeroReceiptIdAnchorCannotBeReanchoredOrRecharged() public {
+        _commit(registry, INTENT_ID, INTENT_COMMITMENT, alice, VALID_UNTIL, ALICE_KEY);
+        bytes memory firstSig = _anchorSign(registry, PROOF_ID, INTENT_ID, bytes32(0), PROOF_COMMITMENT, uint8(EvidenceRegistryV3.ProofResult.VALID), VERIFIER_V1, ALICE_KEY);
+        registry.anchorProof{ value: FEE }(
+            PROOF_ID,
+            INTENT_ID,
+            bytes32(0),
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV3.ProofResult.VALID),
+            VERIFIER_V1,
+            firstSig
+        );
+        require(registry.treasuryBalance() == FEE, "zero-receipt anchor did not commission");
+
+        // A zero receiptId must still occupy the proofId: re-anchoring the same
+        // proofId is refused, so the flat fee cannot be charged twice.
+        bytes memory secondSig = _anchorSign(registry, PROOF_ID, INTENT_ID, bytes32(0), PROOF_COMMITMENT, uint8(EvidenceRegistryV3.ProofResult.INVALID), VERIFIER_V1, ALICE_KEY);
+        vm.expectRevert(abi.encodeWithSelector(EvidenceRegistryV3.AlreadyCommitted.selector, PROOF_ID));
+        registry.anchorProof{ value: FEE }(
+            PROOF_ID,
+            INTENT_ID,
+            bytes32(0),
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV3.ProofResult.INVALID),
+            VERIFIER_V1,
+            secondSig
+        );
+        require(registry.treasuryBalance() == FEE, "treasury changed on refused re-anchor");
     }
 
     function testWrongSignerReverts() public {
