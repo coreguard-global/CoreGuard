@@ -30,14 +30,14 @@ if(g.allowed){ /* VERIFIED only - never auto-pay */ }
 - **Real problem**: AI agents need to prove conformance before spending
 - **Unique**: Deterministic replay-before-submit with fail-closed (UNKNOWN->HELD)
 - **Ecosystem-wide**: ONE engine for ALL three networks
-- **Working proof**: Live Stellar testnet demo + 2867 tests passing
+- **Working proof**: Live Stellar testnet demo + 2894 tests passing
 - **Measurable**: All claims from committed tree, zero fabrication
 - **AI-agent native**: Built for the agent economy
 - **Undeniable**: Anyone can replay and verify
 
 ## Measured developments (Nov 10–12 2026, by network)
 - **Stellar:** PSAR/1 pre-sign authorization receipts (BUILT · TEST_EXECUTED · integration NOT_BUILT; `packages/stellar/presign.mjs`, `npm run stellar:presign`, security review/proposal, 90s demo video) + scoped Freighter `#3087` technical-evaluation comment posted/recorded (no endorsement/merge/adoption); AGENT-GATE/1 signed-envelope lane advanced (status unification, AGENT-XDR/1, verifier CLI/bench, field-bound signed-envelope checks, real testnet signature evidence, runnable browser demo, Freighter extension attestation/promotion path — per-surface BUILT/TEST_EXECUTED, integration NOT_BUILT); Stellar DEX integration example (`examples/stellar-dex-integration/`, gated by DEX-GATE/1 + DDE/1, testnet/offline verified).
-- **Core DAO:** Foundry invariant + fuzz proofs over the Evidence Registry (deterministic seed/config, invariants as contract actions, CI `forge test --match-path "test/contract/*invariant*"`), **43/43 Foundry tests pass** (CI-measured); live Core Mainnet anchors remain recorded on chain 1116 (STATUS).
+- **Core DAO:** Foundry invariant + fuzz proofs over the Evidence Registry (deterministic seed/config, invariants as contract actions, CI `forge test --match-path "test/contract/*invariant*"`), **65/65 Foundry tests pass** (CI-measured); live Core Mainnet anchors remain recorded on chain 1116 (STATUS).
 - **Pi Network:** PREPARED / DRY_RUN / PLAN_ONLY — docs/truth-table kept consistent with measured snapshot; no Pi mainnet TX/anchor, live integration, customer, or revenue claimed.
 
 ## Status

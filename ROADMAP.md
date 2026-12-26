@@ -62,7 +62,7 @@ An outside payments team — **AgentBadge** (buidl25) — reported an independen
 
 | Area | Milestone | Status |
 |---|---|:--:|
-| **Core DAO** | EvidenceRegistry anchor on Mainnet + verified agent execution · 43/43 Foundry proofs | ✅ |
+| **Core DAO** | EvidenceRegistry anchor on Mainnet + verified agent execution · 65/65 Foundry proofs | ✅ |
 | **Stellar** | SOROBAN/1 commitment anchor on Mainnet + first `commit()` call (ledger 65,337,373) | ✅ |
 | **Stellar** | First signed funded swap gated by DEX-GATE/1 — **ledger 65,338,112** | ✅ |
 | **Stellar** | PSAR/1 pre-sign authorization receipts · Freighter technical comment posted | 🟠 wallet integration not built |

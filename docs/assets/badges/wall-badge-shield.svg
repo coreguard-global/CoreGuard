@@ -111,8 +111,8 @@
 <text x="74" y="45" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="8" fill="#FF8A00" letter-spacing="0.8">CG-VX3/1</text>
 <text x="74" y="60" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#C6CFDA" letter-spacing="0.3">TRIPLE KEY · INDEPENDENT PARITY</text>
 <text x="74" y="74" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#8B95A6">src packages/verifier/index.js</text>
-<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:3999f4e964852708…</text>
-<!-- CG-WALL/1 src="packages/verifier/index.js" sha256="3999f4e9648527082d63144ef096f24476be4945dbc604ae065fa15f85754621" name="VERIFIER X3" suite="CG-VX3/1" -->
+<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:343cff4791f47f4d…</text>
+<!-- CG-WALL/1 src="packages/verifier/index.js" sha256="343cff4791f47f4df3a650d9d7fe19ede9f3d453b84c0bba60939cf5c9ce5e56" name="VERIFIER X3" suite="CG-VX3/1" -->
 </g><g transform="translate(688 118) scale(0.85)">
 <defs>
 <linearGradient id="platestellaragent" x1="0" y1="0" x2="0" y2="1">
@@ -321,8 +321,8 @@
 <text x="74" y="45" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="8" fill="#FF8A00" letter-spacing="0.8">CHAIN 1116</text>
 <text x="74" y="60" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="9" fill="#C6CFDA" letter-spacing="0.3">V3 EVIDENCE REGISTRY · ON-CHAIN</text>
 <text x="74" y="74" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#8B95A6">src contracts/EvidenceRegistryV3.sol</text>
-<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:c5dcf2e7bd37538a…</text>
-<!-- CG-WALL/1 src="contracts/EvidenceRegistryV3.sol" sha256="c5dcf2e7bd37538a7b89f8d471995dbda89585a6cb37bd22954436a8c5de713e" name="CORE MAINNET ANCHOR" suite="CHAIN 1116" -->
+<text x="74" y="83" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, monospace" font-size="7" fill="#565E6B">sha256:2206ffffd78ec00a…</text>
+<!-- CG-WALL/1 src="contracts/EvidenceRegistryV3.sol" sha256="2206ffffd78ec00a42a9349f6dc8b45e034b6c93b986f92f4f4fa91cef9b5de4" name="CORE MAINNET ANCHOR" suite="CHAIN 1116" -->
 </g>
 <line x1="100" y1="393" x2="924" y2="393" stroke="url(#wallFoot)" stroke-width="1"/>
 <circle cx="300" cy="404.5" r="2.5" fill="#FF8A00"/>

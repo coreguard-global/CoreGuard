@@ -92,7 +92,7 @@ as the company's definition:
 | Network | Status (measured) |
 |---|---|
 | **Stellar** | Mainnet anchor + first gated funded swap executed — evidence in [EVIDENCE-MATRIX.md](EVIDENCE-MATRIX.md) |
-| **Core DAO** | EvidenceRegistry live on mainnet, 43/43 Foundry proofs |
+| **Core DAO** | EvidenceRegistry live on mainnet, 65/65 Foundry proofs |
 | **Pi Network** | Prepared / DRY_RUN / PLAN_ONLY — no status promotion |
 
 "Bitcoin DeFi" is **not** a current positioning and must not appear in the org
