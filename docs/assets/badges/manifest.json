@@ -1,8 +1,8 @@
 {
   "schema": "CG-BADGES/1",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-26T16:16:47Z",
-  "gitCommit": "2b65fbfc455e83c594aa83f7209a9ca7b835445d",
+  "measuredAtUtc": "2026-12-26T16:25:07Z",
+  "gitCommit": "36dd7e8703bc840be45053d4c68d4023e608a105",
   "badges": [
     {
       "id": "tests",
