@@ -128,6 +128,11 @@ basis avoids the confusion described in
 - Checker: `examples/acp-evidence-link/record-link.mjs`.
 - Runnable demo: `examples/acp-evidence-link/run-record-link.mjs`.
 - Tests: `test/integrations/acp-evidence-record-link.test.mjs`.
+- Profile bridge for VAR/1 and nachweis/v1: `examples/acp-evidence-link/profile-link.mjs`,
+  with runnable demo `examples/acp-evidence-link/run-profile-record-link.mjs`
+  and tests `test/integrations/acp-evidence-profile-link.test.mjs`. Run it with
+  `node examples/acp-evidence-link/run-profile-record-link.mjs` to see the
+  carried `record_digest` and the profile internal id/hash side by side.
 - Earlier synthetic-field counterexample:
   [`ACP-340-EVIDENCE-LINK-FOURTH-INPUT.md`](./ACP-340-EVIDENCE-LINK-FOURTH-INPUT.md).
 - Carried-octet mapping for VAR/1 and nachweis/v1:
