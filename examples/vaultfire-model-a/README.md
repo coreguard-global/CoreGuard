@@ -53,5 +53,6 @@ With an **external** manifest pin (recommended for independent comparison): comp
 - **NOT_VERIFIED:** full RFC 8785 conformance (fractions/exponents intentionally rejected by profile).
 - **NOT_PROVEN:** genuine external independence of receiver expectations — `bundle.json` and `receiver-expectations.json` ship in one synthetic package; separation proves binding to receiver-held values, not that a real external party held them.
 - **NOT_BUILT:** live authority sources, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
+- **Receipt integrity precision:** receipt digests in this package are unkeyed SHA-256 checksums proving content consistency only — they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary (NOT_BUILT).
 - **NOT_PERFORMED:** independent security audit/certification.
 - `REVIEW_ONLY` is not payment authorization, escrow release, settlement, or delivery proof. `VERIFIED != SAFE`.
