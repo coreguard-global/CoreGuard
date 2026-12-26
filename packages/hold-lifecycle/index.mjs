@@ -721,7 +721,9 @@ export function createHoldLifecycle({
       }
     }
     const createdAt = now();
-    const id = holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt });
+    const id = identityMode
+      ? holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt, requestNonce: requestNonceValue })
+      : holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt });
     if (holds.has(id)) {
       // Never overwrite an existing hold (a closed/released hold would be
       // silently re-opened as ACTIVE). Fail closed on an id collision.

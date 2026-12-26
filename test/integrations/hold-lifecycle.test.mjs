@@ -1147,6 +1147,35 @@ test("hold lifecycle: identity request nonce binds request digest and rejects re
   assert.notEqual(createdNext.holdId, created.holdId);
 });
 
+test("hold lifecycle: identity hold ids include requestNonce for identical requests at the same time", () => {
+  const attester = newKey();
+  const owner = newKey();
+  const lifecycle = createHoldLifecycle({
+    now: () => APPROVAL_NOW,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+  });
+  const requestFor = (requestNonce) => identityRequest(owner, null, { requestNonce });
+  const firstRequest = requestFor("req-nonce-same-time-1");
+  const first = lifecycle.createHold({
+    ...firstRequest,
+    identityRequired: true,
+    ownerIdentityClaim: identityClaim(attester, firstRequest, { role: "OWNER" }),
+  });
+  assert.equal(first.ok, true);
+  const secondRequest = requestFor("req-nonce-same-time-2");
+  const second = lifecycle.createHold({
+    ...secondRequest,
+    identityRequired: true,
+    ownerIdentityClaim: identityClaim(attester, secondRequest, { role: "OWNER" }),
+  });
+  assert.equal(second.ok, true);
+  assert.notEqual(second.code, "HOLD_ID_COLLISION");
+  assert.notEqual(second.holdId, first.holdId);
+  assert.equal(lifecycle.getHold(first.holdId).requestNonce, "req-nonce-same-time-1");
+  assert.equal(lifecycle.getHold(second.holdId).requestNonce, "req-nonce-same-time-2");
+  assert.equal(lifecycle.listHolds().length, 2);
+});
+
 test("hold lifecycle: request nonce uniqueness persists across reload", () => {
   const dir = mkdtempSync(join(tmpdir(), "cg-hold-nonce-"));
   try {
