@@ -41,6 +41,7 @@ Core question: *May the system issue/deliver a Contract Snapshot when payment ev
 - Every decision has reason code + verifiable receipt.
 - No live funds moved; no production credentials used.
 - CoreGuard receipt signatures verified; **Stripe raw webhook signature verification** is a funded sandbox-integration step (not claimed by this offline reference).
+- Webhook duplicate decision != HTTP ACK policy: in production, deduped events must not be reprocessed but the endpoint should ACK appropriately per Stripe retry semantics (integration-scope).
 
 ## 6) Responsibilities (proposed)
 - **BeyondGlobal/0XCON:** workflow owner; provide sandbox/test evidence shape or redacted samples; confirm acceptance criteria; designate reviewer.

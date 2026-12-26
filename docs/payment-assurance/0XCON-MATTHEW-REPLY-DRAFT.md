@@ -16,7 +16,7 @@ Since your message, I have published and merged a dedicated 0XCON Contract Snaps
 
 It models ten fail-closed decision scenarios, including confirmed payment with one-time delivery, duplicate webhook event handling, duplicate-delivery prevention after an already-issued snapshot, delayed or missing payment evidence, interrupted/ambiguous processing, stale evidence, mismatched payment intent, settled-payment with delivery not yet issued, unjustified retry/expired authorization, and settled/no-second-charge prevention.
 
-The reference package includes deterministic fail-closed decisions, Ed25519-signed decision receipts, independent verification tests, and a proposed scope and acceptance framework.
+The reference package includes deterministic fail-closed decisions, Ed25519-signed decision receipts, verification tests, and a proposed scope and acceptance framework.
 
 The latest changes are merged into the public repository, and the relevant GitHub Actions workflows are green on main.
 
