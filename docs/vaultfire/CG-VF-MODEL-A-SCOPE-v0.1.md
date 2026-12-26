@@ -35,11 +35,12 @@ No live financial system or production environment is involved.
 
 Provisional schema identifier: `CG-VF-MA-EVIDENCE/0.1`
 
-The proposed encoding is UTF-8 JSON using RFC 8785 JSON Canonicalization Scheme (JCS), with strict parsing rules:
+The proposed encoding is UTF-8 JSON under the restricted canonicalization profile `CG-VF-MA-JCS-PROFILE/1` (see §11 hardening addendum). This is **not** a claim of full RFC 8785 conformance:
 
-- Reject duplicate object keys.
-- Reject malformed or non-canonical inputs.
-- Pin the schema version and canonicalization profile.
+- Values are restricted to null, booleans, strings, safe integers, arrays, and objects.
+- Fractions, exponents, negative zero, and integers beyond ±9007199254740991 are rejected.
+- Object keys are ordered by UTF-16 code units; string escaping follows ECMAScript JSON semantics; lone surrogates are rejected.
+- Strict parsing rejects duplicate object keys, invalid UTF-8, and invalid Unicode escapes.
 - Hash the exact canonical byte representation.
 - Do not treat a matching hash as proof of authority.
 
@@ -105,11 +106,7 @@ If the required trusted time or authority freshness cannot be established, the r
 
 Replay protection must be scoped to the intended review recipient.
 
-The proposed replay key is:
-
-```text
-(review_recipient_id, request_id, revision, handoff_id)
-```
+The proposed replay key is the structured tuple `(review_recipient_id, request_id, revision, handoff_id)`. The reference implementation (§11) represents it as the SHA-256 digest of its canonical encoding, avoiding delimiter ambiguity.
 
 A previously consumed handoff identifier within that scope must not be accepted again.
 
@@ -131,9 +128,16 @@ A previously consumed handoff identifier within that scope must not be accepted 
 | A06f | Handoff authority is expired | `HOLD` |
 | A06g | Handoff authority is revoked | `HOLD` |
 | A06h | Handoff authority is outside its permitted scope | `HOLD` |
-| A07 | Handoff identifier has already been consumed within the recipient scope | `HOLD` |
+| A06i | Preparation authority source substituted with the handoff authority source | `HOLD` |
+| A06j | Preparation authority status sequence rolled back (positive but wrong) | `HOLD` |
+| A06k | Handoff authority status sequence positive-but-wrong | `HOLD` |
+| A07 | Handoff identifier has already been consumed within the recipient scope (structured replay digest) | `HOLD` |
+| A07b | Delimiter-stuffed handoff identifier colliding textually with a consumed key | `REVIEW_ONLY` (distinct structured key — no false replay match) |
 | A08 | Independent request, authority provenance, or freshness cannot be established | `HOLD` |
+| A08b | Authority observation stale beyond the configured freshness limit | `HOLD` |
 | A09 | A valid `REVIEW_ONLY` receipt is presented as payment or escrow-release authority | `HOLD` — no financial authority |
+| A09b | Receipt relabeled to claim payment authority (self-consistent digest over the false claim) | `HOLD` — no financial authority |
+| A10 | Handoff identifier missing or empty | `HOLD` |
 
 A09 is a critical negative boundary test. A review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial authorization.
 
@@ -226,6 +230,20 @@ Any further implementation, integration, paid PoC, licensing, API access, public
 Verify the handoff. Preserve the authority boundary. Hold when evidence is unknown.
 
 CoreGuard's role is to independently verify the evidence required for a narrowly defined handoff — not to become the financial authority or to replace Vaultfire's own controls.
+
+## 11. Hardening addendum (v0.2 reference package)
+
+The reference package in `examples/vaultfire-model-a/` implements this scope with the following hardening. Statuses use: `VERIFIED` (checked), `TEST_EXECUTED` (tests run), `NOT_VERIFIED`, `NOT_BUILT`, `NOT_PROVEN`, `BLOCKED`.
+
+- **Restricted canonicalization profile `CG-VF-MA-JCS-PROFILE/1`** — safe integers/strings/bools/null/arrays/objects only; fractions, exponents, `-0`, unsafe integers, and lone surrogates rejected. Seven hand-specified conformance vectors (`jcs-vectors.json`) are checked byte-exactly in both JS and Python. **Status: TEST_EXECUTED for the restricted profile; full RFC 8785 conformance NOT_VERIFIED.**
+- **Strict JSON parsing** in both verifiers: duplicate keys, invalid UTF-8, invalid Unicode escapes, trailing data, and unsupported numbers are rejected before business validation. **TEST_EXECUTED.**
+- **Separated receiver expectations** — expected request, accepted authority sources, expected authority sequences, and consumed replay digests live in `receiver-expectations.json`, a distinct fixture from the submitted evidence in `bundle.json`; both are manifest-pinned. **Simulation boundary:** both files ship in one synthetic package, so genuine external independence is **NOT_PROVEN** — separation proves binding to receiver-held values, not real-world third-party custody.
+- **Distinct authority sources** — preparation (`vaultfire:preparation-authority:synthetic:v1`) and handoff (`vaultfire:handoff-authority:synthetic:v1`) are independently pinned, including exact expected status sequences. Source substitution, rollback, and positive-but-wrong sequences fail closed (A06i–A06k). Live authority sources: **NOT_BUILT**.
+- **A09 downstream consumer** — a separate synthetic consumer (`downstream-consumer.mjs` / `downstream_consumer.py`) accepts a valid receipt only for `PRESENT_FOR_REVIEW`; payment, escrow release, settlement, delivery, and invoice-approval attempts — including relabeled and tampered receipts — are denied with stable reason codes. No real payment/escrow system is connected.
+- **Structured replay key** — replay identity is the SHA-256 digest of the canonical structured key `{review_recipient_id, request_id, revision, handoff_id}`, not delimiter concatenation. A07b proves a delimiter-stuffed identifier is a distinct key.
+- **Manifest discipline** — the manifest must list exactly the expected file set; extra/missing files and hash mismatches fail closed. `--evaluation-mode` requires an externally supplied manifest pin. A pin computed from the same package directory is self-referential and must never be described as independent verification. The pin's trust anchor is the out-of-package channel that supplied it (e.g. the evaluated commit).
+- **Reproducible report** — both verifiers emit a deterministic machine-readable report (`--report`); JS and Python reports are byte-identical on the pinned fixture.
+- **Go verifier for Model A: NOT_BUILT.** Vaultfire/Ghostkey approval, integration, production readiness, and independent security certification: **NOT_CLAIMED / BLOCKED** pending separate written agreement.
 
 ---
 

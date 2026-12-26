@@ -1,0 +1,69 @@
+{
+  "schema": "coreguard.vf-model-a.jcs-vectors/1",
+  "profile": "CG-VF-MA-JCS-PROFILE/1",
+  "vectors": [
+    {
+      "id": "V1-key-order",
+      "input": {
+        "b": 2,
+        "a": 1
+      },
+      "canonical": "{\"a\":1,\"b\":2}"
+    },
+    {
+      "id": "V2-nested-order",
+      "input": {
+        "z": [
+          {
+            "b": 1,
+            "a": 2
+          }
+        ],
+        "a": "x"
+      },
+      "canonical": "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}"
+    },
+    {
+      "id": "V3-utf16-key-order",
+      "input": {
+        "": 2,
+        "𐀀": 1
+      },
+      "canonical": "{\"𐀀\":1,\"\":2}"
+    },
+    {
+      "id": "V4-string-escapes",
+      "input": {
+        "s": "a\"b\\c\nd\te\u0001f"
+      },
+      "canonical": "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001f\"}"
+    },
+    {
+      "id": "V5-unicode-literal",
+      "input": {
+        "emoji": "é€😀"
+      },
+      "canonical": "{\"emoji\":\"é€😀\"}"
+    },
+    {
+      "id": "V6-integers",
+      "input": {
+        "neg": -42,
+        "zero": 0,
+        "big": 9007199254740991
+      },
+      "canonical": "{\"big\":9007199254740991,\"neg\":-42,\"zero\":0}"
+    },
+    {
+      "id": "V7-literals",
+      "input": {
+        "a": {},
+        "b": [],
+        "c": null,
+        "d": true,
+        "e": false
+      },
+      "canonical": "{\"a\":{},\"b\":[],\"c\":null,\"d\":true,\"e\":false}"
+    }
+  ]
+}

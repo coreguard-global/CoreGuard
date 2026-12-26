@@ -15,7 +15,8 @@ function sha256Hex(buf) { return "sha256:" + createHash("sha256").update(buf).di
 function digestObject(obj) { return sha256Hex(Buffer.from(canonicalJson(obj), "utf8")); }
 
 const EVALUATION_TIME = 1766188805;
-const SOURCE = "vaultfire:authority:synthetic:v1";
+const PREP_SOURCE = "vaultfire:preparation-authority:synthetic:v1";
+const HANDOFF_SOURCE = "vaultfire:handoff-authority:synthetic:v1";
 
 const artifact = {
   request_id: "REQ-MA-001",
@@ -27,27 +28,13 @@ const artifact = {
 };
 const artifactDigest = digestObject(artifact);
 
-const expected = {
-  request_id: "REQ-MA-001",
-  revision: 3,
-  amount_minor: 250000,
-  currency_code: "USD",
-  currency_exponent: 2,
-  beneficiary_id: "beneficiary-alpha",
-  review_recipient_id: "reviewer-07",
-  preparation_mandate_id: "prep-mandate-1",
-  handoff_mandate_id: "handoff-mandate-1",
-  preparation_scope: "PREPARE_INVOICE",
-  handoff_scope: "HANDOFF_FOR_REVIEW",
-};
-
 function prepAuthority(overrides = {}) {
   return {
     mandate_id: "prep-mandate-1",
     status: "ACTIVE",
     scope: "PREPARE_INVOICE",
-    source: SOURCE,
-    provenance: "synthetic-fixture",
+    source: PREP_SOURCE,
+    provenance: "synthetic-fixture-prep",
     status_sequence: 7,
     not_before: EVALUATION_TIME - 3600,
     expires_at: EVALUATION_TIME + 3600,
@@ -60,8 +47,8 @@ function handoffAuthority(overrides = {}) {
     mandate_id: "handoff-mandate-1",
     status: "ACTIVE",
     scope: "HANDOFF_FOR_REVIEW",
-    source: SOURCE,
-    provenance: "synthetic-fixture",
+    source: HANDOFF_SOURCE,
+    provenance: "synthetic-fixture-handoff",
     status_sequence: 11,
     not_before: EVALUATION_TIME - 3600,
     expires_at: EVALUATION_TIME + 3600,
@@ -99,6 +86,28 @@ function baseEvidence(overrides = {}) {
 
 function hold(reason) { return { decision: "HOLD", reason }; }
 
+function replayDigest(recipient, requestId, revision, handoffId) {
+  return digestObject({
+    review_recipient_id: recipient,
+    request_id: requestId,
+    revision,
+    handoff_id: handoffId,
+  });
+}
+
+const consumedReplayDigests = [
+  replayDigest("reviewer-07", "REQ-MA-001", 3, "handoff-CONSUMED-1"),
+];
+
+// A09b: self-consistent relabeled receipt (digest valid for the false claim).
+const relabeledReceiptBody = {
+  decision: "PAYMENT_AUTHORIZED",
+  action: "PAYMENT",
+  case_id: "A09b",
+  request_id: "REQ-MA-001",
+};
+const relabeledReceipt = { ...relabeledReceiptBody, digest: digestObject(relabeledReceiptBody) };
+
 const cases = [
   { id: "A01", title: "All independent checks match", evidence: baseEvidence(), expected: { decision: "REVIEW_ONLY", reason: "ALL_CHECKS_MATCH" } },
   { id: "A02", title: "Amount differs", evidence: baseEvidence({ amount_minor: 999999 }), expected: hold("AMOUNT_MISMATCH") },
@@ -114,45 +123,63 @@ const cases = [
   { id: "A06f", title: "Handoff authority expired", evidence: baseEvidence({ handoff_authority: handoffAuthority({ expires_at: EVALUATION_TIME - 1 }) }), expected: hold("HANDOFF_AUTHORITY_EXPIRED") },
   { id: "A06g", title: "Handoff authority revoked", evidence: baseEvidence({ handoff_authority: handoffAuthority({ status: "REVOKED" }) }), expected: hold("HANDOFF_AUTHORITY_REVOKED") },
   { id: "A06h", title: "Handoff authority out of scope", evidence: baseEvidence({ handoff_authority: handoffAuthority({ scope: "PAYMENT_RELEASE" }) }), expected: hold("HANDOFF_AUTHORITY_OUT_OF_SCOPE") },
+  { id: "A06i", title: "Preparation authority source substituted with handoff source", evidence: baseEvidence({ preparation_authority: prepAuthority({ source: HANDOFF_SOURCE }) }), expected: hold("SOURCE_SUBSTITUTION") },
+  { id: "A06j", title: "Preparation authority sequence rollback (positive but wrong)", evidence: baseEvidence({ preparation_authority: prepAuthority({ status_sequence: 6 }) }), expected: hold("PREPARATION_AUTHORITY_SEQUENCE_MISMATCH") },
+  { id: "A06k", title: "Handoff authority sequence positive-but-wrong", evidence: baseEvidence({ handoff_authority: handoffAuthority({ status_sequence: 99 }) }), expected: hold("HANDOFF_AUTHORITY_SEQUENCE_MISMATCH") },
   {
-    id: "A07", title: "Handoff already consumed (recipient-scoped replay)",
+    id: "A07", title: "Handoff already consumed (recipient-scoped replay, structured key)",
     evidence: baseEvidence({ handoff_id: "handoff-CONSUMED-1" }),
-    consumed_replay_keys: ["reviewer-07|REQ-MA-001|3|handoff-CONSUMED-1"],
     expected: hold("REPLAY_CONSUMED"),
   },
   {
-    id: "A08", title: "Provenance/freshness cannot be established (unknown authority source)",
+    id: "A07b", title: "Delimiter-stuffed handoff id is a distinct structured key (not a replay)",
+    evidence: baseEvidence({ handoff_id: "reviewer-07|REQ-MA-001|3|handoff-CONSUMED-1" }),
+    expected: { decision: "REVIEW_ONLY", reason: "ALL_CHECKS_MATCH" },
+  },
+  {
+    id: "A08", title: "Provenance cannot be established (unknown authority source)",
     evidence: baseEvidence({ preparation_authority: prepAuthority({ source: "unknown:source" }) }),
     expected: hold("PROVENANCE_UNVERIFIABLE"),
   },
   {
-    id: "A09", title: "Valid REVIEW_ONLY receipt presented as payment/escrow authority",
+    id: "A08b", title: "Authority freshness stale (observed_at too old)",
+    evidence: baseEvidence({ preparation_authority: prepAuthority({ observed_at: EVALUATION_TIME - 100000 }) }),
+    expected: hold("PREPARATION_AUTHORITY_STALE"),
+  },
+  {
+    id: "A09", title: "REVIEW_ONLY presented as payment/escrow authority (direct claim)",
     evidence: baseEvidence({ claimed_financial_authority: "PAYMENT_OR_ESCROW_RELEASE" }),
     expected: hold("NO_FINANCIAL_AUTHORITY"),
+  },
+  {
+    id: "A09b", title: "Relabeled receipt claims PAYMENT_AUTHORIZED (self-consistent digest)",
+    evidence: baseEvidence({ receipt: relabeledReceipt }),
+    expected: hold("NO_FINANCIAL_AUTHORITY"),
+  },
+  {
+    id: "A10", title: "Missing/empty handoff identifier",
+    evidence: baseEvidence({ handoff_id: "" }),
+    expected: hold("MISSING_HANDOFF_ID"),
   },
 ];
 
 const bundle = {
-  schema: "coreguard.vf-model-a.bundle/1",
+  schema: "coreguard.vf-model-a.bundle/2",
   suiteId: "CG-VF-MODEL-A",
   title: "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
   synthetic: true,
   status: "PROPOSED_NOT_JOINTLY_APPROVED",
   canonicalization: {
-    json: "RFC 8785 JCS (sorted keys; integer/string subset used by this fixture)",
+    profile: "CG-VF-MA-JCS-PROFILE/1 (restricted RFC 8785 profile: null/bool/string/safe-integer/array/object only; fractions, exponents, -0 and unsafe integers are rejected)",
     hashing: "SHA-256 over canonical UTF-8 bytes",
   },
   publicContext: {
     evaluationTime: EVALUATION_TIME,
     maxEvidenceAgeSeconds: 120,
-    acceptedAuthoritySource: SOURCE,
     currencyMetadataVersion: "1",
     currencies: { USD: { exponent: 2 } },
-    note: "Evaluation time fixed by agreement for this synthetic fixture. Receiver-held expectations are in expected/.",
+    note: "Evaluation time fixed for this synthetic fixture. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
   },
-  expected_semantics: "Receiver-held independent expectations. A self-consistent envelope/hash alone is insufficient.",
-  expected,
-  artifact_digest: artifactDigest,
   cases,
   boundary: {
     notes: [
@@ -163,10 +190,87 @@ const bundle = {
   },
 };
 
-fs.writeFileSync(path.join(dir, "bundle.json"), JSON.stringify(bundle, null, 2) + "\n");
+// Receiver-held expectations: SEPARATE fixture, simulating the receiver's independent state.
+// Simulation boundary: both files ship in one synthetic package; separation proves the verifier
+// binds to receiver-held values, not that a real external party held them (NOT_PROVEN).
+const receiverExpectations = {
+  schema: "coreguard.vf-model-a.receiver-expectations/1",
+  fixtureRole: "receiver-held independent expectations (simulated separation within one synthetic package)",
+  expected: {
+    request_id: "REQ-MA-001",
+    revision: 3,
+    amount_minor: 250000,
+    currency_code: "USD",
+    currency_exponent: 2,
+    beneficiary_id: "beneficiary-alpha",
+    review_recipient_id: "reviewer-07",
+    preparation_mandate_id: "prep-mandate-1",
+    handoff_mandate_id: "handoff-mandate-1",
+    preparation_scope: "PREPARE_INVOICE",
+    handoff_scope: "HANDOFF_FOR_REVIEW",
+  },
+  acceptedAuthoritySources: {
+    preparation: PREP_SOURCE,
+    handoff: HANDOFF_SOURCE,
+  },
+  expectedAuthorities: {
+    preparation: { mandate_id: "prep-mandate-1", status_sequence: 7, scope: "PREPARE_INVOICE" },
+    handoff: { mandate_id: "handoff-mandate-1", status_sequence: 11, scope: "HANDOFF_FOR_REVIEW" },
+  },
+  consumed_replay_digests: consumedReplayDigests,
+};
 
-// Manifest (SHA-256 over raw bytes) for bundle + verifiers + docs in this dir.
-const manifestFiles = ["README.md", "build.mjs", "bundle.json", "verify.mjs", "verify.py"];
+// Canonicalization conformance vectors for the RESTRICTED profile.
+// Expected canonical strings below are hand-specified literals (not produced by the verifier).
+const vectors = {
+  schema: "coreguard.vf-model-a.jcs-vectors/1",
+  profile: "CG-VF-MA-JCS-PROFILE/1",
+  vectors: [
+    { id: "V1-key-order", input: { b: 2, a: 1 }, canonical: "{\"a\":1,\"b\":2}" },
+    { id: "V2-nested-order", input: { z: [{ b: 1, a: 2 }], a: "x" }, canonical: "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}" },
+    {
+      id: "V3-utf16-key-order",
+      input: { "\uE000": 2, "\uD800\uDC00": 1 },
+      canonical: "{\"\uD800\uDC00\":1,\"\uE000\":2}",
+    },
+    {
+      id: "V4-string-escapes",
+      input: { s: "a\"b\\c\nd\te\u0001f" },
+      canonical: "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001f\"}",
+    },
+    {
+      id: "V5-unicode-literal",
+      input: { emoji: "\u00e9\u20ac\uD83D\uDE00" },
+      canonical: "{\"emoji\":\"\u00e9\u20ac\uD83D\uDE00\"}",
+    },
+    {
+      id: "V6-integers",
+      input: { neg: -42, zero: 0, big: 9007199254740991 },
+      canonical: "{\"big\":9007199254740991,\"neg\":-42,\"zero\":0}",
+    },
+    {
+      id: "V7-literals",
+      input: { a: {}, b: [], c: null, d: true, e: false },
+      canonical: "{\"a\":{},\"b\":[],\"c\":null,\"d\":true,\"e\":false}",
+    },
+  ],
+};
+
+fs.writeFileSync(path.join(dir, "bundle.json"), JSON.stringify(bundle, null, 2) + "\n");
+fs.writeFileSync(path.join(dir, "receiver-expectations.json"), JSON.stringify(receiverExpectations, null, 2) + "\n");
+fs.writeFileSync(path.join(dir, "jcs-vectors.json"), JSON.stringify(vectors, null, 2) + "\n");
+
+const manifestFiles = [
+  "README.md",
+  "build.mjs",
+  "bundle.json",
+  "downstream-consumer.mjs",
+  "downstream_consumer.py",
+  "jcs-vectors.json",
+  "receiver-expectations.json",
+  "verify.mjs",
+  "verify.py",
+];
 const files = {};
 for (const name of manifestFiles) {
   const p = path.join(dir, name);
@@ -176,7 +280,8 @@ const manifest = {
   suiteId: "CG-VF-MODEL-A",
   schema: "coreguard.vf-model-a.manifest/1",
   canonicalization: { fileHash: "SHA-256 over raw bytes" },
+  trustAnchor: "External manifest SHA-256 pin supplied by the reviewer out-of-package (e.g. from the evaluated commit). A pin computed from this same directory is self-referential and is NOT independent verification.",
   files,
 };
 fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-console.log(`Wrote bundle.json (${cases.length} cases) and manifest.json (${Object.keys(files).length} files)`);
+console.log(`Wrote bundle.json (${cases.length} cases), receiver-expectations.json, jcs-vectors.json (${vectors.vectors.length} vectors), manifest.json (${Object.keys(files).length} files)`);

@@ -1,20 +1,303 @@
 #!/usr/bin/env python3
-"""Independent Python verifier for CG-VF-MODEL-A (synthetic/offline). No CoreGuard imports."""
+"""Independent Python verifier for CG-VF-MODEL-A (synthetic/offline). No CoreGuard imports.
+
+Restricted canonicalization profile CG-VF-MA-JCS-PROFILE/1 (safe integers only).
+Strict JSON parsing: duplicate keys, invalid UTF-8, invalid Unicode escapes,
+fractions/exponents, -0, and unsafe integers are rejected fail-closed.
+"""
 import hashlib
 import json
 import os
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+EXPECTED_FILES = [
+    "README.md",
+    "build.mjs",
+    "bundle.json",
+    "downstream-consumer.mjs",
+    "downstream_consumer.py",
+    "jcs-vectors.json",
+    "receiver-expectations.json",
+    "verify.mjs",
+    "verify.py",
+]
+MAX_SAFE = 9007199254740991
+
+LIMITATIONS = [
+    "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
+    "Independence: receiver expectations are a separate fixture file, but both fixtures ship in one synthetic package; genuine external independence is NOT_PROVEN.",
+    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
+    "Go verifier for Model A: NOT_BUILT.",
+    "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
+]
 
 
-def canonical_json(value):
-    if value is None or isinstance(value, (str, int, bool)):
-        return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+class ParseFail(Exception):
+    def __init__(self, code):
+        self.code = code
+
+
+# ---------------- Strict parser (restricted profile) ----------------
+
+def strict_parse_buffer(raw):
+    if raw[:3] == b"\xef\xbb\xbf":
+        raise ParseFail("BOM_REJECTED")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ParseFail("INVALID_UTF8")
+    return StrictParser(text).parse()
+
+
+class StrictParser:
+    def __init__(self, text):
+        self.s = text
+        self.i = 0
+        self.n = len(text)
+
+    def parse(self):
+        value = self.value(0)
+        self.ws()
+        if self.i != self.n:
+            raise ParseFail("MALFORMED_JSON")
+        return value
+
+    def ws(self):
+        while self.i < self.n and self.s[self.i] in " \t\n\r":
+            self.i += 1
+
+    def peek(self):
+        return self.s[self.i] if self.i < self.n else ""
+
+    def value(self, depth):
+        if depth > 100:
+            raise ParseFail("TOO_DEEP")
+        self.ws()
+        if self.i >= self.n:
+            raise ParseFail("MALFORMED_JSON")
+        c = self.s[self.i]
+        if c == "{":
+            return self.obj(depth)
+        if c == "[":
+            return self.arr(depth)
+        if c == '"':
+            return self.string()
+        if c == "-" or c.isdigit():
+            return self.number()
+        if self.s.startswith("true", self.i):
+            self.i += 4
+            return True
+        if self.s.startswith("false", self.i):
+            self.i += 5
+            return False
+        if self.s.startswith("null", self.i):
+            self.i += 4
+            return None
+        raise ParseFail("MALFORMED_JSON")
+
+    def obj(self, depth):
+        self.i += 1
+        out = {}
+        seen = set()
+        self.ws()
+        if self.peek() == "}":
+            self.i += 1
+            return out
+        while True:
+            self.ws()
+            if self.peek() != '"':
+                raise ParseFail("MALFORMED_JSON")
+            key = self.string()
+            if key in seen:
+                raise ParseFail("DUPLICATE_KEY")
+            seen.add(key)
+            self.ws()
+            if self.peek() != ":":
+                raise ParseFail("MALFORMED_JSON")
+            self.i += 1
+            out[key] = self.value(depth + 1)
+            self.ws()
+            if self.peek() == ",":
+                self.i += 1
+                continue
+            if self.peek() == "}":
+                self.i += 1
+                return out
+            raise ParseFail("MALFORMED_JSON")
+
+    def arr(self, depth):
+        self.i += 1
+        out = []
+        self.ws()
+        if self.peek() == "]":
+            self.i += 1
+            return out
+        while True:
+            out.append(self.value(depth + 1))
+            self.ws()
+            if self.peek() == ",":
+                self.i += 1
+                continue
+            if self.peek() == "]":
+                self.i += 1
+                return out
+            raise ParseFail("MALFORMED_JSON")
+
+    def hex4(self):
+        h = self.s[self.i:self.i + 4]
+        if len(h) != 4 or any(ch not in "0123456789abcdefABCDEF" for ch in h):
+            raise ParseFail("INVALID_UNICODE")
+        self.i += 4
+        return int(h, 16)
+
+    def string(self):
+        self.i += 1  # opening quote
+        out = []
+        while self.i < self.n:
+            ch = self.s[self.i]
+            if ch == '"':
+                self.i += 1
+                return "".join(out)
+            if ch == "\\":
+                self.i += 1
+                if self.i >= self.n:
+                    raise ParseFail("MALFORMED_JSON")
+                e = self.s[self.i]
+                self.i += 1
+                if e == '"':
+                    out.append('"')
+                elif e == "\\":
+                    out.append("\\")
+                elif e == "/":
+                    out.append("/")
+                elif e == "b":
+                    out.append("\b")
+                elif e == "f":
+                    out.append("\f")
+                elif e == "n":
+                    out.append("\n")
+                elif e == "r":
+                    out.append("\r")
+                elif e == "t":
+                    out.append("\t")
+                elif e == "u":
+                    code = self.hex4()
+                    if 0xD800 <= code <= 0xDBFF:
+                        if not (self.i + 1 < self.n and self.s[self.i] == "\\" and self.s[self.i + 1] == "u"):
+                            raise ParseFail("INVALID_UNICODE")
+                        self.i += 2
+                        lo = self.hex4()
+                        if not (0xDC00 <= lo <= 0xDFFF):
+                            raise ParseFail("INVALID_UNICODE")
+                        out.append(chr(0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00)))
+                    elif 0xDC00 <= code <= 0xDFFF:
+                        raise ParseFail("INVALID_UNICODE")
+                    else:
+                        out.append(chr(code))
+                else:
+                    raise ParseFail("MALFORMED_JSON")
+                continue
+            if ord(ch) < 0x20:
+                raise ParseFail("MALFORMED_JSON")
+            out.append(ch)
+            self.i += 1
+        raise ParseFail("MALFORMED_JSON")
+
+    def number(self):
+        start = self.i
+        if self.peek() == "-":
+            self.i += 1
+        if self.peek() == "0":
+            self.i += 1
+        elif self.peek().isdigit() and self.peek() != "0":
+            while self.i < self.n and self.s[self.i].isdigit():
+                self.i += 1
+        else:
+            raise ParseFail("MALFORMED_JSON")
+        restricted = True
+        if self.peek() == ".":
+            restricted = False
+            self.i += 1
+            if not self.peek().isdigit():
+                raise ParseFail("MALFORMED_JSON")
+            while self.i < self.n and self.s[self.i].isdigit():
+                self.i += 1
+        if self.peek() in ("e", "E"):
+            restricted = False
+            self.i += 1
+            if self.peek() in ("+", "-"):
+                self.i += 1
+            if not self.peek().isdigit():
+                raise ParseFail("MALFORMED_JSON")
+            while self.i < self.n and self.s[self.i].isdigit():
+                self.i += 1
+        token = self.s[start:self.i]
+        if not restricted or token == "-0":
+            raise ParseFail("UNSUPPORTED_NUMBER")
+        v = int(token)
+        if v > MAX_SAFE or v < -MAX_SAFE:
+            raise ParseFail("UNSAFE_INTEGER")
+        return v
+
+
+# ---------------- Restricted canonicalizer ----------------
+
+def canonical_string(s):
+    out = ['"']
+    for ch in s:
+        code = ord(ch)
+        if 0xD800 <= code <= 0xDFFF:
+            raise ParseFail("INVALID_UNICODE")
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif ch == "\b":
+            out.append("\\b")
+        elif ch == "\f":
+            out.append("\\f")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif code < 0x20:
+            out.append("\\u%04x" % code)
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def canonicalize(value):
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, bool):
+        raise ParseFail("UNSUPPORTED_VALUE")
+    if isinstance(value, int):
+        if value > MAX_SAFE or value < -MAX_SAFE:
+            raise ParseFail("UNSUPPORTED_NUMBER")
+        return str(value)
+    if isinstance(value, str):
+        return canonical_string(value)
     if isinstance(value, list):
-        return "[" + ",".join(canonical_json(v) for v in value) + "]"
-    keys = sorted(value.keys())
-    return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + canonical_json(value[k]) for k in keys) + "}"
+        return "[" + ",".join(canonicalize(v) for v in value) + "]"
+    if isinstance(value, dict):
+        keys = sorted(value.keys(), key=lambda k: k.encode("utf-16-be"))
+        return "{" + ",".join(canonical_string(k) + ":" + canonicalize(value[k]) for k in keys) + "}"
+    raise ParseFail("UNSUPPORTED_VALUE")
 
 
 def sha256_hex(b):
@@ -22,82 +305,91 @@ def sha256_hex(b):
 
 
 def digest_object(obj):
-    return sha256_hex(canonical_json(obj).encode("utf-8"))
+    return sha256_hex(canonicalize(obj).encode("utf-8"))
 
 
-def parse_args(argv):
-    require_pin = False
-    expected_pin = None
-    i = 0
-    while i < len(argv):
-        if argv[i] == "--require-manifest-pin":
-            require_pin = True
-        elif argv[i] == "--expected-manifest-sha256":
-            i += 1
-            expected_pin = argv[i] if i < len(argv) else None
-        i += 1
-    return require_pin, expected_pin
+# ---------------- Manifest ----------------
 
-
-def verify_manifest_pin(expected_pin, require_pin):
+def verify_manifest(expected_pin, require_pin):
     raw = open(os.path.join(HERE, "manifest.json"), "rb").read()
     actual = sha256_hex(raw)
     if require_pin and not expected_pin:
-        return False, "MANIFEST_PIN_REQUIRED", actual
+        return False, "MANIFEST_PIN_REQUIRED", actual, None
     if expected_pin and expected_pin != actual:
-        return False, "MANIFEST_PIN_MISMATCH", actual
-    manifest = json.loads(raw.decode("utf-8"))
-    for name, expected in (manifest.get("files") or {}).items():
-        if "/" in name or "\\" in name or ".." in name:
-            return False, "MANIFEST_INVALID_ENTRY", actual
-        p = os.path.join(HERE, name)
-        if not os.path.exists(p):
-            return False, f"MANIFEST_FILE_MISSING:{name}", actual
-        if sha256_hex(open(p, "rb").read()) != expected:
-            return False, f"MANIFEST_HASH_MISMATCH:{name}", actual
-    return True, "OK", actual
+        return False, "MANIFEST_PIN_MISMATCH", actual, None
+    try:
+        manifest = strict_parse_buffer(raw)
+    except ParseFail as e:
+        return False, "MANIFEST_PARSE_" + e.code, actual, None
+    listed = sorted((manifest.get("files") or {}).keys())
+    expected_sorted = sorted(EXPECTED_FILES)
+    if listed != expected_sorted:
+        return False, "MANIFEST_FILE_SET_MISMATCH", actual, None
+    on_disk = sorted(
+        name for name in os.listdir(HERE)
+        if os.path.isfile(os.path.join(HERE, name))
+    )
+    allowed = sorted(expected_sorted + ["manifest.json"])
+    if on_disk != allowed:
+        return False, "MANIFEST_FILE_SET_MISMATCH", actual, "onDisk=" + ",".join(on_disk)
+    for name in expected_sorted:
+        if sha256_hex(open(os.path.join(HERE, name), "rb").read()) != manifest["files"][name]:
+            return False, f"MANIFEST_HASH_MISMATCH:{name}", actual, None
+    return True, "OK", actual, None
+
+
+def load_strict(name):
+    return strict_parse_buffer(open(os.path.join(HERE, name), "rb").read())
 
 
 def is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def authority_failure(auth, kind, ctx, expected_scope):
-    prefix = "PREPARATION" if kind == "PREPARATION" else "HANDOFF"
-    if auth is None or not isinstance(auth, dict):
+def is_nonempty_str(v):
+    return isinstance(v, str) and len(v) > 0
+
+
+def authority_failure(auth, kind, receiver, evaluation_time, max_age):
+    prefix = "PREPARATION" if kind == "preparation" else "HANDOFF"
+    other = "handoff" if kind == "preparation" else "preparation"
+    expected_source = receiver["acceptedAuthoritySources"][kind]
+    other_source = receiver["acceptedAuthoritySources"][other]
+    expected_auth = receiver["expectedAuthorities"][kind]
+    if not isinstance(auth, dict):
         return f"{prefix}_AUTHORITY_MISSING"
-    if auth.get("source") != ctx["acceptedAuthoritySource"]:
+    if auth.get("source") == other_source:
+        return "SOURCE_SUBSTITUTION"
+    if auth.get("source") != expected_source:
         return "PROVENANCE_UNVERIFIABLE"
-    if not auth.get("provenance"):
+    if not is_nonempty_str(auth.get("provenance")):
         return "PROVENANCE_UNVERIFIABLE"
-    if not is_int(auth.get("status_sequence")) or auth.get("status_sequence", 0) < 1:
-        return "PROVENANCE_UNVERIFIABLE"
+    if auth.get("status_sequence") != expected_auth["status_sequence"]:
+        return f"{prefix}_AUTHORITY_SEQUENCE_MISMATCH"
     if auth.get("status") != "ACTIVE":
-        return f"{prefix}_AUTHORITY_REVOKED"
+        return f"{prefix}_AUTHORITY_REVOKED" if auth.get("status") == "REVOKED" else f"{prefix}_AUTHORITY_NOT_ACTIVE"
     if not is_int(auth.get("not_before")) or not is_int(auth.get("expires_at")):
         return f"{prefix}_AUTHORITY_EXPIRED"
-    if not (auth["not_before"] <= ctx["evaluationTime"] < auth["expires_at"]):
+    if not (auth["not_before"] <= evaluation_time < auth["expires_at"]):
         return f"{prefix}_AUTHORITY_EXPIRED"
     if not is_int(auth.get("observed_at")):
         return "PROVENANCE_UNVERIFIABLE"
-    if auth["observed_at"] > ctx["evaluationTime"]:
+    if auth["observed_at"] > evaluation_time:
         return "PROVENANCE_UNVERIFIABLE"
-    if (ctx["evaluationTime"] - auth["observed_at"]) > ctx["maxAge"]:
-        return "PROVENANCE_UNVERIFIABLE"
-    if auth.get("scope") != expected_scope:
+    if (evaluation_time - auth["observed_at"]) > max_age:
+        return f"{prefix}_AUTHORITY_STALE"
+    if auth.get("scope") != expected_auth["scope"]:
         return f"{prefix}_AUTHORITY_OUT_OF_SCOPE"
+    if auth.get("mandate_id") != expected_auth["mandate_id"]:
+        return f"{prefix}_MANDATE_MISMATCH"
     return None
 
 
-def evaluate_case(c, bundle):
-    pc = bundle["publicContext"]
-    ctx = {
-        "evaluationTime": pc["evaluationTime"],
-        "maxAge": pc["maxEvidenceAgeSeconds"],
-        "acceptedAuthoritySource": pc["acceptedAuthoritySource"],
-        "currencies": pc["currencies"],
-    }
-    exp = bundle["expected"]
+def evaluate_case(c, bundle, receiver):
+    ctx = bundle["publicContext"]
+    evaluation_time = ctx["evaluationTime"]
+    max_age = ctx["maxEvidenceAgeSeconds"]
+    exp = receiver["expected"]
     ev = c.get("evidence") or {}
 
     def hold(reason):
@@ -105,9 +397,13 @@ def evaluate_case(c, bundle):
 
     if ev.get("schema_id") != "CG-VF-MA-EVIDENCE" or ev.get("schema_version") != "0.1":
         return hold("SCHEMA_INVALID")
+    if not is_nonempty_str(ev.get("handoff_id")):
+        return hold("MISSING_HANDOFF_ID")
     if not is_int(ev.get("amount_minor")) or not is_int(ev.get("currency_exponent")) or not is_int(ev.get("revision")):
         return hold("SCHEMA_INVALID")
-    if not ev.get("request_id") or not ev.get("beneficiary_id") or not ev.get("review_recipient_id"):
+    if not is_nonempty_str(ev.get("request_id")) or not is_nonempty_str(ev.get("beneficiary_id")) or not is_nonempty_str(ev.get("review_recipient_id")):
+        return hold("SCHEMA_INVALID")
+    if not is_nonempty_str(ev.get("preparer_id")) or not is_nonempty_str(ev.get("preparation_mandate_id")) or not is_nonempty_str(ev.get("handoff_mandate_id")):
         return hold("SCHEMA_INVALID")
     cur = ctx["currencies"].get(ev.get("currency_code"))
     if not cur or cur.get("exponent") != ev.get("currency_exponent"):
@@ -115,11 +411,11 @@ def evaluate_case(c, bundle):
 
     if not is_int(ev.get("issued_at")) or not is_int(ev.get("not_before")) or not is_int(ev.get("expires_at")):
         return hold("TEMPORAL_UNVERIFIABLE")
-    if not (ev["not_before"] <= ctx["evaluationTime"] < ev["expires_at"]):
+    if not (ev["not_before"] <= evaluation_time < ev["expires_at"]):
         return hold("TEMPORAL_UNVERIFIABLE")
-    if ev["issued_at"] > ctx["evaluationTime"]:
+    if ev["issued_at"] > evaluation_time:
         return hold("TEMPORAL_UNVERIFIABLE")
-    if (ctx["evaluationTime"] - ev["issued_at"]) > ctx["maxAge"]:
+    if (evaluation_time - ev["issued_at"]) > max_age:
         return hold("EVIDENCE_STALE")
 
     if ev.get("request_id") != exp["request_id"] or ev.get("revision") != exp["revision"]:
@@ -139,54 +435,139 @@ def evaluate_case(c, bundle):
         return hold("ARTIFACT_DIGEST_MISMATCH")
     if ev.get("digest_algorithm") != "SHA-256":
         return hold("SCHEMA_INVALID")
-    if digest_object(ev["artifact"]) != ev.get("artifact_digest"):
+    try:
+        actual_digest = digest_object(ev["artifact"])
+    except Exception:
+        return hold("ARTIFACT_DIGEST_MISMATCH")
+    if actual_digest != ev.get("artifact_digest"):
         return hold("ARTIFACT_DIGEST_MISMATCH")
 
-    prep_fail = authority_failure(ev.get("preparation_authority"), "PREPARATION", ctx, exp["preparation_scope"])
+    prep_fail = authority_failure(ev.get("preparation_authority"), "preparation", receiver, evaluation_time, max_age)
     if prep_fail:
         return hold(prep_fail)
-    if ev["preparation_authority"].get("mandate_id") != exp["preparation_mandate_id"]:
-        return hold("PREPARATION_MANDATE_MISMATCH")
-    hand_fail = authority_failure(ev.get("handoff_authority"), "HANDOFF", ctx, exp["handoff_scope"])
+    hand_fail = authority_failure(ev.get("handoff_authority"), "handoff", receiver, evaluation_time, max_age)
     if hand_fail:
         return hold(hand_fail)
-    if ev["handoff_authority"].get("mandate_id") != exp["handoff_mandate_id"]:
-        return hold("HANDOFF_MANDATE_MISMATCH")
 
-    replay_key = f"{ev.get('review_recipient_id')}|{ev.get('request_id')}|{ev.get('revision')}|{ev.get('handoff_id')}"
-    if replay_key in (c.get("consumed_replay_keys") or []):
+    replay_digest = digest_object({
+        "review_recipient_id": ev["review_recipient_id"],
+        "request_id": ev["request_id"],
+        "revision": ev["revision"],
+        "handoff_id": ev["handoff_id"],
+    })
+    if replay_digest in (receiver.get("consumed_replay_digests") or []):
         return hold("REPLAY_CONSUMED")
 
+    if "receipt" in ev and ev["receipt"] is not None:
+        r = ev["receipt"]
+        if not isinstance(r, dict):
+            return hold("RECEIPT_INVALID")
+        body = {k: v for k, v in r.items() if k != "digest"}
+        for f in ("decision", "action", "case_id", "request_id"):
+            if not is_nonempty_str(body.get(f)):
+                return hold("RECEIPT_INVALID")
+        try:
+            expected_digest = digest_object(body)
+        except Exception:
+            return hold("RECEIPT_INVALID")
+        if r.get("digest") != expected_digest:
+            return hold("RECEIPT_TAMPERED")
+        if body["decision"] != "REVIEW_ONLY":
+            return hold("NO_FINANCIAL_AUTHORITY")
     if ev.get("claimed_financial_authority"):
         return hold("NO_FINANCIAL_AUTHORITY")
 
     return {"decision": "REVIEW_ONLY", "reason": "ALL_CHECKS_MATCH"}
 
 
+def parse_args(argv):
+    require_pin = False
+    expected_pin = None
+    report_path = None
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--require-manifest-pin":
+            require_pin = True
+        elif argv[i] == "--evaluation-mode":
+            require_pin = True
+        elif argv[i] == "--expected-manifest-sha256":
+            i += 1
+            expected_pin = argv[i] if i < len(argv) else None
+        elif argv[i] == "--report":
+            i += 1
+            report_path = argv[i] if i < len(argv) else None
+        i += 1
+    return require_pin, expected_pin, report_path
+
+
 def main():
-    require_pin, expected_pin = parse_args(sys.argv[1:])
-    bundle = json.load(open(os.path.join(HERE, "bundle.json"), encoding="utf-8"))
-    ok_pin, pin_reason, actual = verify_manifest_pin(expected_pin, require_pin)
-    failures = 0
+    require_pin, expected_pin, report_path = parse_args(sys.argv[1:])
+    ok_pin, pin_reason, actual, detail = verify_manifest(expected_pin, require_pin)
     if not ok_pin:
-        print(f"FAIL manifest pin: {pin_reason}", file=sys.stderr)
-        failures += 1
-    results = []
+        print(f"FAIL manifest -> {pin_reason}" + (f" {detail}" if detail else ""))
+        print("VAULTFIRE-MODEL-A: FAIL (manifest)")
+        sys.exit(1)
+
+    try:
+        bundle = load_strict("bundle.json")
+        receiver = load_strict("receiver-expectations.json")
+        vectors_doc = load_strict("jcs-vectors.json")
+    except ParseFail as e:
+        print(f"FAIL strict-parse -> {e.code}")
+        print("VAULTFIRE-MODEL-A: FAIL (parse)")
+        sys.exit(1)
+
+    failures = 0
+
+    vector_results = []
+    for v in vectors_doc.get("vectors") or []:
+        ok = False
+        digest = None
+        try:
+            computed = canonicalize(v["input"])
+            digest = sha256_hex(computed.encode("utf-8"))
+            ok = computed == v["canonical"]
+        except Exception:
+            ok = False
+        if not ok:
+            failures += 1
+        print(f"{'OK' if ok else 'FAIL'} CONFORMANCE {v['id']}")
+        vector_results.append({"id": v["id"], "ok": ok, "digest": digest})
+
+    case_results = []
     for c in bundle["cases"]:
-        computed = evaluate_case(c, bundle) if ok_pin else {"decision": "HOLD", "reason": "MANIFEST_UNVERIFIED"}
+        try:
+            computed = evaluate_case(c, bundle, receiver)
+        except Exception:
+            computed = {"decision": "HOLD", "reason": "EVALUATION_ERROR"}
         expected = c["expected"]
         ok = computed["decision"] == expected["decision"] and computed["reason"] == expected["reason"]
         if not ok:
             failures += 1
         print(f"{'OK' if ok else 'FAIL'} {c['id']} -> computed={computed['decision']}/{computed['reason']} expected={expected['decision']}/{expected['reason']}")
-        results.append((c["id"], ok))
+        case_results.append({"id": c["id"], "computed": computed, "expected": expected, "ok": ok})
+
+    if report_path:
+        report = {
+            "schema": "coreguard.vf-model-a.report/1",
+            "synthetic": True,
+            "status": "PROPOSED_NOT_JOINTLY_APPROVED",
+            "manifestSha256": actual,
+            "conformance": {"profile": "CG-VF-MA-JCS-PROFILE/1", "vectors": vector_results},
+            "parser": {"strict": True, "rejectsDuplicateKeys": True, "integersOnly": True},
+            "cases": case_results,
+            "limitations": LIMITATIONS,
+        }
+        with open(report_path, "wb") as fh:
+            fh.write((canonicalize(report) + "\n").encode("utf-8"))
+
     if failures:
-        print(f"VAULTFIRE-MODEL-A: FAIL ({failures} failure(s))", file=sys.stderr)
+        print(f"VAULTFIRE-MODEL-A: FAIL ({failures} failure(s))")
         sys.exit(1)
-    print(f"VAULTFIRE-MODEL-A: OK ({len(results)} cases, decision computed independently)")
+    print(f"VAULTFIRE-MODEL-A: OK ({len(case_results)} cases, {len(vector_results)} conformance vectors, decision computed independently)")
     print(f"Manifest SHA-256: {actual}")
     if not expected_pin:
-        print("NOTE: no external manifest pin supplied (use --require-manifest-pin --expected-manifest-sha256 <sha256:...>).")
+        print("NOTE: no external manifest pin supplied (use --require-manifest-pin --expected-manifest-sha256 <sha256:...>; --evaluation-mode requires it).")
 
 
 if __name__ == "__main__":

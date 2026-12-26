@@ -1,0 +1,36 @@
+{
+  "schema": "coreguard.vf-model-a.receiver-expectations/1",
+  "fixtureRole": "receiver-held independent expectations (simulated separation within one synthetic package)",
+  "expected": {
+    "request_id": "REQ-MA-001",
+    "revision": 3,
+    "amount_minor": 250000,
+    "currency_code": "USD",
+    "currency_exponent": 2,
+    "beneficiary_id": "beneficiary-alpha",
+    "review_recipient_id": "reviewer-07",
+    "preparation_mandate_id": "prep-mandate-1",
+    "handoff_mandate_id": "handoff-mandate-1",
+    "preparation_scope": "PREPARE_INVOICE",
+    "handoff_scope": "HANDOFF_FOR_REVIEW"
+  },
+  "acceptedAuthoritySources": {
+    "preparation": "vaultfire:preparation-authority:synthetic:v1",
+    "handoff": "vaultfire:handoff-authority:synthetic:v1"
+  },
+  "expectedAuthorities": {
+    "preparation": {
+      "mandate_id": "prep-mandate-1",
+      "status_sequence": 7,
+      "scope": "PREPARE_INVOICE"
+    },
+    "handoff": {
+      "mandate_id": "handoff-mandate-1",
+      "status_sequence": 11,
+      "scope": "HANDOFF_FOR_REVIEW"
+    }
+  },
+  "consumed_replay_digests": [
+    "sha256:0a08de1c5531cb76cab544eb5e8644a39a725ea35b96ce53411b345bb31f4b46"
+  ]
+}
