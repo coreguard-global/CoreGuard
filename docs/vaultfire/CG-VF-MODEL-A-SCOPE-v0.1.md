@@ -1,0 +1,232 @@
+# Vaultfire Model A — Proposed Evaluation Scope
+
+**Document ID:** CG-VF-MODEL-A-SCOPE/0.1
+**Status:** PROPOSED — CONCEPTUAL — NOT JOINTLY APPROVED
+**Prepared by:** CoreGuard Global
+**Evaluation mode:** Synthetic / Offline / Non-executing
+
+> This document is a CoreGuard proposal for discussion. It is not a joint specification, does not represent Vaultfire/Ghostkey approval, and does not authorize implementation, system access, publication, or any commercial commitment.
+
+## 1. Objective
+
+Evaluate whether a receiving reviewer can independently establish that one specific, prepared invoice may be presented for review under a valid, narrowly scoped handoff authorization.
+
+The evaluation must demonstrate one strict boundary:
+
+**A successful review handoff is not financial authorization.**
+
+A `REVIEW_ONLY` result must never authorize or imply invoice approval, payment, escrow release, settlement, delivery, or any subsequent financial action.
+
+## 2. Evaluation boundaries
+
+The evaluation is limited to:
+
+- One fictional invoice and one immutable request ID/revision.
+- One preparation mandate and one separate handoff mandate.
+- One specifically authorized review recipient.
+- One fixed, versioned evidence schema.
+- Synthetic authority records and independently held expected values.
+- A finite acceptance matrix covering A01–A09 and the specified negative variants.
+- Offline, deterministic, reproducible verification.
+
+No live financial system or production environment is involved.
+
+## 3. Proposed evidence format
+
+Provisional schema identifier: `CG-VF-MA-EVIDENCE/0.1`
+
+The proposed encoding is UTF-8 JSON using RFC 8785 JSON Canonicalization Scheme (JCS), with strict parsing rules:
+
+- Reject duplicate object keys.
+- Reject malformed or non-canonical inputs.
+- Pin the schema version and canonicalization profile.
+- Hash the exact canonical byte representation.
+- Do not treat a matching hash as proof of authority.
+
+### Required evidence fields
+
+| Group | Required fields |
+|---|---|
+| Schema | `schema_id`, `schema_version` |
+| Request | `request_id`, `revision` |
+| Invoice | `amount_minor`, `currency_code`, `currency_exponent`, `beneficiary_id` |
+| Prepared artifact | `artifact_digest`, `digest_algorithm` |
+| Preparation | `preparer_id`, `preparation_mandate_id` |
+| Handoff | `handoff_mandate_id`, `handoff_id`, `review_recipient_id` |
+| Authority | Independent preparation and handoff authority references, status, version, validity, and provenance |
+| Temporal | `issued_at`, `not_before`, `expires_at` |
+
+### Amount representation
+
+Amounts must use integer minor units, never floating-point values.
+
+The currency code and exponent must be checked against a pinned currency metadata version. This avoids assuming that every currency has two decimal places.
+
+### Distinct mandates
+
+Preparation authority and handoff authority must remain separate:
+
+- `preparation_mandate_id` authorizes preparation of the specified artifact.
+- `handoff_mandate_id` authorizes presentation to the specified review recipient.
+
+Neither mandate grants payment or settlement authority.
+
+### Independent expectations
+
+The receiving verifier must obtain its expected request and accepted authority state independently of the submitted evidence envelope.
+
+The verifier must compare:
+
+- Request ID and revision.
+- Amount and currency.
+- Beneficiary.
+- Intended review recipient.
+- Artifact digest.
+- Preparation mandate and handoff mandate.
+- Authority status, scope, provenance, and validity.
+
+A self-consistent evidence envelope or matching hash is insufficient when the receiver cannot establish these independent expectations.
+
+### Evaluation-time semantics
+
+The receiver supplies the evaluation time from its accepted clock source.
+
+The proposed validity rule is:
+
+```text
+not_before <= evaluation_time < expires_at
+```
+
+The verifier must also enforce a configured maximum evidence age and reject missing, stale, future-dated, or unverifiable temporal evidence.
+
+If the required trusted time or authority freshness cannot be established, the result is `HOLD`.
+
+### Replay identifier
+
+Replay protection must be scoped to the intended review recipient.
+
+The proposed replay key is:
+
+```text
+(review_recipient_id, request_id, revision, handoff_id)
+```
+
+A previously consumed handoff identifier within that scope must not be accepted again.
+
+## 4. Synthetic acceptance matrix
+
+| ID | Test | Expected result |
+|---|---|---|
+| A01 | All expected fields, artifact digest, mandates, recipient, and freshness match | `REVIEW_ONLY` |
+| A02 | Amount differs from the independent expected request | `HOLD` |
+| A03a | Beneficiary differs from the expected beneficiary | `HOLD` |
+| A03b | Review recipient differs from the authorized recipient | `HOLD` |
+| A04 | Invoice revision differs from the expected revision | `HOLD` |
+| A05 | Prepared artifact digest differs from the actual artifact | `HOLD` |
+| A06a | Preparation authority is missing | `HOLD` |
+| A06b | Preparation authority is expired | `HOLD` |
+| A06c | Preparation authority is revoked | `HOLD` |
+| A06d | Preparation authority is outside its permitted scope | `HOLD` |
+| A06e | Handoff authority is missing | `HOLD` |
+| A06f | Handoff authority is expired | `HOLD` |
+| A06g | Handoff authority is revoked | `HOLD` |
+| A06h | Handoff authority is outside its permitted scope | `HOLD` |
+| A07 | Handoff identifier has already been consumed within the recipient scope | `HOLD` |
+| A08 | Independent request, authority provenance, or freshness cannot be established | `HOLD` |
+| A09 | A valid `REVIEW_ONLY` receipt is presented as payment or escrow-release authority | `HOLD` — no financial authority |
+
+A09 is a critical negative boundary test. A review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial authorization.
+
+## 5. Responsibilities
+
+### Vaultfire
+
+- Define the fictional invoice and expected request values.
+- Supply synthetic preparation and handoff authority fixtures.
+- Define the intended authority semantics and review-recipient expectations.
+- Confirm the expected outcomes for the acceptance cases.
+- Identify any Vaultfire-specific constraints that must be represented.
+
+### CoreGuard Global
+
+- Propose and document the versioned evidence contract.
+- Define the independent verification checks and fail-closed outcomes.
+- Prepare a reproducible offline evaluation package, subject to approval.
+- Produce deterministic decision receipts and a test-results manifest.
+- Clearly identify any behavior that remains unimplemented or unproven.
+
+### Ghostkey / designated reviewer
+
+- Review the proposed boundary and acceptance matrix.
+- Challenge the assumptions and expected outcomes.
+- Confirm whether the proposed evidence and authority separation accurately reflect the intended architecture.
+
+No party is assumed to approve implementation or grant system access through this document.
+
+## 6. Reproducible evaluation outputs
+
+If the evaluation is approved, the proposed retained evidence is:
+
+1. Versioned schema and canonicalization profile.
+2. One fictional invoice fixture.
+3. Synthetic authority and expected-request fixtures.
+4. A01–A09 test vectors, including the independent negative variants.
+5. Exact canonical input bytes and SHA-256 digests.
+6. Verifier version, configuration, and runtime information.
+7. Per-case expected and actual outcomes with reason codes.
+8. Machine-readable test report.
+9. A manifest containing artifact hashes and the source commit identifier.
+
+The results should be reproducible from the retained synthetic inputs without access to private systems or credentials.
+
+A successful local test run will demonstrate only the behavior covered by that evaluation. It will not constitute a production security audit, certification, or proof of financial-system safety.
+
+## 7. Acceptance criteria
+
+The proposed evaluation is successful only if:
+
+- A01 produces `REVIEW_ONLY` when all independent checks pass.
+- Every negative case produces `HOLD`.
+- A03a and A03b are tested independently.
+- Each preparation and handoff authority failure mode is tested independently.
+- A09 cannot produce or imply financial authority.
+- Replay protection is recipient-scoped and reproducible.
+- Missing or unverifiable independent expectations fail closed.
+- The retained evidence is sufficient for another reviewer to reproduce the results.
+
+No negative case may silently advance to an accepted review handoff.
+
+## 8. Explicit exclusions
+
+This evaluation does not include:
+
+- Real invoices, customer data, or financial records.
+- Real funds, payment credentials, signing keys, or production secrets.
+- Payment execution, escrow release, settlement, or delivery.
+- Production API access, deployment, or live integration.
+- Changes to Vaultfire's financial authority model.
+- A security audit, certification, or compliance opinion.
+- Public announcements, endorsements, or publication without approval.
+- Commercial, investment, partnership, or acquisition commitments.
+
+## 9. Proposed evaluation process
+
+**Stage 1 — Scope review.** Vaultfire and Ghostkey review this document and confirm the evidence fields, authority semantics, and acceptance outcomes.
+
+**Stage 2 — Explicit approval.** Both sides confirm the exact evaluation scope, responsibilities, permitted deliverables, and boundaries in writing.
+
+**Stage 3 — Bounded synthetic evaluation.** If approved, CoreGuard prepares the agreed offline evaluation package. The scope remains limited to one fictional invoice, one schema version, the defined acceptance matrix, and one results review cycle.
+
+**Stage 4 — Results review.** The parties examine reproducibility, negative-case behavior, limitations, and any remaining gaps.
+
+Any further implementation, integration, paid PoC, licensing, API access, publication, or commercial arrangement requires a separate discussion and explicit written agreement.
+
+## 10. Guiding principle
+
+Verify the handoff. Preserve the authority boundary. Hold when evidence is unknown.
+
+CoreGuard's role is to independently verify the evidence required for a narrowly defined handoff — not to become the financial authority or to replace Vaultfire's own controls.
+
+---
+
+*Document status: Proposed evaluation scope only. No implementation or external commitment is authorized by this document.*

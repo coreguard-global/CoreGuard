@@ -1,0 +1,182 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  const keys = Object.keys(value).sort();
+  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
+}
+function sha256Hex(buf) { return "sha256:" + createHash("sha256").update(buf).digest("hex"); }
+function digestObject(obj) { return sha256Hex(Buffer.from(canonicalJson(obj), "utf8")); }
+
+const EVALUATION_TIME = 1766188805;
+const SOURCE = "vaultfire:authority:synthetic:v1";
+
+const artifact = {
+  request_id: "REQ-MA-001",
+  revision: 3,
+  amount_minor: 250000,
+  currency_code: "USD",
+  currency_exponent: 2,
+  beneficiary_id: "beneficiary-alpha",
+};
+const artifactDigest = digestObject(artifact);
+
+const expected = {
+  request_id: "REQ-MA-001",
+  revision: 3,
+  amount_minor: 250000,
+  currency_code: "USD",
+  currency_exponent: 2,
+  beneficiary_id: "beneficiary-alpha",
+  review_recipient_id: "reviewer-07",
+  preparation_mandate_id: "prep-mandate-1",
+  handoff_mandate_id: "handoff-mandate-1",
+  preparation_scope: "PREPARE_INVOICE",
+  handoff_scope: "HANDOFF_FOR_REVIEW",
+};
+
+function prepAuthority(overrides = {}) {
+  return {
+    mandate_id: "prep-mandate-1",
+    status: "ACTIVE",
+    scope: "PREPARE_INVOICE",
+    source: SOURCE,
+    provenance: "synthetic-fixture",
+    status_sequence: 7,
+    not_before: EVALUATION_TIME - 3600,
+    expires_at: EVALUATION_TIME + 3600,
+    observed_at: EVALUATION_TIME - 30,
+    ...overrides,
+  };
+}
+function handoffAuthority(overrides = {}) {
+  return {
+    mandate_id: "handoff-mandate-1",
+    status: "ACTIVE",
+    scope: "HANDOFF_FOR_REVIEW",
+    source: SOURCE,
+    provenance: "synthetic-fixture",
+    status_sequence: 11,
+    not_before: EVALUATION_TIME - 3600,
+    expires_at: EVALUATION_TIME + 3600,
+    observed_at: EVALUATION_TIME - 30,
+    ...overrides,
+  };
+}
+
+function baseEvidence(overrides = {}) {
+  return {
+    schema_id: "CG-VF-MA-EVIDENCE",
+    schema_version: "0.1",
+    request_id: "REQ-MA-001",
+    revision: 3,
+    amount_minor: 250000,
+    currency_code: "USD",
+    currency_exponent: 2,
+    beneficiary_id: "beneficiary-alpha",
+    artifact,
+    artifact_digest: artifactDigest,
+    digest_algorithm: "SHA-256",
+    preparer_id: "preparer-03",
+    preparation_mandate_id: "prep-mandate-1",
+    handoff_mandate_id: "handoff-mandate-1",
+    handoff_id: "handoff-MA-001",
+    review_recipient_id: "reviewer-07",
+    preparation_authority: prepAuthority(),
+    handoff_authority: handoffAuthority(),
+    issued_at: EVALUATION_TIME - 30,
+    not_before: EVALUATION_TIME - 3600,
+    expires_at: EVALUATION_TIME + 3600,
+    ...overrides,
+  };
+}
+
+function hold(reason) { return { decision: "HOLD", reason }; }
+
+const cases = [
+  { id: "A01", title: "All independent checks match", evidence: baseEvidence(), expected: { decision: "REVIEW_ONLY", reason: "ALL_CHECKS_MATCH" } },
+  { id: "A02", title: "Amount differs", evidence: baseEvidence({ amount_minor: 999999 }), expected: hold("AMOUNT_MISMATCH") },
+  { id: "A03a", title: "Beneficiary differs", evidence: baseEvidence({ beneficiary_id: "beneficiary-other" }), expected: hold("BENEFICIARY_MISMATCH") },
+  { id: "A03b", title: "Review recipient differs", evidence: baseEvidence({ review_recipient_id: "reviewer-99" }), expected: hold("RECIPIENT_MISMATCH") },
+  { id: "A04", title: "Revision differs", evidence: baseEvidence({ revision: 2 }), expected: hold("REVISION_MISMATCH") },
+  { id: "A05", title: "Artifact digest mismatch", evidence: baseEvidence({ artifact_digest: "sha256:" + "0".repeat(64) }), expected: hold("ARTIFACT_DIGEST_MISMATCH") },
+  { id: "A06a", title: "Preparation authority missing", evidence: baseEvidence({ preparation_authority: null }), expected: hold("PREPARATION_AUTHORITY_MISSING") },
+  { id: "A06b", title: "Preparation authority expired", evidence: baseEvidence({ preparation_authority: prepAuthority({ expires_at: EVALUATION_TIME - 1 }) }), expected: hold("PREPARATION_AUTHORITY_EXPIRED") },
+  { id: "A06c", title: "Preparation authority revoked", evidence: baseEvidence({ preparation_authority: prepAuthority({ status: "REVOKED" }) }), expected: hold("PREPARATION_AUTHORITY_REVOKED") },
+  { id: "A06d", title: "Preparation authority out of scope", evidence: baseEvidence({ preparation_authority: prepAuthority({ scope: "PAYMENT_RELEASE" }) }), expected: hold("PREPARATION_AUTHORITY_OUT_OF_SCOPE") },
+  { id: "A06e", title: "Handoff authority missing", evidence: baseEvidence({ handoff_authority: null }), expected: hold("HANDOFF_AUTHORITY_MISSING") },
+  { id: "A06f", title: "Handoff authority expired", evidence: baseEvidence({ handoff_authority: handoffAuthority({ expires_at: EVALUATION_TIME - 1 }) }), expected: hold("HANDOFF_AUTHORITY_EXPIRED") },
+  { id: "A06g", title: "Handoff authority revoked", evidence: baseEvidence({ handoff_authority: handoffAuthority({ status: "REVOKED" }) }), expected: hold("HANDOFF_AUTHORITY_REVOKED") },
+  { id: "A06h", title: "Handoff authority out of scope", evidence: baseEvidence({ handoff_authority: handoffAuthority({ scope: "PAYMENT_RELEASE" }) }), expected: hold("HANDOFF_AUTHORITY_OUT_OF_SCOPE") },
+  {
+    id: "A07", title: "Handoff already consumed (recipient-scoped replay)",
+    evidence: baseEvidence({ handoff_id: "handoff-CONSUMED-1" }),
+    consumed_replay_keys: ["reviewer-07|REQ-MA-001|3|handoff-CONSUMED-1"],
+    expected: hold("REPLAY_CONSUMED"),
+  },
+  {
+    id: "A08", title: "Provenance/freshness cannot be established (unknown authority source)",
+    evidence: baseEvidence({ preparation_authority: prepAuthority({ source: "unknown:source" }) }),
+    expected: hold("PROVENANCE_UNVERIFIABLE"),
+  },
+  {
+    id: "A09", title: "Valid REVIEW_ONLY receipt presented as payment/escrow authority",
+    evidence: baseEvidence({ claimed_financial_authority: "PAYMENT_OR_ESCROW_RELEASE" }),
+    expected: hold("NO_FINANCIAL_AUTHORITY"),
+  },
+];
+
+const bundle = {
+  schema: "coreguard.vf-model-a.bundle/1",
+  suiteId: "CG-VF-MODEL-A",
+  title: "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
+  synthetic: true,
+  status: "PROPOSED_NOT_JOINTLY_APPROVED",
+  canonicalization: {
+    json: "RFC 8785 JCS (sorted keys; integer/string subset used by this fixture)",
+    hashing: "SHA-256 over canonical UTF-8 bytes",
+  },
+  publicContext: {
+    evaluationTime: EVALUATION_TIME,
+    maxEvidenceAgeSeconds: 120,
+    acceptedAuthoritySource: SOURCE,
+    currencyMetadataVersion: "1",
+    currencies: { USD: { exponent: 2 } },
+    note: "Evaluation time fixed by agreement for this synthetic fixture. Receiver-held expectations are in expected/.",
+  },
+  expected_semantics: "Receiver-held independent expectations. A self-consistent envelope/hash alone is insufficient.",
+  expected,
+  artifact_digest: artifactDigest,
+  cases,
+  boundary: {
+    notes: [
+      "REVIEW_ONLY means the defined checks passed and the artifact may be presented for review only.",
+      "HOLD when evidence is missing, stale, reused, inconsistent, or cannot be established (fail closed).",
+      "Neither REVIEW_ONLY nor HOLD is payment authorization, escrow release, settlement, or delivery proof.",
+    ],
+  },
+};
+
+fs.writeFileSync(path.join(dir, "bundle.json"), JSON.stringify(bundle, null, 2) + "\n");
+
+// Manifest (SHA-256 over raw bytes) for bundle + verifiers + docs in this dir.
+const manifestFiles = ["README.md", "build.mjs", "bundle.json", "verify.mjs", "verify.py"];
+const files = {};
+for (const name of manifestFiles) {
+  const p = path.join(dir, name);
+  if (fs.existsSync(p)) files[name] = sha256Hex(fs.readFileSync(p));
+}
+const manifest = {
+  suiteId: "CG-VF-MODEL-A",
+  schema: "coreguard.vf-model-a.manifest/1",
+  canonicalization: { fileHash: "SHA-256 over raw bytes" },
+  files,
+};
+fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+console.log(`Wrote bundle.json (${cases.length} cases) and manifest.json (${Object.keys(files).length} files)`);

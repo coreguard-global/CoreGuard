@@ -2,13 +2,13 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-26T15:00:08.813Z",
-  "measuredOnCommit": "a9685b8853eaadd711145816ab9a182d39ac5344",
+  "measuredAtUtc": "2026-12-26T16:16:47Z",
+  "measuredOnCommit": "2b65fbfc455e83c594aa83f7209a9ca7b835445d",
   "metrics": [
     {
       "id": "tests",
       "label": "Tests (full suite, machine-pinned)",
-      "value": 2867,
+      "value": 2870,
       "unit": "tests",
       "source": "docs/state-snapshot.json#testsTotal",
       "note": "Pass count of the last green `npm test`; the suite asserts this number."
@@ -16,7 +16,7 @@
     {
       "id": "boundary-files",
       "label": "Boundary audit — files scanned",
-      "value": 2279,
+      "value": 2288,
       "unit": "files",
       "source": "docs/state-snapshot.json#boundaryAudit.filesScanned",
       "note": "Tracked files from `git ls-files` (ignored trees such as var/ are not counted)."
@@ -32,7 +32,7 @@
     {
       "id": "docs-executed",
       "label": "Docs contract — commands executed",
-      "value": 146,
+      "value": 148,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.executed",
       "note": "Documented node/npm commands that actually run in the docs harness."
@@ -48,7 +48,7 @@
     {
       "id": "docs-covered",
       "label": "Docs contract — docs covered",
-      "value": 40,
+      "value": 41,
       "unit": "docs",
       "source": "docs/state-snapshot.json#docsNode.docsCovered",
       "note": "Documents that contributed at least one executed command."

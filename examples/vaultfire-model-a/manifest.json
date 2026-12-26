@@ -1,0 +1,14 @@
+{
+  "suiteId": "CG-VF-MODEL-A",
+  "schema": "coreguard.vf-model-a.manifest/1",
+  "canonicalization": {
+    "fileHash": "SHA-256 over raw bytes"
+  },
+  "files": {
+    "README.md": "sha256:b709d71fefb27287b992441ea44df5b360cad3a9df64bb394601ce2267205a51",
+    "build.mjs": "sha256:b731c3982efd86d3a8d86342af63b901d53c97c292249a066195ea237d075aa9",
+    "bundle.json": "sha256:3beb3ffb8e3811c1d75900d2f44e73d7c8eaefaed64c29c10c5ac088716f5eca",
+    "verify.mjs": "sha256:4763bece7f573e604ee5264e7e639c7a7f4e8ecd0bf556808bcf6b2959c5ef02",
+    "verify.py": "sha256:45b9eb6480810d5c7431b2105f340da975261d1f6132d240cef462e72d9ffdb0"
+  }
+}
