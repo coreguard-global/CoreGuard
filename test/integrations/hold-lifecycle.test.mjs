@@ -950,6 +950,7 @@ test("hold lifecycle: binding identity later fails closed on bad proof or duplic
       attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
       publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
       evidenceDigest: "sha256:evidence-owner", requestDigest: holdRequestDigest(identityRequest(owner, backup)),
+      requestNonce: "req-nonce-1",
       issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
     }),
     authority: bindAuth(owner), reason,
@@ -1003,6 +1004,7 @@ function identityRequest(owner, backup, overrides = {}) {
     applicationId: "app-1",
     ownerPublicKey: owner.publicKeyPem,
     backupOwnerPublicKey: backup ? backup.publicKeyPem : null,
+    requestNonce: "req-nonce-1",
     ...overrides,
   };
 }
@@ -1021,6 +1023,7 @@ function identityClaim(attester, request, fields = {}) {
     assurance: "ATTESTED",
     evidenceDigest: `sha256:evidence-${role.toLowerCase()}`,
     requestDigest: holdRequestDigest(request),
+    requestNonce: request.requestNonce,
     issuedAt: APPROVAL_NOW,
     expiresAt: APPROVAL_EXPIRES,
     privateKey: attester.privateKey,
@@ -1061,8 +1064,12 @@ test("hold lifecycle: identity-bound hold requires valid attester claims for own
     attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
     keyId: holdKeyId(owner.publicKeyPem), provider: "webauthn", assurance: "ATTESTED",
     evidenceDigest: "sha256:evidence-owner", holdId: null, requestDigest: holdRequestDigest(request),
+    requestNonce: request.requestNonce,
     issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES,
   }));
+  assert.equal(hold.requestNonce, request.requestNonce);
+  assert.equal(ownerBinding.requestNonce, request.requestNonce);
+  assert.equal(ownerClaim.requestNonce, request.requestNonce);
   assert.equal(backupBinding.status, "VERIFIED");
   assert.equal(backupBinding.subjectId, "sub-bob");
   assert.equal(backupBinding.provider, "oidc-sso");
@@ -1077,6 +1084,86 @@ test("hold lifecycle: identity-bound hold requires valid attester claims for own
   });
   assert.equal(released.ok, true);
   assert.equal(released.state, "RELEASED");
+});
+
+test("hold lifecycle: identity request nonce binds request digest and rejects reuse", () => {
+  let clock = APPROVAL_NOW;
+  const attester = newKey();
+  const owner = newKey();
+  const lifecycle = createHoldLifecycle({
+    now: () => clock,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+  });
+  const request = identityRequest(owner, null);
+  const claim = identityClaim(attester, request, { role: "OWNER" });
+  assert.equal(claim.requestNonce, request.requestNonce);
+  assert.notEqual(
+    holdRequestDigest(request),
+    holdRequestDigest(identityRequest(owner, null, { requestNonce: "req-nonce-2" }))
+  );
+  assert.throws(() => holdRequestDigest({ ...request, requestNonce: null }), /requestNonce/);
+  assert.throws(() => signIdentityClaim({
+    attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
+    publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
+    evidenceDigest: "sha256:evidence-owner", requestDigest: holdRequestDigest(request),
+    issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
+  }), /requestNonce/);
+
+  const missingNonce = lifecycle.createHold({
+    ...request, requestNonce: undefined, identityRequired: true, ownerIdentityClaim: claim,
+  });
+  assert.equal(missingNonce.ok, false);
+  assert.equal(missingNonce.code, "HOLD_REQUEST_NONCE_REQUIRED");
+  const blankNonce = lifecycle.createHold({
+    ...request, requestNonce: "   ", identityRequired: true, ownerIdentityClaim: claim,
+  });
+  assert.equal(blankNonce.ok, false);
+  assert.equal(blankNonce.code, "HOLD_REQUEST_NONCE_REQUIRED");
+
+  const created = lifecycle.createHold({ ...request, identityRequired: true, ownerIdentityClaim: claim });
+  assert.equal(created.ok, true);
+  assert.equal(created.requestNonce, request.requestNonce);
+  assert.equal(lifecycle.getHold(created.holdId).requestNonce, request.requestNonce);
+  assert.equal(lifecycle.getHold(created.holdId).identityBindings.OWNER.requestNonce, request.requestNonce);
+
+  clock = "2026-12-24T00:10:00.000Z";
+  const replay = lifecycle.createHold({ ...request, identityRequired: true, ownerIdentityClaim: claim });
+  assert.equal(replay.ok, false);
+  assert.equal(replay.code, "HOLD_REQUEST_NONCE_REPLAY");
+
+  const nextRequest = identityRequest(owner, null, { requestNonce: "req-nonce-2" });
+  const nextClaim = identityClaim(attester, nextRequest, { role: "OWNER" });
+  assert.equal(nextClaim.requestNonce, "req-nonce-2");
+  const crossNonce = lifecycle.createHold({
+    ...nextRequest, requestNonce: "req-nonce-3", identityRequired: true, ownerIdentityClaim: nextClaim,
+  });
+  assert.equal(crossNonce.ok, false);
+  assert.equal(crossNonce.code, "INVALID_IDENTITY_ATTESTATION");
+  const createdNext = lifecycle.createHold({ ...nextRequest, identityRequired: true, ownerIdentityClaim: nextClaim });
+  assert.equal(createdNext.ok, true);
+  assert.notEqual(createdNext.holdId, created.holdId);
+});
+
+test("hold lifecycle: request nonce uniqueness persists across reload", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cg-hold-nonce-"));
+  try {
+    const storePath = join(dir, "holds.json");
+    const attester = newKey();
+    const owner = newKey();
+    const attesters = [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }];
+    const request = identityRequest(owner, null);
+    const claim = identityClaim(attester, request, { role: "OWNER" });
+    const lc1 = createHoldLifecycle({ storePath, now: () => APPROVAL_NOW, identityAttesters: attesters });
+    const created = lc1.createHold({ ...request, identityRequired: true, ownerIdentityClaim: claim });
+    assert.equal(created.ok, true);
+    const lc2 = createHoldLifecycle({ storePath, now: () => "2026-12-24T00:10:00.000Z", identityAttesters: attesters });
+    const replayed = lc2.createHold({ ...request, identityRequired: true, ownerIdentityClaim: claim });
+    assert.equal(replayed.ok, false);
+    assert.equal(replayed.code, "HOLD_REQUEST_NONCE_REPLAY");
+    assert.equal(lc2.listHolds().length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("hold lifecycle: identity claims fail closed on missing or forged attestations", () => {
@@ -1120,6 +1207,7 @@ test("hold lifecycle: identity claims fail closed on missing or forged attestati
     attesterId: "idp-1", actorId: "owner-1", role: "BACKUP", subjectId: "sub-alice",
     publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
     evidenceDigest: "sha256:evidence-owner", requestDigest: holdRequestDigest(request),
+    requestNonce: request.requestNonce,
     issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
   });
   assert.equal(freshLifecycle.createHold({ ...request, identityRequired: true, ownerIdentityClaim: wrongRoleClaim }).code, "INVALID_IDENTITY_ATTESTATION");
@@ -1328,17 +1416,21 @@ test("hold lifecycle: identity claim signer validates inputs and digests bind th
   const base = {
     attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
     publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
-    evidenceDigest: "sha256:evidence-owner", requestDigest,
+    evidenceDigest: "sha256:evidence-owner", requestDigest, requestNonce: request.requestNonce,
     issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
   };
   assert.notEqual(requestDigest, holdRequestDigest(identityRequest(owner, null, { amountCents: 101 })));
   assert.notEqual(requestDigest, holdRequestDigest(identityRequest(other, null)));
+  assert.notEqual(requestDigest, holdRequestDigest(identityRequest(owner, null, { requestNonce: "req-nonce-2" })));
+  assert.notEqual(identityClaimDigest({ ...base, requestNonce: "req-nonce-2" }), identityClaimDigest(base));
   assert.throws(() => signIdentityClaim({ ...base, assurance: "DECLARED" }), /assurance/);
   assert.throws(() => signIdentityClaim({ ...base, role: "ADMIN" }), /role/);
   assert.throws(() => signIdentityClaim({ ...base, subjectId: "" }), /subjectId/);
   assert.throws(() => signIdentityClaim({ ...base, evidenceDigest: "" }), /evidenceDigest/);
   assert.throws(() => signIdentityClaim({ ...base, requestDigest: null }), /holdId or requestDigest/);
   assert.throws(() => signIdentityClaim({ ...base, holdId: "hold_1" }), /holdId or requestDigest/);
+  assert.throws(() => signIdentityClaim({ ...base, requestNonce: null }), /requestNonce/);
+  assert.throws(() => signIdentityClaim({ ...base, holdId: "hold_1", requestDigest: null, requestNonce: request.requestNonce }), /only valid/);
   assert.throws(() => signIdentityClaim({ ...base, keyId: holdKeyId(other.publicKeyPem) }), /keyId does not match/);
   const claim = signIdentityClaim(base);
   assert.equal(claim.keyId, holdKeyId(owner.publicKeyPem));
