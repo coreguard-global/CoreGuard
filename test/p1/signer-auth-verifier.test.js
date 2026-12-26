@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { hashIntent, hashPolicy, hashTrace } from "../../packages/canonical/index.js";
 import { createReceipt } from "../../packages/evidence/index.js";
 import { verifyReceipt, CheckResult } from "../../packages/verifier/index.js";
-import { signIntent, generateSignerKeyPair } from "../../packages/crypto/index.js";
+import { signIntent, generateSignerKeyPair, verifyIntentSignature } from "../../packages/crypto/index.js";
 
 const POLICY = {
   version: "CGEP/1",
@@ -118,6 +118,18 @@ test("verifier: signer field edited after signing -> FAIL (identity substitution
   const auth = r.checks.find((c) => c.check === "SIGNER_AUTHENTICATION");
   assert.equal(auth.result, CheckResult.FAIL);
   assert.equal(r.result, "INVALID");
+});
+
+test("verifier: missing or non-string signer fails closed without throwing", async () => {
+  const pair = await generateSignerKeyPair();
+  const signed = await signIntent(INTENT, pair.privateKeyJwk);
+  const missing = { ...signed };
+  delete missing.signer;
+  for (const malformed of [missing, { ...signed, signer: 12345 }, { ...signed, signer: null }]) {
+    const result = await verifyIntentSignature(malformed);
+    assert.equal(result.valid, false, "malformed signer must be invalid, never a throw or a pass");
+    assert.match(result.reason, /signer must be a 20-byte 0x address/);
+  }
 });
 
 test("verifier: unsigned intent carries no SIGNER_AUTHENTICATION check (not penalized)", async () => {

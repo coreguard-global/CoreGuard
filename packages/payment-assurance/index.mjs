@@ -271,6 +271,8 @@ export function resolveTrustedKey({ trustRegistry, keyId, now, purpose = 'receip
   if (k.status === 'REVOKED') return { ok: false, reason: 'TRUST_KEY_REVOKED' };
   if (k.status !== 'ACTIVE') return { ok: false, reason: 'TRUST_KEY_INACTIVE' };
   if (k.purpose && k.purpose !== purpose && k.purpose !== 'any') return { ok: false, reason: 'TRUST_KEY_PURPOSE_MISMATCH' };
+  // Fail-closed: a key with a validity window cannot be accepted without an integer evaluation time.
+  if ((k.validFrom !== undefined || k.validUntil !== undefined) && !isInt(now)) return { ok: false, reason: 'TRUST_EVALUATION_TIME_REQUIRED' };
   if (isInt(k.validFrom) && isInt(now) && now < k.validFrom) return { ok: false, reason: 'TRUST_KEY_NOT_YET_VALID' };
   if (isInt(k.validUntil) && isInt(now) && now >= k.validUntil) return { ok: false, reason: 'TRUST_KEY_EXPIRED' };
   try { createPublicKey(k.publicKeyPem); } catch { return { ok: false, reason: 'TRUST_KEY_INVALID' }; }
@@ -282,7 +284,8 @@ export function signReceiptEd25519(receipt, { privateKeyPem, keyId }) {
   if (!vr.ok) return { ok: false, reason: 'RECEIPT_INVALID_FOR_SIGNING', detail: vr.reason };
   if (!nonEmpty(privateKeyPem) || !nonEmpty(keyId)) return { ok: false, reason: 'SIGNING_INPUT_INVALID' };
   const payload = Buffer.from(canonicalJson({ receiptDigest: receipt.receiptDigest, receiptId: receipt.receiptId }), 'utf8');
-  const sig = cryptoSign(null, payload, privateKeyPem).toString('base64');
+  let sig;
+  try { sig = cryptoSign(null, payload, privateKeyPem).toString('base64'); } catch { return { ok: false, reason: 'SIGNING_KEY_INVALID' }; }
   return { ok: true, signedReceipt: { ...receipt, signature: { alg: 'ed25519', keyId, value: sig } } };
 }
 

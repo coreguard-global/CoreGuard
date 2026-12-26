@@ -149,6 +149,41 @@ test("verifier detects tampered trace", async () => {
   assert.equal(result.result, "INVALID");
 });
 
+test("verifier fails closed on malformed trace numbers and missing receipts (never throws)", async () => {
+  const { receipt } = await buildValidReceipt();
+  const malformedTrace = { ...trace, value: "not-a-number", gasUsed: "-1" };
+  const valueLimitPolicy = {
+    ...policy,
+    rules: [{ ruleId: "v1", type: "VALUE_LIMIT", severity: "CRITICAL", params: { max: "1000" } }],
+  };
+  const result = await verifyReceipt(
+    { ...receipt.receipt, receiptId: receipt.receiptId },
+    null,
+    intent,
+    valueLimitPolicy,
+    malformedTrace
+  );
+  assert.equal(result.result, "INVALID");
+  assert.ok(result.checks.some((c) => c.check === "POLICY_EVAL" && c.result === "FAIL"));
+  assert.ok(result.checks.some((c) => c.check === "INTENT_EXECUTION_BINDING" && c.result === "FAIL"));
+  const nullReceipt = await verifyReceipt(null);
+  assert.equal(nullReceipt.result, "INVALID");
+  assert.equal(nullReceipt.verdictCode, "CONTRADICTION");
+});
+
+test("verifier fails closed when state pinning is malformed and unserializable", async () => {
+  const { receipt } = await buildValidReceipt();
+  const hostile = {
+    ...receipt.receipt,
+    receiptId: receipt.receiptId,
+    statePinningScheme: "CGEP/1:STATEPIN2",
+    simulation: { blockNumber: 1n, blockHash: "0xzz" },
+  };
+  const result = await verifyReceipt(hostile, null, intent, policy, trace);
+  assert.equal(result.result, "INVALID");
+  assert.ok(result.checks.some((c) => c.check === "STATE_PINNING" && c.result === "FAIL"));
+});
+
 test("verifier rejects changed quantity", async () => {
   const { receipt } = await buildValidReceipt();
 

@@ -16,7 +16,18 @@ def digest_object(obj):
 
 if len(sys.argv) < 2:
     print('Usage: python verify-receipt.py <receipt.json>', file=sys.stderr); sys.exit(2)
-signed = json.load(open(sys.argv[1], 'r', encoding='utf-8'))
+try:
+    with open(sys.argv[1], 'r', encoding='utf-8') as f:
+        signed = json.load(f)
+except Exception:
+    print('RECEIPT: FAIL')
+    print('- RECEIPT_INVALID')
+    sys.exit(1)
+if not isinstance(signed, dict):
+    print('RECEIPT: FAIL')
+    print('- RECEIPT_INVALID')
+    sys.exit(1)
+signature_present = 'signature' in signed
 signature = signed.pop('signature', None)
 receipt_digest = signed.pop('receiptDigest', None)
 receipt_id = signed.pop('receiptId', None)
@@ -28,10 +39,17 @@ if receipt_digest != recomputed:
 expected_id = 'pa_' + str(receipt_digest or '')[len('sha256:'):len('sha256:')+16]
 if receipt_id != expected_id:
     errors.append('RECEIPT_ID_MISMATCH')
-# signature presence is reported but not verified in stdlib-only Python (ed25519); use verify-receipt.mjs for signature.
+# Fail closed: this stdlib-only verifier cannot verify Ed25519 signatures.
+# A signed receipt is never reported OK without signature verification.
+if signature_present:
+    errors.append('RECEIPT_SIGNATURE_UNVERIFIED')
 if errors:
     print('RECEIPT: FAIL')
-    for e in errors: print('- ' + e)
+    for e in errors:
+        if e == 'RECEIPT_SIGNATURE_UNVERIFIED':
+            print('- ' + e + ': stdlib Python cannot verify Ed25519; use verify-receipt.mjs with --trust-registry')
+        else:
+            print('- ' + e)
     sys.exit(1)
-print('RECEIPT: OK (digest/id verified; signature not verified by stdlib python)')
+print('RECEIPT: OK (unsigned receipt: digest/id verified; no signature present)')
 print('receiptDigest=' + str(receipt_digest))

@@ -175,29 +175,72 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   const checks = [];
   let replay = null;
 
-  // 1. Verify receipt commitment (computed over payload WITHOUT the ID field)
+  // Fail-closed on a missing/non-object receipt: every required check fails,
+  // the verdict is INVALID, and no exception escapes to the caller.
+  if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) {
+    const missingCheck = {
+      check: "RECEIPT_COMMITMENT",
+      result: CheckResult.FAIL,
+      detail: "Receipt missing or not an object — commitment cannot be verified",
+    };
+    const claimedLevel = "L2";
+    const verdict = evaluateCheckVerdict(claimedLevel, [missingCheck]);
+    return {
+      receiptId: receipt && typeof receipt === "object" ? receipt.receiptId : undefined,
+      result: verdict.verdict,
+      verdict: verdict.verdict,
+      verdictCode: verdict.code,
+      verificationLevel: claimedLevel,
+      required: verdict.required,
+      requiredMissing: verdict.requiredMissing,
+      failing: verdict.failing,
+      checks: [missingCheck],
+      replay: undefined,
+      verifierVersion: "0.1.0",
+      timestamp: String(Math.floor(Date.now() / 1000)),
+    };
+  }
+
+  // 1. Verify receipt commitment (computed over payload WITHOUT the ID field).
+  //    An unhashable/malformed receipt is a FAIL check, never a thrown error.
   const { receiptId, ...payload } = receipt;
-  const computedReceiptId = await computeReceiptId(payload);
-  const receiptValid = computedReceiptId === receipt.receiptId;
+  let computedReceiptId = null;
+  let commitmentError = null;
+  try {
+    computedReceiptId = await computeReceiptId(payload);
+  } catch (err) {
+    commitmentError = err && err.message ? err.message : String(err);
+  }
+  const receiptValid = commitmentError === null && computedReceiptId === receipt.receiptId;
   checks.push({
     check: "RECEIPT_COMMITMENT",
     result: receiptValid ? CheckResult.PASS : CheckResult.FAIL,
-    detail: receiptValid
-      ? "Receipt commitment matches"
-      : "Receipt commitment mismatch — possible tampering",
+    detail: commitmentError !== null
+      ? `Receipt commitment could not be computed: ${commitmentError}`
+      : receiptValid
+        ? "Receipt commitment matches"
+        : "Receipt commitment mismatch — possible tampering",
   });
 
   // 2. Verify intent hash
   if (intent) {
-    const intentHash = await hashIntent(intent);
-    const intentValid = intentHash === receipt.intentHash;
-    checks.push({
-      check: "INTENT_HASH",
-      result: intentValid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: intentValid
-        ? "Intent hash matches"
-        : "Intent hash mismatch — intent may have been modified",
-    });
+    try {
+      const intentHash = await hashIntent(intent);
+      const intentValid = intentHash === receipt.intentHash;
+      checks.push({
+        check: "INTENT_HASH",
+        result: intentValid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: intentValid
+          ? "Intent hash matches"
+          : "Intent hash mismatch — intent may have been modified",
+      });
+    } catch (err) {
+      checks.push({
+        check: "INTENT_HASH",
+        result: CheckResult.FAIL,
+        detail: `Intent hash could not be computed: ${err && err.message ? err.message : err}`,
+      });
+    }
   } else {
     checks.push({
       check: "INTENT_HASH",
@@ -208,15 +251,23 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
 
   // 3. Verify policy hash
   if (policy) {
-    const policyHash = await hashPolicy(policy);
-    const policyValid = policyHash === receipt.policyHash;
-    checks.push({
-      check: "POLICY_HASH",
-      result: policyValid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: policyValid
-        ? "Policy hash matches"
-        : "Policy hash mismatch — policy may have been modified",
-    });
+    try {
+      const policyHash = await hashPolicy(policy);
+      const policyValid = policyHash === receipt.policyHash;
+      checks.push({
+        check: "POLICY_HASH",
+        result: policyValid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: policyValid
+          ? "Policy hash matches"
+          : "Policy hash mismatch — policy may have been modified",
+      });
+    } catch (err) {
+      checks.push({
+        check: "POLICY_HASH",
+        result: CheckResult.FAIL,
+        detail: `Policy hash could not be computed: ${err && err.message ? err.message : err}`,
+      });
+    }
   } else {
     checks.push({
       check: "POLICY_HASH",
@@ -227,15 +278,23 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
 
   // 4. Verify trace hash
   if (trace) {
-    const traceHash = await hashTrace(trace);
-    const traceValid = traceHash === receipt.executionTraceHash;
-    checks.push({
-      check: "TRACE_HASH",
-      result: traceValid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: traceValid
-        ? "Execution trace hash matches"
-        : "Execution trace hash mismatch — trace may have been modified",
-    });
+    try {
+      const traceHash = await hashTrace(trace);
+      const traceValid = traceHash === receipt.executionTraceHash;
+      checks.push({
+        check: "TRACE_HASH",
+        result: traceValid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: traceValid
+          ? "Execution trace hash matches"
+          : "Execution trace hash mismatch — trace may have been modified",
+      });
+    } catch (err) {
+      checks.push({
+        check: "TRACE_HASH",
+        result: CheckResult.FAIL,
+        detail: `Execution trace hash could not be computed: ${err && err.message ? err.message : err}`,
+      });
+    }
   } else {
     checks.push({
       check: "TRACE_HASH",
@@ -246,30 +305,46 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
 
   // 5. Verify evidence bundle
   if (evidenceBundle) {
-    const evidenceHash = await hashEvidence(evidenceBundle);
-    const evidenceValid = evidenceHash === receipt.evidenceRoot;
-    checks.push({
-      check: "EVIDENCE_COMMITMENT",
-      result: evidenceValid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: evidenceValid
-        ? "Evidence commitment matches"
-        : "Evidence commitment mismatch",
-    });
+    try {
+      const evidenceHash = await hashEvidence(evidenceBundle);
+      const evidenceValid = evidenceHash === receipt.evidenceRoot;
+      checks.push({
+        check: "EVIDENCE_COMMITMENT",
+        result: evidenceValid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: evidenceValid
+          ? "Evidence commitment matches"
+          : "Evidence commitment mismatch",
+      });
+    } catch (err) {
+      checks.push({
+        check: "EVIDENCE_COMMITMENT",
+        result: CheckResult.FAIL,
+        detail: `Evidence commitment could not be computed: ${err && err.message ? err.message : err}`,
+      });
+    }
   }
 
   // 5b. Verify canonical state-delta commitment (P1) — only when the caller
   //     committed via the CGEP/1:STATEDELTA scheme (explicit opt-in).
   if (evidenceBundle?.stateDeltaScheme === "CGEP/1:STATEDELTA" && trace) {
-    const recomputedDelta = computeCanonicalStateDelta(trace);
-    const recomputedHash = await hashStateDelta(recomputedDelta);
-    const matches = recomputedHash === evidenceBundle.stateDeltaHash;
-    checks.push({
-      check: "STATE_DELTA_CANONICAL",
-      result: matches ? CheckResult.PASS : CheckResult.FAIL,
-      detail: matches
-        ? "Canonical state delta commitment matches (CGEP/1:STATEDELTA)"
-        : "State delta commitment mismatch — recomputed delta does not rehash",
-    });
+    try {
+      const recomputedDelta = computeCanonicalStateDelta(trace);
+      const recomputedHash = await hashStateDelta(recomputedDelta);
+      const matches = recomputedHash === evidenceBundle.stateDeltaHash;
+      checks.push({
+        check: "STATE_DELTA_CANONICAL",
+        result: matches ? CheckResult.PASS : CheckResult.FAIL,
+        detail: matches
+          ? "Canonical state delta commitment matches (CGEP/1:STATEDELTA)"
+          : "State delta commitment mismatch — recomputed delta does not rehash",
+      });
+    } catch (err) {
+      checks.push({
+        check: "STATE_DELTA_CANONICAL",
+        result: CheckResult.FAIL,
+        detail: `Canonical state delta could not be recomputed: ${err && err.message ? err.message : err}`,
+      });
+    }
   }
 
   // 5c. Deterministic policy re-evaluation (P1) — the committed policy must be
@@ -298,14 +373,22 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   //     presence of a signature is never silently ignored). Absent material ->
   //     check omitted (intents are verifiable unsigned at L0/L1).
   if (intent?.signature) {
-    const auth = await verifyIntentSignature(intent);
-    checks.push({
-      check: "SIGNER_AUTHENTICATION",
-      result: auth.valid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: auth.valid
-        ? `Intent signature valid (${auth.recovered})`
-        : `Intent signature invalid: ${auth.reason}`,
-    });
+    try {
+      const auth = await verifyIntentSignature(intent);
+      checks.push({
+        check: "SIGNER_AUTHENTICATION",
+        result: auth.valid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: auth.valid
+          ? `Intent signature valid (${auth.recovered})`
+          : `Intent signature invalid: ${auth.reason}`,
+      });
+    } catch (err) {
+      checks.push({
+        check: "SIGNER_AUTHENTICATION",
+        result: CheckResult.FAIL,
+        detail: `Intent signature verification failed: ${err && err.message ? err.message : err}`,
+      });
+    }
   }
 
   // 5e. Deterministic replay consistency (P1, L2 tier) — the committed trace
@@ -313,14 +396,23 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   //     tree, root identity, gas coherence, canonical integers. A
   //     self-contradictory trace can never be credible evidence.
   if (trace) {
-    replay = await planTraceReplay(trace);
-    checks.push({
-      check: "REPLAY_CONSISTENCY",
-      result: replay.valid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: replay.valid
-        ? `Replay plan coherent (${replay.frames} frame(s))`
-        : `Replay plan contradicts itself: ${replay.errors.join("; ")}`,
-    });
+    try {
+      replay = await planTraceReplay(trace);
+      checks.push({
+        check: "REPLAY_CONSISTENCY",
+        result: replay.valid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: replay.valid
+          ? `Replay plan coherent (${replay.frames} frame(s))`
+          : `Replay plan contradicts itself: ${replay.errors.join("; ")}`,
+      });
+    } catch (err) {
+      replay = { digestHex: null, frames: 0, valid: false, errors: [String(err && err.message ? err.message : err)] };
+      checks.push({
+        check: "REPLAY_CONSISTENCY",
+        result: CheckResult.FAIL,
+        detail: `Replay plan could not be derived: ${replay.errors[0]}`,
+      });
+    }
   }
 
   // 5e2. Trace availability (P0.3) — optional, self-declared transparency.
@@ -330,7 +422,13 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
   if (receipt.traceAvailability) {
     const ta = receipt.traceAvailability;
     if (ta.status === "TRACE_AVAILABLE") {
-      const wellFormed = ta.provider && String(ta.frames) && BigInt(ta.frames || 0) > 0n;
+      let framesOk = false;
+      try {
+        framesOk = BigInt(ta.frames || 0) > 0n;
+      } catch {
+        framesOk = false;
+      }
+      const wellFormed = Boolean(ta.provider) && framesOk;
       checks.push({
         check: "TRACE_AVAILABILITY",
         result: wellFormed ? CheckResult.PASS : CheckResult.FAIL,
@@ -357,16 +455,32 @@ export async function verifyReceipt(receipt, evidenceBundle, intent, policy, tra
 
   // 6. Verify intent/execution binding
   if (intent && trace) {
-    const bindingValid = verifyIntentExecutionBinding(intent, trace, receipt);
-    checks.push({
-      check: "INTENT_EXECUTION_BINDING",
-      result: bindingValid.valid ? CheckResult.PASS : CheckResult.FAIL,
-      detail: bindingValid.detail,
-    });
+    try {
+      const bindingValid = verifyIntentExecutionBinding(intent, trace, receipt);
+      checks.push({
+        check: "INTENT_EXECUTION_BINDING",
+        result: bindingValid.valid ? CheckResult.PASS : CheckResult.FAIL,
+        detail: bindingValid.detail,
+      });
+    } catch (err) {
+      checks.push({
+        check: "INTENT_EXECUTION_BINDING",
+        result: CheckResult.FAIL,
+        detail: `Intent/execution binding could not be evaluated (malformed evidence): ${err && err.message ? err.message : err}`,
+      });
+    }
   }
 
   // 7. Verify state pinning
-  const statePinning = verifyStatePinning(receipt, trace, evidenceBundle);
+  let statePinning;
+  try {
+    statePinning = verifyStatePinning(receipt, trace, evidenceBundle);
+  } catch (err) {
+    statePinning = {
+      result: CheckResult.FAIL,
+      detail: `State pinning could not be evaluated: ${err && err.message ? err.message : err}`,
+    };
+  }
   checks.push({
     check: "STATE_PINNING",
     result: statePinning.result === CheckResult.PASS ? CheckResult.PASS : statePinning.result === CheckResult.NOT_RUN ? CheckResult.NOT_RUN : CheckResult.FAIL,
@@ -660,12 +774,15 @@ function verifyStatePinning(receipt, trace, evidenceBundle) {
   const sim = receipt.simulation;
   const exec = receipt.execution;
 
+  const safeStringify = (value) => {
+    try { return JSON.stringify(value ?? null) ?? "null"; } catch { return "[unserializable]"; }
+  };
   // R1 — well-formed pins (canonical block number, 32-byte hex block hash).
   if (!wellFormedPin(sim)) {
-    add("R1", "STATE_PINNING_MALFORMED", "simulation", "blockNumber canonical uint + 0x-prefixed 32-byte blockHash", JSON.stringify(sim ?? null));
+    add("R1", "STATE_PINNING_MALFORMED", "simulation", "blockNumber canonical uint + 0x-prefixed 32-byte blockHash", safeStringify(sim));
   }
   if (!wellFormedPin(exec)) {
-    add("R1", "STATE_PINNING_MALFORMED", "execution", "blockNumber canonical uint + 0x-prefixed 32-byte blockHash", JSON.stringify(exec ?? null));
+    add("R1", "STATE_PINNING_MALFORMED", "execution", "blockNumber canonical uint + 0x-prefixed 32-byte blockHash", safeStringify(exec));
   }
   if (violations.length > 0) {
     return {
