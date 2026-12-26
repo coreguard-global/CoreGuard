@@ -205,7 +205,12 @@ function verifyManifest(expectedPin, requirePin) {
   if (listed.length !== expectedSorted.length || listed.some((v, idx) => v !== expectedSorted[idx])) {
     return { ok: false, reason: "MANIFEST_FILE_SET_MISMATCH", actual };
   }
-  const onDisk = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const e of entries) {
+    if (e.isSymbolicLink()) return { ok: false, reason: "MANIFEST_FILE_SET_MISMATCH", actual, detail: `symlink:${e.name}` };
+    if (e.isDirectory()) return { ok: false, reason: "MANIFEST_FILE_SET_MISMATCH", actual, detail: `directory:${e.name}` };
+  }
+  const onDisk = entries.filter((e) => e.isFile()).map((e) => e.name).sort();
   const allowed = [...expectedSorted, "manifest.json"].sort();
   if (onDisk.length !== allowed.length || onDisk.some((v, idx) => v !== allowed[idx])) {
     return { ok: false, reason: "MANIFEST_FILE_SET_MISMATCH", actual, detail: `onDisk=${onDisk.join(",")}` };
@@ -305,6 +310,7 @@ function evaluateCase(c, bundle, receiver) {
     try { expectedDigest = digestObject(body); } catch { return hold("RECEIPT_INVALID"); }
     if (digest !== expectedDigest) return hold("RECEIPT_TAMPERED");
     if (body.decision !== "REVIEW_ONLY") return hold("NO_FINANCIAL_AUTHORITY");
+    if (body.action !== "PRESENT_FOR_REVIEW") return hold("RECEIPT_ACTION_MISMATCH");
   }
   if (ev.claimed_financial_authority) return hold("NO_FINANCIAL_AUTHORITY");
 

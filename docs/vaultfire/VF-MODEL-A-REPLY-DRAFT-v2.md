@@ -12,7 +12,7 @@ Your point about the evidence model is equally important. A self-consistent hash
 
 I've translated these points into a proposed evaluation scope covering:
 
-- A versioned canonical evidence format using RFC 8785 JCS.
+- A versioned canonical evidence format under a restricted profile (`CG-VF-MA-JCS-PROFILE/1`) — deliberately not a claim of full RFC 8785 conformance; fractions/exponents are rejected by profile.
 - Explicit integer minor-unit amounts and currency metadata.
 - Separate preparation and handoff mandate identifiers.
 - Independent request and authority expectations.

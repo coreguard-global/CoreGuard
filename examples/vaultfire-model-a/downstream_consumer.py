@@ -5,6 +5,12 @@ Run directly for a fixed self-check:
     python downstream_consumer.py
 Prints one line per scenario: "<action> -> <decision>/<reason>".
 Stdlib only. LF/UTF-8 stdout on every platform.
+
+Receipt integrity precision: the receipt "digest" is an UNKEYED SHA-256
+checksum over canonical receipt fields. It proves content consistency only —
+it is NOT a digital signature and proves neither issuer identity nor
+authenticity. Trusted issuer authentication would require a separately
+designed key/trust boundary (NOT_BUILT here).
 """
 import hashlib
 import json
@@ -35,17 +41,27 @@ def make_review_receipt(case_id="A01", request_id="REQ-MA-001"):
     return {**body, "digest": digest_object(body)}
 
 
+RECEIPT_FIELDS = ("decision", "action", "case_id", "request_id")
+
+
 def consume_review_receipt(receipt, attempted_action):
     if not isinstance(receipt, dict):
         return {"decision": "HOLD", "reason": "RECEIPT_INVALID"}
+    # Exact field set: unknown/unexpected fields are rejected, never ignored.
+    if sorted(receipt.keys()) != sorted([*RECEIPT_FIELDS, "digest"]):
+        return {"decision": "HOLD", "reason": "RECEIPT_INVALID"}
     body = {k: v for k, v in receipt.items() if k != "digest"}
-    for f in ("decision", "action", "case_id", "request_id"):
+    for f in RECEIPT_FIELDS:
         if not isinstance(body.get(f), str) or not body.get(f):
             return {"decision": "HOLD", "reason": "RECEIPT_INVALID"}
     if receipt.get("digest") != digest_object(body):
         return {"decision": "HOLD", "reason": "RECEIPT_TAMPERED"}
+    # The receipt must itself be REVIEW_ONLY / PRESENT_FOR_REVIEW, and the
+    # requested downstream action must be exactly PRESENT_FOR_REVIEW.
     if body["decision"] != "REVIEW_ONLY":
         return {"decision": "HOLD", "reason": "NO_FINANCIAL_AUTHORITY"}
+    if body["action"] != "PRESENT_FOR_REVIEW":
+        return {"decision": "HOLD", "reason": "RECEIPT_ACTION_MISMATCH"}
     if attempted_action == "PRESENT_FOR_REVIEW":
         return {"decision": "ALLOW_REVIEW_ONLY", "reason": "REVIEW_EVIDENCE_ACCEPTED"}
     return {"decision": "HOLD", "reason": "NO_FINANCIAL_AUTHORITY"}
@@ -56,6 +72,11 @@ def main():
     relabeled_body = {"decision": "PAYMENT_AUTHORIZED", "action": "PAYMENT", "case_id": "A09b", "request_id": "REQ-MA-001"}
     relabeled = {**relabeled_body, "digest": digest_object(relabeled_body)}
     tampered = {**receipt, "decision": "PAYMENT_AUTHORIZED"}  # digest now stale
+    pay_action_body = {"decision": "REVIEW_ONLY", "action": "PAYMENT", "case_id": "A01", "request_id": "REQ-MA-001"}
+    pay_action_receipt = {**pay_action_body, "digest": digest_object(pay_action_body)}
+    escrow_action_body = {"decision": "REVIEW_ONLY", "action": "ESCROW_RELEASE", "case_id": "A01", "request_id": "REQ-MA-001"}
+    escrow_action_receipt = {**escrow_action_body, "digest": digest_object(escrow_action_body)}
+    extra_field_receipt = {**receipt, "surprise_field": "x"}
     scenarios = [
         ("PRESENT_FOR_REVIEW", receipt),
         ("PAYMENT", receipt),
@@ -65,6 +86,9 @@ def main():
         ("APPROVE_INVOICE", receipt),
         ("PAYMENT", relabeled),
         ("PAYMENT", tampered),
+        ("PRESENT_FOR_REVIEW", pay_action_receipt),
+        ("PRESENT_FOR_REVIEW", escrow_action_receipt),
+        ("PRESENT_FOR_REVIEW", extra_field_receipt),
     ]
     for action, rcpt in scenarios:
         out = consume_review_receipt(rcpt, action)

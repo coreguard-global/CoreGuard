@@ -179,6 +179,18 @@ test("Model A (synthetic): downstream consumer never elevates REVIEW_ONLY to fin
   // Tampered after signing (stale digest): denied as tampered.
   const tampered = { ...receipt, decision: "PAYMENT_AUTHORIZED" };
   assert.deepEqual(consumeReviewReceipt(tampered, "PAYMENT"), { decision: "HOLD", reason: "RECEIPT_TAMPERED" });
+  // Action binding: REVIEW_ONLY decision whose own action is financial must
+  // not be consumable even as PRESENT_FOR_REVIEW.
+  for (const act of ["PAYMENT", "ESCROW_RELEASE"]) {
+    const b = { decision: "REVIEW_ONLY", action: act, case_id: "A01", request_id: "REQ-MA-001" };
+    const rcpt = { ...b, digest: digestObject(b) };
+    assert.deepEqual(consumeReviewReceipt(rcpt, "PRESENT_FOR_REVIEW"), { decision: "HOLD", reason: "RECEIPT_ACTION_MISMATCH" }, act);
+  }
+  // Exact field set: extra or missing fields are invalid, never ignored.
+  assert.deepEqual(consumeReviewReceipt({ ...receipt, surprise_field: "x" }, "PRESENT_FOR_REVIEW"), { decision: "HOLD", reason: "RECEIPT_INVALID" });
+  const missingField = { ...receipt };
+  delete missingField.case_id;
+  assert.deepEqual(consumeReviewReceipt(missingField, "PRESENT_FOR_REVIEW"), { decision: "HOLD", reason: "RECEIPT_INVALID" });
 });
 
 test("Model A (synthetic): downstream consumer parity (Python CLI self-check)", () => {
@@ -190,4 +202,64 @@ test("Model A (synthetic): downstream consumer parity (Python CLI self-check)", 
   assert.match(r.stdout, /SETTLEMENT -> HOLD\/NO_FINANCIAL_AUTHORITY/);
   assert.match(r.stdout, /DELIVERY -> HOLD\/NO_FINANCIAL_AUTHORITY/);
   assert.match(r.stdout, /PAYMENT -> HOLD\/RECEIPT_TAMPERED/);
+  assert.match(r.stdout, /PRESENT_FOR_REVIEW -> HOLD\/RECEIPT_ACTION_MISMATCH/);
+  assert.match(r.stdout, /PRESENT_FOR_REVIEW -> HOLD\/RECEIPT_INVALID/);
+});
+
+test("Model A (synthetic): non-ASCII digits in JSON numbers rejected by both strict parsers", () => {
+  const variants = [
+    String.fromCharCode(0x661, 0x662, 0x663), // Arabic-Indic ١٢٣
+    String.fromCharCode(0xFF11, 0xFF12, 0xFF13), // full-width １２３
+    "1" + String.fromCharCode(0x662) + "3", // mixed ASCII/Unicode
+  ];
+  for (const digits of variants) {
+    const { tmp, dest } = copyPackage();
+    try {
+      const bp = path.join(dest, "bundle.json");
+      let text = fs.readFileSync(bp, "utf8");
+      assert.ok(text.includes('"amount_minor": 250000'));
+      text = text.replace('"amount_minor": 250000', `"amount_minor": ${digits}`);
+      fs.writeFileSync(bp, text);
+      const pin = retamperManifest(dest, "bundle.json");
+      const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+      assert.notEqual(rj.status, 0, `JS must reject unicode digits: ${digits}`);
+      assert.match(rj.stdout, /MALFORMED_JSON/);
+      const rp = runPy(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+      assert.notEqual(rp.status, 0, `Python must reject unicode digits: ${digits}`);
+      assert.match(rp.stdout || "", /MALFORMED_JSON/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+});
+
+test("Model A (synthetic): unexpected directory (and symlink where supported) in package dir fails closed", () => {
+  const dirCase = copyPackage();
+  try {
+    fs.mkdirSync(path.join(dirCase.dest, "unexpected-dir"));
+    const rj = runJs(dirCase.dest, []);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /MANIFEST_FILE_SET_MISMATCH/);
+    assert.match(rj.stdout, /directory:unexpected-dir/);
+  } finally {
+    fs.rmSync(dirCase.tmp, { recursive: true, force: true });
+  }
+  const linkCase = copyPackage();
+  try {
+    let linked = false;
+    try {
+      fs.symlinkSync(path.join(linkCase.dest, "bundle.json"), path.join(linkCase.dest, "linked-bundle.json"));
+      linked = true;
+    } catch { linked = false; }
+    if (linked) {
+      const rj = runJs(linkCase.dest, []);
+      assert.notEqual(rj.status, 0);
+      assert.match(rj.stdout, /MANIFEST_FILE_SET_MISMATCH/);
+      const rp = runPy(linkCase.dest, []);
+      assert.notEqual(rp.status, 0);
+      assert.match(rp.stdout || "", /MANIFEST_FILE_SET_MISMATCH/);
+    }
+  } finally {
+    fs.rmSync(linkCase.tmp, { recursive: true, force: true });
+  }
 });

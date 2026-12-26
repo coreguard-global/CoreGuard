@@ -89,7 +89,7 @@ class StrictParser:
             return self.arr(depth)
         if c == '"':
             return self.string()
-        if c == "-" or c.isdigit():
+        if c == "-" or ("0" <= c <= "9"):
             return self.number()
         if self.s.startswith("true", self.i):
             self.i += 4
@@ -210,14 +210,20 @@ class StrictParser:
             self.i += 1
         raise ParseFail("MALFORMED_JSON")
 
+    @staticmethod
+    def _is_ascii_digit(ch):
+        # JSON numbers allow ASCII 0-9 only. str.isdigit() also accepts
+        # Unicode digits (Arabic-Indic, full-width, ...), which must be rejected.
+        return len(ch) == 1 and "0" <= ch <= "9"
+
     def number(self):
         start = self.i
         if self.peek() == "-":
             self.i += 1
         if self.peek() == "0":
             self.i += 1
-        elif self.peek().isdigit() and self.peek() != "0":
-            while self.i < self.n and self.s[self.i].isdigit():
+        elif self._is_ascii_digit(self.peek()) and self.peek() != "0":
+            while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         else:
             raise ParseFail("MALFORMED_JSON")
@@ -225,18 +231,18 @@ class StrictParser:
         if self.peek() == ".":
             restricted = False
             self.i += 1
-            if not self.peek().isdigit():
+            if not self._is_ascii_digit(self.peek()):
                 raise ParseFail("MALFORMED_JSON")
-            while self.i < self.n and self.s[self.i].isdigit():
+            while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         if self.peek() in ("e", "E"):
             restricted = False
             self.i += 1
             if self.peek() in ("+", "-"):
                 self.i += 1
-            if not self.peek().isdigit():
+            if not self._is_ascii_digit(self.peek()):
                 raise ParseFail("MALFORMED_JSON")
-            while self.i < self.n and self.s[self.i].isdigit():
+            while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         token = self.s[start:self.i]
         if not restricted or token == "-0":
@@ -325,6 +331,12 @@ def verify_manifest(expected_pin, require_pin):
     expected_sorted = sorted(EXPECTED_FILES)
     if listed != expected_sorted:
         return False, "MANIFEST_FILE_SET_MISMATCH", actual, None
+    for name in os.listdir(HERE):
+        p = os.path.join(HERE, name)
+        if os.path.islink(p):
+            return False, "MANIFEST_FILE_SET_MISMATCH", actual, f"symlink:{name}"
+        if os.path.isdir(p):
+            return False, "MANIFEST_FILE_SET_MISMATCH", actual, f"directory:{name}"
     on_disk = sorted(
         name for name in os.listdir(HERE)
         if os.path.isfile(os.path.join(HERE, name))
@@ -474,6 +486,8 @@ def evaluate_case(c, bundle, receiver):
             return hold("RECEIPT_TAMPERED")
         if body["decision"] != "REVIEW_ONLY":
             return hold("NO_FINANCIAL_AUTHORITY")
+        if body["action"] != "PRESENT_FOR_REVIEW":
+            return hold("RECEIPT_ACTION_MISMATCH")
     if ev.get("claimed_financial_authority"):
         return hold("NO_FINANCIAL_AUTHORITY")
 
