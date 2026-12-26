@@ -6,8 +6,8 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## What the tree measured
 
-- Boundary audit: **2230 files, 0 violations** (pinned in the state snapshot).
-- Suite size the documents pin: **2825 tests**.
+- Boundary audit: **2310 files, 0 violations** (pinned in the state snapshot).
+- Suite size the documents pin: **2836 tests**.
 - Proof systems registered: **3**, all `NOT_BUILT`, every measurement `null`.
 - Proof families specified: **3** (specification only; no circuit for any of them).
 - Claimable level: **L4 is RESEARCH and not claimable.** No envelope can raise a receipt to it.
