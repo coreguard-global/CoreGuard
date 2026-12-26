@@ -281,6 +281,7 @@ function buildSandbox(tmp) {
 "examples/vaultfire-vf-cg-03",
 "examples/x402-payment-assurance",
 "examples/x402-0xcon-compat-demo",
+"examples/x402-0xcon-contract-snapshot",
   ]) {
     assert.ok(existsSync(join(REPO, rel)), `sandbox staging source missing in repo: ${rel}`);
     cpSync(join(REPO, rel), join(tmp, rel), { recursive: true });
