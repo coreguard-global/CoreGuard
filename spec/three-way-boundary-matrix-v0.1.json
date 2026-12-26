@@ -33,7 +33,16 @@
             "hosted Prokura gate",
             "independent clock correctness"
           ],
-          "source": "agentic-commerce-protocol#329 comment 8027628153"
+          "source": "agentic-commerce-protocol#329 comments 8027628153, 8038467484, 8089087256",
+          "repo": "prokura-network/prokura-verify",
+          "fixture_credit": "spec/prokura-verify-fixture-credit-v0.1.json",
+          "fixture_repo": "prokura-network/prokura-verify",
+          "fixture_rows": 8,
+          "fixture_files": 82,
+          "fixture_commands": {
+            "typescript": "cd verifier/typescript && npm install && npm test",
+            "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+          }
         },
         {
           "stack": "Correctover",
@@ -222,12 +231,14 @@
     "No stack is credited for a layer its offline artifact cannot check.",
     "Gap names and probe verdicts stay in separate namespaces.",
     "The gate row names both CoreGuard hosted gate and Prokura hosted gate; neither is credited by an offline artifact.",
-    "Cite another participant's fixture only with its stated license or scope; no silent relicensing."
+    "Cite another participant's fixture only with its stated license or scope; no silent relicensing.",
+    "Prokura offline fixture rows reference spec/prokura-verify-fixture-credit-v0.1.json; names and tree digests only, no fixture bytes copied, hosted gate stays uncredited."
   ],
   "runnable_checks": [
     "node examples/var1-offline-assurance/run.mjs",
     "node examples/var1-offline-assurance/metrecept-exhibit.mjs",
     "node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor",
-    "node examples/three-way-boundary/run.mjs"
+    "node examples/three-way-boundary/run.mjs",
+    "node examples/three-way-boundary/prokura-fixtures.mjs"
   ]
 }

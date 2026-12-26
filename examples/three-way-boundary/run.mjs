@@ -9,7 +9,8 @@
  *      gate or independent clock, and the gate row names both hosted gates.
  *
  * It does not run Prokura or Correctover code, does not consume their
- * fixtures, and does not claim their endorsement.
+ * fixtures, and does not claim their endorsement. Prokura's credited fixture
+ * rows are checked on names, commands, licence and tree digests only.
  *
  * Usage: node examples/three-way-boundary/run.mjs [--json]
  * Exit: 0 OK, 1 boundary violation, 2 usage/read error.
@@ -18,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifySettlementSplit } from "../../packages/agent-commerce/settlement-split.mjs";
+import { CREDIT_PATH, checkCreditSpec } from "./prokura-fixtures.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, "..", "..");
@@ -101,6 +103,22 @@ export function checkMatrix(matrix) {
       }
       if (!Array.isArray(prokuraOffline.does_not_cover) || !prokuraOffline.does_not_cover.some((s) => /hosted Prokura gate/i.test(s))) {
         issues.push("PROKURA_HOSTED_GATE_NOT_SEPARATED");
+      }
+      if (prokuraOffline.fixture_credit !== "spec/prokura-verify-fixture-credit-v0.1.json") {
+        issues.push("PROKURA_FIXTURE_CREDIT_MISSING");
+      }
+      if (prokuraOffline.fixture_repo !== "prokura-network/prokura-verify") {
+        issues.push("PROKURA_FIXTURE_REPO_MISSING");
+      }
+      if (prokuraOffline.fixture_rows !== 8) {
+        issues.push("PROKURA_FIXTURE_ROWS_MISSING");
+      }
+      for (const key of ["typescript", "python"]) {
+        const expected = key === "typescript" ? "verifier/typescript" : "verifier/python";
+        const command = prokuraOffline.fixture_commands?.[key];
+        if (typeof command !== "string" || !command.includes(expected)) {
+          issues.push("PROKURA_FIXTURE_COMMAND_MISSING:" + key);
+        }
       }
     }
     if (!offlineParticipants.some((p) => p.stack === "Correctover")) {
@@ -237,17 +255,20 @@ function main(argv) {
   }
   let report;
   let matrix;
+  let credit;
   try {
     report = readJson(BASELINE_PATH);
     matrix = readJson(MATRIX_PATH);
+    credit = readJson(CREDIT_PATH);
   } catch (error) {
     process.stderr.write("cannot read input: " + error.message + "\n");
     return 2;
   }
   const reportIssues = checkBoundaryReport(report);
   const matrixIssues = checkMatrix(matrix);
+  const creditIssues = checkCreditSpec(credit, matrix);
   const split = evaluateSettlementSplitRows(matrix.settlement_split_rows?.rows ?? []);
-  const issues = [...reportIssues, ...matrixIssues, ...split.issues];
+  const issues = [...reportIssues, ...matrixIssues, ...creditIssues, ...split.issues];
   const result = {
     ok: issues.length === 0,
     issues,
@@ -271,6 +292,16 @@ function main(argv) {
       offline_artifact: l.offline_artifact,
       stacks: (l.participants ?? []).map((p) => p.stack),
     })),
+    prokura_fixture_credit: {
+      spec: credit.spec,
+      repo: credit.upstream?.repo ?? null,
+      commit: credit.upstream?.commit ?? null,
+      license: credit.upstream?.license ?? null,
+      layer: credit.layer ?? null,
+      rows: (credit.rows ?? []).length,
+      files: (credit.rows ?? []).reduce((sum, r) => sum + (r.files ?? 0), 0),
+      commands: credit.commands ?? null,
+    },
     settlement_split_rows: {
       spec: matrix.settlement_split_rows?.spec ?? null,
       rows: split.results,
@@ -286,6 +317,9 @@ function main(argv) {
         (result.ok ? "" : "  issues: " + issues.join("; ") + "\n") +
         "  profiles: " + Object.entries(result.profiles).map(([k, v]) => k + "(" + v.probes + " probes, " + v.named_gaps + " gaps)").join(", ") + "\n" +
         "  layers: " + result.matrix.map((l) => l.id + " [" + l.stacks.join(" | ") + "]").join("; ") + "\n" +
+        "  prokura fixture credit: " + result.prokura_fixture_credit.rows + " rows, " + result.prokura_fixture_credit.files +
+        " files (" + result.prokura_fixture_credit.repo + "@" + String(result.prokura_fixture_credit.commit).slice(0, 8) +
+        ", " + result.prokura_fixture_credit.license + ", " + result.prokura_fixture_credit.layer + ")\n" +
         "  split rows: " + result.settlement_split_rows.rows.map((r) => r.id + "(" + r.evaluations.map((e) => e.verdict + "/" + e.namedSignal + "@" + e.obligationAgeSeconds + "s").join(",") + ")").join("; ") + "\n",
     );
   }

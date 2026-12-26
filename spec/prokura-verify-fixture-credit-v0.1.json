@@ -1,0 +1,357 @@
+{
+  "spec": "CG-PROKURA-FIXTURE-CREDIT/1",
+  "status": "Credited fixture rows for the offline signature/integrity layer. CoreGuard pins upstream names and tree digests only; no Prokura fixture bytes are copied into this repository. Credit does not imply endorsement, adoption, certification, partnership or relicensing.",
+  "credit_line": "Offline fixtures: prokura-network/prokura-verify (Apache-2.0), credited by name; not copied into this repository.",
+  "upstream": {
+    "repo": "prokura-network/prokura-verify",
+    "url": "https://github.com/prokura-network/prokura-verify",
+    "commit": "ecd108b54449b21b4f4b23f435cfec0a83623231",
+    "commit_date": "2026-12-24T12:47:08+01:00",
+    "package_name": "@prokura/verify",
+    "python_package": "prokura-verify",
+    "version": "0.3.1",
+    "license": "Apache-2.0",
+    "license_file": "LICENSE",
+    "license_header": "Apache License\\n                           Version 2.0, January 2004",
+    "manifest_file": "verifier/typescript/package.json",
+    "paths": [
+      "fixtures/",
+      "fixtures/interop/"
+    ]
+  },
+  "layer": "offline_signature_integrity",
+  "does_not_cover": [
+    "hosted Prokura gate",
+    "independent clock correctness",
+    "delivery, rail settlement or authority"
+  ],
+  "credit": {
+    "thread": "https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/issues/329",
+    "comments": {
+      "8089087256": "taheri-h: repo and paths fixtures/ and fixtures/interop/, TypeScript and Python commands, Apache-2.0",
+      "8038467484": "taheri-h: named offline fixtures (nachweis demo allow/deny/step-up, ed25519 strict vectors, synthetic chain and revocation)"
+    }
+  },
+  "tree_digest_rule": "sha256 over lines '<file sha256><two spaces><repo-relative POSIX path>\\n' concatenated in code-point path order, one digest per row. This pins upstream bytes without copying them.",
+  "commands": {
+    "typescript": "cd verifier/typescript && npm install && npm test",
+    "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+  },
+  "measured": {
+    "date": "2026-12-26",
+    "commit": "ecd108b54449b21b4f4b23f435cfec0a83623231",
+    "typescript": {
+      "command": "cd verifier/typescript && npm install && npm test",
+      "tool": "node --import tsx --test test/*.test.ts",
+      "passing": 148,
+      "failing": 0
+    },
+    "python": {
+      "command": "cd verifier/python && pip install -e '.[test]' && pytest",
+      "tool": "pytest",
+      "passing": 148,
+      "failing": 0
+    },
+    "environment": "Clean clone of the pinned commit; Node 24, Python 3.12.3; CoreGuard-side run on 2026-12-26.",
+    "note": "CoreGuard ran the upstream commands on a clean clone. CoreGuard CI does not clone or install upstream; examples/three-way-boundary/prokura-fixtures.mjs --dir <checkout> verifies the pinned bytes locally."
+  },
+  "rules": [
+    "Every row names layer offline_signature_integrity and does not cover the hosted Prokura gate or independent clock correctness.",
+    "No fixture bytes are copied into CoreGuard; rows carry names, counts and tree digests only.",
+    "Credit names the upstream repo, commit, licence and public comment; credit is not endorsement or partnership.",
+    "A row that cannot be checked offline cannot be credited on this layer."
+  ],
+  "rows": [
+    {
+      "id": "pv-core",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "prokura-verify core offline fixtures",
+      "path": "fixtures/",
+      "scope": "top-level-json",
+      "files": 22,
+      "tree_sha256": "8575fb498c1127b2ac452c2685fbefa0aa77ef51878c3275407d53bdecdc8c14",
+      "file_paths": [
+        "fixtures/authorisation-evidence-broken-genesis.json",
+        "fixtures/authorisation-evidence-with-approval.json",
+        "fixtures/authorisation-evidence-with-reason.json",
+        "fixtures/authorisation-evidence-without-reason.json",
+        "fixtures/ed25519-strict-vectors.json",
+        "fixtures/jcs-vectors.json",
+        "fixtures/merkle-vectors.json",
+        "fixtures/nachweis-demo-allow.json",
+        "fixtures/nachweis-demo-deny.json",
+        "fixtures/nachweis-demo-step-up.json",
+        "fixtures/root-2026-11-25.json",
+        "fixtures/server-key-window-vectors.json",
+        "fixtures/synthetic-chain.json",
+        "fixtures/synthetic-parent-revocation.json",
+        "fixtures/synthetic-proofs.json",
+        "fixtures/synthetic-revocation-after-read.json",
+        "fixtures/synthetic-revocation-equal-seq.json",
+        "fixtures/synthetic-revocation-gap.json",
+        "fixtures/synthetic-revocation-not-compared.json",
+        "fixtures/synthetic-revocation-reflected.json",
+        "fixtures/synthetic-rotation-boundary.json",
+        "fixtures/synthetic-rotation.json"
+      ],
+      "covers": [
+        "nachweis allow, deny and step-up exports",
+        "Ed25519 strict and non-canonical-S vectors",
+        "JCS and Merkle vectors",
+        "server-key window and rotation vectors",
+        "synthetic chain, revocation and proof vectors"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-profiles",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "prokura-verify profile decision fixtures",
+      "path": "fixtures/profiles/",
+      "scope": "dir",
+      "files": 9,
+      "tree_sha256": "d33cc85fe681f9754d5e7f185aa23de1446ec48bbe3cd322b8e4bfabacef3f79",
+      "file_paths": [
+        "fixtures/profiles/README.md",
+        "fixtures/profiles/clean-allow.json",
+        "fixtures/profiles/edited-amount.json",
+        "fixtures/profiles/execution-intent-null.json",
+        "fixtures/profiles/proof-absent.json",
+        "fixtures/profiles/ref-not-decision.json",
+        "fixtures/profiles/swapped-payee.json",
+        "fixtures/profiles/tampered-decision.json",
+        "fixtures/profiles/unknown-id.json"
+      ],
+      "covers": [
+        "profile decision fixtures: clean allow, edited amount, swapped payee, tampered decision, proof absent, unknown id"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-interop-ap2-trucehq-ambiguous-description",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "Google AP2 #393 (TruceHQ): ambiguous description",
+      "path": "fixtures/interop/ap2-trucehq-ambiguous-description/",
+      "scope": "dir",
+      "files": 5,
+      "tree_sha256": "8509b0e44c747e3e15cd38537ff90c00b651720bade4a94d4d383bebef6e7979",
+      "file_paths": [
+        "fixtures/interop/ap2-trucehq-ambiguous-description/README.md",
+        "fixtures/interop/ap2-trucehq-ambiguous-description/bundle-allow.json",
+        "fixtures/interop/ap2-trucehq-ambiguous-description/bundle-tampered-description.json",
+        "fixtures/interop/ap2-trucehq-ambiguous-description/verify-allow.json",
+        "fixtures/interop/ap2-trucehq-ambiguous-description/verify-tampered-description.json"
+      ],
+      "covers": [
+        "signed user words and item; a post-signing description edit fails verification"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-interop-ap2-393-review-binding",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "Google AP2 #393: review_binding over the rendered review summary",
+      "path": "fixtures/interop/ap2-393-review-binding/",
+      "scope": "dir",
+      "files": 7,
+      "tree_sha256": "14b88ba8c73068f6960f166b0e33ea15920db145016c0ac4689d362a7a92fa97",
+      "file_paths": [
+        "fixtures/interop/ap2-393-review-binding/README.md",
+        "fixtures/interop/ap2-393-review-binding/bundle-allow.json",
+        "fixtures/interop/ap2-393-review-binding/bundle-tampered-review-binding.json",
+        "fixtures/interop/ap2-393-review-binding/rendered-summary.de-DE.txt",
+        "fixtures/interop/ap2-393-review-binding/rendered-summary.en-US.txt",
+        "fixtures/interop/ap2-393-review-binding/verify-allow.json",
+        "fixtures/interop/ap2-393-review-binding/verify-tampered-review-binding.json"
+      ],
+      "covers": [
+        "signed review_binding; language_tag and terms_locale differ while amount, payee and item match; a post-signing terms_locale edit fails verification"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-interop-ossf-66-signed-refusal-replay",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "OpenSSF AI/ML Security WG #66: signed refusal replay",
+      "path": "fixtures/interop/ossf-66-signed-refusal-replay/",
+      "scope": "dir",
+      "files": 15,
+      "tree_sha256": "1d448bae16dc05b1b75f8254a10c601f3045219cc555c00d7b7fa31f84253d18",
+      "file_paths": [
+        "fixtures/interop/ossf-66-signed-refusal-replay/README.md",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-duplicate-amount-key.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-mutated-amount-format.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-mutated-amount.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-mutated-payee-nfd.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-mutated-payee.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-original-nfc-payee.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/refusal-original.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-duplicate-amount-key.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-mutated-amount-format.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-mutated-amount.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-mutated-payee-nfd.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-mutated-payee.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-original-nfc-payee.json",
+        "fixtures/interop/ossf-66-signed-refusal-replay/verify-original.json"
+      ],
+      "covers": [
+        "signed deny bound to the refused intent; mutated amount, payee, amount format, NFD payee and duplicate amount key fail intentHash and the record signature"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-interop-ossf-61-revocation-tie",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "OpenSSF AI/ML Security WG #61: revocation tie",
+      "path": "fixtures/interop/ossf-61-revocation-tie/",
+      "scope": "dir",
+      "files": 5,
+      "tree_sha256": "7a9952e80d88f6487d3435dbda10b2160c1f053e1bdf71ed6bcc4b55542ec405",
+      "file_paths": [
+        "fixtures/interop/ossf-61-revocation-tie/README.md",
+        "fixtures/interop/ossf-61-revocation-tie/bundle-revocation-tie-a.json",
+        "fixtures/interop/ossf-61-revocation-tie/bundle-revocation-tie-b.json",
+        "fixtures/interop/ossf-61-revocation-tie/verify-revocation-tie-a.json",
+        "fixtures/interop/ossf-61-revocation-tie/verify-revocation-tie-b.json"
+      ],
+      "covers": [
+        "same-instant revocation and status-read pair; integrity verifies; ordering is LAG or NOT_COMPARED"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-interop-acp-343-approved-state-binding",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "ACP PR #343: approved-state binding",
+      "path": "fixtures/interop/acp-343-approved-state-binding/",
+      "scope": "dir",
+      "files": 11,
+      "tree_sha256": "f832ebe7bc29f1d91eb5b43596a3969c429dc131b7115bbf41b4c4ed5a243f33",
+      "file_paths": [
+        "fixtures/interop/acp-343-approved-state-binding/CONFORMANCE.md",
+        "fixtures/interop/acp-343-approved-state-binding/README.md",
+        "fixtures/interop/acp-343-approved-state-binding/canonical-approved-state.json",
+        "fixtures/interop/acp-343-approved-state-binding/conformance.approved_completion.json",
+        "fixtures/interop/acp-343-approved-state-binding/vector-match.json",
+        "fixtures/interop/acp-343-approved-state-binding/vector-tampered-claimed-match.json",
+        "fixtures/interop/acp-343-approved-state-binding/vector-tampered-session.json",
+        "fixtures/interop/acp-343-approved-state-binding/verify-canonical-approved-state.json",
+        "fixtures/interop/acp-343-approved-state-binding/verify-match.json",
+        "fixtures/interop/acp-343-approved-state-binding/verify-tampered-claimed-match.json",
+        "fixtures/interop/acp-343-approved-state-binding/verify-tampered-session.json"
+      ],
+      "covers": [
+        "ACP conformance.approved_completion.json run plus signed-state binding vectors: canonical digest, buyer signature, match vector and tampered session"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    },
+    {
+      "id": "pv-interop-x402-4116-signed-delivery-receipt",
+      "layer": "offline_signature_integrity",
+      "stack": "Prokura",
+      "discussion": "x402 #4116: signed delivery receipt",
+      "path": "fixtures/interop/x402-4116-signed-delivery-receipt/",
+      "scope": "dir",
+      "files": 8,
+      "tree_sha256": "44089c9ef096e445fe914a6c27080c2c36aa26d393bf86a2b7bcb36489e83127",
+      "file_paths": [
+        "fixtures/interop/x402-4116-signed-delivery-receipt/README.md",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/log-tampered-body.json",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/log-tampered-chain.json",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/log-valid.json",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/schema.json",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/verify-tampered-body.json",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/verify-tampered-chain.json",
+        "fixtures/interop/x402-4116-signed-delivery-receipt/verify-valid.json"
+      ],
+      "covers": [
+        "seller-signed delivery receipt, buyer countersignature and hash-chained timeout refusal; tampered chain and tampered body negatives"
+      ],
+      "does_not_cover": [
+        "hosted Prokura gate",
+        "independent clock correctness"
+      ],
+      "license": "Apache-2.0",
+      "credit": "agentic-commerce-protocol#329 comments 8038467484, 8089087256",
+      "commands": {
+        "typescript": "cd verifier/typescript && npm install && npm test",
+        "python": "cd verifier/python && pip install -e '.[test]' && pytest"
+      }
+    }
+  ],
+  "fixtures_tree_files": 83,
+  "unassigned_files": [
+    "fixtures/interop/README.md"
+  ],
+  "unassigned_note": "fixtures/interop/README.md is the interop index, not a fixture row."
+}

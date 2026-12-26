@@ -47,7 +47,8 @@ relicense or verify it:
   hash and drift probe, missing-clock row, missing-key-freshness row.
 - **Prokura:** `prokura-verify` offline checks (Apache-2.0), integrity and
   signatures only; hosted Prokura gate separate; operator-clock comparisons do
-  not establish clock correctness. Runnable `nachweis/v1` fixtures offered.
+  not establish clock correctness. Runnable `nachweis/v1` fixtures offered and
+  credited as rows in `spec/prokura-verify-fixture-credit-v0.1.json`.
 - **Correctover:** verifier-divergence corpus (11 mainstream signature-verifier
   implementations x fixed vectors, SHA-256 manifest-locked, single-command
   clean-env replay); offline-baseline replay harness; gap/verdict vocabulary.
@@ -82,6 +83,58 @@ A clock row would use `layer: clock_anchoring`, stack `Metrecept`, fixture
 command `node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor`,
 expected `EXTERNALLY_ANCHORED_OTS_AND_BITCOIN_FIXTURE`, and still list the
 five gaps that remain open.
+
+## Prokura offline fixture rows (credited, not copied)
+
+Prokura's public comment on #329 (comment `8089087256`, taheri-h) gave the
+fixture paths, the two runnable commands and the licence; comment `8038467484`
+named the first offline fixture set. CoreGuard pins those rows in
+`spec/prokura-verify-fixture-credit-v0.1.json` and checks them with
+`node examples/three-way-boundary/prokura-fixtures.mjs`.
+
+| Row | Path | Files | Offline check it witnesses | Tree SHA-256 (prefix) |
+|---|---|---|---|---|
+| `pv-core` | `fixtures/` (top-level json) | 22 | nachweis allow/deny/step-up, Ed25519 strict vectors, JCS, Merkle, server-key window, synthetic chain and revocation | `8575fb498c11` |
+| `pv-profiles` | `fixtures/profiles/` | 9 | profile decisions: clean, edited amount, swapped payee, tampered decision, proof absent, unknown id | `d33cc85fe681` |
+| `pv-interop-ap2-trucehq-ambiguous-description` | `fixtures/interop/ap2-trucehq-ambiguous-description/` | 5 | signed user words; post-signing description edit fails verification (AP2 #393) | `8509b0e44c74` |
+| `pv-interop-ap2-393-review-binding` | `fixtures/interop/ap2-393-review-binding/` | 7 | signed review_binding; post-signing terms_locale edit fails verification (AP2 #393) | `14b88ba8c730` |
+| `pv-interop-ossf-66-signed-refusal-replay` | `fixtures/interop/ossf-66-signed-refusal-replay/` | 15 | signed deny bound to the refused intent; mutated amount, payee, format, NFD payee and duplicate key fail (OpenSSF #66) | `1d448bae16dc` |
+| `pv-interop-ossf-61-revocation-tie` | `fixtures/interop/ossf-61-revocation-tie/` | 5 | same-instant revocation and status-read pair; ordering LAG or NOT_COMPARED (OpenSSF #61) | `7a9952e80d88` |
+| `pv-interop-acp-343-approved-state-binding` | `fixtures/interop/acp-343-approved-state-binding/` | 11 | ACP PR #343 `conformance.approved_completion.json` and signed-state binding vectors | `f832ebe7bc29` |
+| `pv-interop-x402-4116-signed-delivery-receipt` | `fixtures/interop/x402-4116-signed-delivery-receipt/` | 8 | seller-signed delivery receipt, buyer countersignature, hash-chained timeout refusal; tampered chain and body negatives | `44089c9ef096` |
+
+The full digests and file lists are in the spec. `fixtures/interop/README.md`
+is the interop index, not a row. No fixture byte is copied into CoreGuard.
+
+> Offline fixtures: prokura-network/prokura-verify (Apache-2.0), credited by name; not copied into this repository.
+
+Upstream: `prokura-network/prokura-verify` at commit
+`ecd108b54449b21b4f4b23f435cfec0a83623231` (2026-12-24), Apache-2.0, package
+version 0.3.1. Commands from the credit comment:
+
+```text
+cd verifier/typescript && npm install && npm test
+cd verifier/python && pip install -e '.[test]' && pytest
+```
+
+On a clean clone of that commit, CoreGuard ran both commands on 2026-12-26:
+the TypeScript suite reports 148 passing and 0 failing, and the Python suite
+reports 148 passing and 0 failing. CoreGuard CI does not clone or install the
+upstream repository; it checks the credit spec and the matrix link only.
+
+Verify the pinned bytes from a local clone:
+
+```text
+git clone https://github.com/prokura-network/prokura-verify ../prokura-verify
+node examples/three-way-boundary/prokura-fixtures.mjs --dir ../prokura-verify
+```
+
+`verifier/typescript/package.json` declares Apache-2.0, `LICENSE` starts with
+Apache License Version 2.0, and the checker compares the pinned commit, the
+manifest version, each row file list and the tree digests. These rows stay on
+`offline_signature_integrity` only: they do not cover the hosted Prokura gate,
+independent clock correctness, delivery, rail settlement or authority. Credit
+by name is not endorsement, adoption, partnership or relicensing.
 
 ## CG-SPLIT/1 pre-registered rows (R1/R2)
 
@@ -118,13 +171,16 @@ data or fixture is copied or consumed. `VERIFIED != SAFE` and `PASS != SAFE`.
 
 ```text
 node examples/three-way-boundary/run.mjs
+node examples/three-way-boundary/prokura-fixtures.mjs
 node examples/var1-offline-assurance/run.mjs
 node examples/var1-offline-assurance/metrecept-exhibit.mjs
 node examples/var1-offline-assurance/clock-anchor.mjs --verify-fixture-anchor
 ```
 
-The first command checks only CoreGuard's committed report, this matrix and the
-R1/R2 split rows; it does not execute Prokura or Correctover code and does not
-claim their endorsement. Prokura and Correctover can add their fixture paths in the ACP
-thread; CoreGuard will add rows that name their source and licence without
-copying their fixtures into this repo unless they choose to contribute them.
+The first command checks only CoreGuard's committed report, this matrix, the
+Prokura fixture credit rows and the R1/R2 split rows; it does not execute
+Prokura or Correctover code and does not claim their endorsement. Prokura's
+fixture paths are credited by name with tree digests, not copied into this repo.
+Correctover can add its fixture paths in the ACP thread; CoreGuard will add rows
+that name their source and licence without copying their fixtures into this
+repo unless they choose to contribute them.
