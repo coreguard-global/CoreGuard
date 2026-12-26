@@ -1638,3 +1638,7 @@ export function selfCheck() {
 }
 
 if (process.argv[1] && process.argv[1].endsWith("index.mjs")) main();
+
+
+// Policy-bound authority (CG-HOLD/POLICY/1 reference)
+export * from './policy-authority.mjs';
