@@ -84,6 +84,34 @@ test("x402 payment assurance fails closed on tampered manifest/bundle (real veri
   assert.ok(r.errors.some((e) => e.includes("integrity:")));
 });
 
+test("x402 payment assurance fails closed on malformed bundle/case inputs without throwing", async () => {
+  const { verifyBundle, evaluateCase } = await import("../../examples/x402-payment-assurance/verify.mjs");
+  const goodCase = load().cases[0];
+
+  // Throwing getters in money-side evidence must become HOLD/EVALUATION_ERROR, never an exception or allow.
+  const hostile = new Proxy({}, { get() { throw new Error("boom"); } });
+  const evilCase = { ...goodCase, inputs: { ...goodCase.inputs, resignEvidence: hostile } };
+  const computed = evaluateCase(evilCase);
+  assert.equal(computed.decision, "HOLD");
+  assert.equal(computed.reason, "EVALUATION_ERROR");
+
+  // Malformed bundle shapes return ok:false with errors, never throw.
+  const malformed = verifyBundle({ schema: "coreguard.payment-assurance.v1.bundle/1", synthetic: true, cases: [null, 7, { id: "" }], boundary: { notes: [] } }, DIR);
+  assert.equal(malformed.ok, false);
+  assert.ok(malformed.errors.includes("malformed case entry"));
+  assert.equal(malformed.caseResults.length, 3);
+
+  // Non-object manifest.files is rejected as integrity failure.
+  const fsMod = await import("node:fs");
+  const tmp = tmpCopy();
+  const manifest = JSON.parse(fsMod.readFileSync(path.join(tmp, "manifest.json"), "utf8"));
+  manifest.files = ["verify.mjs"];
+  fsMod.writeFileSync(path.join(tmp, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  const badManifest = verifyBundle(load(), tmp);
+  assert.equal(badManifest.ok, false);
+  assert.ok(badManifest.errors.some((e) => e.startsWith("integrity:") || e.includes("manifest")));
+});
+
 test("x402 payment assurance manifest hashes match published bytes", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(DIR, "manifest.json"), "utf8"));
   for (const [name, expected] of Object.entries(manifest.files)) {

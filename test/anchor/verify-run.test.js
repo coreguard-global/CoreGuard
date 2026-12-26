@@ -294,3 +294,44 @@ test("verify-run: exit code map is closed", () => {
 test("verify-run: missing receipt throws (input error surface)", async () => {
   await assert.rejects(runVerification({}), /receipt is required/);
 });
+
+test("verify-run: malformed RPC snapshot values fail closed instead of throwing", async () => {
+  const { receipt } = await buildValidReceipt("L2");
+  const badChain = deriveRpcBindings(receipt.receipt, { chainId: "not-a-uint" });
+  assert.equal(badChain[0].result, "FAIL");
+  assert.equal(badChain[1].result, "NOT_RUN");
+
+  const emptyRpc = deriveRpcBindings(receipt.receipt, { tx: {}, receiptLog: {}, block: {} });
+  assert.equal(emptyRpc[0].result, "NOT_RUN");
+  assert.ok(emptyRpc.slice(1).every((c) => c.result === "FAIL"));
+
+  const emptyReceipt = deriveRpcBindings({}, { chainId: "0x0", tx: {}, receiptLog: {}, block: {} });
+  assert.ok(emptyReceipt.every((c) => c.result === "FAIL"));
+
+  const badNumber = deriveRpcBindings(receipt.receipt, {
+    receiptLog: {
+      blockHash: receipt.receipt.blockHash,
+      blockNumber: "0xzz",
+    },
+  });
+  assert.equal(badNumber[2].result, "FAIL");
+
+  const nullSnapshot = deriveRpcBindings(receipt.receipt, null);
+  assert.ok(nullSnapshot.every((c) => c.result === "FAIL"));
+});
+
+test("verify-run: malformed intent/trace produce a structured report, not a throw", async () => {
+  const { receipt } = await buildValidReceipt("L2");
+  const cyclic = {};
+  cyclic.self = cyclic;
+  const report = await runVerification({
+    receipt: { receiptId: receipt.receiptId, receipt: receipt.receipt },
+    intent: cyclic,
+    policy: cyclic,
+    trace: cyclic,
+  });
+  assert.equal(report.verdict.verdict, "INVALID");
+  assert.equal(report.exitCode, 2);
+  assert.equal(report.derived.intentHash, null);
+  assert.equal(report.derived.traceHash, null);
+});
