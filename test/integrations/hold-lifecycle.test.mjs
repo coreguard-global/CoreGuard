@@ -886,10 +886,12 @@ test("hold lifecycle: existing hold binds identity later with signed approval an
   });
   assert.equal(backupBind.ok, true);
   assert.equal(backupBind.subjectId, "sub-bob");
+  const backupBinding = lifecycle.getHold(created.holdId).identityBindings.BACKUP;
   const backupRelease = lifecycle.releaseHold({
     holdId: created.holdId, reason: "backup approved",
     authority: approval(backup.privateKey, {
       action: "RELEASE", holdId: created.holdId, actorId: "owner-2", reason: "backup approved",
+      identityBindingId: backupBinding.bindingId, claimDigest: backupBinding.claimDigest,
     }),
   });
   assert.equal(backupRelease.ok, true);
@@ -1080,6 +1082,7 @@ test("hold lifecycle: identity-bound hold requires valid attester claims for own
     reason: "identity verified",
     authority: approval(owner.privateKey, {
       action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "identity verified",
+      identityBindingId: ownerBinding.bindingId, claimDigest: ownerBinding.claimDigest,
     }),
   });
   assert.equal(released.ok, true);
@@ -1259,9 +1262,11 @@ test("hold lifecycle: identity-bound approvals fail when the attestation expires
     ownerIdentityClaim: identityClaim(attester, request, { role: "OWNER" }),
   });
   assert.equal(created.ok, true);
+  const ownerBinding = lifecycle.getHold(created.holdId).identityBindings.OWNER;
   const authority = approval(owner.privateKey, {
     action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
     expiresAt: "2026-12-24T03:00:00.000Z",
+    identityBindingId: ownerBinding.bindingId, claimDigest: ownerBinding.claimDigest,
   });
   clock = APPROVAL_EXPIRES;
   const expired = lifecycle.releaseHold({ holdId: created.holdId, authority, reason: "owner approved" });
@@ -1292,9 +1297,11 @@ test("hold lifecycle: rotation on an identity-bound hold requires a fresh claim 
   });
   assert.equal(created.ok, true);
   const reason = "rotate owner key";
+  const ownerBinding = lifecycle.getHold(created.holdId).identityBindings.OWNER;
   const rotateAuthority = approval(owner.privateKey, {
     action: "ROTATE_KEY", role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
     holdId: created.holdId, actorId: "owner-1", reason,
+    identityBindingId: ownerBinding.bindingId, claimDigest: ownerBinding.claimDigest,
   });
   const missingClaim = lifecycle.rotateAuthorityKey({
     holdId: created.holdId, role: "OWNER", newPublicKey: nextOwner.publicKeyPem,
@@ -1343,10 +1350,12 @@ test("hold lifecycle: rotation on an identity-bound hold requires a fresh claim 
   });
   assert.equal(oldKeyRelease.ok, false);
   assert.equal(oldKeyRelease.code, "HOLD_KEY_REVOKED");
+  const rotatedBinding = hold.identityBindings.OWNER;
   const newKeyRelease = lifecycle.releaseHold({
     holdId: created.holdId, reason: "owner approved",
     authority: approval(nextOwner.privateKey, {
       action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+      identityBindingId: rotatedBinding.bindingId, claimDigest: rotatedBinding.claimDigest,
     }),
   });
   assert.equal(newKeyRelease.ok, true);
@@ -1370,10 +1379,12 @@ test("hold lifecycle: identity binding and key revocation persist across reload"
       backupIdentityClaim: identityClaim(attester, request, { role: "BACKUP" }),
     });
     assert.equal(created.ok, true);
+    const backupBinding = lc1.getHold(created.holdId).identityBindings.BACKUP;
     const revoked = lc1.revokeAuthorityKey({
       holdId: created.holdId, role: "OWNER", reason: "owner key compromised",
       authority: approval(backup.privateKey, {
         action: "REVOKE_KEY", role: "OWNER", holdId: created.holdId, actorId: "owner-2", reason: "owner key compromised",
+        identityBindingId: backupBinding.bindingId, claimDigest: backupBinding.claimDigest,
       }),
     });
     assert.equal(revoked.ok, true);
@@ -1394,10 +1405,12 @@ test("hold lifecycle: identity binding and key revocation persist across reload"
     });
     assert.equal(revokedRelease.ok, false);
     assert.equal(revokedRelease.code, "HOLD_KEY_REVOKED");
+    const reloadedBackupBinding = lc2.getHold(created.holdId).identityBindings.BACKUP;
     const backupRelease = lc2.releaseHold({
       holdId: created.holdId, reason: "backup approved",
       authority: approval(backup.privateKey, {
         action: "RELEASE", holdId: created.holdId, actorId: "owner-2", reason: "backup approved",
+        identityBindingId: reloadedBackupBinding.bindingId, claimDigest: reloadedBackupBinding.claimDigest,
       }),
     });
     assert.equal(backupRelease.ok, true);
@@ -1405,6 +1418,203 @@ test("hold lifecycle: identity binding and key revocation persist across reload"
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("hold lifecycle: re-attestation refreshes the binding and invalidates old approvals", () => {
+  const attester = newKey();
+  const owner = newKey();
+  const backup = newKey();
+  const lifecycle = createHoldLifecycle({
+    now: () => APPROVAL_NOW,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+  });
+  const request = identityRequest(owner, backup);
+  const created = lifecycle.createHold({
+    ...request,
+    identityRequired: true,
+    ownerIdentityClaim: identityClaim(attester, request, { role: "OWNER" }),
+    backupIdentityClaim: identityClaim(attester, request, { role: "BACKUP" }),
+  });
+  assert.equal(created.ok, true);
+  const hold = lifecycle.getHold(created.holdId);
+  const oldBinding = hold.identityBindings.OWNER;
+  const reason = "reattest owner identity";
+  const reattestAuth = approval(owner.privateKey, {
+    action: "REATTEST_IDENTITY", role: "OWNER", holdId: created.holdId, actorId: "owner-1", reason,
+    identityBindingId: oldBinding.bindingId, claimDigest: oldBinding.claimDigest,
+  });
+  const claimFor = (fields = {}) => signIdentityClaim({
+    attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
+    publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
+    evidenceDigest: "sha256:evidence-owner-reattested", holdId: created.holdId,
+    issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
+    ...fields,
+  });
+  const wrongSubject = lifecycle.reattestAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", claim: claimFor({ subjectId: "sub-mallory" }),
+    authority: reattestAuth, reason,
+  });
+  assert.equal(wrongSubject.ok, false);
+  assert.equal(wrongSubject.code, "IDENTITY_SUBJECT_MISMATCH");
+  const reattested = lifecycle.reattestAuthorityIdentity({
+    holdId: created.holdId, role: "OWNER", claim: claimFor(), authority: reattestAuth, reason,
+  });
+  assert.equal(reattested.ok, true);
+  assert.equal(reattested.subjectId, "sub-alice");
+  assert.equal(reattested.keyId, holdKeyId(owner.publicKeyPem));
+  assert.notEqual(reattested.bindingId, oldBinding.bindingId);
+  assert.equal(reattested.previousBindingId, oldBinding.bindingId);
+  assert.equal(hold.identityBindings.OWNER.status, "VERIFIED");
+  assert.equal(hold.identityBindings.OWNER.bindingId, reattested.bindingId);
+  assert.equal(hold.identityEvents.at(-1).action, "REATTEST_IDENTITY");
+  assert.equal(hold.identityEvents.at(-1).previousBindingId, oldBinding.bindingId);
+
+  const oldApproval = approval(owner.privateKey, {
+    action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+    identityBindingId: oldBinding.bindingId, claimDigest: oldBinding.claimDigest,
+  });
+  const stale = lifecycle.releaseHold({ holdId: created.holdId, authority: oldApproval, reason: "owner approved" });
+  assert.equal(stale.ok, false);
+  assert.equal(stale.code, "IDENTITY_BINDING_MISMATCH");
+  const newBinding = hold.identityBindings.OWNER;
+  const released = lifecycle.releaseHold({
+    holdId: created.holdId, reason: "owner approved",
+    authority: approval(owner.privateKey, {
+      action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+      identityBindingId: newBinding.bindingId, claimDigest: newBinding.claimDigest,
+    }),
+  });
+  assert.equal(released.ok, true);
+  assert.equal(released.state, "RELEASED");
+});
+
+test("hold lifecycle: identity binding revocation blocks approvals and re-attestation persists", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cg-hold-revoke-identity-"));
+  try {
+    const storePath = join(dir, "holds.json");
+    const attester = newKey();
+    const owner = newKey();
+    const backup = newKey();
+    const attesters = [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }];
+    const lc1 = createHoldLifecycle({ storePath, now: () => APPROVAL_NOW, identityAttesters: attesters });
+    const request = identityRequest(owner, backup);
+    const created = lc1.createHold({
+      ...request,
+      identityRequired: true,
+      ownerIdentityClaim: identityClaim(attester, request, { role: "OWNER" }),
+      backupIdentityClaim: identityClaim(attester, request, { role: "BACKUP" }),
+    });
+    assert.equal(created.ok, true);
+    const oldBinding = lc1.getHold(created.holdId).identityBindings.OWNER;
+    const reason = "revoke owner identity";
+    const revoked = lc1.revokeIdentityBinding({
+      holdId: created.holdId, role: "OWNER", reason,
+      authority: approval(owner.privateKey, {
+        action: "REVOKE_IDENTITY", role: "OWNER", holdId: created.holdId, actorId: "owner-1", reason,
+        identityBindingId: oldBinding.bindingId, claimDigest: oldBinding.claimDigest,
+      }),
+    });
+    assert.equal(revoked.ok, true);
+    assert.equal(revoked.status, "REVOKED");
+    assert.equal(revoked.bindingId, oldBinding.bindingId);
+
+    const lc2 = createHoldLifecycle({ storePath, now: () => APPROVAL_NOW, identityAttesters: attesters });
+    const reloaded = lc2.getHold(created.holdId);
+    assert.equal(reloaded.identityBindings.OWNER.status, "REVOKED");
+    assert.equal(reloaded.identityEvents.at(-1).action, "REVOKE_IDENTITY");
+    const blocked = lc2.releaseHold({
+      holdId: created.holdId, reason: "owner approved",
+      authority: approval(owner.privateKey, {
+        action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+        identityBindingId: oldBinding.bindingId, claimDigest: oldBinding.claimDigest,
+      }),
+    });
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.code, "IDENTITY_REVOKED");
+
+    const reattestReason = "restore owner identity";
+    const reattestAuth = approval(owner.privateKey, {
+      action: "REATTEST_IDENTITY", role: "OWNER", holdId: created.holdId, actorId: "owner-1", reason: reattestReason,
+      identityBindingId: oldBinding.bindingId, claimDigest: oldBinding.claimDigest,
+    });
+    const reattestClaim = signIdentityClaim({
+      attesterId: "idp-1", actorId: "owner-1", role: "OWNER", subjectId: "sub-alice",
+      publicKey: owner.publicKeyPem, provider: "webauthn", assurance: "ATTESTED",
+      evidenceDigest: "sha256:evidence-owner-restored", holdId: created.holdId,
+      issuedAt: APPROVAL_NOW, expiresAt: APPROVAL_EXPIRES, privateKey: attester.privateKey,
+    });
+    const restored = lc2.reattestAuthorityIdentity({
+      holdId: created.holdId, role: "OWNER", claim: reattestClaim, authority: reattestAuth, reason: reattestReason,
+    });
+    assert.equal(restored.ok, true);
+    assert.notEqual(restored.bindingId, oldBinding.bindingId);
+
+    const lc3 = createHoldLifecycle({ storePath, now: () => APPROVAL_NOW, identityAttesters: attesters });
+    const reloadedRestored = lc3.getHold(created.holdId);
+    assert.equal(reloadedRestored.identityBindings.OWNER.status, "VERIFIED");
+    assert.equal(reloadedRestored.identityBindings.OWNER.bindingId, restored.bindingId);
+    const newBinding = reloadedRestored.identityBindings.OWNER;
+    const released = lc3.releaseHold({
+      holdId: created.holdId, reason: "owner approved",
+      authority: approval(owner.privateKey, {
+        action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+        identityBindingId: newBinding.bindingId, claimDigest: newBinding.claimDigest,
+      }),
+    });
+    assert.equal(released.ok, true);
+    assert.equal(released.state, "RELEASED");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("hold lifecycle: identityStatusResolver gates approvals and fails closed", () => {
+  const attester = newKey();
+  const owner = newKey();
+  let resolverResult = { status: "ACTIVE", checkedAt: APPROVAL_NOW };
+  const calls = [];
+  const lifecycle = createHoldLifecycle({
+    now: () => APPROVAL_NOW,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+    identityStatusResolver: (binding) => {
+      calls.push(binding);
+      if (resolverResult instanceof Error) throw resolverResult;
+      return resolverResult;
+    },
+  });
+  const request = identityRequest(owner, null);
+  const created = lifecycle.createHold({
+    ...request,
+    identityRequired: true,
+    ownerIdentityClaim: identityClaim(attester, request, { role: "OWNER" }),
+  });
+  assert.equal(created.ok, true);
+  const binding = lifecycle.getHold(created.holdId).identityBindings.OWNER;
+  const authority = approval(owner.privateKey, {
+    action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
+    identityBindingId: binding.bindingId, claimDigest: binding.claimDigest,
+  });
+  const cases = [
+    [{ status: "REVOKED", checkedAt: APPROVAL_NOW }, "IDENTITY_REVOKED"],
+    [{ status: "UNKNOWN", checkedAt: APPROVAL_NOW }, "IDENTITY_STATUS_UNAVAILABLE"],
+    [{ status: "BOGUS", checkedAt: APPROVAL_NOW }, "IDENTITY_STATUS_UNAVAILABLE"],
+    [{ status: "EXPIRED", checkedAt: APPROVAL_NOW }, "IDENTITY_ATTESTATION_EXPIRED"],
+    [new Error("resolver down"), "IDENTITY_STATUS_UNAVAILABLE"],
+    [null, "IDENTITY_STATUS_UNAVAILABLE"],
+  ];
+  for (const [result, code] of cases) {
+    resolverResult = result;
+    const denied = lifecycle.releaseHold({ holdId: created.holdId, authority, reason: "owner approved" });
+    assert.equal(denied.ok, false);
+    assert.equal(denied.code, code);
+    assert.equal(lifecycle.getHold(created.holdId).state, "ACTIVE");
+  }
+  assert.equal(calls.length, cases.length);
+  assert.equal(calls[0].subjectId, "sub-alice");
+  resolverResult = { status: "ACTIVE", checkedAt: APPROVAL_NOW };
+  const released = lifecycle.releaseHold({ holdId: created.holdId, authority, reason: "owner approved" });
+  assert.equal(released.ok, true);
+  assert.equal(released.state, "RELEASED");
 });
 
 test("hold lifecycle: identity claim signer validates inputs and digests bind the holder", () => {
@@ -1432,6 +1642,9 @@ test("hold lifecycle: identity claim signer validates inputs and digests bind th
   assert.throws(() => signIdentityClaim({ ...base, requestNonce: null }), /requestNonce/);
   assert.throws(() => signIdentityClaim({ ...base, holdId: "hold_1", requestDigest: null, requestNonce: request.requestNonce }), /only valid/);
   assert.throws(() => signIdentityClaim({ ...base, keyId: holdKeyId(other.publicKeyPem) }), /keyId does not match/);
+  assert.throws(() => approval(owner.privateKey, {
+    action: "RELEASE", holdId: "hold_x", actorId: "owner-1", identityBindingId: "idb_1",
+  }), /provided together/);
   const claim = signIdentityClaim(base);
   assert.equal(claim.keyId, holdKeyId(owner.publicKeyPem));
   assert.equal(claim.requestDigest, requestDigest);
