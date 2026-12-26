@@ -266,7 +266,10 @@ contract EvidenceRegistryV3 {
         bytes32 verifierVersion,
         bytes calldata authorization
     ) external payable {
-        if (proofAnchors[proofId].receiptId != bytes32(0)) revert AlreadyCommitted(proofId);
+        // Singleton guard keyed on the always-non-zero signer, not on
+        // receiptId: a zero receiptId would otherwise leave the slot looking
+        // empty and allow the same proofId to be re-anchored (and re-charged).
+        if (proofAnchors[proofId].signer != address(0)) revert AlreadyCommitted(proofId);
         if (result > uint8(ProofResult.UNVERIFIED)) revert InvalidResultCode(result);
 
         IntentCommit storage intent = intentCommits[intentId];
@@ -280,7 +283,9 @@ contract EvidenceRegistryV3 {
             authorization
         );
 
-        if (feeWei > 0 && msg.value != feeWei) revert CommissionMismatch(feeWei, msg.value);
+        // Exact-value rule also covers feeWei == 0: a free anchor never parks
+        // stray value in the treasury (pure V2 behaviour means value == 0).
+        if (msg.value != feeWei) revert CommissionMismatch(feeWei, msg.value);
 
         proofAnchors[proofId] = ProofAnchor({
             receiptId: receiptId,
@@ -306,6 +311,7 @@ contract EvidenceRegistryV3 {
      */
     function withdrawTreasury(address to) external {
         if (msg.sender != feeTo) revert InvalidAuthority();
+        if (to == address(0)) revert InvalidAuthority();
         uint256 amount = treasuryBalance;
         treasuryBalance = 0;
         (bool ok, ) = to.call{ value: amount }("");
