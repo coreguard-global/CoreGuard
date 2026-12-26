@@ -82,7 +82,8 @@ test("x402 pilot counts schema: the draft schema validates the counts derived fr
   // race split is timing-sensitive: some attempts may resolve as replay or remain pending
   const keys = Object.keys(race.gatewayOutcome).sort();
   assert.deepEqual(keys.filter(k => !["pending", "replay", "reserved"].includes(k)), []);
-  assert.ok(keys.includes("reserved") && keys.includes("replay"));
+  assert.ok(keys.includes("reserved"));
+  assert.ok(keys.includes("pending") || keys.includes("replay"), "race non-reserved outcome must be pending or replay");
   assert.equal(Object.values(race.gatewayOutcome).reduce((a, b) => a + b, 0), 32);
   assert.equal((race.gatewayOutcome.pending || 0) + (race.gatewayOutcome.replay || 0), 31);
 
@@ -124,6 +125,32 @@ test("x402 pilot counts schema: the draft schema validates the counts derived fr
   assert.match(recountMutated.stdout, /\$\.rows\[1\]\.signerPermits: recount from pack gives 1, document has 2/);
 
   assert.ok(before.equals(readFileSync(packPath)), "the pilot pack bytes must not change");
+});
+
+test("x402 pilot counts schema: race split accepts pending-only or replay-only non-reserved outcomes (timing regression)", () => {
+  // Regression for CI shard failure: the row-2 race may produce reserved+pending only (no replay key)
+  // or reserved+replay only (no pending key) depending on timing. All three splits are valid as long
+  // as reserved==1 and pending+replay==31 and total==32.
+  assert.equal(run.status, 0, `${run.stderr}\n${run.stdout}`);
+  const base = countsFromCoreGuardPack(JSON.parse(readFileSync(join(packDir, "pack.json"), "utf8")));
+  for (const outcome of [
+    { reserved: 1, pending: 31 },
+    { reserved: 1, replay: 31 },
+    { reserved: 1, pending: 11, replay: 20 },
+  ]) {
+    const doc = structuredClone(base);
+    doc.rows[1].gatewayOutcome = outcome;
+    const result = validateCounts(doc);
+    assert.deepEqual(result.errors, [], `shape must accept outcome ${JSON.stringify(outcome)}`);
+    assert.equal(result.ok, true);
+    const race = doc.rows[1];
+    const keys = Object.keys(race.gatewayOutcome).sort();
+    assert.deepEqual(keys.filter((k) => !["pending", "replay", "reserved"].includes(k)), []);
+    assert.ok(keys.includes("reserved"));
+    assert.ok(keys.includes("pending") || keys.includes("replay"));
+    assert.equal(Object.values(race.gatewayOutcome).reduce((a, b) => a + b, 0), 32);
+    assert.equal((race.gatewayOutcome.pending || 0) + (race.gatewayOutcome.replay || 0), 31);
+  }
 });
 
 test("x402 pilot counts schema: the validator rejects malformed count documents and the CLI exits 1", () => {
