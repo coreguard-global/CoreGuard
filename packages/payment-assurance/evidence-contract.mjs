@@ -99,3 +99,14 @@ export function checkIntentAuthorizationBinding(intent, auth) {
   }
   return { ok: errors.length === 0, errors, intent: iv.normalized, authorization: av.normalized };
 }
+
+export function checkEvidenceIntentBinding(ev, intent) {
+  const errors = [];
+  const iv = validateIntentBinding(intent);
+  if (!iv.ok) return { ok: false, errors: iv.errors.map(e => ({ ...e, scope: "intent" })) };
+  if (ev.intentId !== iv.normalized.intentId) errors.push(bad("EVIDENCE_INTENT_MISMATCH", "evidence.intentId", "evidence intentId does not match request intentId"));
+  if (ev.amount != null && ev.amount !== iv.normalized.amount) errors.push(bad("EVIDENCE_AMOUNT_MISMATCH", "evidence.amount", "amount does not match request"));
+  if (ev.asset != null && ev.asset !== iv.normalized.asset) errors.push(bad("EVIDENCE_ASSET_MISMATCH", "evidence.asset", "asset does not match request"));
+  if (ev.payee != null && ev.payee !== iv.normalized.payee) errors.push(bad("EVIDENCE_PAYEE_MISMATCH", "evidence.payee", "payee does not match request"));
+  return { ok: errors.length === 0, errors };
+}

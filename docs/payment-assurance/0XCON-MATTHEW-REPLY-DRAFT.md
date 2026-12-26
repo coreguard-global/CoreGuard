@@ -4,7 +4,7 @@ Hi Matthew,
 
 Thank you for the thoughtful discussion and for identifying the $99 Contract Snapshot workflow as a practical starting point.
 
-I've now completed the latest credibility refinements to the dedicated CoreGuard reference PoC. The ten scenarios have deterministic outcomes, the webhook deduplication decision is clearly separated from HTTP acknowledgement behavior, and the documentation accurately describes what is and is not independently demonstrated.
+I've now completed the latest credibility refinements to the dedicated CoreGuard reference PoC. The fifteen scenarios have deterministic outcomes, the webhook deduplication decision is clearly separated from HTTP acknowledgement behavior, and the documentation accurately describes what is and is not independently demonstrated.
 
 The latest changes are merged into the public repository, and all eight relevant GitHub Actions workflows have completed successfully on the current main commit.
 
@@ -16,7 +16,7 @@ My proposal is to proceed in two stages:
 
 **1. Reference validation**
 
-We use the existing public PoC to review the ten scenarios, decision behavior, signed receipts, replay handling, and failure boundaries. This stage requires no real transactions, live credentials, or payment-processing fees.
+We use the existing public PoC to review the fifteen scenarios, decision behavior, signed receipts, replay handling, and failure boundaries. This stage requires no real transactions, live credentials, or payment-processing fees.
 
 **2. A narrowly scoped, funded Stripe Sandbox PoC**
 

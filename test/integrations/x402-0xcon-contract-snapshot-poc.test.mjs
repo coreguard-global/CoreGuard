@@ -31,19 +31,39 @@ test("0XCON Stripe contract-snapshot PoC reference (synthetic) produces expected
   assert.equal(byId["cs-03-settled-but-delivery-already-issued"].decision, "DENY");
   assert.match(byId["cs-03-settled-but-delivery-already-issued"].reason, /DUPLICATE_DELIVERY/);
 
-  // unknown / ambiguous / stale / mismatch => fail closed
+  // unknown / ambiguous / stale / evidence-intent-mismatch => fail closed
   assert.equal(byId["cs-04-missing-webhook-unknown"].decision, "HOLD");
   assert.equal(byId["cs-05-interrupted-ambiguous"].decision, "HOLD");
   assert.equal(byId["cs-06-stale-evidence"].decision, "HOLD");
-  assert.equal(byId["cs-07-amount-mismatch"].decision, "DENY");
+  assert.equal(byId["cs-07-amount-mismatch"].decision, "HOLD");
+  assert.match(byId["cs-07-amount-mismatch"].reason, /HOLD_EVIDENCE_INTENT_MISMATCH/);
 
   // settled but NOT delivered yet => allow one-time delivery (settlement != delivery)
   assert.equal(byId["cs-08-settled-delivery-not-issued-allow-once"].decision, "ALLOW");
 
   // no unjustified retry / no second charge (deterministic)
   assert.equal(byId["cs-09-unjustified-retry-expired-auth"].decision, "HOLD");
-  assert.equal(byId["cs-09-unjustified-retry-expired-auth"].reason, "HOLD_AUTHORIZATION_EXPIRED");
+  assert.match(byId["cs-09-unjustified-retry-expired-auth"].reason, /HOLD_AUTHORIZATION_EXPIRED/);
   assert.equal(byId["cs-10-settled-no-second-charge"].decision, "DENY");
 
+  // new negative controls (P0/P1 gap closures)
+  assert.equal(byId["cs-11-evidence-intent-id-mismatch"].decision, "HOLD");
+  assert.match(byId["cs-11-evidence-intent-id-mismatch"].reason, /HOLD_EVIDENCE_INTENT_MISMATCH/);
+  assert.equal(byId["cs-12-unsigned-evidence"].decision, "HOLD");
+  assert.equal(byId["cs-13-tampered-evidence-signature"].decision, "HOLD");
+  assert.equal(byId["cs-14-duplicate-evidence-collection"].decision, "DENY");
+  assert.match(byId["cs-14-duplicate-evidence-collection"].reason, /DENY_DUPLICATE_EVIDENCE_NO_RECOLLECTION/);
+  assert.equal(byId["cs-15-persistent-identity-after-restart"].decision, "DENY");
+  assert.match(byId["cs-15-persistent-identity-after-restart"].reason, /DENY_DUPLICATE_DELIVERY/);
+
   for (const row of summary) assert.equal(row.receiptVerified, true);
+
+  // independent receipt verification (verify-poc.mjs re-derives everything from result.json alone)
+  const v = spawnSync(process.execPath, [path.join(ROOT, "examples", "x402-0xcon-contract-snapshot", "verify-poc.mjs")], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  assert.equal(v.status, 0, v.stderr + "\n" + v.stdout);
+  assert.match(v.stdout, /POCV_INDEPENDENT_OK/);
 });
