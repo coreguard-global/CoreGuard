@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 import { sign as cryptoSign } from "node:crypto";
 import { generateEd25519Keypair, issueDecisionReceipt, signReceiptEd25519, verifyReceiptEd25519, digestObject, canonicalJson, verifyEvidenceAuthenticity } from "../../packages/payment-assurance/index.mjs";
 
+const PYTHON = process.platform === "win32" ? "python" : "python3";
+
 function tmp(){ return fs.mkdtempSync(path.join(os.tmpdir(), "pa7-")); }
 
 test("signed receipt (ed25519) verifies; tamper/wrong-key/revoked/expired fail closed", () => {
@@ -59,6 +61,6 @@ test("independent verifier (no SDK import) verifies signed receipt digest+signat
   assert.equal(node.status, 0, node.stderr + node.stdout);
   assert.match(node.stdout, /RECEIPT: OK/);
 
-  const py = spawnSync("python", ["packages/payment-assurance/verify-receipt.py", rp], { encoding: "utf8" });
+  const py = spawnSync(PYTHON, ["packages/payment-assurance/verify-receipt.py", rp], { encoding: "utf8" });
   if (py.status === 0) assert.match(py.stdout, /RECEIPT: OK/);
 });
