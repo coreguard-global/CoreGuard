@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
 const NODE_MATRIX = join(ROOT, "scripts", "x402-outcome-v0.6-matrix.mjs");
 const PY_MATRIX = join(ROOT, "implementations", "python", "x402_settlement_outcome_v06.py");
 const PACKET = join(ROOT, "spec", "x402-settlement-outcome-v0.6.json");
@@ -32,7 +33,7 @@ function runNode(args) {
 function runPython(args) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync("python3", [PY_MATRIX, ...args], { cwd: ROOT, encoding: "utf8", env });
+  return spawnSync(PYTHON3, [PY_MATRIX, ...args], { cwd: ROOT, encoding: "utf8", env });
 }
 
 test.after(() => rmSync(tmp, { recursive: true, force: true }));

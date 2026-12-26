@@ -17,6 +17,12 @@ import json
 import re
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 SPEC = "CG-X402-RESIGN-EVIDENCE/1"
 BOUNDARY = (
     "Caller-supplied money-side evidence only. No network, no signer, no "

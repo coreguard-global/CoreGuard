@@ -30,6 +30,12 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 HERE = Path(__file__).resolve().parent
 PACK = HERE / "pack.json"
 MANIFEST = HERE / "manifest.sha256"

@@ -8,6 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const PYTHON3 = process.platform === "win32" ? "python" : "python3";
 const PACKET = join(REPO, "spec", "x402-resign-evidence-v0.2.json");
 const GUARD = join(REPO, "scripts", "x402-resign-evidence-sync.mjs");
 const NODE_LEG = join(REPO, "packages", "x402", "resign-evidence.mjs");
@@ -34,7 +35,7 @@ test("x402 resign-evidence sync: packet pin, shape and Node/Python byte parity p
   assert.ok(summary.checks.every((c) => c.ok));
 
   const nodeRun = run([NODE_LEG, "--packet", PACKET]);
-  const pyRun = spawnSync("python3", [PY_LEG, "--packet", PACKET], { cwd: REPO, encoding: "utf8" });
+  const pyRun = spawnSync(PYTHON3, [PY_LEG, "--packet", PACKET], { cwd: REPO, encoding: "utf8" });
   assert.equal(nodeRun.status, 0, nodeRun.stderr);
   assert.equal(pyRun.status, 0, pyRun.stderr);
   assert.equal(nodeRun.stdout, pyRun.stdout, "Node and Python legs must print identical bytes");

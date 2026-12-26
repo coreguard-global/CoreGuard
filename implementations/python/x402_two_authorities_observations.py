@@ -16,6 +16,12 @@ import math
 import os
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+except Exception:
+    pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_PACKET = os.path.join(
     HERE, "..", "..", "spec", "x402-two-authorities-observations-v0.1.json"
