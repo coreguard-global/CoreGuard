@@ -155,3 +155,26 @@ test("8) Intent/authorization binding fails closed on drift", () => {
   assert.equal(r.ok, false);
   assert.ok(r.errors.some(e=>e.code==="BINDING_AMOUNT_MISMATCH"));
 });
+
+test("9) Evidence/intent binding: evidence fields must match the request intent (fail-closed)", () => {
+  const intent = { intentId:"i1", amount:"10.00", asset:"USDC", payee:"0xpay", rail:"base" };
+  const match = contract.checkEvidenceIntentBinding({ intentId:"i1", amount:"10.00", asset:"USDC", payee:"0xpay" }, intent);
+  assert.equal(match.ok, true);
+  assert.deepEqual(match.errors, []);
+
+  const badIntentId = contract.checkEvidenceIntentBinding({ intentId:"i2", amount:"10.00", asset:"USDC", payee:"0xpay" }, intent);
+  assert.equal(badIntentId.ok, false);
+  assert.ok(badIntentId.errors.some(e=>e.code==="EVIDENCE_INTENT_MISMATCH"));
+
+  const badAmount = contract.checkEvidenceIntentBinding({ intentId:"i1", amount:"99.00", asset:"USDC", payee:"0xpay" }, intent);
+  assert.equal(badAmount.ok, false);
+  assert.ok(badAmount.errors.some(e=>e.code==="EVIDENCE_AMOUNT_MISMATCH"));
+
+  const badPayee = contract.checkEvidenceIntentBinding({ intentId:"i1", amount:"10.00", asset:"USDC", payee:"0xother" }, intent);
+  assert.equal(badPayee.ok, false);
+  assert.ok(badPayee.errors.some(e=>e.code==="EVIDENCE_PAYEE_MISMATCH"));
+
+  // optional evidence fields absent => no drift complaint
+  const partial = contract.checkEvidenceIntentBinding({ intentId:"i1" }, intent);
+  assert.equal(partial.ok, true);
+});
