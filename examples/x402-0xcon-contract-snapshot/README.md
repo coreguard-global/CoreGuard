@@ -8,13 +8,15 @@
 - Question: may the system issue/deliver a Contract Snapshot when payment evidence is missing/stale/conflicting/ambiguous?
 
 ## What this proves (reference)
-- Fail-closed decisions for the exact risk cases: delayed/missing webhook, duplicate event, interrupted processing, unknown outcome, stale/expired evidence, amount/payee mismatch, settled-already (no second charge), unjustified retry.
-- Idempotency/replay protection (same key + same decision = no re-exec; same key + different decision = conflict/HOLD).
-- Independently verifiable decision receipt (Ed25519 + digest) and structured reason codes.
-- Deterministic outputs for identical inputs.
+- **Fail-closed delivery decisions** (10 cases): confirmed+matched allow-once, duplicate webhook event (no redelivery), duplicate delivery after already-issued snapshot, missing/delayed webhook (unknown), interrupted/ambiguous conflict, stale evidence, amount mismatch, settled-but-not-delivered (allow once), unjustified retry/expired auth, settled/no-second-charge.
+- **Separation of concerns:** webhook/event dedupe != delivery dedupe != payment settlement/retry. (A settled payment does not justify duplicate delivery; a duplicate webhook does not justify a second delivery.)
+- **Idempotency/replay protection:** same key + same decision = no re-exec; same key + different decision = conflict/HOLD.
+- **Independently verifiable decision receipts** (Ed25519 + digest) and structured reason codes.
+- **Deterministic outputs** for identical inputs.
 
 ## What this does NOT prove / NOT do
 - No live Stripe API/webhook integration, no Stripe production keys, no real charges, no PCI scope.
+- **No live Stripe webhook-signature verification claim** (CoreGuard receipt signatures are verified here; Stripe raw-webhook signature verification requires a real/sandbox webhook integration step).
 - No 0XCON system access/integration/deployment.
 - No production KMS/HSM/HA/idempotency service, no external security audit.
 - `ALLOW` here is a policy/verification result in a synthetic model — **not** authorization to move funds or deliver in production. `VERIFIED != SAFE`.

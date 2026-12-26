@@ -2,64 +2,66 @@
 
 Hi Matthew,
 
-Thank you for the thoughtful message. I appreciate that you've identified a concrete starting point in the $99 Contract Snapshot workflow, and I agree that Stripe is the right first rail to examine.
+Thank you for the thoughtful questions. I've taken your proposed $99 Contract Snapshot workflow as the concrete starting point and prepared a dedicated reference PoC around it.
 
-I see this as an opportunity to build something commercially useful, rather than simply produce another technical demonstration.
+I believe this is a strong opportunity to move beyond a general technical discussion and evaluate a commercially relevant capability against a clearly defined payment workflow.
 
-Let me address your questions directly.
+**Where CoreGuard stands today**
 
-**1. Funding and current commercial position**
+CoreGuard is founder-led, bootstrapped, pre-incorporation, and pre-revenue. I do not currently have external funding secured, a signed customer, or a committed funding partner.
 
-CoreGuard is currently founder-led and bootstrapped. I do not currently have external funding secured, a signed prospective customer, or a committed funding partner.
+I want to be transparent about that. The technical foundation has been developed independently, and I am now focused on turning that work into measurable commercial validation.
 
-We are pre-incorporation and pre-revenue, with the technical foundation and public evidence developed independently so far. I prefer to be transparent about that rather than imply a level of commercial maturity we have not yet reached.
+Since your message, I have published and merged a dedicated 0XCON Contract Snapshot reference PoC kit.
 
-For this initial engagement, my preference would be a BeyondGlobal-sponsored, funded PoC, with an agreed scope, budget, milestones, and acceptance criteria before implementation begins.
+It models ten fail-closed decision scenarios, including confirmed payment with one-time delivery, duplicate webhook event handling, duplicate-delivery prevention after an already-issued snapshot, delayed or missing payment evidence, interrupted/ambiguous processing, stale evidence, mismatched payment intent, settled-payment with delivery not yet issued, unjustified retry/expired authorization, and settled/no-second-charge prevention.
 
-Importantly, I believe we can begin with a controlled Stripe Sandbox environment, synthetic payment events, and reference evidence. This avoids live payment processing, transaction fees, production credentials, and unnecessary operational costs during the initial validation.
+The reference package includes deterministic fail-closed decisions, Ed25519-signed decision receipts, independent verification tests, and a proposed scope and acceptance framework.
 
-**2. Proposed commercial structure**
+The latest changes are merged into the public repository, and the relevant GitHub Actions workflows are green on main.
 
-I would suggest a phased relationship:
-- **Initial PoC:** A funded, narrowly scoped engagement focused on the 0XCON $99 Contract Snapshot workflow, using Stripe as the single payment rail.
-- **Licensing:** If the PoC demonstrates measurable value, CoreGuard could provide a commercial verification license or API, potentially priced by verified snapshots or usage volume.
-- **Joint commercial offering:** We could explore packaging CoreGuard's payment-assurance capabilities with 0XCON, with a mutually agreed revenue-sharing arrangement where both parties contribute to distribution and customer acquisition.
-- **NEXUS opportunity:** A separate expansion path could explore authorization and execution assurance for AI-agent payment workflows.
+The current package is synthetic/offline. It does not claim a live Stripe integration, access to 0XCON systems, or production deployment.
 
-My preference is to preserve each organization's existing intellectual property. CoreGuard's underlying verification engine, protocols, and independent verification capabilities would remain CoreGuard's background IP, while 0XCON and NEXUS retain their respective existing IP. Any newly developed project-specific components and licensing rights would be agreed in writing before development.
+**How I propose we approach the engagement**
 
-**3. Building a broader commercial offering**
+I suggest separating the work into two stages:
 
-Yes. This is where I see the strongest long-term opportunity.
+**Stage 1 — Reference validation**
 
-I would not position CoreGuard as another payment processor or a replacement for Stripe. Instead, I see it as an independent execution-assurance layer that helps payment and AI systems make decisions based on verifiable evidence.
+The existing public package provides a reproducible starting point using synthetic evidence. It allows us to review the decision model, receipt integrity, replay behavior, and verification boundaries without moving funds or requiring production credentials.
 
-For the initial workflow, I would focus on:
-- Payment-event authenticity and evidence provenance.
-- Duplicate-event and replay protection.
-- Authorization-to-invoice and payment-intent binding.
-- Interrupted processing and ambiguous payment outcomes.
-- Reliable settlement-state evaluation.
-- Fail-closed decisions that prevent unjustified retries, duplicate charges, and premature fulfillment.
-- Independently verifiable decision receipts.
+**Stage 2 — Funded 0XCON PoC**
 
-The objective is not simply to detect whether a payment event arrived. It is to establish what the available evidence actually proves, what it does not prove, and whether the next action is justified.
+If the reference model meets your expectations, we can move into a narrowly scoped PoC using a BeyondGlobal-provided Stripe Sandbox environment and agreed test evidence.
 
-That distinction could become a valuable capability across 0XCON's payment products and, later, NEXUS.
+The objective would be to validate the actual workflow, including event authenticity, payment-intent binding, ambiguous outcomes, duplicate processing, settlement-state handling, and prevention of unjustified retries or duplicate fulfillment.
 
-**4. A practical way to move forward**
+I would propose a milestone-based engagement with agreed deliverables, acceptance criteria, responsibilities, and funding before implementation begins.
 
-I suggest we agree on a single-workflow PoC with Stripe as the only rail, initially using a Stripe Sandbox and synthetic or appropriately redacted evidence.
+**Commercial direction**
 
-We can define the case matrix, deliverables, responsibilities, acceptance criteria, and budget before implementation. The PoC should establish measurable outcomes, including duplicate-event handling, ambiguous-state behavior, authorization binding, replay resistance, and independent receipt verification.
+I see three potential layers of collaboration:
+1. A funded technical assurance PoC for the Contract Snapshot workflow.
+2. A CoreGuard verification license or API that could become part of 0XCON's commercial offering.
+3. A broader joint offering, with a separately scoped opportunity around NEXUS and AI-agent payment authorization.
 
-To avoid unnecessary assumptions, I would like to understand whether BeyondGlobal has an initial PoC budget or preferred funding structure in mind, and what level of commercial sponsorship you would consider appropriate for this first engagement.
+I am open to a fixed-fee PoC, licensing, and a mutually agreed commercial or revenue-sharing structure if the results demonstrate value.
 
-I am open to discussing a fixed-fee PoC, followed by licensing and potentially a joint commercial offering if the results justify it.
+Each organization should retain its existing intellectual property. CoreGuard's underlying verification engine, protocols, and SDKs would remain CoreGuard's background IP; any project-specific development and licensing rights would be agreed in writing.
 
-I am building CoreGuard with a long-term infrastructure vision, and I am particularly interested in working with partners who see the opportunity to turn rigorous technical assurance into a commercially sustainable product.
+**A few points I'd like to align on**
 
-I believe we have a good opportunity to explore that together, starting with one clearly defined workflow and measurable results.
+To make the next step practical, could you share:
+- Whether BeyondGlobal has an initial budget or preferred funding structure for this PoC?
+- Whether 0XCON can provide a Stripe Sandbox environment or representative test evidence?
+- Which acceptance outcomes would be most important to you?
+- Whether you see licensing as the preferred commercial model after a successful validation, or whether a joint offering would be more appropriate?
+
+I am particularly interested in building something that creates measurable value for both organizations, rather than treating this as a one-off engineering exercise.
+
+I believe the strongest way to establish that potential is to start with one workflow, prove the assurance model rigorously, and then build on the results.
+
+I would be glad to explore that with you.
 
 Best regards,  
 Eslam Hesham Ramadan Ebady  
