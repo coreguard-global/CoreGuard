@@ -59,6 +59,6 @@ test("independent verifier (no SDK import) verifies signed receipt digest+signat
   assert.equal(node.status, 0, node.stderr + node.stdout);
   assert.match(node.stdout, /RECEIPT: OK/);
 
-  const py = spawnSync("python", ["packages/payment-assurance/verify-receipt.py", rp], { encoding: "utf8" });
+  const py = spawnSync(process.platform === "win32" ? "python" : "python3", ["packages/payment-assurance/verify-receipt.py", rp], { encoding: "utf8" });
   if (py.status === 0) assert.match(py.stdout, /RECEIPT: OK/);
 });
