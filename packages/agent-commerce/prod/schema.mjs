@@ -219,8 +219,10 @@ export const SQLITE_V2_DDL = [
     updated_at TEXT NOT NULL,
     PRIMARY KEY (tenant_id, outbox_id),
     UNIQUE (tenant_id, op_id),
+    UNIQUE (tenant_id, outbox_id, op_id, attempt_id),
     FOREIGN KEY (tenant_id, op_id) REFERENCES cg_operation(tenant_id, op_id),
-    FOREIGN KEY (tenant_id, attempt_id) REFERENCES cg_operation_attempt(tenant_id, attempt_id)
+    FOREIGN KEY (tenant_id, attempt_id) REFERENCES cg_operation_attempt(tenant_id, attempt_id),
+    FOREIGN KEY (tenant_id, op_id, attempt_id) REFERENCES cg_operation_attempt(tenant_id, op_id, attempt_id)
   )`,
   `CREATE TABLE IF NOT EXISTS cg_outcome_evidence (
     tenant_id TEXT NOT NULL,
@@ -236,7 +238,8 @@ export const SQLITE_V2_DDL = [
     confidence TEXT NOT NULL,
     created_at TEXT NOT NULL,
     PRIMARY KEY (tenant_id, evidence_id),
-    FOREIGN KEY (tenant_id, outbox_id) REFERENCES cg_outbox(tenant_id, outbox_id)
+    FOREIGN KEY (tenant_id, outbox_id) REFERENCES cg_outbox(tenant_id, outbox_id),
+    FOREIGN KEY (tenant_id, outbox_id, op_id, attempt_id) REFERENCES cg_outbox(tenant_id, outbox_id, op_id, attempt_id)
   )`,
   `CREATE TABLE IF NOT EXISTS cg_recovery_audit (
     tenant_id TEXT NOT NULL,
@@ -255,7 +258,8 @@ export const SQLITE_V2_DDL = [
     actor_id TEXT,
     created_at TEXT NOT NULL,
     PRIMARY KEY (tenant_id, recovery_id),
-    FOREIGN KEY (tenant_id, outbox_id) REFERENCES cg_outbox(tenant_id, outbox_id)
+    FOREIGN KEY (tenant_id, outbox_id) REFERENCES cg_outbox(tenant_id, outbox_id),
+    FOREIGN KEY (tenant_id, outbox_id, op_id, attempt_id) REFERENCES cg_outbox(tenant_id, outbox_id, op_id, attempt_id)
   )`,
   `CREATE TABLE IF NOT EXISTS cg_provider_capability (
     tenant_id TEXT NOT NULL,

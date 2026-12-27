@@ -47,6 +47,21 @@ export function openSqliteStorage(path = ":memory:") {
   } else if (current === SCHEMA_VERSION_V2) {
     // reopen: no unintended migration side effects; ensure schema exists (idempotent DDL)
     // no-op for version; DDL not re-applied to avoid side effects
+    // Pre-publication F1 integrity guard: reject old local v2 DBs missing cross-identity composite FK.
+    const outboxFks = db.prepare("PRAGMA foreign_key_list('cg_outbox')").all();
+    const hasOpAttemptComposite = outboxFks.some((r) => r.table === 'cg_operation_attempt' && r.from === 'op_id' && r.to === 'op_id');
+    const hasOpAttemptComposite2 = outboxFks.some((r) => r.table === 'cg_operation_attempt' && r.from === 'attempt_id' && r.to === 'attempt_id');
+    // composite FK appears as multiple rows with same id; check both columns map to cg_operation_attempt
+    const fkGroups = new Map();
+    for (const r of outboxFks) {
+      const k = `${r.id}|${r.table}`;
+      if (!fkGroups.has(k)) fkGroups.set(k, []);
+      fkGroups.get(k).push(r);
+    }
+    const hasComposite = [...fkGroups.values()].some((rows) => rows.length === 3 && rows[0].table === 'cg_operation_attempt' && rows.some((r)=>r.from==='tenant_id') && rows.some((r)=>r.from==='op_id') && rows.some((r)=>r.from==='attempt_id'));
+    if (!hasComposite) {
+      throw new Error('schema v2 missing F1 cross-identity integrity constraints (pre-publication local v2); recreate DB or migrate from v1 source');
+    }
   } else if (typeof current === "string" && current.startsWith("cgcp-prod/") && !SUPPORTED_SCHEMA_VERSIONS.includes(current)) {
     const known = SUPPORTED_SCHEMA_VERSIONS.join(", ");
     throw new Error(`unsupported schema version: ${current} (supported: ${known})`);
