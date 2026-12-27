@@ -1,23 +1,73 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-import { SQLITE_DDL, PROD_SCHEMA_VERSION } from "./schema.mjs";
+import { SQLITE_DDL, SQLITE_V2_DDL, SQLITE_DDL_ALL, PROD_SCHEMA_VERSION, SCHEMA_VERSION_V1, SCHEMA_VERSION_V2, SUPPORTED_SCHEMA_VERSIONS } from "./schema.mjs";
 
 export function openSqliteStorage(path = ":memory:") {
   const db = new DatabaseSync(path);
   db.exec("PRAGMA journal_mode=WAL;");
   db.exec("PRAGMA foreign_keys=ON;");
-  for (const ddl of SQLITE_DDL) db.exec(ddl);
-  const getMeta = db.prepare("SELECT value FROM meta WHERE key=?");
-  const setMeta = db.prepare("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
-  const ver = getMeta.get("schema_version");
   const runB = (stmt, ...args) => stmt.run(...args.map(b));
-  if (!ver) runB(setMeta, "schema_version", PROD_SCHEMA_VERSION);
-  else if (ver.value !== PROD_SCHEMA_VERSION) throw new Error(`schema version mismatch: ${ver.value} != ${PROD_SCHEMA_VERSION}`);
+  const hasTable = (name) => !!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const getMetaVersion = () => {
+    if (!hasTable("meta")) return null;
+    const row = db.prepare("SELECT value FROM meta WHERE key=?").get("schema_version");
+    return row?.value ?? null;
+  };
+  const setMetaVersion = (v) => {
+    db.prepare("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run("schema_version", v);
+  };
   const tx = (fn) => {
     db.exec("BEGIN IMMEDIATE");
     try { const out = fn(); db.exec("COMMIT"); return out; }
     catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; }
   };
+  const applyDdls = (ddls) => { for (const ddl of ddls) db.exec(ddl); };
+
+  const current = getMetaVersion();
+  const hasAnyUserTable = !!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1").get();
+  if (current === null) {
+    if (hasTable("meta")) {
+      throw new Error("schema version missing: meta table exists but schema_version key is absent");
+    }
+    if (hasAnyUserTable) {
+      // partially initialized/unknown DB without meta version marker
+      throw new Error("schema version missing: database has tables but no meta.schema_version");
+    }
+    // fresh DB
+    tx(() => {
+      applyDdls(SQLITE_DDL_ALL);
+      setMetaVersion(PROD_SCHEMA_VERSION);
+    });
+  } else if (current === SCHEMA_VERSION_V1) {
+    // explicit v1 -> v2 migration
+    tx(() => {
+      applyDdls(SQLITE_V2_DDL);
+      setMetaVersion(SCHEMA_VERSION_V2);
+    });
+  } else if (current === SCHEMA_VERSION_V2) {
+    // reopen: no unintended migration side effects; ensure schema exists (idempotent DDL)
+    // no-op for version; DDL not re-applied to avoid side effects
+    // Pre-publication F1 integrity guard: reject old local v2 DBs missing cross-identity composite FK.
+    const outboxFks = db.prepare("PRAGMA foreign_key_list('cg_outbox')").all();
+    const hasOpAttemptComposite = outboxFks.some((r) => r.table === 'cg_operation_attempt' && r.from === 'op_id' && r.to === 'op_id');
+    const hasOpAttemptComposite2 = outboxFks.some((r) => r.table === 'cg_operation_attempt' && r.from === 'attempt_id' && r.to === 'attempt_id');
+    // composite FK appears as multiple rows with same id; check both columns map to cg_operation_attempt
+    const fkGroups = new Map();
+    for (const r of outboxFks) {
+      const k = `${r.id}|${r.table}`;
+      if (!fkGroups.has(k)) fkGroups.set(k, []);
+      fkGroups.get(k).push(r);
+    }
+    const hasComposite = [...fkGroups.values()].some((rows) => rows.length === 3 && rows[0].table === 'cg_operation_attempt' && rows.some((r)=>r.from==='tenant_id') && rows.some((r)=>r.from==='op_id') && rows.some((r)=>r.from==='attempt_id'));
+    if (!hasComposite) {
+      throw new Error('schema v2 missing F1 cross-identity integrity constraints (pre-publication local v2); recreate DB or migrate from v1 source');
+    }
+  } else if (typeof current === "string" && current.startsWith("cgcp-prod/") && !SUPPORTED_SCHEMA_VERSIONS.includes(current)) {
+    const known = SUPPORTED_SCHEMA_VERSIONS.join(", ");
+    throw new Error(`unsupported schema version: ${current} (supported: ${known})`);
+  } else {
+    throw new Error(`invalid schema version metadata: ${String(current)}`);
+  }
 
   function j(v, fallback) { return v == null ? fallback : JSON.parse(v); }
   function nowIso() { return new Date().toISOString(); }
