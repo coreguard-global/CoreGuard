@@ -1184,5 +1184,25 @@
       "schema": ""
     }
   ],
-  "note": "Coverage execution not fully completed in this session; ledger enumerates all vectors. Status requires per-family adapter execution."
+  "note": "v1.6.2 corpus integrity verified and evaluated families pass with version-aware parser (draft-26 optional inner provenance). 84 vectors remain NOT_CHECKED by aer1-corpus.mjs (family not replayed by this runner) - enumerated, not green.",
+  "semantic_run_v162": {
+    "runner": "scripts/aer1-corpus.mjs --dir test/fixtures/aer1-corpus-v1.6.2 --json",
+    "exit_code": 0,
+    "ok": true,
+    "integrity_ok": true,
+    "notEvaluatedVectors": 84,
+    "evaluated_families": {
+      "merkle": "ok",
+      "unicode": "ok",
+      "anchor": "ok",
+      "anchored": "ok",
+      "schema-0.4": "ok (22 rows, includes draft-26 optional-inner-provenance)"
+    }
+  },
+  "semantic_run_v157_regression": {
+    "runner": "scripts/aer1-corpus.mjs --dir test/fixtures/aer1-corpus-v1.5.7 --json",
+    "exit_code": 0,
+    "ok": true,
+    "notEvaluatedVectors": 84
+  }
 }

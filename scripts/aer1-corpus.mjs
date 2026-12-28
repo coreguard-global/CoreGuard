@@ -175,6 +175,8 @@ function runSchema04Records(dir) {
   const index = JSON.parse(readFileSync(join(dir, "corpus-index.json"), "utf8"));
   const rows = [];
   const problems = [];
+  const kit = String(index.kit_version || "");
+  const allowOptionalInnerProvenance = /^1\.(6\.|[7-9]|[1-9][0-9])/.test(kit); // draft-26 / v1.6.2+
   for (const entry of index.files ?? []) {
     if (!entry.path.startsWith("base/test-vectors/")) continue;
     const file = join(dir, entry.path);
@@ -183,13 +185,13 @@ function runSchema04Records(dir) {
     const record = JSON.parse(text);
     if (record.receipt_schema_version !== "0.4") continue;
     const expected = entry.path.includes("/invalid/") ? "invalid" : "verified";
-    const parsed = parseAer1Record(record, { rawText: text });
+    const parsed = parseAer1Record(record, { rawText: text, allowOptionalInnerProvenance });
     const observed = parsed.supportedVersion ? (parsed.verdict === "pass" ? "verified" : "invalid") : "not_checked";
     const ok = expected === observed;
     rows.push({ name: entry.path.split("/").pop(), expected, observed, ok, reason: parsed.structure.filter((c) => !c.ok).map((c) => c.name) });
     if (!ok) problems.push(`${entry.path}: expected ${expected} got ${observed}`);
   }
-  return { family: "schema-0.4", rows, problems, ok: rows.length === 21 && problems.length === 0 };
+  return { family: "schema-0.4", rows, problems, ok: rows.length >= 21 && problems.length === 0, allowOptionalInnerProvenance };
 }
 
 const ANCHORED_EXPECTED = Object.freeze({

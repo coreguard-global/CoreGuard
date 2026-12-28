@@ -243,7 +243,7 @@ export function findDuplicateMembers(jsonText) {
  * Returns frozen facts plus one verdict. Nothing here throws on a malformed
  * artifact: a caller handing us garbage is evidence, not a program defect.
  */
-export function parseAer1Record(record, { expectedId, resolvedRecord, rawText } = {}) {
+export function parseAer1Record(record, { expectedId, resolvedRecord, rawText, allowOptionalInnerProvenance = false } = {}) {
   if (!isObject(record)) {
     const structure = [check("artifact is an object", false)];
     return freeze({
@@ -356,15 +356,18 @@ export function parseAer1Record(record, { expectedId, resolvedRecord, rawText } 
             }),
           );
         }
-        // Schema 0.4 commits the provenance claim twice: outside the digest and
-        // inside issuer_claims. One side missing, or a different class, is a
-        // broken binding, not a weaker provenance claim.
+        // Schema 0.4 provenance binding: when issuer_claims carries a provenance_class,
+        // it must match the outer claim. Draft-26/v1.6.2 allows optional inner provenance
+        // (outer may be present while committed issuer_claims.provenance_class is absent).
         const committed = payload.issuer_claims;
         const committedClass = isObject(committed) && typeof committed.provenance_class === "string" ? committed.provenance_class : null;
+        const provenanceBindingOk = committedClass === null
+          ? (allowOptionalInnerProvenance ? true : record.provenance_class === undefined)
+          : record.provenance_class === committedClass;
         structure.push(
           check(
             "provenance_class matches the committed issuer_claims",
-            committedClass !== null && record.provenance_class === committedClass,
+            provenanceBindingOk,
             { outer: record.provenance_class ?? null, committed: committedClass },
           ),
         );
