@@ -1,0 +1,14 @@
+{
+  "caseId": "payment-assurance-pilot-001",
+  "intentId": "pilot-intent-001",
+  "amount": 500,
+  "asset": "USDC",
+  "payee": "merchant-pilot-001",
+  "nonce": "pilot-nonce-001",
+  "issuedAt": 1700000000,
+  "expiresAt": 1700000300,
+  "target": "rail:payment",
+  "calldataHash": "sha256:pilot-calldata",
+  "quorum": 2,
+  "sources": ["rpc-a", "rpc-b", "rpc-c"]
+}

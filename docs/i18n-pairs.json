@@ -18,6 +18,12 @@
       "en": "docs/reviewer-demo-script-2026-09.md",
       "ar": "docs/reviewer-demo-script-2026-09-ar.md",
       "note": "The reviewer demo script. The executable block lives in the English edition only; the Arabic edition is a translation and says so."
+    },
+    {
+      "id": "CG-ET-001-executive-brief",
+      "en": "docs/execution-trust/EXECUTIVE-BRIEF.md",
+      "ar": "docs/execution-trust/EXECUTIVE-BRIEF-ar.md",
+      "note": "Executive brief for Independent Execution Trust Infrastructure: offline reference implementation, honest boundaries and pilot route."
     }
   ]
 }
