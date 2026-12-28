@@ -1,0 +1,69 @@
+{
+  "protocol": "CG-ET/1:EXECUTION-RISK-BENCHMARK",
+  "version": 1,
+  "deterministic": true,
+  "scenarios": [
+    {
+      "name": "replay_and_conflict",
+      "attempts": 4,
+      "blocked": 4,
+      "duplicateWrites": 0,
+      "distributedFence": {
+        "first": "ACCEPTED",
+        "duplicate": "REPLAY_DUPLICATE",
+        "conflict": "CONFLICT"
+      },
+      "passed": true
+    },
+    {
+      "name": "stale_authorization",
+      "attempts": 1,
+      "blocked": 1,
+      "reason": "AUTHORIZATION_EXPIRED",
+      "requestsWritten": 0,
+      "passed": true
+    },
+    {
+      "name": "unknown_outcome",
+      "attempts": 4,
+      "blocked": 3,
+      "states": {
+        "noDecisiveEvidence": "STILL_UNKNOWN",
+        "belowQuorum": "STILL_UNKNOWN",
+        "conflictingEvidence": "CONTRADICTED",
+        "quorumAgreement": "CONFIRMED_SUCCESS"
+      },
+      "neverDefaultedToSuccess": true,
+      "passed": true
+    },
+    {
+      "name": "crash_recovery",
+      "blocked": 0,
+      "recoveryStatus": "RECOVERED",
+      "cleanedTempFiles": 1,
+      "recordsRecovered": 3,
+      "appendAfterRecovery": "APPENDED",
+      "passed": true
+    },
+    {
+      "name": "tamper_and_rollback",
+      "attempts": 2,
+      "blocked": 2,
+      "validBundle": true,
+      "tamperRejected": true,
+      "rollbackRejected": true,
+      "passed": true
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0
+  },
+  "boundaries": {
+    "networkCall": "NOT_PERFORMED",
+    "deployment": "NOT_DEPLOYED",
+    "verifiedNotSafe": true,
+    "note": "Offline reference benchmark; it does not measure blockchains or vendor systems."
+  }
+}

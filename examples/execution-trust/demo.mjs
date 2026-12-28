@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+/**
+ * Live offline demonstration of Independent Execution Trust Infrastructure.
+ * Shows: authorization -> request -> UNKNOWN -> explicit resolution -> replay
+ * refusal -> tamper detection -> crash recovery. No network, no deployment.
+ */
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  createEngine,
+  createSigner,
+  KeyRegistry,
+  verifyBundle,
+  recoverAtomicLog,
+  DistributedReplayFence,
+} from "../../packages/execution-trust/index.mjs";
+
+async function main() {
+  const dir = mkdtempSync(join(tmpdir(), "cg-et-demo-"));
+  try {
+    const logPath = join(dir, "evidence-log.json");
+    const now = 1_700_000_000;
+    const signer = createSigner({ keyId: "demo-signer-1", notBefore: 0 });
+    const registry = new KeyRegistry([signer.registryEntry()]);
+    const engine = createEngine({ filePath: logPath, signer, keyRegistry: registry, now: () => now });
+
+    const auth = await engine.authorize({
+      intentId: "intent-demo-001",
+      amount: 250,
+      asset: "USDC",
+      payee: "merchant-demo-001",
+      nonce: "demo-nonce-001",
+      issuedAt: now,
+      expiresAt: now + 300,
+    });
+    const request = await engine.requestExecution({
+      authorization: auth.record,
+      target: "rail:settlement",
+      calldataHash: "sha256:demo-calldata",
+      issuedAt: now + 10,
+    });
+    const observed = await engine.observe({
+      request: request.record,
+      source: "primary-rpc",
+      observedAt: now + 20,
+      issuedAt: now + 20,
+    });
+    const stillUnknown = await engine.resolveUnknown({
+      unknownRecord: observed.record,
+      candidates: [{ source: "primary-rpc", outcome: "UNKNOWN" }],
+      quorum: 2,
+      issuedAt: now + 21,
+    });
+    const resolved = await engine.resolveUnknown({
+      unknownRecord: observed.record,
+      candidates: [
+        { source: "rpc-a", outcome: "SUCCESS", receiptId: "receipt-a" },
+        { source: "rpc-b", outcome: "SUCCESS", receiptId: "receipt-b" },
+      ],
+      quorum: 2,
+      issuedAt: now + 30,
+    });
+
+    const replayAuth = await engine.log.append(auth.record);
+    const fence = new DistributedReplayFence([
+      join(dir, "shard-a.json"),
+      join(dir, "shard-b.json"),
+      join(dir, "shard-c.json"),
+    ]);
+    const claimFirst = await fence.claim({ intentId: "intent-demo-001", digest: "sha256:demo-claim", now });
+    const claimReplay = await fence.claim({ intentId: "intent-demo-001", digest: "sha256:demo-claim", now: now + 1 });
+    const claimConflict = await fence.claim({ intentId: "intent-demo-001", digest: "sha256:other-claim", now: now + 2 });
+
+    const bundle = await engine.exportBundle({ issuedAt: now + 40 });
+    const valid = verifyBundle(bundle);
+    const tampered = JSON.parse(JSON.stringify(bundle));
+    tampered.records[0].record.amount = 9999;
+    const tamperCheck = verifyBundle(tampered);
+    const recovered = await recoverAtomicLog(logPath, { keyRegistry: registry });
+
+    const summary = {
+      demo: "CG-ET/1",
+      authorization: auth.record.authorizationId,
+      request: request.record.requestId,
+      unknownObservation: observed.record.observationId,
+      unresolvedBeforeEvidence: stillUnknown.status,
+      resolvedAfterQuorum: resolved.status,
+      replayAuthStatus: replayAuth.status,
+      replayFence: {
+        first: claimFirst.status,
+        duplicate: claimReplay.status,
+        conflict: claimConflict.status,
+      },
+      validBundle: valid.ok,
+      tamperedBundle: tamperCheck.ok,
+      recoveryStatus: recovered.status,
+      boundaries: { networkCall: "NOT_PERFORMED", verifiedNotSafe: true },
+    };
+    console.log("DEMO: CoreGuard Execution Trust");
+    console.log(`DEMO: unknown-before-evidence=${summary.unresolvedBeforeEvidence}`);
+    console.log(`DEMO: resolved-after-quorum=${summary.resolvedAfterQuorum}`);
+    console.log(`DEMO: replay-auth=${summary.replayAuthStatus}`);
+    console.log(`DEMO: replay-fence=${claimFirst.status}/${claimReplay.status}/${claimConflict.status}`);
+    console.log(`DEMO: valid-bundle=${summary.validBundle} tampered-bundle=${summary.tamperedBundle}`);
+    console.log(`DEMO: recovery=${summary.recoveryStatus}`);
+    console.log(JSON.stringify(summary, null, 2));
+    const ok =
+      summary.unresolvedBeforeEvidence === "STILL_UNKNOWN" &&
+      summary.resolvedAfterQuorum === "CONFIRMED_SUCCESS" &&
+      summary.replayAuthStatus === "DUPLICATE_IGNORED" &&
+      summary.replayFence.first === "ACCEPTED" &&
+      summary.replayFence.duplicate === "REPLAY_DUPLICATE" &&
+      summary.replayFence.conflict === "CONFLICT" &&
+      summary.validBundle === true &&
+      summary.tamperedBundle === false &&
+      summary.recoveryStatus === "RECOVERED";
+    process.exitCode = ok ? 0 : 1;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.stack || error.message : String(error));
+  process.exitCode = 1;
+});
