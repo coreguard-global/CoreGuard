@@ -1,0 +1,1188 @@
+{
+  "corpus": {
+    "kit_version": "1.6.2",
+    "vector_count": 144,
+    "check_count": 147,
+    "evaluated_set_digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+    "source": "https://zambo.dev/aer1/corpus/v1.6.2/",
+    "retrieved_meta": {
+      "retrievedAt": "2026-12-28T15:44:10.209Z",
+      "source": "https://zambo.dev/aer1/corpus.json",
+      "base_url": "https://zambo.dev/aer1/corpus/v1.6.2/",
+      "files_ok": 73,
+      "files_bad": 0,
+      "recomputed_digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+      "expected_digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+      "match": true
+    }
+  },
+  "families": {
+    "anchor-vectors": 8,
+    "chain-vectors-v07": 28,
+    "chain-vectors": 7,
+    "commitment-vectors": 8,
+    "id-binding-vectors": 6,
+    "merkle-vectors": 9,
+    "anchored": 6,
+    "invalid-profile": 1,
+    "invalid": 35,
+    "valid": 23,
+    "unicode-vectors": 5,
+    "workflow-merkle-seq-output-v1": 8
+  },
+  "vectors": [
+    {
+      "vector_id": "anchor-resolves",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-unresolvable",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-not-checked",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-verification-failed",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-absent",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-other-profile",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-unresolvable-bad-leaf",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "anchor-partial-profile",
+      "family": "anchor-vectors",
+      "file": "base/anchor-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-valid-5",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-valid-single",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-truncation-limit-prefix",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-relabel-provenance",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-relabel-tool-id",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-close-middle",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-close-wrong-type",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-delete-identical-pair",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-insert-duplicate",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-splice-cross-job",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-bad-genesis",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-gap",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-mixed-job-id",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-bad-base64",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-v06-chain-rejected",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-float-valid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-bool-invalid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-fraction-invalid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-negative-invalid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-string-invalid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-null-invalid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "v07-seq-missing-invalid",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "x-genesis-single",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "x-encoding-reference",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "x-encoding-draft-literal",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "ax-genesis-single",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "ax-esc-hex-upper",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "ax-esc-long-escape",
+      "family": "chain-vectors-v07",
+      "file": "base/chain-vectors-v07.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-valid-3",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-single-entry-valid",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-tampered-middle",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-truncated-no-close",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-reordered",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-bad-genesis",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "chain-close-wrong-type",
+      "family": "chain-vectors",
+      "file": "base/chain-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-valid-1",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-digest-mismatch",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-count-mismatch",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-job-mismatch",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-malformed-missing",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-malformed-types",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "commit-not-an-object",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "x-entry-count-float",
+      "family": "commitment-vectors",
+      "file": "base/commitment-vectors.json",
+      "checks": 1,
+      "expected": "invalid",
+      "schema": ""
+    },
+    {
+      "vector_id": "id-alone-unverified",
+      "family": "id-binding-vectors",
+      "file": "base/id-binding-vectors.json",
+      "checks": 1,
+      "expected": "pass",
+      "schema": ""
+    },
+    {
+      "vector_id": "id-expected-match",
+      "family": "id-binding-vectors",
+      "file": "base/id-binding-vectors.json",
+      "checks": 1,
+      "expected": "pass",
+      "schema": ""
+    },
+    {
+      "vector_id": "id-expected-mismatch",
+      "family": "id-binding-vectors",
+      "file": "base/id-binding-vectors.json",
+      "checks": 1,
+      "expected": "fail",
+      "schema": ""
+    },
+    {
+      "vector_id": "id-resolution-agreement",
+      "family": "id-binding-vectors",
+      "file": "base/id-binding-vectors.json",
+      "checks": 1,
+      "expected": "pass",
+      "schema": ""
+    },
+    {
+      "vector_id": "id-resolution-disagreement",
+      "family": "id-binding-vectors",
+      "file": "base/id-binding-vectors.json",
+      "checks": 1,
+      "expected": "fail",
+      "schema": ""
+    },
+    {
+      "vector_id": "id-absent",
+      "family": "id-binding-vectors",
+      "file": "base/id-binding-vectors.json",
+      "checks": 1,
+      "expected": "fail",
+      "schema": ""
+    },
+    {
+      "vector_id": "canonical-5-step",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "legacy-construction-rejected",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "odd-duplication-3",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "ordering-matters",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "single-leaf",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "empty",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "worked-example-byte-exact",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "duplicate-receipt-id-collision",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "one-step-single-receipt",
+      "family": "merkle-vectors",
+      "file": "base/merkle-vectors.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": ""
+    },
+    {
+      "vector_id": "b6c63ac5-f324-1fa7-ad58-c4bf83faa86a",
+      "family": "anchored",
+      "file": "base/test-vectors/anchored/anchored-bad-id-version.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "anchored",
+      "file": "base/test-vectors/anchored/anchored-bad-leaf-hash.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "anchored",
+      "file": "base/test-vectors/anchored/anchored-bad-timestamp.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "anchored",
+      "file": "base/test-vectors/anchored/anchored-missing-proof.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "anchored",
+      "file": "base/test-vectors/anchored/anchored-unresolvable-anchor.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "anchored",
+      "file": "base/test-vectors/anchored/anchored-valid.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "55406ade-3c05-4b35-8c82-fe146d9c16d0",
+      "family": "invalid-profile",
+      "file": "base/test-vectors/invalid-profile/missing-inputs.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/ax-base64-unpadded.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/ax-feb29-1900.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/ax-feb29-non-leap.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/ax-tool-empty-scope.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/bad-created-at.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "not-a-uuid",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/bad-id.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/bad-offset-range.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/bad-provenance.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/bad-verification-status.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "130da435-e157-498e-af90-605866a86a27",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/base64-pad-bit.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/base64-unpadded.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/bytes-not-base64.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/duplicate-member-name.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/feb29-1900.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/feb29-non-leap.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/hash-bad-format.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/hash-mismatch.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a\n",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/id-trailing-newline.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/impossible-date.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "8b2d0f53-6c4e-45b7-bf9c-2d3e4f5a6b7c",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/input-hash-key-order-20.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "22c64420-500f-498a-be52-d7011647bb2b",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/input-hash-mismatch.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/leap-second-created-at.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "065240b3-e1f5-4aba-a39e-e3b8681f0673",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/lowercase-timestamp.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/missing-output-hash.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "00000000-0000-0000-0000-000000000000",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/nil-uuid.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/non-utf8-bytes.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "115c7dd2-e91a-4457-91b6-b690c199ff3b",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/payload-is-array.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "9c3e1064-7d5f-46c8-c0ad-3e4f5a6b7c8d",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/provenance-control-char.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/provenance-trailing-newline.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "231c3cb5-1e6c-4d29-8125-e38472b679b6",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/tampered-provenance.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "8bb67e83-8f9f-4546-b1de-a999eb3c33e0",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/timestamp-no-timezone.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/tool-empty-name.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/tool-not-object.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "B6C63AC5-F324-4FA7-AD58-C4BF83FAA86A",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/uppercase-id.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "62e028e2-9bc0-4d70-9762-17d1a84b411f",
+      "family": "invalid",
+      "file": "base/test-vectors/invalid/version-downgrade.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "294911b8-ac49-4f63-99f4-129a7e6d9c18",
+      "family": "valid",
+      "file": "base/test-vectors/valid/bound-04.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "0e29deb3-ef63-4abb-9a21-2f233a72b55e",
+      "family": "valid",
+      "file": "base/test-vectors/valid/deep-nesting.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "31d41dc8-cfe6-4e01-a527-1373db95b546",
+      "family": "valid",
+      "file": "base/test-vectors/valid/edge-numbers.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "83490174-dc64-4e9b-8866-3a5fd90906cf",
+      "family": "valid",
+      "file": "base/test-vectors/valid/empty-members.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "valid",
+      "file": "base/test-vectors/valid/feb29-leap.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "valid",
+      "file": "base/test-vectors/valid/fraction-one-digit.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "7a1c9e42-5b3d-44a6-ae8b-1c2d3e4f5a6b",
+      "family": "valid",
+      "file": "base/test-vectors/valid/input-hash-multikey-20.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "b197fb43-fcae-4f4e-8f66-8a35371db8c5",
+      "family": "valid",
+      "file": "base/test-vectors/valid/large-payload.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "c1be9a4e-91bf-41f6-95d0-1bd7af05a99c",
+      "family": "valid",
+      "file": "base/test-vectors/valid/legacy-02.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.2"
+    },
+    {
+      "vector_id": "546c8687-3e9c-412a-8b4e-ae251105f940",
+      "family": "valid",
+      "file": "base/test-vectors/valid/legacy-03.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "f2815391-ebc0-4a51-bbe3-613434371534",
+      "family": "valid",
+      "file": "base/test-vectors/valid/legacy-real-2.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b27fbbd8-e8c5-40e8-9a1d-a9d0c736e12c",
+      "family": "valid",
+      "file": "base/test-vectors/valid/maximum-offset-timestamp.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "cf19cf12-b286-4379-9c82-effdd2c1d7e1",
+      "family": "valid",
+      "file": "base/test-vectors/valid/metadata-hash-non-ascii-tool.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "945a00f3-c2e0-4b95-90b1-2cfc56306657",
+      "family": "valid",
+      "file": "base/test-vectors/valid/optional-inner-provenance.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "2f38677d-dc3c-4a62-9d79-27806dfbf1a4",
+      "family": "valid",
+      "file": "base/test-vectors/valid/optional-inner-version.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "3f6b8f2a-9c4d-4e5a-b8a1-2d7c5e9f0a34",
+      "family": "valid",
+      "file": "base/test-vectors/valid/optional-members-18.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "c17b436d-0d9e-48a1-a5de-08dc80a9767e",
+      "family": "valid",
+      "file": "base/test-vectors/valid/real-04.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "c5dadb0a-8f99-40f6-b30a-40852435b752",
+      "family": "valid",
+      "file": "base/test-vectors/valid/real-1-bare.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "b6c63ac5-f324-4fa7-ad58-c4bf83faa86a",
+      "family": "valid",
+      "file": "base/test-vectors/valid/receipt-01.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "c7d74bd6-0355-4fb8-ae59-d5c094fb97bb",
+      "family": "valid",
+      "file": "base/test-vectors/valid/receipt-02.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "130da435-e157-498e-af90-605866a86a27",
+      "family": "valid",
+      "file": "base/test-vectors/valid/receipt-03-live.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.3"
+    },
+    {
+      "vector_id": "e51307fc-d8a6-48cd-b649-cf8c9e1a951f",
+      "family": "valid",
+      "file": "base/test-vectors/valid/typographic-unicode.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+      "family": "valid",
+      "file": "base/test-vectors/valid/uuid-v1-core.json",
+      "checks": 1,
+      "expected": "see_file",
+      "schema": "0.4"
+    },
+    {
+      "vector_id": "unicode-nfc-form",
+      "family": "unicode-vectors",
+      "file": "base/unicode-vectors.json",
+      "checks": 1,
+      "expected": "match",
+      "schema": ""
+    },
+    {
+      "vector_id": "unicode-nfd-form",
+      "family": "unicode-vectors",
+      "file": "base/unicode-vectors.json",
+      "checks": 1,
+      "expected": "match",
+      "schema": ""
+    },
+    {
+      "vector_id": "unicode-nfd-against-nfc-commitment",
+      "family": "unicode-vectors",
+      "file": "base/unicode-vectors.json",
+      "checks": 1,
+      "expected": "mismatch",
+      "schema": ""
+    },
+    {
+      "vector_id": "unicode-narrow-nbsp-curly-quote",
+      "family": "unicode-vectors",
+      "file": "base/unicode-vectors.json",
+      "checks": 1,
+      "expected": "match",
+      "schema": ""
+    },
+    {
+      "vector_id": "unicode-nonbreaking-hyphen-against-ascii",
+      "family": "unicode-vectors",
+      "file": "base/unicode-vectors.json",
+      "checks": 1,
+      "expected": "mismatch",
+      "schema": ""
+    },
+    {
+      "vector_id": "legacy-receipt-id-v0-mixed-version",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "seq-output-v1-single-step",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "seq-output-v1-multi-step",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "seq-output-v1-odd-level-duplicates-last",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "seq-output-v1-multi-step-odd-levels",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "xversion-seq-output-v1-evaluated-as-receipt-id-v0",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "xversion-receipt-id-v0-evaluated-as-seq-output-v1",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    },
+    {
+      "vector_id": "seq-output-v1-thirteen-step",
+      "family": "workflow-merkle-seq-output-v1",
+      "file": "workflow-merkle-seq-output-v1.json",
+      "checks": 1,
+      "expected": "valid",
+      "schema": ""
+    }
+  ],
+  "note": "Coverage execution not fully completed in this session; ledger enumerates all vectors. Status requires per-family adapter execution."
+}
