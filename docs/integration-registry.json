@@ -1,13 +1,13 @@
 {
   "platform": {
     "testsTotal": 2917,
-    "filesScanned": 2328,
+    "filesScanned": 2449,
     "violations": 0,
     "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
     "docsNode": {
-      "executed": 148,
+      "executed": 154,
       "skipListed": 91,
-      "docsCovered": 41
+      "docsCovered": 44
     },
     "conformanceSuite": "CG-CS/1",
     "platformLevel": "L0",

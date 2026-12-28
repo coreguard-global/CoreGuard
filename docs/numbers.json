@@ -2,8 +2,8 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-27T14:04:51Z",
-  "measuredOnCommit": "9133065f6a71ca27e1f6b30a1ee4c6e3a482999f",
+  "measuredAtUtc": "2026-12-28T13:39:38Z",
+  "measuredOnCommit": "6a28a523d9fa271c6a2ea1f6d0b4f49c70d348f9",
   "metrics": [
     {
       "id": "tests",
@@ -16,7 +16,7 @@
     {
       "id": "boundary-files",
       "label": "Boundary audit — files scanned",
-      "value": 2328,
+      "value": 2449,
       "unit": "files",
       "source": "docs/state-snapshot.json#boundaryAudit.filesScanned",
       "note": "Tracked files from `git ls-files` (ignored trees such as var/ are not counted)."
@@ -32,7 +32,7 @@
     {
       "id": "docs-executed",
       "label": "Docs contract — commands executed",
-      "value": 148,
+      "value": 154,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.executed",
       "note": "Documented node/npm commands that actually run in the docs harness."
@@ -48,7 +48,7 @@
     {
       "id": "docs-covered",
       "label": "Docs contract — docs covered",
-      "value": 41,
+      "value": 44,
       "unit": "docs",
       "source": "docs/state-snapshot.json#docsNode.docsCovered",
       "note": "Documents that contributed at least one executed command."
