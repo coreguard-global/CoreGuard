@@ -22,7 +22,7 @@
       "id": "docs",
       "file": "state-docs.svg",
       "label": "docs-node",
-      "value": "157 executed · 92 skipped",
+      "value": "156 executed · 91 skipped",
       "source": "docs/state-snapshot.json#docsNode"
     }
   ]

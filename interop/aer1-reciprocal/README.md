@@ -6,7 +6,7 @@ A small, reproducible package Brennan (or any reviewer) can run locally to verif
 
 ## Run (one command)
 
-```bash
+```text
 npm ci
 node scripts/aer1-reciprocal.mjs --out interop/aer1-reciprocal/latest-run
 ```
