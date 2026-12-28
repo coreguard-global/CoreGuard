@@ -26,7 +26,7 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 
 
 ## Run (JavaScript and Python)
 
-An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. Compute the SHA-256 of `manifest.json` in this directory and pass it:
+An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. Compute the SHA-256 of `manifest.json` in this directory and pass it. **The pinned command below is the primary way to run either verifier; a run without the pin is not a verification run.**
 
 ```bash
 node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 <sha256:value>
@@ -36,6 +36,12 @@ python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 <sha256:
 The pin's trust anchor must come from **outside** the package (for example the evaluated commit or the review brief that carries the value). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification.
 
 `--unpinned-synthetic` is the only unpinned path. It is an explicit local-demo opt-in, prints that the external pin is NOT enforced, and must never be described as verification. `--evaluation-mode` keeps the pin mandatory. Both verifiers accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python).
+
+## Replay state: a static list, no consumption recording
+
+Replay is a **static receiver-held list**, not a consumption store. `receiver-expectations.json` contains `consumed_replay_digests`; the verifier computes the digest of `(review_recipient_id, request_id, revision, handoff_id)` and checks whether it appears in that list. The verifier never records consumption and never adds to the list.
+
+So the same fresh evidence evaluated twice returns `REVIEW_ONLY` twice; only identifiers already present in the list are rejected (A07). Any new `handoff_id` string that is not in the list is a new key (A07b). **Replay-consumption recording is NOT_BUILT.**
 
 ## Rebuild fixture + manifest
 
@@ -60,7 +66,7 @@ The fixture receiver clock is fixed synthetic time (`source: receiver:configured
 - **TEST_EXECUTED:** receiver-held expected artifact digest, authorized preparer identity, and receiver clock (`receiverClock`) bind the evaluation; mismatches fail closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` / `PREPARER_MISMATCH` / `EVIDENCE_STALE` (A05b, A11, A11b, A12), and missing or invalid receiver clock gives `RECEIVER_CLOCK_INVALID`.
 - **TEST_EXECUTED:** external manifest pin is required by default (`MANIFEST_PIN_REQUIRED`); `--unpinned-synthetic` is the explicit local-demo opt-in and prints that the pin is not enforced.
 - **NOT_PROVEN:** genuine external independence of receiver expectations — `bundle.json` and `receiver-expectations.json` ship in one synthetic package; separation proves binding to receiver-held values, not that a real external party held them.
-- **NOT_BUILT:** live authority sources, replay-consumption recording (replay is a static receiver-held list), issuer signatures and key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
+- **NOT_BUILT:** live authority sources, replay-consumption recording (replay is a static receiver-held list — see Replay state), issuer signatures and key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
 - **NOT_CHANGED in this step:** currency metadata (`currencies`) still ships in `bundle.json`; receipt-rule parity between the verifier and the downstream consumer is still open.
 - **Receipt integrity precision:** receipt digests in this package are unkeyed SHA-256 checksums proving content consistency only — they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary (NOT_BUILT).
 - **NOT_PERFORMED:** independent security audit/certification.

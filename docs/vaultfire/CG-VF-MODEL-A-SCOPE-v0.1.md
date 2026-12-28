@@ -92,6 +92,8 @@ A self-consistent evidence envelope or matching hash is insufficient when the re
 
 The receiver supplies the evaluation time from its accepted clock source.
 
+For the reference package, those receiver-held values live in `receiverClock` in `receiver-expectations.json`; the bundle is never read for evaluation time or maximum evidence age (§13).
+
 The proposed validity rule is:
 
 ```text
@@ -109,6 +111,8 @@ Replay protection must be scoped to the intended review recipient.
 The proposed replay key is the structured tuple `(review_recipient_id, request_id, revision, handoff_id)`. The reference implementation (§11) represents it as the SHA-256 digest of its canonical encoding, avoiding delimiter ambiguity.
 
 A previously consumed handoff identifier within that scope must not be accepted again.
+
+In the synthetic package, replay state is a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`); the verifier only tests membership and never records consumption. **Replay-consumption recording is NOT_BUILT** (§13).
 
 ## 4. Synthetic acceptance matrix
 
@@ -245,8 +249,8 @@ The reference package in `examples/vaultfire-model-a/` implements this scope wit
 - **Distinct authority sources** — preparation (`vaultfire:preparation-authority:synthetic:v1`) and handoff (`vaultfire:handoff-authority:synthetic:v1`) are independently pinned, including exact expected status sequences. Source substitution, rollback, and positive-but-wrong sequences fail closed (A06i–A06k). Live authority sources: **NOT_BUILT**.
 - **A09 downstream consumer** — a separate synthetic consumer (`downstream-consumer.mjs` / `downstream_consumer.py`) accepts a receipt only when the receipt itself is `REVIEW_ONLY` + `PRESENT_FOR_REVIEW` **and** the requested action is exactly `PRESENT_FOR_REVIEW` (exact receipt field set enforced); payment, escrow release, settlement, delivery, and invoice-approval attempts — including relabeled, action-conflicting, extra-field, and tampered receipts — are denied with stable reason codes. No real payment/escrow system is connected.
 - **Receipt integrity precision** — receipt digests are unkeyed SHA-256 checksums proving content consistency only; they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary: **NOT_BUILT**.
-- **Structured replay key** — replay identity is the SHA-256 digest of the canonical structured key `{review_recipient_id, request_id, revision, handoff_id}`, not delimiter concatenation. A07b proves a delimiter-stuffed identifier is a distinct key.
-- **Manifest discipline** — the manifest must list exactly the expected file set and the package directory must contain exactly those files plus `manifest.json`; extra/missing files, unexpected directories, symlinks, and hash mismatches fail closed. `--evaluation-mode` requires an externally supplied manifest pin. A pin computed from the same package directory is self-referential and must never be described as independent verification. The pin's trust anchor is the out-of-package channel that supplied it (e.g. the evaluated commit).
+- **Structured replay key** — replay identity is the SHA-256 digest of the canonical structured key `{review_recipient_id, request_id, revision, handoff_id}`, not delimiter concatenation. A07b proves a delimiter-stuffed identifier is a distinct key. Replay state is a static receiver-held list; the verifier never records consumption (**NOT_BUILT**, §13).
+- **Manifest discipline** — the manifest must list exactly the expected file set and the package directory must contain exactly those files plus `manifest.json`; extra/missing files, unexpected directories, symlinks, and hash mismatches fail closed. `--evaluation-mode` requires an externally supplied manifest pin; from v0.4 the pin is required by default, and the pinned command is the primary verification path (§13). A pin computed from the same package directory is self-referential and must never be described as independent verification. The pin's trust anchor is the out-of-package channel that supplied it (e.g. the evaluated commit).
 - **Reproducible report** — both verifiers emit a deterministic machine-readable report (`--report`); JS and Python reports are byte-identical on the pinned fixture.
 - **Go verifier for Model A: NOT_BUILT.** Vaultfire/Ghostkey approval, integration, production readiness, and independent security certification: **NOT_CLAIMED / BLOCKED** pending separate written agreement.
 
@@ -261,7 +265,7 @@ The reference package in `examples/vaultfire-model-a/` now binds two additional 
 
 - **Expected prepared-artifact digest** — `expected.artifact_digest`. The verifier checks the canonical artifact bytes against both the declared digest and the receiver-held expected digest. A self-consistent altered artifact that differs from the receiver-held digest fails closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` (A05b).
 - **Authorized preparer identity** — `expected.preparer_id` and `expectedAuthorities.preparation.preparer_id`. The evidence `preparer_id` and the preparation authority record's `preparer_id` must match the receiver-held accepted preparer, or the result is `HOLD` / `PREPARER_MISMATCH` (A11, A11b).
-- **Synthetic evaluation clock** — the fixture declares `publicContext.evaluationClock = "SYNTHETIC_FIXED"` and uses the fixed synthetic time `1766188805`. It is not a wall clock and does not claim distributed freshness.
+- **Synthetic evaluation clock (v0.3 wording; superseded by §13)** — the v0.3 fixture declared `publicContext.evaluationClock = "SYNTHETIC_FIXED"` and used the fixed synthetic time `1766188805`. From v0.4, evaluation time and maximum evidence age are receiver-held in `receiverClock` inside `receiver-expectations.json` and are never read from the bundle. It is not a wall clock and does not claim distributed freshness.
 - **Case matrix clarification** — A07b is a distinct valid positive case (`REVIEW_ONLY` for a delimiter-stuffed handoff id that is a different structured replay key); A10 is included (missing/empty handoff id → `HOLD`). The v0.3 package contained 27 evaluated cases; A12 in §13 brings the matrix to 28.
 
 ### Scope confirmations for Vaultfire/Ghostkey review
@@ -285,5 +289,6 @@ The reference package in `examples/vaultfire-model-a/` now applies three fixes r
 - **Receiver-held evaluation time and freshness.** `evaluationTime` and `maxEvidenceAgeSeconds` live in `receiverClock` inside `receiver-expectations.json` and are never read from `bundle.json` (the bundle no longer carries them; adding them to the bundle has no effect). Missing, non-integer, or non-positive values fail closed with `RECEIVER_CLOCK_INVALID`. The fixture clock remains fixed synthetic time `1766188805`. **TEST_EXECUTED.**
 - **Prototype-related keys rejected.** Both strict parsers reject `__proto__`, `constructor`, and `prototype` as object keys anywhere in JSON input (`FORBIDDEN_KEY`), closing the JS/Python divergence and the hidden-field path. **TEST_EXECUTED.**
 - **Matrix addition.** A12: evidence older than the receiver-held maximum evidence age → `HOLD/EVIDENCE_STALE`. Both verifiers still produce byte-identical reports and agree on all 28 outcomes. **TEST_EXECUTED.**
+- **Replay state and primary command (stated plainly).** Replay remains a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`); the verifier tests membership only and never records consumption. **Replay-consumption recording is NOT_BUILT.** The pinned command (`verify.mjs` or `verify.py` with `--expected-manifest-sha256 <sha256:...>`) is the primary and only verification path; `--unpinned-synthetic` is a local-demo opt-in only.
 
 Not changed by this step and still open: replay-consumption recording, issuer signatures and key trust boundary, genuine external custody of receiver expectations, currency metadata still read from `bundle.json`, receipt-rule parity between the verifier and the downstream consumer, live authority sources, Go verifier.
