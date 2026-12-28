@@ -54,7 +54,7 @@ The payload keys are the ones the packet already reads: `attempt` (`purchaseId`,
 
 ## 2. What the replay does
 
-```bash
+```text
 node scripts/replay-auth-state-rows-v02.mjs --rows <capture.json>
 ```
 
@@ -126,6 +126,9 @@ It proves the harness, not production:
 
 ```bash
 node scripts/replay-auth-state-rows-v02.mjs --rows examples/x402-auth-state-intake/synthetic-rows.json
+```
+
+```text
 node --test test/integrations/x402-auth-state-v02-replay.test.mjs
 ```
 

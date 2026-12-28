@@ -69,6 +69,9 @@ Pins: packet `11432` bytes / sha256 `ecc8a855…`; report `2794` bytes / sha256
 node packages/x402/settlement-reference-v03.mjs --packet spec/x402-settlement-reference-v0.3-hardening.json
 node scripts/build-x402-settlement-reference-v03-hardening-packet.mjs
 node scripts/x402-settlement-reference-v03-sync.mjs
+```
+
+```text
 node --test test/integrations/x402-settlement-reference-v03.test.mjs test/integrations/x402-settlement-reference-v03-hardening.test.mjs
 ```
 

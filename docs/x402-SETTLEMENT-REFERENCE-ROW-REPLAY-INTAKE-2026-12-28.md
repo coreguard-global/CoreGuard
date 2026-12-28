@@ -28,6 +28,10 @@ Scope: `CG-X402-SETTLEMENT-REFERENCE/1` packet cut v0.3 (`spec/x402-settlement-r
 ## 2. Replay
 
 ```bash
+node scripts/replay-settlement-reference-rows-v03.mjs --rows examples/x402-settlement-reference-intake/synthetic-rows.json
+```
+
+```text
 node scripts/replay-settlement-reference-rows-v03.mjs --rows <capture.json>
 node --test test/integrations/x402-settlement-reference-v03-replay.test.mjs
 ```
