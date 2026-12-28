@@ -1,0 +1,1392 @@
+{
+  "schema": "coreguard.audit-scope-manifest/1",
+  "preparedOn": "2026-12-28",
+  "status": {
+    "independentSecurityAudit": "NOT_PERFORMED",
+    "auditEngagement": "NOT_SIGNED",
+    "deployed": "NOT_DEPLOYED",
+    "broadcast": "NOT_BROADCAST",
+    "paidCustomerPilot": "NOT_PERFORMED",
+    "verificationBoundary": "VERIFIED != SAFE"
+  },
+  "target": {
+    "repository": "https://github.com/coreguard-global/CoreGuard",
+    "pullRequest": "https://github.com/coreguard-global/CoreGuard/pull/308",
+    "pullRequestNumber": 308,
+    "branch": "coreguardglobal-X:feat/independent-execution-trust",
+    "baseSha": "2b9be8f57dd8ab7209dca8c69728d692ecc1d9ae",
+    "headSha": "78569709818106c104dd155373c6bbd10175881f",
+    "commits": [
+      {
+        "sha": "e191f0ec1b8e92e1b8fd7338e6e731c3021a1f21",
+        "title": "Harden verification and receipt checks to fail closed"
+      },
+      {
+        "sha": "76f7e898f7c75e41f0a9ae557dd688243c15ba21",
+        "title": "Add EvidenceRegistryV4 source and harden V3 rules"
+      },
+      {
+        "sha": "2ae85c3f31f9e7f7790b31cbc26fe653679256f3",
+        "title": "Maintain cross-platform Python tests"
+      },
+      {
+        "sha": "f71d971f269e436b6cfe6be90a3aeaf39554cf00",
+        "title": "feat(execution-trust): add independent execution trust infrastructure"
+      },
+      {
+        "sha": "78569709818106c104dd155373c6bbd10175881f",
+        "title": "fix(execution-trust): close verifier binding gaps and add adversarial tests"
+      }
+    ],
+    "changedFiles": 122,
+    "additions": 8497,
+    "deletions": 375,
+    "supersedes": "#243 (closed)",
+    "auditPinSha": "78569709818106c104dd155373c6bbd10175881f",
+    "pullRequestHeadAtPreparation": "78569709818106c104dd155373c6bbd10175881f",
+    "auditPackageNote": "The audit request package is added to PR #308 in a docs-only commit after the audit pin; package files are not part of the reviewed security logic."
+  },
+  "preparedPackageLocation": "docs/execution-trust/audit-request/ in PR #308 (added as a docs-only commit after audit pin 78569709818106c104dd155373c6bbd10175881f; not security logic)",
+  "inScope": [
+    "packages/execution-trust/** offline reference implementation",
+    "implementations/python/execution_trust_flock.py same-inode flock helper",
+    "examples/execution-trust/verify-bundle.mjs and demo.mjs",
+    "scripts/execution-trust-pilot.mjs and scripts/execution-trust-proof.mjs",
+    "benchmarks/execution-risk/** deterministic benchmark",
+    "contracts/EvidenceRegistryV4.sol, contracts/EvidenceRegistryV3.sol, script/DeployEvidenceRegistryV4.s.sol (source only)",
+    "packages/verifier/**, packages/payment-assurance/** and packages/crypto/index.js changes in this PR",
+    "examples/x402-payment-assurance/verify.mjs and scripts/x402-matrix-run.mjs changes",
+    "all tests added or changed by this PR",
+    "docs/execution-trust/** and changed claim/review documents for consistency",
+    "all 121 changed files in the PR manifest",
+    "test/execution-trust/adversarial.test.mjs internal adversarial attack tests"
+  ],
+  "outOfScope": [
+    "No deployment, transaction signing/broadcast, mainnet/testnet RPC, or live protocol interaction",
+    "Existing deployed V1/V2 registries are not modified or audited",
+    "Hosted/production API, authentication, TLS, rate limiting, HSM/KMS, key ceremony, monitoring, backups (NOT_BUILT)",
+    "Formal verification or proof of absence of defects",
+    "Production load/soak/fault injection and multi-organization Byzantine consensus",
+    "Legal, regulatory, privacy, tax or financial-compliance review (no SOC 2 / ISO 27001 / PCI DSS claim)",
+    "Commercial validation, paid pilots, customers, revenue, adoption or investor endorsement",
+    "Live Windows execution of the directory-lock fallback unless separately agreed; code review is in scope",
+    "Unrelated repository surfaces and third-party dependency audits beyond security-relevant usage"
+  ],
+  "assumptions": [
+    "Local/offline threat model: tamper, replay, conflicting evidence, crash, stale authorization, forged bundle",
+    "OS, Node.js, Python, filesystem fsync/flock and node:crypto/OpenSSL are trusted unless usage invalidates them",
+    "Signing material and key custody are outside the package; external checkpoint pinning is an operator responsibility",
+    "Local HTTP server binds 127.0.0.1 by default, has no authentication, and is not for public exposure",
+    "VERIFIED means internal evidence-chain validity only; VERIFIED != SAFE"
+  ],
+  "primaryReviewFiles": [
+    "contracts/EvidenceRegistryV3.sol",
+    "contracts/EvidenceRegistryV4.sol",
+    "script/DeployEvidenceRegistryV4.s.sol",
+    "implementations/python/execution_trust_flock.py",
+    "packages/execution-trust/atomic-log.mjs",
+    "packages/execution-trust/crypto.mjs",
+    "packages/execution-trust/distributed-replay.mjs",
+    "packages/execution-trust/engine.mjs",
+    "packages/execution-trust/index.mjs",
+    "packages/execution-trust/lock.mjs",
+    "packages/execution-trust/package.json",
+    "packages/execution-trust/records.mjs",
+    "packages/execution-trust/server.mjs",
+    "packages/execution-trust/unknown.mjs",
+    "packages/execution-trust/verifier.mjs",
+    "packages/execution-trust/verify-cli.mjs",
+    "benchmarks/execution-risk/run.mjs",
+    "examples/execution-trust/demo.mjs",
+    "examples/execution-trust/verify-bundle.mjs",
+    "scripts/execution-trust-pilot.mjs",
+    "scripts/execution-trust-proof.mjs",
+    "examples/x402-payment-assurance/verify.mjs",
+    "packages/crypto/index.js",
+    "packages/payment-assurance/index.mjs",
+    "packages/payment-assurance/verify-receipt.mjs",
+    "packages/payment-assurance/verify-receipt.py",
+    "packages/verifier/index.js",
+    "packages/verifier/run.js",
+    "scripts/x402-matrix-run.mjs"
+  ],
+  "fileCountsByPriority": {
+    "P0-deep-review": 29,
+    "P1-supporting-review": 49,
+    "P2-bookkeeping-or-claims": 44
+  },
+  "questions": {
+    "document": "PR308-EXTERNAL-SECURITY-AUDIT-REQUEST.md",
+    "total": 37,
+    "groups": [
+      {
+        "id": "Q-01..Q-02",
+        "topic": "Claims, boundary, and side effects"
+      },
+      {
+        "id": "Q-03..Q-07",
+        "topic": "Canonicalization, signatures, keys, and record binding"
+      },
+      {
+        "id": "Q-08..Q-14",
+        "topic": "Atomic evidence log, locking, crash consistency, and recovery"
+      },
+      {
+        "id": "Q-15..Q-18",
+        "topic": "UNKNOWN resolution engine"
+      },
+      {
+        "id": "Q-19..Q-23",
+        "topic": "Independent verifier, continuity, and distributed replay fence"
+      },
+      {
+        "id": "Q-24..Q-26",
+        "topic": "Local HTTP API and dashboard"
+      },
+      {
+        "id": "Q-27..Q-32",
+        "topic": "Smart contracts and deployment script"
+      },
+      {
+        "id": "Q-33..Q-34",
+        "topic": "Changed existing verifier, payment-assurance, and x402 code"
+      },
+      {
+        "id": "Q-35..Q-37",
+        "topic": "Reproduction, evidence, and final questions"
+      }
+    ]
+  },
+  "baselineAuthorsLocalResults": {
+    "note": "Self-reported local results on audit pin 78569709818106c104dd155373c6bbd10175881f; NOT independent audit evidence. Reviewer must reproduce or refute.",
+    "environment": "Linux, Node.js v24.22.1, Foundry v1.11.0, solc 0.8.24",
+    "nodeFullSuite": {
+      "total": 2911,
+      "passed": 2856,
+      "skipped": 55,
+      "failed": 0
+    },
+    "executionTrustTests": "30/30 passed (18 original + 12 adversarial)",
+    "adversarialAttackTests": "12/12 passed",
+    "focusedStateDocsSbomClaimsTrustBadges": "70/70 passed",
+    "x402PinnedTreeGuardsAfterCleanCommit": "6/6 passed",
+    "foundryContractSuite": "78 passed, 0 failed",
+    "executionRiskBenchmark": "5/5 scenarios",
+    "pilotRunner": "PILOT_REPORT_READY, 8/8 acceptance",
+    "boundaryAudit": "PASS, 0 violations",
+    "lockSync": "PASS, 27 workspaces",
+    "ciStatusClaim": "NOT_ASSERTED"
+  },
+  "reproductionCommands": [
+    "git fetch https://github.com/coreguard-global/CoreGuard.git pull/308/head:pr-308",
+    "git switch pr-308",
+    "git rev-parse HEAD  # expect f71d971f269e436b6cfe6be90a3aeaf39554cf00",
+    "npm ci --ignore-scripts --no-audit --no-fund",
+    "node --test --test-concurrency=1 test/execution-trust/core.test.mjs test/execution-trust/lock-multiprocess.test.mjs test/execution-trust/api-integration.test.mjs",
+    "node examples/execution-trust/demo.mjs",
+    "node benchmarks/execution-risk/run.mjs --check",
+    "node scripts/execution-trust-pilot.mjs --case examples/execution-trust/pilot-case.json --out /tmp/cg-et-pilot",
+    "node scripts/execution-trust-proof.mjs --out /tmp/cg-et-proof",
+    "node scripts/boundary-audit.mjs",
+    "npm test",
+    "forge test --match-path \"test/contract/*\" --offline --use <path-to-solc-0.8.24>"
+  ],
+  "requestedDeliverables": [
+    "Executive summary with overall risk conclusion, exact commit, scope, methodology and limitations",
+    "Findings register: unique ID, title, severity, file/line/commit, category/CWE, preconditions, impact, PoC/test output, recommendation, retest flag",
+    "Severity scale: Critical, High, Medium, Low, Informational as defined in the request document",
+    "Coverage and test-quality assessment answering Q-01..Q-37",
+    "Remediation retest report on a named new commit if included in engagement",
+    "Signed final report and optional approved scope/status statement"
+  ],
+  "rulesOfEngagement": [
+    "Source-only local review on pinned head; no deployment, broadcast, mainnet/testnet RPC, or live protocol calls",
+    "No real private keys or customer data; report accidental secrets privately",
+    "Findings private until coordinated disclosure; preliminary Critical/High reporting required promptly",
+    "No attribution, logo or marketing use without written approval",
+    "No audit claim for future commits or deployments without a delta review"
+  ],
+  "prohibitedClaimsBeforeAudit": [
+    {
+      "claim": "Audited / security audited / independent audit completed or passed / auditor-approved / third-party verified",
+      "allowed": "Internal self-review completed; independent security audit not performed."
+    },
+    {
+      "claim": "Secure / safe / production-ready / enterprise-grade / battle-tested / zero vulnerabilities / no known vulnerabilities / bug-free / formally verified",
+      "allowed": "Offline reference implementation with tests; security review pending."
+    },
+    {
+      "claim": "Certified / compliant with SOC 2, ISO 27001, PCI DSS or any regulatory or financial standard",
+      "allowed": "No certification or compliance assessment has been performed."
+    },
+    {
+      "claim": "Deployed / live on mainnet / broadcast / V4 on-chain address exists",
+      "allowed": "Source only; NOT_DEPLOYED / NOT_BROADCAST."
+    },
+    {
+      "claim": "Payments are safe, settled or final, or VERIFIED means safe",
+      "allowed": "VERIFIED means the evidence chain is internally valid. VERIFIED != SAFE."
+    },
+    {
+      "claim": "Paid pilot completed / customer adopted / revenue / design partner / investor endorsed",
+      "allowed": "Offline reference pilot shape; no paid customer pilot performed."
+    },
+    {
+      "claim": "HSM/KMS-backed / production authentication, TLS or rate limiting / public API available",
+      "allowed": "Key custody and production hosting are NOT_BUILT and out of scope."
+    },
+    {
+      "claim": "Formal verification / provably correct / mathematically proven / all attacks prevented",
+      "allowed": "Tests and fuzz/invariant checks passed within their stated scope; no formal proof."
+    },
+    {
+      "claim": "Industry-standard benchmark / market-leading / beats competitors / independently validated benchmark",
+      "allowed": "Deterministic offline reference benchmark; self-reported reproducible results on a pinned tree."
+    },
+    {
+      "claim": "Auditor found no issues / quoting a draft finding as final",
+      "allowed": "No audit report exists yet."
+    },
+    {
+      "claim": "All 2911 tests passed (omitting skips)",
+      "allowed": "Node suite: 2911 total, 2856 passed, 55 skipped, 0 failed on the pinned commit locally."
+    },
+    {
+      "claim": "Byzantine consensus / distributed consensus network / globally consistent across organizations",
+      "allowed": "Local reference replay fence with explicit consistency boundaries; not a Byzantine consensus network."
+    },
+    {
+      "claim": "Zero-knowledge proof or any other capability not implemented in this PR",
+      "allowed": "State only what the code and tests implement."
+    }
+  ],
+  "completionCriteriaToChangeAuditClaim": [
+    "Signed final report naming exact reviewed commit and scope",
+    "All Critical/High findings fixed or explicitly accepted in writing with named residual risk; others tracked with disposition",
+    "Retest report for remediated code on a named new commit",
+    "Human approval of public wording; report link and scope limits visible",
+    "No post-report code change without delta review or explicit statement that audit no longer covers it"
+  ],
+  "files": [
+    {
+      "filename": "contracts/EvidenceRegistryV3.sol",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 2,
+      "scopeGroup": "contracts",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Regression/security review of V3 changes and live V1/V2 isolation"
+    },
+    {
+      "filename": "contracts/EvidenceRegistryV4.sol",
+      "status": "added",
+      "additions": 327,
+      "deletions": 0,
+      "scopeGroup": "contracts",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Write-once guards, zero sentinels, EIP-712/ERC-1271, fees, treasury/withdrawal"
+    },
+    {
+      "filename": "script/DeployEvidenceRegistryV4.s.sol",
+      "status": "added",
+      "additions": 48,
+      "deletions": 0,
+      "scopeGroup": "contracts",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Deployment script guards; NOT_EXECUTED / no broadcast"
+    },
+    {
+      "filename": "implementations/python/execution_trust_flock.py",
+      "status": "added",
+      "additions": 45,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Persistent same-inode flock, parent death, timeout/release behavior"
+    },
+    {
+      "filename": "packages/execution-trust/atomic-log.mjs",
+      "status": "added",
+      "additions": 304,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Validate+append atomicity, idempotency, crash consistency, recovery, chain verification"
+    },
+    {
+      "filename": "packages/execution-trust/crypto.mjs",
+      "status": "added",
+      "additions": 256,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Canonical JSON, Ed25519 signing, key registry rotation/revocation, payload digest"
+    },
+    {
+      "filename": "packages/execution-trust/distributed-replay.mjs",
+      "status": "added",
+      "additions": 167,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Shard locking, path alias normalization, claim/repair consistency, corrupt shard handling"
+    },
+    {
+      "filename": "packages/execution-trust/engine.mjs",
+      "status": "added",
+      "additions": 144,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Orchestration, binding, export/bundle paths, API misuse defaults"
+    },
+    {
+      "filename": "packages/execution-trust/index.mjs",
+      "status": "added",
+      "additions": 83,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Public exports and API surface"
+    },
+    {
+      "filename": "packages/execution-trust/lock.mjs",
+      "status": "added",
+      "additions": 218,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Same-inode flock wrapper, COREGUARD_REQUIRE_FLOCK fail-closed, directory fallback races"
+    },
+    {
+      "filename": "packages/execution-trust/package.json",
+      "status": "added",
+      "additions": 26,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Package exports, Node engines, workspace wiring"
+    },
+    {
+      "filename": "packages/execution-trust/records.mjs",
+      "status": "added",
+      "additions": 270,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Record schemas, request/authorization/observation/resolution bindings (including validateRequestBinding fix)"
+    },
+    {
+      "filename": "packages/execution-trust/server.mjs",
+      "status": "added",
+      "additions": 204,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Local HTTP API, body limits, error handling, dashboard output, exposure"
+    },
+    {
+      "filename": "packages/execution-trust/unknown.mjs",
+      "status": "added",
+      "additions": 159,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "UNKNOWN semantics, distinct-source quorum, contradiction and terminal resolution"
+    },
+    {
+      "filename": "packages/execution-trust/verifier.mjs",
+      "status": "added",
+      "additions": 295,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Bundle/proof-carrying/UNKNOWN/continuity/checkpoint verification; request binding fix and schema checks"
+    },
+    {
+      "filename": "packages/execution-trust/verify-cli.mjs",
+      "status": "added",
+      "additions": 48,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P0-deep-review",
+      "focus": "CLI verifier exit codes and error behavior"
+    },
+    {
+      "filename": "benchmarks/execution-risk/run.mjs",
+      "status": "added",
+      "additions": 297,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Deterministic benchmark logic and scenario validity"
+    },
+    {
+      "filename": "examples/execution-trust/demo.mjs",
+      "status": "added",
+      "additions": 128,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P0-deep-review",
+      "focus": "End-to-end demonstration accuracy and tamper checks"
+    },
+    {
+      "filename": "examples/execution-trust/verify-bundle.mjs",
+      "status": "added",
+      "additions": 265,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Standalone zero-import offline verifier parity, schema/resolution/key-status hardening"
+    },
+    {
+      "filename": "scripts/execution-trust-pilot.mjs",
+      "status": "added",
+      "additions": 200,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Pilot acceptance logic and claim boundaries"
+    },
+    {
+      "filename": "scripts/execution-trust-proof.mjs",
+      "status": "added",
+      "additions": 118,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Proof package manifest, hashing, determinism, no secret leakage"
+    },
+    {
+      "filename": "examples/x402-payment-assurance/verify.mjs",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 8,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "x402 verifier hardening and bypass review"
+    },
+    {
+      "filename": "packages/crypto/index.js",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Shared crypto helper changes"
+    },
+    {
+      "filename": "packages/payment-assurance/index.mjs",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 1,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Payment-assurance hardening and API compatibility"
+    },
+    {
+      "filename": "packages/payment-assurance/verify-receipt.mjs",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 18,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Receipt verification fail-closed behavior"
+    },
+    {
+      "filename": "packages/payment-assurance/verify-receipt.py",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 5,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Python receipt parity and fail-closed behavior"
+    },
+    {
+      "filename": "packages/verifier/index.js",
+      "status": "modified",
+      "additions": 195,
+      "deletions": 78,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Fail-closed verifier hardening, bypass/regression review"
+    },
+    {
+      "filename": "packages/verifier/run.js",
+      "status": "modified",
+      "additions": 74,
+      "deletions": 58,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "Fail-closed runner hardening, bypass/regression review"
+    },
+    {
+      "filename": "scripts/x402-matrix-run.mjs",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 2,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P0-deep-review",
+      "focus": "x402 matrix runner hardening and claim consistency"
+    },
+    {
+      "filename": "package-lock.json",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "scopeGroup": "build-and-test-manifest",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Build/test manifest bookkeeping; verify no dependency/script injection"
+    },
+    {
+      "filename": "package.json",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 6,
+      "scopeGroup": "build-and-test-manifest",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Build/test manifest bookkeeping; verify no dependency/script injection"
+    },
+    {
+      "filename": "scripts/run-tests.mjs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "build-and-test-manifest",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Build/test manifest bookkeeping; verify no dependency/script injection"
+    },
+    {
+      "filename": "test/contract/EvidenceRegistryV3.t.sol",
+      "status": "modified",
+      "additions": 47,
+      "deletions": 0,
+      "scopeGroup": "contracts",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "V3 regression tests"
+    },
+    {
+      "filename": "test/contract/EvidenceRegistryV4.invariant.t.sol",
+      "status": "added",
+      "additions": 788,
+      "deletions": 0,
+      "scopeGroup": "contracts",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "V4 stateful invariants and handler non-vacuity"
+    },
+    {
+      "filename": "test/contract/EvidenceRegistryV4.t.sol",
+      "status": "added",
+      "additions": 562,
+      "deletions": 0,
+      "scopeGroup": "contracts",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "V4 unit/fuzz coverage including 5 added signature/ERC-1271/zero-signer/replay attack tests"
+    },
+    {
+      "filename": "AGENTS.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "README.md",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/AUDIT-LOG.md",
+      "status": "added",
+      "additions": 58,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/EVIDENCE-REGISTRY-V4-UPGRADE-PLAN.md",
+      "status": "added",
+      "additions": 256,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/ARCHITECTURE.md",
+      "status": "added",
+      "additions": 96,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/COMMERCIAL-PILOT-PACKAGE.md",
+      "status": "added",
+      "additions": 82,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/EXECUTIVE-BRIEF-ar.md",
+      "status": "added",
+      "additions": 43,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/EXECUTIVE-BRIEF.md",
+      "status": "added",
+      "additions": 42,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/INDEPENDENT-VERIFICATION-KIT.md",
+      "status": "added",
+      "additions": 59,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/INVESTOR-EVIDENCE-ROOM.md",
+      "status": "added",
+      "additions": 118,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/README.md",
+      "status": "added",
+      "additions": 82,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/SECURITY-REVIEW.md",
+      "status": "added",
+      "additions": 80,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/execution-trust/TECHNICAL-PROOF-PACKAGE.md",
+      "status": "added",
+      "additions": 67,
+      "deletions": 0,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "docs/payment-assurance/0XCON-COMPATIBILITY-MAPPING.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-claims",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Claims and documentation consistency against code/tests"
+    },
+    {
+      "filename": "packages/execution-trust/README.md",
+      "status": "added",
+      "additions": 61,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-core",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Review supporting artifact for consistency and hidden behavior"
+    },
+    {
+      "filename": "benchmarks/execution-risk/README.md",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Benchmark reproducibility artifact"
+    },
+    {
+      "filename": "benchmarks/execution-risk/results.json",
+      "status": "added",
+      "additions": 69,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Benchmark reproducibility artifact"
+    },
+    {
+      "filename": "examples/execution-trust/pilot-case.json",
+      "status": "added",
+      "additions": 14,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Supporting example artifact; verify no hidden network/key/claim"
+    },
+    {
+      "filename": "examples/execution-trust/README.md",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Supporting example artifact; verify no hidden network/key/claim"
+    },
+    {
+      "filename": "test/execution-trust/adversarial.test.mjs",
+      "status": "added",
+      "additions": 578,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "12 internal adversarial attack tests: verifier bindings, schemas, key status, malformed signatures, flock requirement, fallback concurrency, shard aliases/corruption, UNKNOWN quorum, corrupt log, HTTP abuse"
+    },
+    {
+      "filename": "test/execution-trust/api-integration.test.mjs",
+      "status": "added",
+      "additions": 201,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Local API, tamper, concurrency, error paths"
+    },
+    {
+      "filename": "test/execution-trust/append-worker.mjs",
+      "status": "added",
+      "additions": 28,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Multi-process append worker helper"
+    },
+    {
+      "filename": "test/execution-trust/core.test.mjs",
+      "status": "added",
+      "additions": 444,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Core negative controls and property coverage"
+    },
+    {
+      "filename": "test/execution-trust/lock-multiprocess.test.mjs",
+      "status": "added",
+      "additions": 110,
+      "deletions": 0,
+      "scopeGroup": "execution-trust-repro-tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Real multi-process exclusion and stale-lock tests"
+    },
+    {
+      "filename": "test/anchor/verify-run.test.js",
+      "status": "modified",
+      "additions": 41,
+      "deletions": 0,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/canonicalization/x402-fence-release-edges.test.mjs",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 4,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/canonicalization/x402-resign-evidence-sync.test.mjs",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/ci/audit-log.test.js",
+      "status": "added",
+      "additions": 98,
+      "deletions": 0,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Audit log governance test meaningfulness"
+    },
+    {
+      "filename": "test/integrations/nachweis-python-parity.test.mjs",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 6,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/payment-assurance-phase7-signing.test.mjs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/payment-assurance-sdk.test.mjs",
+      "status": "modified",
+      "additions": 69,
+      "deletions": 2,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/vaultfire-vf-cg-02.test.mjs",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 6,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-idempotency-parity.test.mjs",
+      "status": "modified",
+      "additions": 23,
+      "deletions": 6,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-offer-race-parity.test.mjs",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 8,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-one-purchase-one-permit.test.mjs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 1,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-outcome-v0.6-parity.test.mjs",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 1,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-payment-assurance.test.mjs",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 1,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-two-authorities-observations.test.mjs",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 7,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-two-authorities-v02.test.mjs",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 5,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/integrations/x402-two-authorities.test.mjs",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 7,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/p1/signer-auth-verifier.test.js",
+      "status": "modified",
+      "additions": 13,
+      "deletions": 1,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "test/tamper/verifier.test.js",
+      "status": "modified",
+      "additions": 35,
+      "deletions": 0,
+      "scopeGroup": "tests",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Changed test: verify assertions are not weakened and cover the claimed hardening"
+    },
+    {
+      "filename": "examples/x402-payment-assurance/manifest.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "verifier-payment-hardening",
+      "reviewPriority": "P1-supporting-review",
+      "focus": "Review supporting artifact for consistency and hidden behavior"
+    },
+    {
+      "filename": "docs/adoption-dashboard.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/ARCHITECTURE.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/assets/badges/manifest.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/assets/badges/state-boundary.svg",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/assets/badges/state-tests.svg",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/assets/badges/wall-badge-shield.svg",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/assets/badges/wall/core-anchor.svg",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/assets/badges/wall/verifier-x3.svg",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/claims-registry.json",
+      "status": "modified",
+      "additions": 37,
+      "deletions": 37,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/COMMUNITY.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/CONTRIBUTOR-FUNNEL-en.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/CONTRIBUTOR-FUNNEL.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/COREDAO-KILLER-FEATURES.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/EVIDENCE-MATRIX.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/evidence-passport-v2.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/EXECUTIVE-SUMMARY.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/FUNDING.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/GRANT-APPLICATION-CORE-DAO.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/GRANT-APPLICATION-PI-NETWORK.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/HOW-TO-EVALUATE.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/i18n-pairs.json",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/INTEGRATION-MATRIX-en.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/INTEGRATION-MATRIX.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/integration-registry.json",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/INVESTOR-ONE-PAGER-en.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/INVESTOR-ONE-PAGER.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/KNOWN-GAPS.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/LINKEDIN-CONTENT.md",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/MARKETING-PLAN.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/NUMBERS.html",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/numbers.json",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/PITCH-DECK.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/PRODUCTION-ROADMAP.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/ROADMAP-4MONTH.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/sbom/coreguard-0.1.0.cdx.json",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/SCF-BUILD-APPLICATION-V2.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/state-snapshot.json",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 5,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/STATUS.md",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 6,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/STELLAR-KILLER-FEATURES.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/TRINITY-CORE-STELLAR-PI.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/TRUST-CENTER-en.html",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/TRUST-CENTER.html",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 3,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "docs/TWITTER-CONTENT.md",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    },
+    {
+      "filename": "index.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "scopeGroup": "docs-and-generated-metadata",
+      "reviewPriority": "P2-bookkeeping-or-claims",
+      "focus": "Generated metadata/bookkeeping or documentation consistency; not security logic"
+    }
+  ],
+  "preAuditInternalFixes": [
+    {
+      "issue": "Package verifier skipped request-authorization binding checks when observation was absent",
+      "fix": "validateRequestBinding is called independently for EXECUTION_REQUEST records",
+      "regression": "test/execution-trust/adversarial.test.mjs signed request attack test"
+    },
+    {
+      "issue": "Standalone verifier parity gaps: resolution intent/request binding, required resolution/unknown fields, schema and key status validation",
+      "fix": "Standalone verifier now enforces the same checks as the package verifier",
+      "regression": "test/execution-trust/adversarial.test.mjs resolution/schema/key-status parity tests"
+    },
+    {
+      "issue": "COREGUARD_REQUIRE_FLOCK=1 fell back to directory locking when the Python helper was missing",
+      "fix": "Required flock now throws FLOCK_REQUIRED when no helper is available",
+      "regression": "test/execution-trust/adversarial.test.mjs missing-helper and fallback concurrency tests"
+    },
+    {
+      "issue": "Distributed replay fence accepted raw path aliases for the same shard and leaked raw JSON parse errors",
+      "fix": "Shard paths are normalized before duplicate rejection; corrupt shard parsing returns SHARD_CORRUPT",
+      "regression": "test/execution-trust/adversarial.test.mjs shard alias/duplicate/corrupt test"
+    }
+  ]
+}
