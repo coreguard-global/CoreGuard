@@ -25,7 +25,7 @@ CoreGuard on Pi Network:
 - ✅ Pi Network package created (PI-NETWORK/1)
 - ✅ Pi Killer package created (PI-KILLER/1)
 - ✅ 3098 tests passing
-- ✅ 2571 files, 0 boundary violations
+- ✅ 2552 files, 0 boundary violations
 - ✅ DRY_RUN status (honest — not claiming live)
 
 ### 5. Grant Request
