@@ -1,0 +1,42 @@
+{
+  "package": "coreguard-aer1-reciprocal-test-package/1",
+  "purpose": "Reciprocal, reproducible test package for CoreGuard <-> AER-1 evaluation without external DB/service.",
+  "command": "node scripts/aer1-reciprocal.mjs --out interop/aer1-reciprocal/latest-run",
+  "inputs": {
+    "aer1_corpus": "test/fixtures/aer1-corpus-v1.6.2",
+    "aer1_corpus_digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+    "aer1_vectors": 144,
+    "aer1_checks": 147
+  },
+  "fixtures": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08",
+    "F09",
+    "F10",
+    "F11",
+    "F12",
+    "F13",
+    "F14",
+    "F15",
+    "F16",
+    "F17",
+    "F18",
+    "F19",
+    "F20"
+  ],
+  "outputs": [
+    "report.json",
+    "report.md"
+  ],
+  "non_claims": [
+    "No external DB/service required (local temp SQLite only).",
+    "PASS is not production-readiness, external security audit, or blanket conformance certification.",
+    "External security audit: NOT_PERFORMED. Distributed replay: NOT_BUILT. Production KMS/key lifecycle: NOT_BUILT/PARTIAL. Paid customer/commercial validation: NOT_PROVEN."
+  ]
+}
