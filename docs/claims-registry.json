@@ -50,7 +50,7 @@
       "recheck": "npm test",
       "external": false,
       "derived": {
-        "testsTotal": 3098
+        "testsTotal": 3103
       },
       "deriveError": null,
       "downgraded": null,
@@ -69,7 +69,7 @@
       "recheck": "npm run boundary:audit",
       "external": false,
       "derived": {
-        "filesScanned": 2557,
+        "filesScanned": 2563,
         "violations": 0
       },
       "deriveError": null,
