@@ -54,7 +54,7 @@ CoreGuard Global — Traction Update
 ✅ Core DAO mainnet: 2 contracts deployed & verified
 ✅ Stellar testnet: Soroban contract deployed
 ✅ 3098 tests passing
-✅ 2552 files scanned, 0 boundary violations
+✅ 2557 files scanned, 0 boundary violations
 ✅ 10,000-run benchmark: 0 false accept/reject
 ✅ 18/18 release gate legs pass
 
