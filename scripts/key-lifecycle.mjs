@@ -1,4 +1,4 @@
-﻿import fs from "node:fs";
+import fs from "node:fs";
 import path from "node:path";
 import { createTrustStore, addKey, revokeKey, rotateKey, expireKeys, resolveKey, toTrustAnchors, storeDigest } from "../packages/agent-commerce/prod/key-lifecycle.mjs";
 
