@@ -2,7 +2,7 @@
 
 A bounded paid pilot turns one real payment or agent-execution flow into a small set of verifiable questions. It is designed to produce a report a customer can check, not a marketing claim.
 
-**Status:** package definition and offline runner are IMPLEMENTED. No customer pilot has been executed or sold yet. `networkCall: NOT_PERFORMED`, `deployment: NOT_DEPLOYED`, external audit `NOT_PERFORMED`.
+**Status:** package definition, offline runner and a complete prepared reference evidence package are IMPLEMENTED. No customer pilot has been executed or sold yet. `networkCall: NOT_PERFORMED`, `deployment: NOT_DEPLOYED`, external audit `NOT_PERFORMED`.
 
 ## Recommended first pilot
 
@@ -29,6 +29,16 @@ Out of scope: custody, key management, mainnet deployment, smart-contract audit,
 | Independent verification transcript | CLI output from the standalone verifier on the customer's machine | Same verdict as CoreGuard's verifier |
 | Technical proof package | `manifest.json`, `benchmark.json`, `pilot-report.json` from `scripts/execution-trust-proof.mjs` | Artifact and source digests match |
 | Read-out | 45–60 minute session with the report and open findings | Written go/no-go decision |
+
+## Prepared reference case
+
+The repository includes a complete prepared pilot package at [pilot-evidence/README.md](pilot-evidence/README.md). It covers an accounts-payable invoice settlement flow with two payments: one clean settlement and one timeout that stays UNKNOWN until distinct-source quorum resolution. The package contains 14/14 passing acceptance criteria, an 8-record signed bundle, package and standalone verification transcripts, a report in JSON and Markdown, and a SHA-256 manifest. It is explicitly labeled `reference_case_synthetic`; a customer pilot replaces the bundled case fields with the customer's flow before the first run.
+
+The package can be checked offline without CoreGuard services:
+
+```text
+$ node examples/execution-trust/verify-pilot-evidence.mjs --dir <pilot-dir>
+```
 
 ## Acceptance criteria
 

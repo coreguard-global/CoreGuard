@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "verdict": "VALID_EVIDENCE_CHAIN",
+  "recordCount": 8,
+  "head": "sha256:11c3a7101b2a1764e7547d7fc635a51e825c84f1e3909a5a47935b47b82a396d",
+  "errors": [],
+  "checks": {
+    "bundleShape": true,
+    "chain": true,
+    "signatures": true,
+    "continuity": true,
+    "proofCarrying": true,
+    "replayResistance": true,
+    "unknownSemantics": true
+  },
+  "boundaries": {
+    "verifiedNotSafe": true,
+    "networkCall": "NOT_PERFORMED"
+  }
+}

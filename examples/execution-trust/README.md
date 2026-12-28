@@ -4,13 +4,15 @@ Offline examples for **Independent Execution Trust Infrastructure**.
 
 - `demo.mjs` — end-to-end demonstration: authorization, execution request, UNKNOWN observation, explicit quorum resolution, replay refused, bundle tamper rejected and crash recovery.
 - `verify-bundle.mjs` — standalone zero-import offline verifier for a `CG-ET/1:BUNDLE` JSON file.
-- `pilot-case.json` — sample payment-assurance case used by the offline pilot runner.
+- `verify-pilot-evidence.mjs` — read-only offline verifier for a complete pilot evidence package (digests, bundle, report, boundaries, transcripts and case digest).
+- `pilot-case.json` — prepared accounts-payable payment-assurance reference case used by the offline pilot runner. The generated evidence package is checked in at `docs/execution-trust/pilot-evidence/`.
 
 ## Run
 
 ```text
 $ node examples/execution-trust/demo.mjs
 $ node examples/execution-trust/verify-bundle.mjs --bundle <bundle.json>
+$ node examples/execution-trust/verify-pilot-evidence.mjs --dir <pilot-dir>
 $ node scripts/execution-trust-pilot.mjs --case examples/execution-trust/pilot-case.json
 ```
 
