@@ -1,0 +1,29 @@
+{
+  "protocol": "CG-ET/1:PILOT-MANIFEST",
+  "version": 1,
+  "caseId": "cg-pilot-ap-payment-assurance-2026-01",
+  "caseDigest": "sha256:58df13204f55f21c1c722e4a9e8a777a2e4f9b451fa32588c4ce2fbb2ac72000",
+  "files": {
+    "README.md": "sha256:e814a52d56b4ab9c76c1172d20ba22a13ae930d826fb695293ef1946ae68b832",
+    "bundle.json": "sha256:3b8e3e2cd748ac701eda2b4a66f15a293fc87cbebf4ed40f93a07cf3fbb24216",
+    "report.json": "sha256:41292b6264d2a7a3a7ec5d328eee0600b7f1626ee409e8b7b68f13b68bb473cb",
+    "report.md": "sha256:9620312246667d78f4d4848f82ba8d2ba0f79e752277e03ca78e63917532995a",
+    "verification-package.json": "sha256:fc643b7042afd91adeeb40530dd4cc6d583a86ba98a42ad102797ccfb383e032",
+    "verification-standalone.json": "sha256:1d588dbc0d79e89554dbd4c02bafb993963112516db13f8616da3cdb6e931dbd"
+  },
+  "verification": {
+    "bundle": "bundle.json",
+    "packageTranscript": "verification-package.json",
+    "standaloneTranscript": "verification-standalone.json"
+  },
+  "boundaries": {
+    "networkCall": "NOT_PERFORMED",
+    "deployment": "NOT_DEPLOYED",
+    "externalAudit": "NOT_PERFORMED",
+    "externalPilot": "NOT_PERFORMED",
+    "paidPilot": "NOT_PERFORMED",
+    "customerData": "NONE",
+    "dataOrigin": "synthetic_reference_case",
+    "verifiedNotSafe": true
+  }
+}

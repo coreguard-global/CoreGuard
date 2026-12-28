@@ -5,7 +5,7 @@
  * refusal -> tamper detection -> crash recovery. No network, no deployment.
  */
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -16,6 +16,7 @@ import {
   recoverAtomicLog,
   DistributedReplayFence,
 } from "../../packages/execution-trust/index.mjs";
+import { verifyBundleStandalone } from "./verify-bundle.mjs";
 
 async function main() {
   const dir = mkdtempSync(join(tmpdir(), "cg-et-demo-"));
@@ -64,6 +65,27 @@ async function main() {
     });
 
     const replayAuth = await engine.log.append(auth.record);
+
+    const staleAuth = await engine.authorize({
+      intentId: "intent-demo-stale",
+      amount: 250,
+      asset: "USDC",
+      payee: "merchant-demo-001",
+      nonce: "demo-nonce-stale",
+      issuedAt: now,
+      expiresAt: now + 5,
+    });
+    let staleAuthorization = null;
+    try {
+      await engine.requestExecution({
+        authorization: staleAuth.record,
+        target: "rail:settlement",
+        calldataHash: "sha256:demo-stale-calldata",
+        issuedAt: now + 10,
+      });
+    } catch (error) {
+      staleAuthorization = error?.code ?? "UNKNOWN_ERROR";
+    }
     const fence = new DistributedReplayFence([
       join(dir, "shard-a.json"),
       join(dir, "shard-b.json"),
@@ -75,9 +97,13 @@ async function main() {
 
     const bundle = await engine.exportBundle({ issuedAt: now + 40 });
     const valid = verifyBundle(bundle);
+    const independentValid = verifyBundleStandalone(bundle);
     const tampered = JSON.parse(JSON.stringify(bundle));
     tampered.records[0].record.amount = 9999;
     const tamperCheck = verifyBundle(tampered);
+    const independentTamperCheck = verifyBundleStandalone(tampered);
+    // Simulate an interrupted write: unreferenced temp residue next to the complete log.
+    writeFileSync(join(dir, ".evidence-log.json.tmp.99999.deadbeef"), "{\"protocol\":", "utf8");
     const recovered = await recoverAtomicLog(logPath, { keyRegistry: registry });
 
     const summary = {
@@ -88,34 +114,46 @@ async function main() {
       unresolvedBeforeEvidence: stillUnknown.status,
       resolvedAfterQuorum: resolved.status,
       replayAuthStatus: replayAuth.status,
+      staleAuthorization,
       replayFence: {
         first: claimFirst.status,
         duplicate: claimReplay.status,
         conflict: claimConflict.status,
       },
       validBundle: valid.ok,
+      independentValidBundle: independentValid.ok,
+      independentVerifierMatches: valid.ok === independentValid.ok && tamperCheck.ok === independentTamperCheck.ok,
       tamperedBundle: tamperCheck.ok,
+      independentTamperedBundle: independentTamperCheck.ok,
       recoveryStatus: recovered.status,
+      cleanedTempFiles: recovered.cleanedTempFiles,
+      recordsRecovered: recovered.count,
       boundaries: { networkCall: "NOT_PERFORMED", verifiedNotSafe: true },
     };
     console.log("DEMO: CoreGuard Execution Trust");
     console.log(`DEMO: unknown-before-evidence=${summary.unresolvedBeforeEvidence}`);
     console.log(`DEMO: resolved-after-quorum=${summary.resolvedAfterQuorum}`);
     console.log(`DEMO: replay-auth=${summary.replayAuthStatus}`);
+    console.log(`DEMO: stale-authorization=${summary.staleAuthorization ?? "NOT_REJECTED"}`);
     console.log(`DEMO: replay-fence=${claimFirst.status}/${claimReplay.status}/${claimConflict.status}`);
     console.log(`DEMO: valid-bundle=${summary.validBundle} tampered-bundle=${summary.tamperedBundle}`);
-    console.log(`DEMO: recovery=${summary.recoveryStatus}`);
+    console.log(`DEMO: independent-verifier-match=${summary.independentVerifierMatches}`);
+    console.log(`DEMO: recovery=${summary.recoveryStatus} cleaned-temp=${summary.cleanedTempFiles}`);
     console.log(JSON.stringify(summary, null, 2));
     const ok =
       summary.unresolvedBeforeEvidence === "STILL_UNKNOWN" &&
       summary.resolvedAfterQuorum === "CONFIRMED_SUCCESS" &&
       summary.replayAuthStatus === "DUPLICATE_IGNORED" &&
+      summary.staleAuthorization === "AUTHORIZATION_EXPIRED" &&
       summary.replayFence.first === "ACCEPTED" &&
       summary.replayFence.duplicate === "REPLAY_DUPLICATE" &&
       summary.replayFence.conflict === "CONFLICT" &&
       summary.validBundle === true &&
+      summary.independentVerifierMatches === true &&
       summary.tamperedBundle === false &&
-      summary.recoveryStatus === "RECOVERED";
+      summary.recoveryStatus === "RECOVERED" &&
+      summary.cleanedTempFiles >= 1 &&
+      summary.recordsRecovered >= 5;
     process.exitCode = ok ? 0 : 1;
   } finally {
     rmSync(dir, { recursive: true, force: true });

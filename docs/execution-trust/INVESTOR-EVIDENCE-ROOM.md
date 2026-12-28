@@ -45,6 +45,7 @@ One-line product message: **Verify Before Execution. Prove After Execution. Hold
 - Foundry fuzz and invariant tests for `EvidenceRegistryV4` covering guards, exact fees and replay resistance (contract source remains source-only, not deployed).
 - Deterministic execution-risk benchmark with committed results.
 - Offline demonstration and commercial pilot scenario runner.
+- Complete prepared pilot evidence package at `docs/execution-trust/pilot-evidence/`: 14/14 acceptance criteria, signed bundle, three verifier transcripts and SHA-256 manifest for a synthetic accounts-payable payment-assurance reference case.
 - Product, verification, security self-review and investor documents under `docs/execution-trust`.
 
 ### Not performed or not deployed
@@ -109,6 +110,8 @@ No revenue has been booked and no pricing is final.
 - Benchmark and committed results: `benchmarks/execution-risk/run.mjs`, `benchmarks/execution-risk/results.json`
 - Demo: `examples/execution-trust/demo.mjs`
 - Standalone verifier: `examples/execution-trust/verify-bundle.mjs`
+- Pilot evidence verifier: `examples/execution-trust/verify-pilot-evidence.mjs`
+- Prepared pilot evidence package: `docs/execution-trust/pilot-evidence/`
 - Pilot runner: `scripts/execution-trust-pilot.mjs`, `examples/execution-trust/pilot-case.json`
 - Proof builder: `scripts/execution-trust-proof.mjs`
 - Architecture: `docs/execution-trust/ARCHITECTURE.md`

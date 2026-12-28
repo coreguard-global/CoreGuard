@@ -44,6 +44,10 @@ $ node scripts/execution-trust-proof.mjs --out var/execution-trust-proof
 $ npm test
 ```
 
+## Prepared pilot evidence package
+
+The checked-in package at [pilot-evidence/README.md](pilot-evidence/README.md) is the complete offline output of the prepared accounts-payable payment-assurance reference case. It contains the signed bundle, the machine-readable and human-readable reports, three independent verification transcripts and a SHA-256 manifest. All 14 acceptance criteria pass on the bundled synthetic reference case; no customer data, customer pilot, payment, network call or audit is claimed.
+
 For Foundry contract tests:
 
 ```text
@@ -77,6 +81,7 @@ $ forge test --match-path "test/contract/*"
 - [TECHNICAL-PROOF-PACKAGE.md](TECHNICAL-PROOF-PACKAGE.md) — reproducible evidence and limits.
 - [INDEPENDENT-VERIFICATION-KIT.md](INDEPENDENT-VERIFICATION-KIT.md) — how a third party verifies offline.
 - [COMMERCIAL-PILOT-PACKAGE.md](COMMERCIAL-PILOT-PACKAGE.md) — bounded paid pilot shape and acceptance criteria.
+- [pilot-evidence/README.md](pilot-evidence/README.md) — prepared pilot evidence package with bundle, reports and manifest.
 - [INVESTOR-EVIDENCE-ROOM.md](INVESTOR-EVIDENCE-ROOM.md) — IP, architecture, progress, economics, roadmap and risks.
 - [SECURITY-REVIEW.md](SECURITY-REVIEW.md) — internal threat model and open security work.
 - [EXECUTIVE-BRIEF.md](EXECUTIVE-BRIEF.md) and [EXECUTIVE-BRIEF-ar.md](EXECUTIVE-BRIEF-ar.md) — one-page brief in English and Arabic.

@@ -1,0 +1,572 @@
+{
+  "protocol": "CG-ET/1:PILOT-REPORT",
+  "version": 2,
+  "caseId": "cg-pilot-ap-payment-assurance-2026-01",
+  "caseTitle": "Accounts-payable invoice settlement through a payment orchestration agent",
+  "caseKind": "reference_case_synthetic",
+  "product": "Payment Assurance / AI Agent Execution Assurance",
+  "customerAttached": false,
+  "status": "PILOT_REPORT_READY",
+  "acceptance": {
+    "unknownNeverSuccess": true,
+    "evidenceQuorumResolves": true,
+    "contradictionDetected": true,
+    "replayIgnored": true,
+    "conflictRejected": true,
+    "distributedReplayBlocked": true,
+    "staleAuthorizationRejected": true,
+    "bundleVerified": true,
+    "independentVerifierMatches": true,
+    "tamperDetected": true,
+    "authorizationBindingEnforced": true,
+    "crashRecoveryPassed": true,
+    "noSecretMaterial": true,
+    "evidenceQualityPassed": true
+  },
+  "criteria": [
+    {
+      "id": "C1",
+      "key": "unknownNeverSuccess",
+      "requirement": "UNKNOWN and pre-quorum attempts never become success without explicit decisive quorum.",
+      "result": "PASS"
+    },
+    {
+      "id": "C2",
+      "key": "evidenceQuorumResolves",
+      "requirement": "A distinct-source quorum resolves UNKNOWN explicitly with quorum metadata.",
+      "result": "PASS"
+    },
+    {
+      "id": "C3",
+      "key": "contradictionDetected",
+      "requirement": "Disagreeing evidence produces CONTRADICTED instead of a guessed outcome.",
+      "result": "PASS"
+    },
+    {
+      "id": "C4",
+      "key": "replayIgnored",
+      "requirement": "An identical replay of an accepted record is ignored without a second write.",
+      "result": "PASS"
+    },
+    {
+      "id": "C5",
+      "key": "conflictRejected",
+      "requirement": "Same idempotency key with a different signed payload is rejected.",
+      "result": "PASS"
+    },
+    {
+      "id": "C6",
+      "key": "distributedReplayBlocked",
+      "requirement": "Duplicate and conflicting distributed replay claims are blocked on every shard.",
+      "result": "PASS"
+    },
+    {
+      "id": "C7",
+      "key": "staleAuthorizationRejected",
+      "requirement": "A request issued after authorization expiry is rejected by name.",
+      "result": "PASS"
+    },
+    {
+      "id": "C8",
+      "key": "bundleVerified",
+      "requirement": "The exported evidence bundle passes the package and standalone verifiers.",
+      "result": "PASS"
+    },
+    {
+      "id": "C9",
+      "key": "independentVerifierMatches",
+      "requirement": "Package, standalone function and standalone CLI verifiers return the same verdict.",
+      "result": "PASS"
+    },
+    {
+      "id": "C10",
+      "key": "tamperDetected",
+      "requirement": "Altered and truncated bundles are rejected by both verifiers.",
+      "result": "PASS"
+    },
+    {
+      "id": "C11",
+      "key": "authorizationBindingEnforced",
+      "requirement": "A validly signed request with a mismatched authorization field is rejected as a binding failure.",
+      "result": "PASS"
+    },
+    {
+      "id": "C12",
+      "key": "crashRecoveryPassed",
+      "requirement": "Orphan temp residue is cleaned, the intact chain recovers and a later append succeeds.",
+      "result": "PASS"
+    },
+    {
+      "id": "C13",
+      "key": "noSecretMaterial",
+      "requirement": "The evidence bundle contains no private key material.",
+      "result": "PASS"
+    },
+    {
+      "id": "C14",
+      "key": "evidenceQualityPassed",
+      "requirement": "Every record is signed and hash-linked, with no unresolved UNKNOWN left in the final bundle.",
+      "result": "PASS"
+    }
+  ],
+  "metrics": {
+    "unknownCases": 1,
+    "unknownResolvedExplicitly": 1,
+    "unknownRemainingOpen": 0,
+    "reconciliationSteps": 4,
+    "reconcileSteps": 4,
+    "replayAttempts": 2,
+    "replayBlocked": 2,
+    "distributedReplayAttempts": 2,
+    "distributedReplayBlocked": 2,
+    "staleAttempts": 1,
+    "staleBlocked": 1,
+    "tamperAttempts": 2,
+    "tamperDetected": 2,
+    "bindingAttempts": 1,
+    "bindingDetected": 1,
+    "crashRecoveryAttempts": 1,
+    "crashRecovered": 1,
+    "recordsInBundle": 8,
+    "signedRecords": 8,
+    "unresolvedUnknownRecordsInBundle": 0,
+    "productionWallClockMeasured": false
+  },
+  "latency": {
+    "mode": "logical_clock",
+    "measuredFromWallClock": false,
+    "clockStart": 1768471200,
+    "timeoutSeconds": 60,
+    "cleanConfirmationSeconds": 8,
+    "unknownDetectionSeconds": 60,
+    "reconciliationSeconds": 380,
+    "requestToResolutionSeconds": 440,
+    "note": "Deterministic logical-clock durations derived from case event offsets; this offline reference case does not measure production wall-clock latency."
+  },
+  "evidenceQuality": {
+    "recordKinds": {
+      "AUTHORIZATION": 3,
+      "EXECUTION_REQUEST": 2,
+      "EXECUTION_OBSERVATION": 2,
+      "RESOLUTION": 1
+    },
+    "signedRecords": 8,
+    "hashLinkedRecords": 8,
+    "proofCarryingChecksPassed": true,
+    "chainChecksPassed": true,
+    "signatureChecksPassed": true,
+    "replayResistancePassed": true,
+    "unknownSemanticsPassed": true,
+    "continuityChecksPassed": true,
+    "unresolvedUnknownRecordsInBundle": 0
+  },
+  "verification": {
+    "packageVerifier": {
+      "ok": true,
+      "verdict": "VALID_EVIDENCE_CHAIN",
+      "recordCount": 8,
+      "head": "sha256:11c3a7101b2a1764e7547d7fc635a51e825c84f1e3909a5a47935b47b82a396d",
+      "checks": {
+        "bundleShape": true,
+        "signatures": true,
+        "chain": true,
+        "continuity": true,
+        "proofCarrying": true,
+        "replayResistance": true,
+        "unknownSemantics": true
+      },
+      "errorCodes": []
+    },
+    "standaloneVerifier": {
+      "ok": true,
+      "verdict": "VALID_EVIDENCE_CHAIN",
+      "recordCount": 8,
+      "head": "sha256:11c3a7101b2a1764e7547d7fc635a51e825c84f1e3909a5a47935b47b82a396d",
+      "checks": {
+        "bundleShape": true,
+        "chain": true,
+        "signatures": true,
+        "continuity": true,
+        "proofCarrying": true,
+        "replayResistance": true,
+        "unknownSemantics": true
+      },
+      "errorCodes": []
+    },
+    "standaloneCli": {
+      "exitCode": 0,
+      "ok": true,
+      "verdict": "VALID_EVIDENCE_CHAIN",
+      "recordCount": 8,
+      "matchesPackage": true
+    }
+  },
+  "negativeControls": {
+    "tamperedPayee": {
+      "mutation": "AUTHORIZATION.payee",
+      "packageOk": false,
+      "packageVerdict": "INVALID",
+      "packageErrorCodes": [
+        "ENTRY_HASH_MISMATCH",
+        "MISSING_REFERENCE",
+        "SIGNATURE_INVALID"
+      ],
+      "standaloneOk": false,
+      "standaloneVerdict": "INVALID",
+      "standaloneErrorCodes": [
+        "ENTRY_HASH_MISMATCH",
+        "MISSING_REFERENCE",
+        "SIGNATURE_INVALID"
+      ]
+    },
+    "truncatedRollback": {
+      "originalRecords": 8,
+      "truncatedRecords": 6,
+      "packageOk": false,
+      "packageVerdict": "INVALID",
+      "packageErrorCodes": [
+        "ROLLBACK_OR_TRUNCATION"
+      ],
+      "standaloneOk": false,
+      "standaloneVerdict": "INVALID",
+      "standaloneErrorCodes": [
+        "ROLLBACK_OR_TRUNCATION"
+      ]
+    },
+    "bindingAttack": {
+      "mutation": "EXECUTION_REQUEST.amount vs AUTHORIZATION.amount",
+      "originalAmount": 12500,
+      "mutatedAmount": 125000,
+      "packageOk": false,
+      "packageVerdict": "INVALID",
+      "packageErrorCodes": [
+        "REQUEST_BINDING_MISMATCH"
+      ],
+      "standaloneOk": false,
+      "standaloneVerdict": "INVALID",
+      "standaloneErrorCodes": [
+        "REQUEST_BINDING_MISMATCH"
+      ]
+    }
+  },
+  "reconciliation": {
+    "quorum": 2,
+    "distinctSources": [
+      "settlement-rpc-primary",
+      "settlement-rpc-reconciliation",
+      "treasury-ledger-feed"
+    ],
+    "checks": [
+      {
+        "label": "no_decisive_evidence",
+        "at": 1768471320,
+        "expectedState": "STILL_UNKNOWN",
+        "actualState": "STILL_UNKNOWN",
+        "reason": "INSUFFICIENT_EVIDENCE",
+        "quorum": 2,
+        "evidenceCount": 0,
+        "distinctSources": 0,
+        "successSources": 0,
+        "failureSources": 0,
+        "conflictingSources": 0,
+        "neverDefaultedToSuccess": true,
+        "passed": true
+      },
+      {
+        "label": "one_decisive_source",
+        "at": 1768471392,
+        "expectedState": "STILL_UNKNOWN",
+        "actualState": "STILL_UNKNOWN",
+        "reason": "INSUFFICIENT_EVIDENCE",
+        "quorum": 2,
+        "evidenceCount": 1,
+        "distinctSources": 1,
+        "successSources": 1,
+        "failureSources": 0,
+        "conflictingSources": 0,
+        "neverDefaultedToSuccess": true,
+        "passed": true
+      },
+      {
+        "label": "conflicting_evidence",
+        "at": 1768471442,
+        "expectedState": "CONTRADICTED",
+        "actualState": "CONTRADICTED",
+        "reason": "CONFLICTING_EVIDENCE",
+        "quorum": 2,
+        "evidenceCount": 2,
+        "distinctSources": 2,
+        "successSources": 1,
+        "failureSources": 1,
+        "conflictingSources": 0,
+        "neverDefaultedToSuccess": true,
+        "passed": true
+      },
+      {
+        "label": "quorum_confirmed",
+        "at": 1768471682,
+        "expectedState": "CONFIRMED_SUCCESS",
+        "actualState": "CONFIRMED_SUCCESS",
+        "reason": "QUORUM_AGREED_SUCCESS",
+        "quorum": 2,
+        "evidenceCount": 2,
+        "distinctSources": 2,
+        "successSources": 2,
+        "failureSources": 0,
+        "conflictingSources": 0,
+        "neverDefaultedToSuccess": true,
+        "passed": true
+      }
+    ],
+    "finalStatus": "CONFIRMED_SUCCESS",
+    "finalReason": "QUORUM_AGREED_SUCCESS",
+    "finalDistinctSources": 2,
+    "neverDefaultedToSuccess": true
+  },
+  "distributedReplay": {
+    "shardCount": 3,
+    "firstClaim": "ACCEPTED",
+    "duplicateClaim": "REPLAY_DUPLICATE",
+    "conflictClaim": "CONFLICT",
+    "duplicateBlocked": true,
+    "conflictBlocked": true
+  },
+  "crashRecovery": {
+    "status": "RECOVERED",
+    "cleanedTempFiles": 1,
+    "recordsRecovered": 3,
+    "postRecoveryAppend": "APPENDED",
+    "recoveredBundlePackageOk": true,
+    "recoveredBundleStandaloneOk": true
+  },
+  "recordDigests": {
+    "cleanAuthorization": "sha256:f4d98f487402bf9c3b5202c05383d90029415dcbb305fda12da15ddb3a6822a0",
+    "cleanRequest": "sha256:e99cbba9d79ece3971cd52917e4a4d84bf3f07c3241edc12785938156f7062a4",
+    "cleanObservation": "sha256:57c3c27c6826558947156b6eec0e64ea87006ceb1b6b44460f1d7f622c08b20a",
+    "unknownAuthorization": "sha256:48f15b0d5d61b8dfba630254e72720c53503f3edb965f22eb9d79ab7641022e8",
+    "unknownRequest": "sha256:b9d2205345411c11ee8702d40fb0598204073c5f5caa803e87ec288b7eaeb3ce",
+    "unknownObservation": "sha256:b81889ab78898f29436ace9a2f6ce603f89987cc79712ab1aa43e731f42b0fb4",
+    "staleAuthorization": "sha256:1951254db267eec98712c7c443963ba3e8cc6b28b4356ece470f1681b20386ee",
+    "resolution": "sha256:cc795832d6c5c61b4d23cf38f45121c8ba0109c3bbbba2838eb3dcda1833ca23"
+  },
+  "case": {
+    "protocol": "CG-ET/1:PILOT-CASE",
+    "version": 2,
+    "caseId": "cg-pilot-ap-payment-assurance-2026-01",
+    "title": "Accounts-payable invoice settlement through a payment orchestration agent",
+    "caseKind": "reference_case_synthetic",
+    "product": "Payment Assurance / AI Agent Execution Assurance",
+    "prospectProfile": "Mid-market accounts-payable team settling supplier invoices through a payment orchestration agent",
+    "customerAttached": false,
+    "dataOrigin": "Synthetic reference case authored for repeatable offline evaluation; no customer data is included.",
+    "clock": {
+      "mode": "logical",
+      "start": 1768471200,
+      "startIso": "2026-01-15T10:00:00Z",
+      "timeoutSeconds": 60
+    },
+    "policy": {
+      "policyVersion": "ap-dual-control-2026.1",
+      "quorum": 2,
+      "sources": [
+        "settlement-rpc-primary",
+        "settlement-rpc-reconciliation",
+        "treasury-ledger-feed"
+      ],
+      "note": "UNKNOWN resolution requires a quorum of distinct decisive sources; a timeout or missing observation never counts as success."
+    },
+    "payments": [
+      {
+        "role": "clean_success",
+        "intentId": "invoice-2026-0142",
+        "amount": 12500,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "nonce": "ap-2026-01-15-invoice-0142",
+        "issuedAt": 1768471200,
+        "expiresAt": 1768472100,
+        "requestAt": 1768471212,
+        "target": "rail:stablecoin-payment",
+        "calldataHash": "sha256:8630b0869232af4bcb422924cdec4e5d25c698d2f89dd5101386fe0a0850c766",
+        "observation": {
+          "source": "settlement-rpc-primary",
+          "outcome": "SUCCESS",
+          "receiptId": "rail-receipt-2026-01-15-0142",
+          "observedAt": 1768471220,
+          "detail": "Supplier invoice settled on first confirmation; payment rail returned a receipt."
+        }
+      },
+      {
+        "role": "timeout_unknown_resolved",
+        "intentId": "invoice-2026-0143",
+        "amount": 8750,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "nonce": "ap-2026-01-15-invoice-0143",
+        "issuedAt": 1768471230,
+        "expiresAt": 1768472130,
+        "requestAt": 1768471242,
+        "target": "rail:stablecoin-payment",
+        "calldataHash": "sha256:75c54d7b278a4c46e939117908f55f64c2b839ec49d55135766e0ada963d4e60",
+        "observation": {
+          "source": "settlement-rpc-primary",
+          "outcome": "UNKNOWN",
+          "receiptId": null,
+          "observedAt": 1768471302,
+          "detail": "Primary rail endpoint timed out after 60s; no receipt observed, so the outcome is UNKNOWN rather than success."
+        },
+        "reconciliation": {
+          "startedAt": 1768471320,
+          "steps": [
+            {
+              "label": "no_decisive_evidence",
+              "at": 1768471320,
+              "expect": "STILL_UNKNOWN",
+              "candidates": [
+                {
+                  "source": "settlement-rpc-primary",
+                  "outcome": "UNKNOWN"
+                }
+              ]
+            },
+            {
+              "label": "one_decisive_source",
+              "at": 1768471392,
+              "expect": "STILL_UNKNOWN",
+              "candidates": [
+                {
+                  "source": "settlement-rpc-reconciliation",
+                  "outcome": "SUCCESS",
+                  "receiptId": "rail-receipt-2026-01-15-0143-recon"
+                }
+              ]
+            },
+            {
+              "label": "conflicting_evidence",
+              "at": 1768471442,
+              "expect": "CONTRADICTED",
+              "candidates": [
+                {
+                  "source": "settlement-rpc-reconciliation",
+                  "outcome": "SUCCESS",
+                  "receiptId": "rail-receipt-2026-01-15-0143-recon"
+                },
+                {
+                  "source": "treasury-ledger-feed",
+                  "outcome": "FAILURE",
+                  "receiptId": "ledger-receipt-2026-01-15-0143-failed"
+                }
+              ]
+            },
+            {
+              "label": "quorum_confirmed",
+              "at": 1768471682,
+              "resolutionIssuedAt": 1768471682,
+              "expect": "CONFIRMED_SUCCESS",
+              "candidates": [
+                {
+                  "source": "settlement-rpc-reconciliation",
+                  "outcome": "SUCCESS",
+                  "receiptId": "rail-receipt-2026-01-15-0143-recon"
+                },
+                {
+                  "source": "treasury-ledger-feed",
+                  "outcome": "SUCCESS",
+                  "receiptId": "ledger-receipt-2026-01-15-0143-posted"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "controls": {
+      "staleAuthorization": {
+        "intentId": "invoice-2026-0144-stale",
+        "amount": 4200,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "nonce": "ap-2026-01-15-invoice-0144-stale",
+        "issuedAt": 1768471700,
+        "expiresAt": 1768471720,
+        "requestAt": 1768471760,
+        "target": "rail:stablecoin-payment",
+        "calldataHash": "sha256:75fbf0e6ca3f352ccaf7272977ae091c60eeeee3f42313c7310ffcdfce06e5e1"
+      },
+      "replay": {
+        "paymentRole": "clean_success",
+        "mutatedAmount": 12501
+      },
+      "distributedReplay": {
+        "intentId": "invoice-2026-0142",
+        "digest": "sha256:8630b0869232af4bcb422924cdec4e5d25c698d2f89dd5101386fe0a0850c766",
+        "shards": [
+          "replay-shard-a.json",
+          "replay-shard-b.json",
+          "replay-shard-c.json"
+        ]
+      },
+      "bindingAttack": {
+        "paymentRole": "clean_success",
+        "mutatedAmount": 125000
+      },
+      "crashRecovery": {
+        "probe": {
+          "intentId": "invoice-2026-0145-recovery-probe",
+          "amount": 1500,
+          "asset": "USDC",
+          "payee": "supplier-northwind-industrial",
+          "nonce": "ap-2026-01-15-invoice-0145",
+          "issuedAt": 1768471800,
+          "expiresAt": 1768472700,
+          "requestAt": 1768471810,
+          "observedAt": 1768471818,
+          "source": "settlement-rpc-primary",
+          "receiptId": "rail-receipt-2026-01-15-0145",
+          "target": "rail:stablecoin-payment",
+          "calldataHash": "sha256:c9d491edf241d2a0fad0925be2d158a58bf1ddb0c931b1fe533176fe0455461f"
+        },
+        "postRecovery": {
+          "intentId": "invoice-2026-0146-post-recovery",
+          "amount": 600,
+          "asset": "USDC",
+          "payee": "supplier-northwind-industrial",
+          "nonce": "ap-2026-01-15-invoice-0146",
+          "issuedAt": 1768471900,
+          "expiresAt": 1768472800,
+          "calldataHash": "sha256:c41de262a6e1b21e5e81d4c1031e0d8a25c74210f9da92a586c4412281c35915",
+          "target": "rail:stablecoin-payment"
+        }
+      },
+      "tamper": {
+        "mutatedPayee": "supplier-attacker-controlled"
+      }
+    },
+    "boundaries": {
+      "dataOrigin": "synthetic_reference_case",
+      "externalPilot": "NOT_PERFORMED",
+      "paidPilot": "NOT_PERFORMED",
+      "networkCall": "NOT_PERFORMED",
+      "deployment": "NOT_DEPLOYED",
+      "externalAudit": "NOT_PERFORMED",
+      "verifiedNotSafe": true
+    }
+  },
+  "boundaries": {
+    "networkCall": "NOT_PERFORMED",
+    "deployment": "NOT_DEPLOYED",
+    "externalAudit": "NOT_PERFORMED",
+    "externalPilot": "NOT_PERFORMED",
+    "paidPilot": "NOT_PERFORMED",
+    "customerData": "NONE",
+    "dataOrigin": "synthetic_reference_case",
+    "verifiedNotSafe": true
+  },
+  "limits": [
+    "Reference case uses synthetic data and logical timestamps; no customer data, customer integration or production wall-clock measurement is included.",
+    "Offline workflow only: no network call, no payment instruction, no transaction broadcast and no contract deployment was performed.",
+    "No independent third-party security audit has been performed; internal adversarial tests are not a substitute.",
+    "VERIFIED != SAFE: a valid evidence chain proves record integrity and bindings, not payment safety, settlement finality or absence of fraud.",
+    "The fixture signing key is a public deterministic test key; a customer pilot must use customer-controlled key custody outside this repository."
+  ]
+}

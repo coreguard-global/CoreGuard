@@ -143,15 +143,41 @@ test("local HTTP API exposes health, workflow endpoints, bundle verification and
 test("pilot runner emits an all-pass offline acceptance report without deployment or network", async () => {
   const caseData = JSON.parse(readFileSync("examples/execution-trust/pilot-case.json", "utf8"));
   const report = await runPilot(caseData);
+  assert.equal(report.protocol, "CG-ET/1:PILOT-REPORT");
+  assert.equal(report.version, 2);
+  assert.equal(report.caseId, caseData.caseId);
+  assert.equal(report.caseKind, "reference_case_synthetic");
   assert.equal(report.status, "PILOT_REPORT_READY");
+  assert.equal(Object.keys(report.acceptance).length, 14);
   assert.equal(Object.values(report.acceptance).every(Boolean), true);
+  assert.equal(report.criteria.every((criterion) => criterion.result === "PASS"), true);
   assert.equal(report.metrics.unknownCases, 1);
+  assert.equal(report.metrics.unknownResolvedExplicitly, 1);
   assert.equal(report.metrics.replayAttempts, 2);
   assert.equal(report.metrics.replayBlocked, 2);
+  assert.equal(report.metrics.distributedReplayAttempts, 2);
+  assert.equal(report.metrics.distributedReplayBlocked, 2);
   assert.equal(report.metrics.staleBlocked, 1);
+  assert.equal(report.metrics.tamperDetected, 2);
+  assert.equal(report.metrics.bindingDetected, 1);
+  assert.equal(report.metrics.crashRecovered, 1);
+  assert.equal(report.metrics.recordsInBundle, 8);
+  assert.equal(report.metrics.signedRecords, 8);
+  assert.equal(report.metrics.unresolvedUnknownRecordsInBundle, 0);
+  assert.equal(report.metrics.productionWallClockMeasured, false);
+  assert.equal(report.latency.mode, "logical_clock");
+  assert.equal(report.latency.unknownDetectionSeconds, 60);
+  assert.equal(report.verification.packageVerifier.ok, true);
+  assert.equal(report.verification.standaloneVerifier.ok, true);
+  assert.equal(report.verification.standaloneCli.ok, true);
+  assert.equal(report.verification.standaloneCli.matchesPackage, true);
   assert.equal(report.boundaries.networkCall, "NOT_PERFORMED");
   assert.equal(report.boundaries.deployment, "NOT_DEPLOYED");
   assert.equal(report.boundaries.externalAudit, "NOT_PERFORMED");
+  assert.equal(report.boundaries.externalPilot, "NOT_PERFORMED");
+  assert.equal(report.boundaries.paidPilot, "NOT_PERFORMED");
+  assert.equal(report.boundaries.customerData, "NONE");
+  assert.equal(report.boundaries.verifiedNotSafe, true);
 });
 
 test("execution risk benchmark is deterministic and matches the committed results", async () => {
@@ -177,6 +203,12 @@ test("technical proof package builder writes deterministic hashed artifacts", as
     assert.equal(first.summary.benchmarkFailed, 0);
     assert.equal(first.summary.benchmarkPassed, first.summary.benchmarkTotal);
     assert.equal(first.summary.pilotStatus, "PILOT_REPORT_READY");
+    assert.equal(first.summary.pilotAcceptancePassed, 14);
+    assert.equal(first.summary.pilotAcceptanceTotal, 14);
+    assert.equal(first.summary.pilotBundleRecords, 8);
+    assert.equal(first.summary.pilotIndependentVerifierOk, true);
+    assert.equal(first.artifacts["pilot/bundle.json"].startsWith("sha256:"), true);
+    assert.equal(first.artifacts["pilot/pilot-manifest.json"].startsWith("sha256:"), true);
     assert.equal(first.boundaries.networkCall, "NOT_PERFORMED");
     assert.equal(first.boundaries.deployment, "NOT_DEPLOYED");
     assert.equal(first.boundaries.externalAudit, "NOT_PERFORMED");

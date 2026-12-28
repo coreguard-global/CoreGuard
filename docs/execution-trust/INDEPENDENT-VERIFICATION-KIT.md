@@ -6,7 +6,8 @@ The goal is simple: a counterparty, auditor or engineer outside CoreGuard can ve
 
 1. **Standalone verifier** — `examples/execution-trust/verify-bundle.mjs`. It imports only Node built-ins (`node:crypto`, `node:fs`) and contains its own canonical JSON, Ed25519 verification, chain checks, continuity checkpoint checks and proof-carrying binding checks. An auditor can copy this one file and run it offline.
 2. **Package verifier CLI** — `packages/execution-trust/verify-cli.mjs`. It uses the package implementation and is useful inside the repository.
-3. **Public key registry** — included in every bundle as `keyRegistry` with key status, validity window, retirement and revocation metadata.
+3. **Pilot evidence verifier** — `examples/execution-trust/verify-pilot-evidence.mjs`. It checks a complete pilot evidence directory: artifact SHA-256 digests, bundle validity through the standalone verifier, report readiness, declared boundaries, transcript parity, case digest and absence of private key material. It uses only Node built-ins and the standalone verifier.
+4. **Public key registry** — included in every bundle as `keyRegistry` with key status, validity window, retirement and revocation metadata.
 
 ## How an external engineer verifies a bundle
 
@@ -15,6 +16,14 @@ $ node examples/execution-trust/verify-bundle.mjs --bundle bundle.json
 ```
 
 Exit code `0` means every check passed and the JSON result has `verdict: "VALID_EVIDENCE_CHAIN"`. Exit code `1` means at least one check failed and the `errors` array names the failure codes.
+
+To verify a complete prepared pilot evidence package, run the offline package verifier:
+
+```text
+$ node examples/execution-trust/verify-pilot-evidence.mjs --dir <pilot-dir>
+```
+
+Exit code `0` means every package check passed and the JSON result has `verdict: "VALID_PILOT_EVIDENCE_PACKAGE"`. The command is read-only and performs no network call.
 
 The package CLI has the same verdict semantics:
 

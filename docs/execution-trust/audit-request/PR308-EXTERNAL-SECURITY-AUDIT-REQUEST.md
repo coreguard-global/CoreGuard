@@ -243,7 +243,7 @@ Until a signed final audit report exists for the exact commit and its scope, and
 | "Formal verification", "provably correct", "mathematically proven", "all attacks prevented" | "Tests and fuzz/invariant checks passed within their stated scope; no formal proof." |
 | "Industry-standard benchmark", "market-leading", "beats competitors", or "independently validated benchmark" | "Deterministic offline reference benchmark; results are self-reported and reproducible from the pinned tree." |
 | "Auditor found no issues" or quoting a draft finding as final | "No audit report exists yet." |
-| "All 2911 tests passed" without the skip count | "Node suite: 2911 total, 2856 passed, 55 skipped, 0 failed on the pinned commit in the local environment." |
+| "All tests passed" without the skip count | "Node suite: report total, passed, skipped and failed counts together for the pinned commit in the local environment." |
 | "Byzantine consensus", "distributed consensus network", "globally consistent across organizations" | "Local reference replay fence with explicit consistency boundaries; not a Byzantine consensus network." |
 | "Zero-knowledge proof" or any claim not implemented in this PR | State only what the code and tests implement. |
 

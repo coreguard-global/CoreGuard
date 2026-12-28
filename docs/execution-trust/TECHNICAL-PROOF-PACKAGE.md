@@ -13,6 +13,8 @@ This package is the reproducible technical evidence for the Execution Trust refe
 | Pilot runner | `scripts/execution-trust-pilot.mjs` | Offline acceptance run over one payment-assurance scenario |
 | Independent verifier | `examples/execution-trust/verify-bundle.mjs` | Zero-import offline re-verification of a bundle |
 | Proof package builder | `scripts/execution-trust-proof.mjs` | Produces hashed `benchmark.json`, `pilot-report.json` and `manifest.json` |
+| Prepared pilot evidence | `docs/execution-trust/pilot-evidence/` | Complete signed bundle, 14/14 acceptance report, three verifier transcripts and SHA-256 manifest for the synthetic reference case |
+| Pilot evidence verifier | `examples/execution-trust/verify-pilot-evidence.mjs` | Checks artifact digests, bundle validity, report readiness, boundaries, transcript parity, case digest and secret absence offline |
 
 ## Measured offline results
 

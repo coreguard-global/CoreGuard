@@ -1,0 +1,234 @@
+{
+  "protocol": "CG-ET/1:BUNDLE",
+  "version": 1,
+  "keyRegistry": {
+    "protocol": "CG-ET/1:KEY-REGISTRY",
+    "version": 1,
+    "keys": [
+      {
+        "keyId": "pilot-reference-signer-1",
+        "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGJeaCx86mIJkGyQ3rhnPHBB1vOrU+LKIC/xoCPDB+8o=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "notBefore": 0,
+        "notAfter": null,
+        "retiredAt": null,
+        "revokedAt": null
+      }
+    ]
+  },
+  "records": [
+    {
+      "seq": 0,
+      "previousHash": "sha256:eb388ac5fb26d54756b13ccfe3748ba3a1ce127dd9456d7eccef1e73fd7bc563",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "AUTHORIZATION",
+        "intentId": "invoice-2026-0142",
+        "amount": 12500,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "nonce": "ap-2026-01-15-invoice-0142",
+        "expiresAt": 1768472100,
+        "issuedAt": 1768471200,
+        "policyVersion": "ap-dual-control-2026.1",
+        "authorizationId": "auth_c5eb498bf8aba42c",
+        "idempotencyKey": "authorization:invoice-2026-0142:ap-2026-01-15-invoice-0142",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "3Y6FCJNJ5gcQaV7bNvOLQ84oMYUzkqpKabb1wcIN_wbQku35h0CTGI1n8--c_APKw3B5JX9jvjXzcVq-tVbpCQ"
+        }
+      },
+      "entryHash": "sha256:950fa6d3d0ce2d8cd61d79db7fbfac6660c097c217fd06f0d12667e81ca5ebed"
+    },
+    {
+      "seq": 1,
+      "previousHash": "sha256:950fa6d3d0ce2d8cd61d79db7fbfac6660c097c217fd06f0d12667e81ca5ebed",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "EXECUTION_REQUEST",
+        "intentId": "invoice-2026-0142",
+        "authorizationId": "auth_c5eb498bf8aba42c",
+        "authorizationDigest": "sha256:f4d98f487402bf9c3b5202c05383d90029415dcbb305fda12da15ddb3a6822a0",
+        "amount": 12500,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "target": "rail:stablecoin-payment",
+        "calldataHash": "sha256:8630b0869232af4bcb422924cdec4e5d25c698d2f89dd5101386fe0a0850c766",
+        "issuedAt": 1768471212,
+        "requestId": "req_2b10ce2c6d2bfb25",
+        "idempotencyKey": "execution-request:invoice-2026-0142:req_2b10ce2c6d2bfb25",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "7w3ca9pc8ieLhzU-kG4gKHkXppPlWg25FqobRsxg5J9Erj3gr1Yd1qYw0M4mGCvqvJHovjIzOrAbYzitu4hCBQ"
+        }
+      },
+      "entryHash": "sha256:9a7be03fa1e9c9bea8ae4eecd4330f1854ab8cbed8170b63f45ae5b964da6f4e"
+    },
+    {
+      "seq": 2,
+      "previousHash": "sha256:9a7be03fa1e9c9bea8ae4eecd4330f1854ab8cbed8170b63f45ae5b964da6f4e",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "EXECUTION_OBSERVATION",
+        "intentId": "invoice-2026-0142",
+        "requestId": "req_2b10ce2c6d2bfb25",
+        "requestDigest": "sha256:e99cbba9d79ece3971cd52917e4a4d84bf3f07c3241edc12785938156f7062a4",
+        "authorizationId": "auth_c5eb498bf8aba42c",
+        "outcome": "SUCCESS",
+        "source": "settlement-rpc-primary",
+        "receiptId": "rail-receipt-2026-01-15-0142",
+        "observedAt": 1768471220,
+        "issuedAt": 1768471220,
+        "detail": "Supplier invoice settled on first confirmation; payment rail returned a receipt.",
+        "observationId": "obs_620a1fe1acc14779",
+        "idempotencyKey": "observation:invoice-2026-0142:settlement-rpc-primary:rail-receipt-2026-01-15-0142:1768471220",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "0X8zm-ZfLbjTWHHhW-HK9EcyMFe-nmKHEevo6_yPxEVtXOHO-1pq35RkE4UyVNXmsLMC9tuUocUnczOP3kbtAg"
+        }
+      },
+      "entryHash": "sha256:2be2ca9c405cc5d0b39e98a5e945e006fdd8104ed8c55e9bcd323d22384859cf"
+    },
+    {
+      "seq": 3,
+      "previousHash": "sha256:2be2ca9c405cc5d0b39e98a5e945e006fdd8104ed8c55e9bcd323d22384859cf",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "AUTHORIZATION",
+        "intentId": "invoice-2026-0143",
+        "amount": 8750,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "nonce": "ap-2026-01-15-invoice-0143",
+        "expiresAt": 1768472130,
+        "issuedAt": 1768471230,
+        "policyVersion": "ap-dual-control-2026.1",
+        "authorizationId": "auth_a8d0054039db75b4",
+        "idempotencyKey": "authorization:invoice-2026-0143:ap-2026-01-15-invoice-0143",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "NITTfYEtf_qClKUhq3xaX-_5Vn1AF7013AEwOA_4wwjk7tWS98HuJz9SYTiAtKMxBccZfUUW69AcF_nkcNJxBg"
+        }
+      },
+      "entryHash": "sha256:00ad71cd964b70dbee1b07fdb494315a7d85e8bf342f0cbb13628972a2d29046"
+    },
+    {
+      "seq": 4,
+      "previousHash": "sha256:00ad71cd964b70dbee1b07fdb494315a7d85e8bf342f0cbb13628972a2d29046",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "EXECUTION_REQUEST",
+        "intentId": "invoice-2026-0143",
+        "authorizationId": "auth_a8d0054039db75b4",
+        "authorizationDigest": "sha256:48f15b0d5d61b8dfba630254e72720c53503f3edb965f22eb9d79ab7641022e8",
+        "amount": 8750,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "target": "rail:stablecoin-payment",
+        "calldataHash": "sha256:75c54d7b278a4c46e939117908f55f64c2b839ec49d55135766e0ada963d4e60",
+        "issuedAt": 1768471242,
+        "requestId": "req_96e3e2c7aaa77930",
+        "idempotencyKey": "execution-request:invoice-2026-0143:req_96e3e2c7aaa77930",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "B5b0JNCJsdhsuHC2pgY_ujPT34op5unXBp3fveuqqxbSSB5uTXPAhzLUecSDa0RrzfZPKTdiVxikFxiN8RtRBg"
+        }
+      },
+      "entryHash": "sha256:422dcc607e7f7e34554ce1b0b5b208023fc45c4e834db1261bd6966fb4808fad"
+    },
+    {
+      "seq": 5,
+      "previousHash": "sha256:422dcc607e7f7e34554ce1b0b5b208023fc45c4e834db1261bd6966fb4808fad",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "EXECUTION_OBSERVATION",
+        "intentId": "invoice-2026-0143",
+        "requestId": "req_96e3e2c7aaa77930",
+        "requestDigest": "sha256:b9d2205345411c11ee8702d40fb0598204073c5f5caa803e87ec288b7eaeb3ce",
+        "authorizationId": "auth_a8d0054039db75b4",
+        "outcome": "UNKNOWN",
+        "source": "settlement-rpc-primary",
+        "receiptId": null,
+        "observedAt": 1768471302,
+        "issuedAt": 1768471302,
+        "detail": "Primary rail endpoint timed out after 60s; no receipt observed, so the outcome is UNKNOWN rather than success.",
+        "observationId": "obs_3c2fc925e445ed8f",
+        "idempotencyKey": "observation:invoice-2026-0143:settlement-rpc-primary:unknown:1768471302",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "1Wo99TSp0hb_B003sc3Xi-Qqv-c4ebkLA8WfoguT6H7mS1AVO9Qrrz5ELRH_b-EqTW19JfRXAxptBC0pkkxMBA"
+        }
+      },
+      "entryHash": "sha256:da80a88b05b32d1969a69d596afad4b2a01b66c9b0236639f10bfaffe078d71a"
+    },
+    {
+      "seq": 6,
+      "previousHash": "sha256:da80a88b05b32d1969a69d596afad4b2a01b66c9b0236639f10bfaffe078d71a",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "RESOLUTION",
+        "intentId": "invoice-2026-0143",
+        "requestId": "req_96e3e2c7aaa77930",
+        "unknownDigest": "sha256:b81889ab78898f29436ace9a2f6ce603f89987cc79712ab1aa43e731f42b0fb4",
+        "state": "CONFIRMED_SUCCESS",
+        "reason": "QUORUM_AGREED_SUCCESS",
+        "quorum": 2,
+        "evidenceCount": 2,
+        "distinctSources": 2,
+        "issuedAt": 1768471682,
+        "resolutionId": "res_ea090caf503f7c3a",
+        "idempotencyKey": "resolution:invoice-2026-0143:sha256:b81889ab78898f29436ace9a2f6ce603f89987cc79712ab1aa43e731f42b0fb4:CONFIRMED_SUCCESS",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "Dcygr9PXshZuQjtn5uCsF5iV-5TxpEzhLlhw9Ytmha7eQTGKDNgQQY8QC5XsoHNFZJXbQmUpie086-Ji9xJxCg"
+        }
+      },
+      "entryHash": "sha256:1c78039616c0f7d4e207aac74aa285aa36f500adc7f31d4fa62312da73df081e"
+    },
+    {
+      "seq": 7,
+      "previousHash": "sha256:1c78039616c0f7d4e207aac74aa285aa36f500adc7f31d4fa62312da73df081e",
+      "record": {
+        "schema": "coreguard.execution-trust.record/1",
+        "kind": "AUTHORIZATION",
+        "intentId": "invoice-2026-0144-stale",
+        "amount": 4200,
+        "asset": "USDC",
+        "payee": "supplier-northwind-industrial",
+        "nonce": "ap-2026-01-15-invoice-0144-stale",
+        "expiresAt": 1768471720,
+        "issuedAt": 1768471700,
+        "policyVersion": "ap-dual-control-2026.1",
+        "authorizationId": "auth_58139b8c506b07f7",
+        "idempotencyKey": "authorization:invoice-2026-0144-stale:ap-2026-01-15-invoice-0144-stale",
+        "signature": {
+          "alg": "Ed25519",
+          "keyId": "pilot-reference-signer-1",
+          "value": "y4eVzU9zs8Y6xeqZ4t5ia3Rxyt57QfWjuMMDeOqxRlKG49ebx3kk5jT4iLAuMiotwhTeyTEcqx1cn6LWrK4NDQ"
+        }
+      },
+      "entryHash": "sha256:11c3a7101b2a1764e7547d7fc635a51e825c84f1e3909a5a47935b47b82a396d"
+    }
+  ],
+  "checkpoint": {
+    "schema": "coreguard.execution-trust.checkpoint/1",
+    "kind": "CONTINUITY_CHECKPOINT",
+    "seq": 7,
+    "count": 8,
+    "head": "sha256:11c3a7101b2a1764e7547d7fc635a51e825c84f1e3909a5a47935b47b82a396d",
+    "issuedAt": 1768471742,
+    "checkpointId": "chk_a7359e09737ece2c",
+    "signature": {
+      "alg": "Ed25519",
+      "keyId": "pilot-reference-signer-1",
+      "value": "aZ9j8fbomL9FQnA47XttBw82GyJc6F6szDluehyC2sptTWtDR1mvqEcKNWlRmo6L9TY4STVI1nkuqL0JD_DdCA"
+    }
+  }
+}
