@@ -34,6 +34,9 @@ import {
   verifyAer1MerkleVector,
   verifyAer1UnicodeVector,
   reportAer1Anchor,
+  verifyAer1Chain,
+  verifyAer1Commitment,
+  verifyAer1WorkflowMerkle,
   AER1_PARSER_VERSION,
 } from "../packages/agent-commerce/aer1.mjs";
 
@@ -49,6 +52,10 @@ export const EVALUATED_FAMILIES = Object.freeze([
   "base/merkle-vectors.json",
   "base/unicode-vectors.json",
   "base/anchor-vectors.json",
+  "base/chain-vectors.json",
+  "base/chain-vectors-v07.json",
+  "base/commitment-vectors.json",
+  "workflow-merkle-seq-output-v1.json",
 ]);
 
 /** Human family name for a corpus path. */
@@ -170,6 +177,99 @@ function runVectorFamily(dir, relPath, family, verify, expectedOf) {
   return { family, rows, problems, ok: problems.length === 0 };
 }
 
+function runSchema03Records(dir) {
+  const index = JSON.parse(readFileSync(join(dir, "corpus-index.json"), "utf8"));
+  const rows = [];
+  const problems = [];
+  for (const entry of index.files ?? []) {
+    if (!entry.path.startsWith("base/test-vectors/")) continue;
+    const file = join(dir, entry.path);
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, "utf8");
+    const record = JSON.parse(text);
+    const v = record.receipt_schema_version;
+    if (v !== "0.3" && v !== "0.2") continue;
+    if (record.anchor !== undefined) continue; // anchored handled by runAnchoredRecords
+    const expected = (entry.path.includes("/invalid/") || entry.path.includes("/invalid-profile/")) ? "invalid" : "verified";
+    const parsed = parseAer1Record(record, { rawText: text });
+    const observed = parsed.supportedVersion ? (parsed.verdict === "pass" ? "verified" : "invalid") : "not_checked";
+    const ok = expected === observed;
+    rows.push({ name: entry.path.split("/").pop(), path: entry.path, schema: v, expected, observed, ok, reason: (parsed.structure || []).filter((c) => !c.ok).map((c) => c.name) });
+    if (!ok) problems.push(`${entry.path}: expected ${expected} got ${observed}`);
+  }
+  return { family: "schema-0.3/0.2", rows, problems, ok: rows.length > 0 && problems.length === 0 };
+}
+
+function runChainVectorsV1(dir) {
+  const file = join(dir, "base/chain-vectors.json");
+  const vectors = JSON.parse(readFileSync(file, "utf8")).vectors ?? [];
+  const rows = []; const problems = [];
+  for (const v of vectors) {
+    const r = verifyAer1Chain(v.timeline, { version: "v1" });
+    const observed = r.ok ? "valid" : "invalid";
+    const expected = v.expected_verdict;
+    const ok = observed === expected;
+    rows.push({ name: v.name, expected, observed, ok, reason: (r.checks || []).filter(c => !c.ok).map(c => c.name) });
+    if (!ok) problems.push(`${v.name}: expected ${expected} got ${observed}`);
+  }
+  return { family: "chain-vectors-v1", rows, problems, ok: problems.length === 0 };
+}
+
+function runChainVectorsV07(dir) {
+  const file = join(dir, "base/chain-vectors-v07.json");
+  const vectors = JSON.parse(readFileSync(file, "utf8")).vectors ?? [];
+  const rows = []; const problems = [];
+  for (const v of vectors) {
+    const r = verifyAer1Chain(v.timeline, { version: "v07" });
+    const observed = r.ok ? "valid" : "invalid";
+    const expected = v.expected_verdict;
+    const ok = observed === expected;
+    rows.push({ name: v.name, expected, observed, ok, reason: (r.checks || []).filter(c => !c.ok).map(c => c.name) });
+    if (!ok) problems.push(`${v.name}: expected ${expected} got ${observed}`);
+  }
+  return { family: "chain-vectors-v07", rows, problems, ok: problems.length === 0 };
+}
+
+function runCommitmentVectors(dir) {
+  const file = join(dir, "base/commitment-vectors.json");
+  const raw = readFileSync(file, "utf8");
+  const vectors = JSON.parse(raw).vectors ?? [];
+  const rows = []; const problems = [];
+  for (const v of vectors) {
+    // Preserve raw lexeme check for entry_count (JSON.parse collapses 5.0 -> 5).
+    let entryCountLexeme = v.commitment?.entry_count;
+    // Try to extract raw lexeme from source for this vector's commitment.entry_count
+    const nameIdx = raw.indexOf(JSON.stringify(v.name));
+    if (nameIdx >= 0) {
+      const chunk = raw.slice(nameIdx, nameIdx + 8000);
+      const m = chunk.match(/"entry_count"\s*:\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/);
+      if (m) entryCountLexeme = m[1]; // string lexeme preserves float form
+    }
+    const r = verifyAer1Commitment(v.timeline, v.commitment, { entryCountLexeme });
+    const observed = r.ok ? "valid" : "invalid";
+    const expected = v.expected_verdict;
+    const ok = observed === expected;
+    rows.push({ name: v.name, expected, observed, ok, reason: (r.checks || []).filter(c => !c.ok).map(c => c.name) });
+    if (!ok) problems.push(`${v.name}: expected ${expected} got ${observed}`);
+  }
+  return { family: "commitment-vectors", rows, problems, ok: problems.length === 0 };
+}
+
+function runWorkflowMerkleVectors(dir) {
+  const file = join(dir, "workflow-merkle-seq-output-v1.json");
+  const vectors = JSON.parse(readFileSync(file, "utf8")).vectors ?? [];
+  const rows = []; const problems = [];
+  for (const v of vectors) {
+    const r = verifyAer1WorkflowMerkle({ steps: v.steps, merkleRoot: v.merkle_root, merkleVersion: v.merkle_version, merkleVersionPresent: v.merkle_version !== undefined });
+    const observed = r.ok ? "valid" : "invalid";
+    const expected = v.expected_verdict;
+    const ok = observed === expected;
+    rows.push({ name: v.name, expected, observed, ok, reason: (r.checks || []).filter(c => !c.ok).map(c => c.name) });
+    if (!ok) problems.push(`${v.name}: expected ${expected} got ${observed}`);
+  }
+  return { family: "workflow-merkle-seq-output-v1", rows, problems, ok: problems.length === 0 };
+}
+
 /** Every schema 0.4 record, valid and invalid, against the parser. */
 function runSchema04Records(dir) {
   const index = JSON.parse(readFileSync(join(dir, "corpus-index.json"), "utf8"));
@@ -243,7 +343,11 @@ function isJudgedRecord(dir, relPath) {
   if (!existsSync(file)) return false;
   try {
     const record = JSON.parse(readFileSync(file, "utf8"));
-    return record.receipt_schema_version === "0.4" || record.anchor !== undefined;
+    const v = record.receipt_schema_version;
+    // schema 0.4 judged by runSchema04Records.
+    // schema 0.3/0.2 judged by runSchema03Records (non-anchored) or runAnchoredRecords (anchored).
+    if (v === "0.4" || v === "0.3" || v === "0.2") return true;
+    return record.anchor !== undefined;
   } catch {
     return false;
   }
@@ -266,6 +370,11 @@ export function runCorpus(dir = DEFAULT_CORPUS) {
         runAnchorFamily(dir),
         runAnchoredRecords(dir),
         runSchema04Records(dir),
+        runSchema03Records(dir),
+        runChainVectorsV1(dir),
+        runChainVectorsV07(dir),
+        runCommitmentVectors(dir),
+        runWorkflowMerkleVectors(dir),
       ]
     : [];
   const skipped = (integrity.ok ? readFamilies(dir) : []).filter(

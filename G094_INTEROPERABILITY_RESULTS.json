@@ -1184,25 +1184,19 @@
       "schema": ""
     }
   ],
-  "note": "v1.6.2 corpus integrity verified and evaluated families pass with version-aware parser (draft-26 optional inner provenance). 84 vectors remain NOT_CHECKED by aer1-corpus.mjs (family not replayed by this runner) - enumerated, not green.",
+  "note": "All 144 vectors evaluated (0 NOT_CHECKED). Evaluated-family checks pass for v1.6.2 and v1.5.7. This is corpus/adapter evidence, not production-readiness/external-audit claim.",
   "semantic_run_v162": {
-    "runner": "scripts/aer1-corpus.mjs --dir test/fixtures/aer1-corpus-v1.6.2 --json",
+    "runner": "node scripts/aer1-corpus.mjs --dir test/fixtures/aer1-corpus-v1.6.2 --json",
     "exit_code": 0,
     "ok": true,
     "integrity_ok": true,
-    "notEvaluatedVectors": 84,
-    "evaluated_families": {
-      "merkle": "ok",
-      "unicode": "ok",
-      "anchor": "ok",
-      "anchored": "ok",
-      "schema-0.4": "ok (22 rows, includes draft-26 optional-inner-provenance)"
-    }
+    "notEvaluatedVectors": 0,
+    "all_families_evaluated": true
   },
   "semantic_run_v157_regression": {
-    "runner": "scripts/aer1-corpus.mjs --dir test/fixtures/aer1-corpus-v1.5.7 --json",
+    "runner": "node scripts/aer1-corpus.mjs --dir test/fixtures/aer1-corpus-v1.5.7 --json",
     "exit_code": 0,
     "ok": true,
-    "notEvaluatedVectors": 84
+    "notEvaluatedVectors": 0
   }
 }

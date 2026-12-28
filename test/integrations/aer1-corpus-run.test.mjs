@@ -48,21 +48,14 @@ test("the id-binding family matches every published pin", () => {
   );
 });
 
-test("the families this build does not judge are counted, not claimed", () => {
+test("all corpus families are judged (no silent NOT_CHECKED)", () => {
   const report = runCorpus(DEFAULT_CORPUS);
-  assert.ok(report.notEvaluatedVectors > 0);
-  assert.equal(report.notEvaluatedVectors, 84);
-  assert.ok(report.notEvaluated.every((f) => !EVALUATED_FAMILIES.includes(f.path)));
-  const families = new Set(report.notEvaluated.map((f) => f.family));
-  for (const expected of ["invalid", "valid", "chain-vectors-v07", "commitment-vectors"]) {
-    assert.ok(families.has(expected), `missing family ${expected}`);
-  }
-  for (const judged of ["merkle-vectors", "unicode-vectors", "anchor-vectors"]) {
-    assert.ok(!families.has(judged), `the ${judged} family is judged now, not not-checked`);
-  }
+  assert.equal(report.notEvaluatedVectors, 0);
+  assert.deepEqual(report.notEvaluated, []);
+  assert.equal(report.ok, true);
 });
 
-test("the newly judged families are replayed, not merely listed", () => {
+test("all judged families are replayed with expected-vs-observed evidence", () => {
   const report = runCorpus(DEFAULT_CORPUS);
   assert.equal(report.ok, true);
   assert.deepEqual(
@@ -73,6 +66,11 @@ test("the newly judged families are replayed, not merely listed", () => {
       ["anchor", 8, 8],
       ["anchored", 6, 6],
       ["schema-0.4", 21, 21],
+      ["schema-0.3/0.2", 33, 33],
+      ["chain-vectors-v1", 7, 7],
+      ["chain-vectors-v07", 28, 28],
+      ["commitment-vectors", 8, 8],
+      ["workflow-merkle-seq-output-v1", 8, 8],
     ],
   );
 });

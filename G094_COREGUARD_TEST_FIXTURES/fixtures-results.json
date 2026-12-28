@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-12-28T16:32:14.203Z",
+  "count": 20,
+  "results": [
+    {
+      "id": "F01",
+      "authorization": "ALLOW(modelled)",
+      "execution": "EXTERNAL_SUCCESS_CONFIRMED",
+      "outcome": "ACCEPTED_AND_CONFIRMED"
+    },
+    {
+      "id": "F02",
+      "authorization": "ALLOW(modelled)",
+      "execution": "NOT_EXECUTED",
+      "outcome": "DISPATCH_PENDING"
+    },
+    {
+      "id": "F03",
+      "authorization": "REQUIRE_REVIEW",
+      "execution": "NOT_EXECUTED",
+      "outcome": "BLOCKED_PENDING_REVIEW"
+    },
+    {
+      "id": "F04",
+      "authorization": "DENY",
+      "execution": "NOT_EXECUTED",
+      "outcome": "DENIED"
+    },
+    {
+      "id": "F05",
+      "authorization": "HOLD",
+      "execution": "NOT_EXECUTED",
+      "outcome": "HOLD_UNRESOLVED_EVIDENCE"
+    },
+    {
+      "id": "F06",
+      "authorization": "ALLOW(modelled)",
+      "execution": "DISPATCHED_UNKNOWN",
+      "outcome": "DISPATCHED_UNKNOWN"
+    },
+    {
+      "id": "F07",
+      "execution": "EXTERNAL_SUCCESS_CONFIRMED",
+      "outcome": "ACCEPTED_AND_CONFIRMED"
+    },
+    {
+      "id": "F08",
+      "execution": "EXTERNAL_FAILURE_CONFIRMED",
+      "outcome": "ACCEPTED_AND_CONFIRMED"
+    },
+    {
+      "id": "F09",
+      "aer1_structural": "invalid",
+      "outcome": "VERIFICATION_FAILED",
+      "reason": "a structural check on the AER-1 artifact failed"
+    },
+    {
+      "id": "F10",
+      "outcome": "INVALID_EVIDENCE",
+      "status": "DIGEST_MISMATCH",
+      "code": "payload digest mismatch"
+    },
+    {
+      "id": "F11",
+      "aer1_structural": "invalid",
+      "verdict": "fail",
+      "reason": "output_hash matches the recomputed digest"
+    },
+    {
+      "id": "F12",
+      "aer1_structural": "invalid",
+      "verdict": "fail",
+      "reason": "provenance_class is a known class (when present)"
+    },
+    {
+      "id": "F13",
+      "outcome": "ALREADY_APPLIED"
+    },
+    {
+      "id": "F14",
+      "outcome": "REJECTED_STALE_OR_INVALID",
+      "status": "STALE_EVIDENCE",
+      "code": null
+    },
+    {
+      "id": "F15",
+      "outcome": "ALREADY_APPLIED"
+    },
+    {
+      "id": "F16",
+      "outcome": "DUPLICATE_CONFLICT"
+    },
+    {
+      "id": "F17",
+      "aer1_anchor": "absent",
+      "present": false,
+      "evaluated": false
+    },
+    {
+      "id": "F18",
+      "aer1_anchor": "not checked",
+      "present": false,
+      "evaluated": false
+    },
+    {
+      "id": "F19",
+      "aer1_structural": "pass",
+      "authorization_evidence": "INSUFFICIENT",
+      "outcome": "NO_AUTHORIZATION_CLAIM"
+    },
+    {
+      "id": "F20",
+      "authorization": "ALLOW",
+      "execution": "NOT_EXECUTED",
+      "proof": "NONE"
+    }
+  ]
+}
