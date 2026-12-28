@@ -280,11 +280,28 @@ function evaluateCase(c, bundle, receiver) {
   if (ev.preparation_mandate_id !== exp.preparation_mandate_id) return hold("PREPARATION_MANDATE_MISMATCH");
   if (ev.handoff_mandate_id !== exp.handoff_mandate_id) return hold("HANDOFF_MANDATE_MISMATCH");
 
+  // Independent preparer binding (receiver-held accepted identity; not evidence-sourced)
+  const expectedPreparer = receiver?.expectedAuthorities?.preparation?.preparer_id;
+  if (!isNonEmptyStr(expectedPreparer)) return hold("PREPARER_ID_MISMATCH");
+  if (!isNonEmptyStr(ev.preparer_id)) return hold("PREPARER_ID_MISMATCH");
+  if (ev.preparer_id !== expectedPreparer) return hold("PREPARER_ID_MISMATCH");
+  // Authority-record preparer identity: if authority record is absent/malformed, let authorityFailure
+  // return the canonical missing/malformed authority reason (preserves existing A06a semantics).
+  // If authority record exists, its preparer_id must be present and match receiver-accepted identity.
+  if (ev.preparation_authority && typeof ev.preparation_authority === "object" && !Array.isArray(ev.preparation_authority)) {
+    const authPreparer = ev.preparation_authority.preparer_id;
+    if (!isNonEmptyStr(authPreparer)) return hold("PREPARER_ID_MISMATCH");
+    if (authPreparer !== expectedPreparer) return hold("PREPARER_ID_MISMATCH");
+  }
+
   if (!ev.artifact || typeof ev.artifact !== "object" || Array.isArray(ev.artifact)) return hold("ARTIFACT_DIGEST_MISMATCH");
   if (ev.digest_algorithm !== "SHA-256") return hold("SCHEMA_INVALID");
   let actualDigest;
   try { actualDigest = digestObject(ev.artifact); } catch { return hold("ARTIFACT_DIGEST_MISMATCH"); }
   if (actualDigest !== ev.artifact_digest) return hold("ARTIFACT_DIGEST_MISMATCH");
+  if (!isNonEmptyStr(exp.artifact_digest)) return hold("EXPECTED_ARTIFACT_DIGEST_MISSING");
+  if (actualDigest !== exp.artifact_digest) return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH");
+  if (ev.artifact_digest !== exp.artifact_digest) return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH");
 
   const prepFail = authorityFailure(ev.preparation_authority, "preparation", receiver, evaluationTime, maxAge);
   if (prepFail) return hold(prepFail);

@@ -443,6 +443,24 @@ def evaluate_case(c, bundle, receiver):
     if ev.get("handoff_mandate_id") != exp["handoff_mandate_id"]:
         return hold("HANDOFF_MANDATE_MISMATCH")
 
+    # Independent preparer binding (receiver-held accepted identity; not evidence-sourced)
+    expected_preparer = (receiver.get("expectedAuthorities") or {}).get("preparation", {}).get("preparer_id")
+    if not is_nonempty_str(expected_preparer):
+        return hold("PREPARER_ID_MISMATCH")
+    if not is_nonempty_str(ev.get("preparer_id")):
+        return hold("PREPARER_ID_MISMATCH")
+    if ev.get("preparer_id") != expected_preparer:
+        return hold("PREPARER_ID_MISMATCH")
+    # Authority-record preparer identity: if authority record is absent/malformed, let authorityFailure
+    # return the canonical missing/malformed authority reason (preserves existing A06a semantics).
+    # If authority record exists, its preparer_id must be present and match receiver-accepted identity.
+    if isinstance(ev.get("preparation_authority"), dict):
+        auth_preparer = ev["preparation_authority"].get("preparer_id")
+        if not is_nonempty_str(auth_preparer):
+            return hold("PREPARER_ID_MISMATCH")
+        if auth_preparer != expected_preparer:
+            return hold("PREPARER_ID_MISMATCH")
+
     if not isinstance(ev.get("artifact"), dict):
         return hold("ARTIFACT_DIGEST_MISMATCH")
     if ev.get("digest_algorithm") != "SHA-256":
@@ -453,6 +471,12 @@ def evaluate_case(c, bundle, receiver):
         return hold("ARTIFACT_DIGEST_MISMATCH")
     if actual_digest != ev.get("artifact_digest"):
         return hold("ARTIFACT_DIGEST_MISMATCH")
+    if not is_nonempty_str(exp.get("artifact_digest")):
+        return hold("EXPECTED_ARTIFACT_DIGEST_MISSING")
+    if actual_digest != exp.get("artifact_digest"):
+        return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH")
+    if ev.get("artifact_digest") != exp.get("artifact_digest"):
+        return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH")
 
     prep_fail = authority_failure(ev.get("preparation_authority"), "preparation", receiver, evaluation_time, max_age)
     if prep_fail:

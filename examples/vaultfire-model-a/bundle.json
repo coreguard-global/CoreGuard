@@ -54,6 +54,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -112,6 +113,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -170,6 +172,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -228,6 +231,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -286,6 +290,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -344,6 +349,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -450,6 +456,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766188804,
           "observed_at": 1766188775
@@ -508,6 +515,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -566,6 +574,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -624,6 +633,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -672,6 +682,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -730,6 +741,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -788,6 +800,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -846,6 +859,7 @@
           "source": "vaultfire:handoff-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -904,6 +918,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 6,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -962,6 +977,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -1020,6 +1036,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -1078,6 +1095,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -1136,6 +1154,7 @@
           "source": "unknown:source",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -1194,6 +1213,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766088805
@@ -1252,6 +1272,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -1311,6 +1332,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775
@@ -1376,6 +1398,7 @@
           "source": "vaultfire:preparation-authority:synthetic:v1",
           "provenance": "synthetic-fixture-prep",
           "status_sequence": 7,
+          "preparer_id": "preparer-03",
           "not_before": 1766185205,
           "expires_at": 1766192405,
           "observed_at": 1766188775

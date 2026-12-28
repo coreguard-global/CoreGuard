@@ -36,6 +36,7 @@ function prepAuthority(overrides = {}) {
     source: PREP_SOURCE,
     provenance: "synthetic-fixture-prep",
     status_sequence: 7,
+    preparer_id: "preparer-03",
     not_before: EVALUATION_TIME - 3600,
     expires_at: EVALUATION_TIME + 3600,
     observed_at: EVALUATION_TIME - 30,
@@ -208,13 +209,14 @@ const receiverExpectations = {
     handoff_mandate_id: "handoff-mandate-1",
     preparation_scope: "PREPARE_INVOICE",
     handoff_scope: "HANDOFF_FOR_REVIEW",
+    artifact_digest: artifactDigest,
   },
   acceptedAuthoritySources: {
     preparation: PREP_SOURCE,
     handoff: HANDOFF_SOURCE,
   },
   expectedAuthorities: {
-    preparation: { mandate_id: "prep-mandate-1", status_sequence: 7, scope: "PREPARE_INVOICE" },
+    preparation: { mandate_id: "prep-mandate-1", status_sequence: 7, scope: "PREPARE_INVOICE", preparer_id: "preparer-03" },
     handoff: { mandate_id: "handoff-mandate-1", status_sequence: 11, scope: "HANDOFF_FOR_REVIEW" },
   },
   consumed_replay_digests: consumedReplayDigests,

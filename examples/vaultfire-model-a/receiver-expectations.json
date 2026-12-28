@@ -12,7 +12,8 @@
     "preparation_mandate_id": "prep-mandate-1",
     "handoff_mandate_id": "handoff-mandate-1",
     "preparation_scope": "PREPARE_INVOICE",
-    "handoff_scope": "HANDOFF_FOR_REVIEW"
+    "handoff_scope": "HANDOFF_FOR_REVIEW",
+    "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c"
   },
   "acceptedAuthoritySources": {
     "preparation": "vaultfire:preparation-authority:synthetic:v1",
@@ -22,7 +23,8 @@
     "preparation": {
       "mandate_id": "prep-mandate-1",
       "status_sequence": 7,
-      "scope": "PREPARE_INVOICE"
+      "scope": "PREPARE_INVOICE",
+      "preparer_id": "preparer-03"
     },
     "handoff": {
       "mandate_id": "handoff-mandate-1",

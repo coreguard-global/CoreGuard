@@ -50,6 +50,7 @@ test("Model A (synthetic): JS verifier passes pinned 24-case matrix + conformanc
   assert.match(r.stdout, /A07b -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
   assert.match(r.stdout, /A09 -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
   assert.match(r.stdout, /A09b -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /A05 -> computed=HOLD\/ARTIFACT_DIGEST_MISMATCH/);
 });
 
 test("Model A (synthetic): Python verifier parity on same pinned manifest", () => {
@@ -262,4 +263,90 @@ test("Model A (synthetic): unexpected directory (and symlink where supported) in
   } finally {
     fs.rmSync(linkCase.tmp, { recursive: true, force: true });
   }
+});
+
+test("Model A (synthetic): receiver-held expected artifact_digest missing/mismatch causes A01 HOLD (fail closed)", () => {
+  for (const mutation of ["missing", "wrong"]) {
+    const { tmp, dest } = copyPackage();
+    try {
+      const rp = path.join(dest, "receiver-expectations.json");
+      const rx = JSON.parse(fs.readFileSync(rp, "utf8"));
+      if (mutation === "missing") delete rx.expected.artifact_digest;
+      else rx.expected.artifact_digest = "sha256:" + "f".repeat(64);
+      fs.writeFileSync(rp, JSON.stringify(rx, null, 2) + "\n");
+      const pin = retamperManifest(dest, "receiver-expectations.json");
+      const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+      assert.notEqual(rj.status, 0);
+      const code = mutation === "missing" ? "EXPECTED_ARTIFACT_DIGEST_MISSING" : "EXPECTED_ARTIFACT_DIGEST_MISMATCH";
+      assert.match(rj.stdout, new RegExp("FAIL A01 -> computed=HOLD/" + code));
+      const rpy = runPy(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+      assert.notEqual(rpy.status, 0);
+      assert.match((rpy.stdout || ""), new RegExp("FAIL A01 -> computed=HOLD/" + code));
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+});
+
+test("Model A (synthetic): receiver-held preparer_id missing or wrong causes A01 HOLD (fail closed)", () => {
+  for (const mutation of ["missing", "wrong"]) {
+    const { tmp, dest } = copyPackage();
+    try {
+      const rp = path.join(dest, "receiver-expectations.json");
+      const rx = JSON.parse(fs.readFileSync(rp, "utf8"));
+      if (mutation === "missing") delete rx.expectedAuthorities.preparation.preparer_id;
+      else rx.expectedAuthorities.preparation.preparer_id = "preparer-UNAUTHORIZED";
+      fs.writeFileSync(rp, JSON.stringify(rx, null, 2) + "\n");
+      const pin = retamperManifest(dest, "receiver-expectations.json");
+      const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+      assert.notEqual(rj.status, 0);
+      assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/PREPARER_ID_MISMATCH/);
+      const rpy = runPy(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+      assert.notEqual(rpy.status, 0);
+      assert.match((rpy.stdout || ""), /FAIL A01 -> computed=HOLD\/PREPARER_ID_MISMATCH/);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+});
+
+test("Model A (synthetic): evidence preparer mismatch fails closed (tampered case)", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const bp = path.join(dest, "bundle.json");
+    const b = JSON.parse(fs.readFileSync(bp, "utf8"));
+    const a01 = b.cases.find((c) => c.id === "A01");
+    a01.evidence.preparer_id = "preparer-UNAUTHORIZED";
+    fs.writeFileSync(bp, JSON.stringify(b, null, 2) + "\n");
+    const pin = retamperManifest(dest, "bundle.json");
+    const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/PREPARER_ID_MISMATCH/);
+    const rpy = runPy(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rpy.status, 0);
+    assert.match((rpy.stdout || ""), /FAIL A01 -> computed=HOLD\/PREPARER_ID_MISMATCH/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("Model A (synthetic): self-consistent artifact substitution fails closed when receiver expected digest is unchanged (tamper)", () => {
+  // Recompute a digest using the same canonicalization the verifier uses: easiest is to read the digest
+  // produced by a known-good recomputation via the verifier's own build-style canonical JSON.
+  // We construct the substituted artifact, then get its digest by running a tiny node snippet.
+  const { tmp, dest } = copyPackage();
+  try {
+    const bp = path.join(dest, "bundle.json");
+    const b = JSON.parse(fs.readFileSync(bp, "utf8"));
+    const a01 = b.cases.find((c) => c.id === "A01");
+    const substituted = { ...a01.evidence.artifact, amount_minor: 1 };
+    // compute digest via node using the package's own canonicalizer through verify.mjs contract is heavy;
+    // instead compute via JSON-canonical-like approach: canonicalize uses sorted keys recursively.
+    function canon(v){ if(v===null||typeof v!=='object') return JSON.stringify(v); if(Array.isArray(v)) return '['+v.map(canon).join(',')+']'; const ks=Object.keys(v).sort(); return '{'+ks.map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}'; }
+    const subDigest = "sha256:" + createHash("sha256").update(Buffer.from(canon(substituted),"utf8")).digest("hex");
+    a01.evidence.artifact = substituted;
+    a01.evidence.artifact_digest = subDigest; // self-consistent with substituted artifact
+    fs.writeFileSync(bp, JSON.stringify(b, null, 2) + "\n");
+    const pin = retamperManifest(dest, "bundle.json"); // receiver-expectations.json left unchanged (still expects original digest)
+    const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+    const rpy = runPy(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rpy.status, 0);
+    assert.match((rpy.stdout || ""), /FAIL A01 -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
