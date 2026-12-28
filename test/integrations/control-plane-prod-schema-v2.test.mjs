@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openSqliteStorage } from "../../packages/agent-commerce/prod/sqlite-storage.mjs";
-import { SCHEMA_VERSION_V1, SCHEMA_VERSION_V2, SCHEMA_VERSION_V3, PROD_SCHEMA_VERSION, SQLITE_DDL } from "../../packages/agent-commerce/prod/schema.mjs";
+import { SCHEMA_VERSION_V1, SCHEMA_VERSION_V2, SCHEMA_VERSION_V3, SQLITE_DDL } from "../../packages/agent-commerce/prod/schema.mjs";
 import { migrateCgcp1ToSqlite } from "../../packages/agent-commerce/prod/migrate.mjs";
 
 function tmpDb(name) {

@@ -76,7 +76,7 @@ function inspect(dbPath) {
 
 for (const hookName of ['beforeBegin','afterReplayInsertBeforeLifecycle','afterLifecycleUpdateBeforeCommit','beforeCommit']) {
   test(`crash fault-injection at ${hookName} => no partial committed state (atomic invariant holds)`, () => {
-    const { dbPath, exitCode } = runCrashScenario(hookName);
+    const { dbPath } = runCrashScenario(hookName);
     // process.exit(99) means hook fired (or exited 0 if hook not fired)
     const st = inspect(dbPath);
     const replayExists = !!st.replay;

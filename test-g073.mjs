@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { Worker } from 'node:worker_threads';
 import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { openSqliteStorage } from './packages/agent-commerce/prod/sqlite-storage.mjs';
 import { digestPayload, verifyEvidenceEnvelope } from './packages/agent-commerce/prod/v2-evidence.mjs';

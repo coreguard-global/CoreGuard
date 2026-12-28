@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { openSqliteStorage } from './packages/agent-commerce/prod/sqlite-storage.mjs';
@@ -143,8 +142,7 @@ test('concurrency: two workers same evidence => one ACCEPTED_AND_CONFIRMED, othe
   const dbPath = tmpDb(); seed(dbPath);
   const keys = makeKeys(); const env = makeEnv(keys.privateKey); const ver = verifyEvidenceEnvelope(env, ctx(keys));
   assert.equal(ver.status,'VERIFIED');
-  // write verifier result to temp json for workers
-  const tmp = path.join(path.dirname(dbPath),'ver.json');
+  // reconstruct verification in workers (branded symbol not serializable)
   // we cannot serialize branded symbol; instead workers reconstruct verification
   const envPath = path.join(path.dirname(dbPath),'env.json');
   const keysPath = path.join(path.dirname(dbPath),'keys.json');

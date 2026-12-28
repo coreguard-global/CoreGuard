@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-import { SQLITE_DDL, SQLITE_V2_DDL, SQLITE_V3_EVIDENCE_DDL, SQLITE_DDL_ALL, PROD_SCHEMA_VERSION, SCHEMA_VERSION_V1, SCHEMA_VERSION_V2, SCHEMA_VERSION_V3, SUPPORTED_SCHEMA_VERSIONS } from "./schema.mjs";
+import { SQLITE_V2_DDL, SQLITE_V3_EVIDENCE_DDL, SQLITE_DDL_ALL, PROD_SCHEMA_VERSION, SCHEMA_VERSION_V1, SCHEMA_VERSION_V2, SCHEMA_VERSION_V3, SUPPORTED_SCHEMA_VERSIONS } from "./schema.mjs";
 
 export function openSqliteStorage(path = ":memory:") {
   const db = new DatabaseSync(path);

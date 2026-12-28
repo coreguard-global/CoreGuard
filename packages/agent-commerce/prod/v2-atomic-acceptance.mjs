@@ -107,7 +107,7 @@ function verificationStatusForResult(code, verifiedEvidence) {
   if (code === 'INVALID_TRANSITION') return 'INVALID_TRANSITION';
   if (verifiedEvidence && isVerifiedEvidenceResult(verifiedEvidence) && verifiedEvidence.status === 'VERIFIED') return 'VERIFIED';
   // for invalid evidence result, prefer the verifier's own status when present
-  if (verifiedEvidence && typeof verifiedEvidence === 'object' && typeof verifiedEvidence.status === 'string') {
+  if (verifiedEvidence != null && typeof verifiedEvidence === 'object' && typeof verifiedEvidence.status === 'string') {
     const s = verifiedEvidence.status;
     const allowed = new Set(['VERIFIED','INVALID_SIGNATURE','DIGEST_MISMATCH','IDENTITY_MISMATCH','UNTRUSTED_KEY','REVOKED_KEY','REPLAYED_EVIDENCE','STALE_EVIDENCE','INVALID_OUTCOME','MISSING_REQUIRED_FIELD','UNSUPPORTED_CONTRACT','UNKNOWN','DUPLICATE_CONFLICT','DUPLICATE_REJECTED','INVALID_IDENTITY','INVALID_TRANSITION','BUSY_RETRYABLE','STORAGE_FAILURE','INTEGRITY_FAILURE']);
     if (allowed.has(s)) return s;
