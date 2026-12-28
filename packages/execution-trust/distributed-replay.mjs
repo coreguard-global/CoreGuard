@@ -15,7 +15,7 @@
 
 import { randomBytes } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { ExecutionTrustError } from "./crypto.mjs";
 import { acquireFileLock } from "./lock.mjs";
 
@@ -23,7 +23,12 @@ export const REPLAY_SHARD_PROTOCOL = "CG-ET/1:REPLAY-SHARD";
 
 function readShard(filePath) {
   if (!existsSync(filePath)) return { protocol: REPLAY_SHARD_PROTOCOL, version: 1, claims: [] };
-  const parsed = JSON.parse(readFileSync(filePath, "utf8"));
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(filePath, "utf8"));
+  } catch (error) {
+    throw new ExecutionTrustError("SHARD_CORRUPT", `cannot parse replay shard ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
   if (!parsed || parsed.protocol !== REPLAY_SHARD_PROTOCOL || !Array.isArray(parsed.claims)) {
     throw new ExecutionTrustError("SHARD_CORRUPT", `invalid replay shard: ${filePath}`);
   }
@@ -54,10 +59,14 @@ export class DistributedReplayFence {
     if (!Array.isArray(shardPaths) || shardPaths.length === 0) {
       throw new ExecutionTrustError("SHARDS_REQUIRED", "at least one shard path is required");
     }
-    if (new Set(shardPaths).size !== shardPaths.length) {
-      throw new ExecutionTrustError("SHARDS_DUPLICATE", "shard paths must be distinct");
+    if (shardPaths.some((path) => typeof path !== "string" || path.length === 0)) {
+      throw new ExecutionTrustError("SHARD_PATH_INVALID", "shard paths must be non-empty strings");
     }
-    this.shardPaths = [...shardPaths].sort();
+    const normalized = shardPaths.map((path) => resolve(path));
+    if (new Set(normalized).size !== normalized.length) {
+      throw new ExecutionTrustError("SHARDS_DUPLICATE", "shard paths must be distinct after normalization");
+    }
+    this.shardPaths = [...normalized].sort();
   }
 
   _lockPaths() {

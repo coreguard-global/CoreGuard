@@ -211,7 +211,7 @@ export function isUnknownRecord(record) {
   );
 }
 
-export function validateAuthorizationBinding(authorization, request, observation) {
+export function validateRequestBinding(authorization, request) {
   const errors = [];
   if (!authorization || authorization.kind !== "AUTHORIZATION") {
     errors.push({ code: "AUTHORIZATION_INVALID", message: "not an AUTHORIZATION record" });
@@ -219,16 +219,10 @@ export function validateAuthorizationBinding(authorization, request, observation
   if (!request || request.kind !== "EXECUTION_REQUEST") {
     errors.push({ code: "REQUEST_INVALID", message: "not an EXECUTION_REQUEST record" });
   }
-  if (!observation || (observation.kind !== "EXECUTION_OBSERVATION" && observation.kind !== "UNKNOWN_STATE")) {
-    errors.push({ code: "OBSERVATION_INVALID", message: "not an observation/unknown record" });
-  }
   if (errors.length > 0) return { ok: false, errors };
 
   if (request.authorizationDigest !== recordDigest(authorization)) {
     errors.push({ code: "AUTHORIZATION_DIGEST_MISMATCH", message: "request does not bind authorization digest" });
-  }
-  if (observation.requestDigest !== recordDigest(request)) {
-    errors.push({ code: "REQUEST_DIGEST_MISMATCH", message: "observation does not bind request digest" });
   }
   for (const [field, expected] of [
     ["intentId", authorization.intentId],
@@ -240,17 +234,34 @@ export function validateAuthorizationBinding(authorization, request, observation
       errors.push({ code: "REQUEST_BINDING_MISMATCH", message: `request.${field} does not match authorization` });
     }
   }
-  if (observation.intentId !== authorization.intentId) {
-    errors.push({ code: "OBSERVATION_INTENT_MISMATCH", message: "observation.intentId mismatch" });
-  }
-  if (observation.requestId !== request.requestId) {
-    errors.push({ code: "OBSERVATION_REQUEST_MISMATCH", message: "observation.requestId mismatch" });
-  }
   if (request.issuedAt > authorization.expiresAt) {
     errors.push({ code: "AUTHORIZATION_EXPIRED", message: "request was issued after authorization expiry" });
   }
   if (request.issuedAt < authorization.issuedAt) {
     errors.push({ code: "REQUEST_PRECEDES_AUTHORIZATION", message: "request predates authorization" });
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function validateAuthorizationBinding(authorization, request, observation) {
+  const requestResult = validateRequestBinding(authorization, request);
+  const errors = [...requestResult.errors];
+  if (!observation || (observation.kind !== "EXECUTION_OBSERVATION" && observation.kind !== "UNKNOWN_STATE")) {
+    errors.push({ code: "OBSERVATION_INVALID", message: "not an observation/unknown record" });
+    return { ok: false, errors };
+  }
+  if (!authorization || authorization.kind !== "AUTHORIZATION" || !request || request.kind !== "EXECUTION_REQUEST") {
+    return { ok: false, errors };
+  }
+
+  if (observation.requestDigest !== recordDigest(request)) {
+    errors.push({ code: "REQUEST_DIGEST_MISMATCH", message: "observation does not bind request digest" });
+  }
+  if (observation.intentId !== authorization.intentId) {
+    errors.push({ code: "OBSERVATION_INTENT_MISMATCH", message: "observation.intentId mismatch" });
+  }
+  if (observation.requestId !== request.requestId) {
+    errors.push({ code: "OBSERVATION_REQUEST_MISMATCH", message: "observation.requestId mismatch" });
   }
   if (observation.issuedAt < request.issuedAt) {
     errors.push({ code: "OBSERVATION_PRECEDES_REQUEST", message: "observation predates request" });

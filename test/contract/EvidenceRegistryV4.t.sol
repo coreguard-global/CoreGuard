@@ -49,6 +49,12 @@ contract Mock1271V4 is IERC1271 {
     }
 }
 
+contract Reverting1271V4 is IERC1271 {
+    function isValidSignature(bytes32, bytes calldata) external pure returns (bytes4) {
+        revert("erc1271 reverted");
+    }
+}
+
 contract EvidenceRegistryV4Test {
     Vm constant vm = Vm(address(0x7109709ECfa91a80626fF3989D68f67F5b1DD12D));
 
@@ -470,6 +476,87 @@ contract EvidenceRegistryV4Test {
             uint8(EvidenceRegistryV4.ProofResult.VALID),
             VERIFIER_V1,
             hex"deadbeef"
+        );
+    }
+
+    function testEIP1271RevertRejected() public {
+        Reverting1271V4 wallet = new Reverting1271V4();
+        bytes32 walletIntentId = keccak256("v4-intent-wallet-revert");
+        bytes memory dummy = _sign(
+            registry.commitIntentDigest(walletIntentId, INTENT_COMMITMENT, VALID_UNTIL, address(wallet)),
+            WALLET_KEY
+        );
+        vm.expectRevert(EvidenceRegistryV4.InvalidAuthority.selector);
+        registry.commitIntent(walletIntentId, INTENT_COMMITMENT, address(wallet), VALID_UNTIL, dummy);
+    }
+
+    function testMalformedSignatureLengthsRejected() public {
+        bytes32 digest = registry.commitIntentDigest(INTENT_ID, INTENT_COMMITMENT, VALID_UNTIL, alice);
+        bytes memory shortSig = abi.encodePacked(bytes32(uint256(1)), bytes32(uint256(2)));
+        vm.expectRevert(EvidenceRegistryV4.InvalidAuthority.selector);
+        registry.commitIntent(INTENT_ID, INTENT_COMMITMENT, alice, VALID_UNTIL, shortSig);
+
+        bytes memory longSig = abi.encodePacked(bytes32(uint256(1)), bytes32(uint256(2)), uint8(27), uint8(0));
+        vm.expectRevert(EvidenceRegistryV4.InvalidAuthority.selector);
+        registry.commitIntent(INTENT_ID, INTENT_COMMITMENT, alice, VALID_UNTIL, longSig);
+        require(digest != bytes32(0), "digest must be non-zero");
+    }
+
+    function testZeroSignerRejected() public {
+        bytes memory sig = _sign(
+            registry.commitIntentDigest(INTENT_ID, INTENT_COMMITMENT, VALID_UNTIL, address(0)),
+            ALICE_KEY
+        );
+        vm.expectRevert(EvidenceRegistryV4.InvalidSigner.selector);
+        registry.commitIntent(INTENT_ID, INTENT_COMMITMENT, address(0), VALID_UNTIL, sig);
+    }
+
+    function testAnchorUnknownIntentRejected() public {
+        bytes memory sig = _anchorSign(
+            registry,
+            PROOF_ID,
+            INTENT_ID,
+            RECEIPT_ID,
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV4.ProofResult.VALID),
+            VERIFIER_V1,
+            ALICE_KEY
+        );
+        vm.expectRevert(abi.encodeWithSelector(EvidenceRegistryV4.UnauthorizedIntention.selector, INTENT_ID));
+        registry.anchorProof{ value: FEE }(
+            PROOF_ID,
+            INTENT_ID,
+            RECEIPT_ID,
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV4.ProofResult.VALID),
+            VERIFIER_V1,
+            sig
+        );
+    }
+
+    function testCrossInstanceReplayRejected() public {
+        EvidenceRegistryV4 other = new EvidenceRegistryV4(treasury, FEE);
+        _commit(registry, INTENT_ID, INTENT_COMMITMENT, alice, VALID_UNTIL, ALICE_KEY);
+        _commit(other, INTENT_ID, INTENT_COMMITMENT, alice, VALID_UNTIL, ALICE_KEY);
+        bytes memory sig = _anchorSign(
+            registry,
+            PROOF_ID,
+            INTENT_ID,
+            RECEIPT_ID,
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV4.ProofResult.VALID),
+            VERIFIER_V1,
+            ALICE_KEY
+        );
+        vm.expectRevert(EvidenceRegistryV4.InvalidAuthority.selector);
+        other.anchorProof{ value: FEE }(
+            PROOF_ID,
+            INTENT_ID,
+            RECEIPT_ID,
+            PROOF_COMMITMENT,
+            uint8(EvidenceRegistryV4.ProofResult.VALID),
+            VERIFIER_V1,
+            sig
         );
     }
 }

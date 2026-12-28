@@ -14,6 +14,8 @@ const BUNDLE_PROTOCOL = "CG-ET/1:BUNDLE";
 const LOG_PROTOCOL = "CG-ET/1:EVIDENCE-LOG";
 const KEY_REGISTRY_PROTOCOL = "CG-ET/1:KEY-REGISTRY";
 const CHECKPOINT_SCHEMA = "coreguard.execution-trust.checkpoint/1";
+const RECORD_SCHEMA = "coreguard.execution-trust.record/1";
+const KEY_STATUSES = ["ACTIVE", "RETIRED", "REVOKED"];
 const OUTCOMES = ["SUCCESS", "FAILURE", "UNKNOWN", "CONTRADICTED"];
 const RESOLUTIONS = ["STILL_UNKNOWN", "CONFIRMED_SUCCESS", "CONFIRMED_FAILURE", "CONTRADICTED"];
 
@@ -53,6 +55,7 @@ function verifySignature(record, keys) {
   if (typeof signature.keyId !== "string" || typeof signature.value !== "string") return { ok: false, code: "SIGNATURE_MALFORMED" };
   const entry = keys.get(signature.keyId);
   if (!entry) return { ok: false, code: "KEY_UNKNOWN" };
+  if (!KEY_STATUSES.includes(entry.status ?? "ACTIVE")) return { ok: false, code: "KEY_STATUS_INVALID" };
   if (entry.status === "REVOKED") return { ok: false, code: "KEY_REVOKED" };
   if (!Number.isInteger(record.issuedAt) || record.issuedAt < 0) return { ok: false, code: "INVALID_ISSUED_AT" };
   if (entry.notBefore !== null && entry.notBefore !== undefined && record.issuedAt < entry.notBefore) return { ok: false, code: "KEY_NOT_YET_VALID" };
@@ -97,6 +100,9 @@ function verifyBundleStandalone(bundle) {
       errors.push({ code: "KEY_ENTRY_INVALID" });
       continue;
     }
+    if (!KEY_STATUSES.includes(entry.status ?? "ACTIVE")) {
+      errors.push({ code: "KEY_STATUS_INVALID" });
+    }
     if (keys.has(entry.keyId)) errors.push({ code: "DUPLICATE_KEY_ID" });
     keys.set(entry.keyId, entry);
   }
@@ -120,6 +126,7 @@ function verifyBundleStandalone(bundle) {
       chainOk = false;
       continue;
     }
+    if (record.schema !== RECORD_SCHEMA) push({ code: "RECORD_SCHEMA_INVALID", index: i });
     if (entry.seq !== i) { push({ code: "SEQUENCE_GAP", index: i }); chainOk = false; }
     if (entry.previousHash !== previousHash) { push({ code: "PREVIOUS_HASH_MISMATCH", index: i }); chainOk = false; }
     if (entry.entryHash !== entryHash(i, previousHash, record)) { push({ code: "ENTRY_HASH_MISMATCH", index: i }); chainOk = false; }
@@ -137,7 +144,7 @@ function verifyBundleStandalone(bundle) {
     }
     const digest = payloadDigest(record);
     if (record.kind === "AUTHORIZATION") {
-      if (!nonEmpty(record.authorizationId) || !nonEmpty(record.asset) || !nonEmpty(record.payee) || !nonEmpty(record.nonce)) push({ code: "FIELD_REQUIRED", index: i });
+      if (!nonEmpty(record.authorizationId) || !nonEmpty(record.asset) || !nonEmpty(record.payee) || !nonEmpty(record.nonce) || !nonEmpty(record.policyVersion)) push({ code: "FIELD_REQUIRED", index: i });
       if (!Number.isInteger(record.amount) || record.amount < 1) push({ code: "AMOUNT_INVALID", index: i });
       if (!Number.isInteger(record.expiresAt) || record.expiresAt < record.issuedAt) push({ code: "INVALID_WINDOW", index: i });
     } else if (record.kind === "EXECUTION_REQUEST") {
@@ -160,16 +167,25 @@ function verifyBundleStandalone(bundle) {
         if (record.issuedAt < request.record.issuedAt) push({ code: "OBSERVATION_PRECEDES_REQUEST", index: i });
         if (record.authorizationId !== request.record.authorizationId) push({ code: "OBSERVATION_AUTHORIZATION_MISMATCH", index: i });
       }
-      if (record.kind === "UNKNOWN_STATE" && record.outcome !== "UNKNOWN") push({ code: "UNKNOWN_MUST_STAY_UNKNOWN", index: i });
+      if (record.kind === "UNKNOWN_STATE") {
+        if (!nonEmpty(record.unknownId) || !nonEmpty(record.requestId) || !nonEmpty(record.authorizationId) || !nonEmpty(record.source)) push({ code: "FIELD_REQUIRED", index: i });
+        if (record.outcome !== "UNKNOWN") push({ code: "UNKNOWN_MUST_STAY_UNKNOWN", index: i });
+      }
       if (record.kind === "EXECUTION_OBSERVATION") {
+        if (!nonEmpty(record.observationId) || !nonEmpty(record.authorizationId)) push({ code: "FIELD_REQUIRED", index: i });
         if (!OUTCOMES.includes(record.outcome)) push({ code: "INVALID_OUTCOME", index: i });
         if ((record.outcome === "SUCCESS" || record.outcome === "FAILURE") && !nonEmpty(record.receiptId)) push({ code: "EVIDENCE_REQUIRED", index: i });
         if (!nonEmpty(record.source)) push({ code: "FIELD_REQUIRED", index: i });
       }
     } else if (record.kind === "RESOLUTION") {
+      if (!nonEmpty(record.resolutionId) || !nonEmpty(record.requestId) || !nonEmpty(record.reason)) push({ code: "FIELD_REQUIRED", index: i });
       const unknown = seen.get(record.unknownDigest);
       if (!unknown) push({ code: "MISSING_REFERENCE", index: i });
       else if (!(unknown.record.kind === "UNKNOWN_STATE" || (unknown.record.kind === "EXECUTION_OBSERVATION" && unknown.record.outcome === "UNKNOWN"))) push({ code: "RESOLUTION_NOT_UNKNOWN", index: i });
+      else {
+        if (record.intentId !== unknown.record.intentId) push({ code: "RESOLUTION_INTENT_MISMATCH", index: i });
+        if (record.requestId !== unknown.record.requestId) push({ code: "RESOLUTION_REQUEST_MISMATCH", index: i });
+      }
       if (!RESOLUTIONS.includes(record.state) || record.state === "STILL_UNKNOWN") push({ code: "RESOLUTION_STATE_INVALID", index: i });
       if (!Number.isInteger(record.quorum) || record.quorum < 1) push({ code: "QUORUM_INVALID", index: i });
       if (!Number.isInteger(record.evidenceCount) || !Number.isInteger(record.distinctSources) || record.distinctSources > record.evidenceCount) push({ code: "EVIDENCE_COUNT_INVALID", index: i });
@@ -182,9 +198,9 @@ function verifyBundleStandalone(bundle) {
   }
   checks.chain = chainOk;
   checks.signatures = signaturesOk;
-  checks.proofCarrying = !errors.some((e) => ["AUTHORIZATION_DIGEST_MISMATCH", "REQUEST_BINDING_MISMATCH", "OBSERVATION_INTENT_MISMATCH", "OBSERVATION_REQUEST_MISMATCH", "AUTHORIZATION_EXPIRED", "REQUEST_PRECEDES_AUTHORIZATION", "OBSERVATION_PRECEDES_REQUEST", "FIELD_REQUIRED", "FIELD_INVALID", "AMOUNT_INVALID", "INVALID_WINDOW", "EVIDENCE_REQUIRED", "MISSING_REFERENCE", "REFERENCE_WRONG_KIND"].includes(e.code));
+  checks.proofCarrying = !errors.some((e) => ["RECORD_SCHEMA_INVALID", "AUTHORIZATION_DIGEST_MISMATCH", "REQUEST_DIGEST_MISMATCH", "REQUEST_BINDING_MISMATCH", "OBSERVATION_INTENT_MISMATCH", "OBSERVATION_REQUEST_MISMATCH", "OBSERVATION_AUTHORIZATION_MISMATCH", "AUTHORIZATION_EXPIRED", "REQUEST_PRECEDES_AUTHORIZATION", "OBSERVATION_PRECEDES_REQUEST", "FIELD_REQUIRED", "FIELD_INVALID", "AMOUNT_INVALID", "INVALID_WINDOW", "EVIDENCE_REQUIRED", "MISSING_REFERENCE", "REFERENCE_WRONG_KIND"].includes(e.code));
   checks.replayResistance = !errors.some((e) => ["REPLAY_DUPLICATE", "IDEMPOTENCY_KEY_MISSING"].includes(e.code));
-  checks.unknownSemantics = !errors.some((e) => ["UNKNOWN_MUST_STAY_UNKNOWN", "RESOLUTION_STATE_INVALID", "RESOLUTION_NOT_UNKNOWN", "QUORUM_NOT_MET", "QUORUM_INVALID", "EVIDENCE_COUNT_INVALID"].includes(e.code));
+  checks.unknownSemantics = !errors.some((e) => ["UNKNOWN_MUST_STAY_UNKNOWN", "RESOLUTION_STATE_INVALID", "RESOLUTION_NOT_UNKNOWN", "RESOLUTION_INTENT_MISMATCH", "RESOLUTION_REQUEST_MISMATCH", "QUORUM_NOT_MET", "QUORUM_INVALID", "EVIDENCE_COUNT_INVALID"].includes(e.code));
 
   const checkpoint = bundle.checkpoint ?? null;
   if (!checkpoint) {

@@ -32,6 +32,7 @@ export {
   createObservation,
   createUnknownState,
   isUnknownRecord,
+  validateRequestBinding,
   validateAuthorizationBinding,
 } from "./records.mjs";
 

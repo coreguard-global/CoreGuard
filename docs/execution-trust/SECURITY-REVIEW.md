@@ -30,7 +30,12 @@ This review covers the new offline reference package `packages/execution-trust`,
 | Duplicate or conflicting resolution | Resolution must bind unknown digest; terminal state required; idempotency key prevents silent overwrite | resolution tests and bundle checks | Caller must not create a second key for the same unknown blindly |
 | Truncated or rolled-back log | Signed continuity checkpoint with count/head; bundle verification compares checkpoint | rollback and fork tests; benchmark `tamper_and_rollback` | Freshness requires external checkpoint pinning |
 | Torn write / crash residue | Atomic temp file + `fsync` + rename; recovery removes orphan temp files | crash recovery test and benchmark | File system durability depends on OS/drive honoring fsync |
-| Corrupted main log | Append and read refuse corrupt chain; recovery returns CORRUPT fail closed | corrupt log test | Manual forensic recovery is outside scope |
+| Corrupted main log | Append and read refuse corrupt chain; recovery returns CORRUPT fail closed | corrupt log test; adversarial append/recovery test | Manual forensic recovery is outside scope |
+| Signed request breaks authorization binding | Package verifier checks request-vs-authorization binding independently of observation presence; standalone verifier enforces the same binding, expiry and window rules | `test/execution-trust/adversarial.test.mjs` (signed amount/payee/expired request attacks) | Request signer trust still depends on key custody |
+| Signed resolution breaks unknown binding or quorum | Both verifiers require resolution fields, unknown intent/request match, and quorum counts; standalone verifier parity is tested | `test/execution-trust/adversarial.test.mjs` (resolution intent/request/quorum forgery) | Candidate source identity is an operational control |
+| Schema or key status downgrade | Both verifiers require the record schema and a valid key lifecycle status; malformed signatures and duplicate idempotency keys fail closed | `test/execution-trust/adversarial.test.mjs` (schema, key status, malformed signature, duplicate-key bundles) | Bundle key registry authenticity remains the verifier operator's pinning responsibility |
+| Lock silently downgrades when flock is required | `COREGUARD_REQUIRE_FLOCK=1` refuses directory fallback when the helper is missing; fallback still serializes concurrent writers when explicitly allowed | `test/execution-trust/adversarial.test.mjs` (missing-helper and fallback multi-process tests) | Operators must set `COREGUARD_REQUIRE_FLOCK=1` and monitor helper availability |
+| Shard path alias or corrupt shard accepted | Fence normalizes shard paths before duplicate rejection; corrupt shards fail with `SHARD_CORRUPT`; duplicate claims return `INCONSISTENT` | `test/execution-trust/adversarial.test.mjs` (alias, duplicate-claim, corrupt-shard tests) | Symlink aliases at OS level remain an operational filesystem concern |
 | Lock stealing / stale lock race | Persistent lock file held by POSIX `flock`; inode never unlinked; directory fallback uses owner token and same-inode stale recovery | same-inode flock test; six-worker multi-process test | On non-POSIX fallback, stale timeout policy must match operations |
 | Partial distributed claim | Shard fence accepts only when all shards written; divergence is `INCONSISTENT`; repair only for agreeing digest | divergence, repair and concurrent tests | Shards are local files, not a consensus network with Byzantine fault tolerance |
 | Key rotation abuse | Old key accepted only before retirement; revoked key always refused; key validity checked at `issuedAt` | key rotation and revocation tests | Revocation propagation and key registry distribution are operational |
@@ -50,6 +55,13 @@ This review covers the new offline reference package `packages/execution-trust`,
 8. Crash recovery removes orphan temp files and fails closed on corrupt logs.
 9. Distributed replay fence fails closed on divergence and concurrent conflicting claims.
 10. Foundry V4 fuzz/invariant tests cover guard, exact-fee and replay rules without deploying.
+11. Signed request, resolution, schema, key-status, malformed-signature and duplicate-key bundle attacks are rejected by both package and standalone verifiers.
+12. `COREGUARD_REQUIRE_FLOCK=1` cannot silently fall back to directory locking; explicit fallback still serializes concurrent processes.
+13. Distributed replay fence rejects aliased shard paths, duplicate shard claims and corrupt shards.
+
+## Adversarial pass (internal, pre-audit)
+
+An internal adversarial test pass on `test/execution-trust/adversarial.test.mjs` found and fixed: package verifier request-binding bypass when observation was absent, standalone verifier parity gaps (resolution bindings, record schema/fields, key status), `COREGUARD_REQUIRE_FLOCK=1` bypass on missing Python helper, and shard path alias acceptance. Additional tests cover malformed signatures, duplicate idempotency keys, invalid UNKNOWN quorum values, corrupt on-disk logs, oversized HTTP bodies and prototype-pollution payloads. These are internal tests, not an independent audit; the external audit is **NOT_PERFORMED**.
 
 ## Open security work before production
 
