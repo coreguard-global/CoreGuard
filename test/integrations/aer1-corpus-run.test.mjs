@@ -66,7 +66,7 @@ test("all judged families are replayed with expected-vs-observed evidence", () =
       ["anchor", 8, 8],
       ["anchored", 6, 6],
       ["schema-0.4", 21, 21],
-      ["schema-0.3/0.2", 33, 33],
+      ["schema-0.3/0.2", 37, 37],
       ["chain-vectors-v1", 7, 7],
       ["chain-vectors-v07", 28, 28],
       ["commitment-vectors", 8, 8],

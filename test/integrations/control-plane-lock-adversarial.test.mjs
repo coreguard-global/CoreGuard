@@ -1,4 +1,4 @@
-﻿import { test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, openSync, writeFileSync, closeSync, utimesSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";

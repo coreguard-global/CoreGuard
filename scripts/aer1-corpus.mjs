@@ -189,7 +189,9 @@ function runSchema03Records(dir) {
     const record = JSON.parse(text);
     const v = record.receipt_schema_version;
     if (v !== "0.3" && v !== "0.2") continue;
-    if (record.anchor !== undefined) continue; // anchored handled by runAnchoredRecords
+    // Only skip anchored records that the anchored runner explicitly evaluates.
+    const baseName = entry.path.split("/").pop();
+    if (record.anchor !== undefined && Object.prototype.hasOwnProperty.call(ANCHORED_EXPECTED, baseName)) continue;
     const expected = (entry.path.includes("/invalid/") || entry.path.includes("/invalid-profile/")) ? "invalid" : "verified";
     const parsed = parseAer1Record(record, { rawText: text });
     const observed = parsed.supportedVersion ? (parsed.verdict === "pass" ? "verified" : "invalid") : "not_checked";

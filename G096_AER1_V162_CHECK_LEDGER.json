@@ -1,0 +1,1482 @@
+{
+  "kit": "1.6.2",
+  "digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+  "total_vectors": 144,
+  "total_checks": 147,
+  "enumerated_checks": 147,
+  "pass": 147,
+  "fail": 0,
+  "not_checked": 0,
+  "rows": [
+    {
+      "check": 1,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 1,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 2,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 2,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 3,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 3,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 4,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 4,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 5,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 5,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 6,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 6,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 7,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 7,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 8,
+      "file": "base/anchor-vectors.json",
+      "family": "anchor-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 8,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 9,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 1,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 10,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 2,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 11,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 3,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 12,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 4,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 13,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 5,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 14,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 6,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 15,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 7,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 16,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 8,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 17,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 9,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 18,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 10,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 19,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 11,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 20,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 12,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 21,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 13,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 22,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 14,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 23,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 15,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 24,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 16,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 25,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 17,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 26,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 18,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 27,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 19,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 28,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 20,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 29,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 21,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 30,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 22,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 31,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 23,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 32,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 24,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 33,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 25,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 34,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 26,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 35,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 27,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 36,
+      "file": "base/chain-vectors-v07.json",
+      "family": "chain-vectors-v07",
+      "vector_count_in_file": 28,
+      "file_check_index": 28,
+      "checks_in_file": 28,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 37,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 1,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 38,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 2,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 39,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 3,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 40,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 4,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 41,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 5,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 42,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 6,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 43,
+      "file": "base/chain-vectors.json",
+      "family": "chain-vectors",
+      "vector_count_in_file": 7,
+      "file_check_index": 7,
+      "checks_in_file": 7,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 44,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 1,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 45,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 2,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 46,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 3,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 47,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 4,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 48,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 5,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 49,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 6,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 50,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 7,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 51,
+      "file": "base/commitment-vectors.json",
+      "family": "commitment-vectors",
+      "vector_count_in_file": 8,
+      "file_check_index": 8,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 52,
+      "file": "base/id-binding-vectors.json",
+      "family": "id-binding",
+      "vector_count_in_file": 6,
+      "file_check_index": 1,
+      "checks_in_file": 6,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 53,
+      "file": "base/id-binding-vectors.json",
+      "family": "id-binding",
+      "vector_count_in_file": 6,
+      "file_check_index": 2,
+      "checks_in_file": 6,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 54,
+      "file": "base/id-binding-vectors.json",
+      "family": "id-binding",
+      "vector_count_in_file": 6,
+      "file_check_index": 3,
+      "checks_in_file": 6,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 55,
+      "file": "base/id-binding-vectors.json",
+      "family": "id-binding",
+      "vector_count_in_file": 6,
+      "file_check_index": 4,
+      "checks_in_file": 6,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 56,
+      "file": "base/id-binding-vectors.json",
+      "family": "id-binding",
+      "vector_count_in_file": 6,
+      "file_check_index": 5,
+      "checks_in_file": 6,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 57,
+      "file": "base/id-binding-vectors.json",
+      "family": "id-binding",
+      "vector_count_in_file": 6,
+      "file_check_index": 6,
+      "checks_in_file": 6,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 58,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 1,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 59,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 2,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 60,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 3,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 61,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 4,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 62,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 5,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 63,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 6,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 64,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 7,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 65,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 8,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 66,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 9,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 67,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 10,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 68,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 11,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 69,
+      "file": "base/merkle-vectors.json",
+      "family": "merkle-vectors",
+      "vector_count_in_file": 9,
+      "file_check_index": 12,
+      "checks_in_file": 12,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 70,
+      "file": "base/test-vectors/anchored/anchored-bad-id-version.json",
+      "family": "anchored",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 71,
+      "file": "base/test-vectors/anchored/anchored-bad-leaf-hash.json",
+      "family": "anchored",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 72,
+      "file": "base/test-vectors/anchored/anchored-bad-timestamp.json",
+      "family": "anchored",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 73,
+      "file": "base/test-vectors/anchored/anchored-missing-proof.json",
+      "family": "anchored",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 74,
+      "file": "base/test-vectors/anchored/anchored-unresolvable-anchor.json",
+      "family": "anchored",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 75,
+      "file": "base/test-vectors/anchored/anchored-valid.json",
+      "family": "anchored",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 76,
+      "file": "base/test-vectors/invalid-profile/missing-inputs.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 77,
+      "file": "base/test-vectors/invalid/ax-base64-unpadded.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 78,
+      "file": "base/test-vectors/invalid/ax-feb29-1900.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 79,
+      "file": "base/test-vectors/invalid/ax-feb29-non-leap.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 80,
+      "file": "base/test-vectors/invalid/ax-tool-empty-scope.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 81,
+      "file": "base/test-vectors/invalid/bad-created-at.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 82,
+      "file": "base/test-vectors/invalid/bad-id.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 83,
+      "file": "base/test-vectors/invalid/bad-offset-range.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 84,
+      "file": "base/test-vectors/invalid/bad-provenance.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 85,
+      "file": "base/test-vectors/invalid/bad-verification-status.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 86,
+      "file": "base/test-vectors/invalid/base64-pad-bit.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 87,
+      "file": "base/test-vectors/invalid/base64-unpadded.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 88,
+      "file": "base/test-vectors/invalid/bytes-not-base64.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 89,
+      "file": "base/test-vectors/invalid/duplicate-member-name.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 90,
+      "file": "base/test-vectors/invalid/feb29-1900.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 91,
+      "file": "base/test-vectors/invalid/feb29-non-leap.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 92,
+      "file": "base/test-vectors/invalid/hash-bad-format.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 93,
+      "file": "base/test-vectors/invalid/hash-mismatch.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 94,
+      "file": "base/test-vectors/invalid/id-trailing-newline.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 95,
+      "file": "base/test-vectors/invalid/impossible-date.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 96,
+      "file": "base/test-vectors/invalid/input-hash-key-order-20.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 97,
+      "file": "base/test-vectors/invalid/input-hash-mismatch.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 98,
+      "file": "base/test-vectors/invalid/leap-second-created-at.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 99,
+      "file": "base/test-vectors/invalid/lowercase-timestamp.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 100,
+      "file": "base/test-vectors/invalid/missing-output-hash.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 101,
+      "file": "base/test-vectors/invalid/nil-uuid.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 102,
+      "file": "base/test-vectors/invalid/non-utf8-bytes.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 103,
+      "file": "base/test-vectors/invalid/payload-is-array.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 104,
+      "file": "base/test-vectors/invalid/provenance-control-char.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 105,
+      "file": "base/test-vectors/invalid/provenance-trailing-newline.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 106,
+      "file": "base/test-vectors/invalid/tampered-provenance.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 107,
+      "file": "base/test-vectors/invalid/timestamp-no-timezone.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 108,
+      "file": "base/test-vectors/invalid/tool-empty-name.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 109,
+      "file": "base/test-vectors/invalid/tool-not-object.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 110,
+      "file": "base/test-vectors/invalid/uppercase-id.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 111,
+      "file": "base/test-vectors/invalid/version-downgrade.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 112,
+      "file": "base/test-vectors/valid/bound-04.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 113,
+      "file": "base/test-vectors/valid/deep-nesting.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 114,
+      "file": "base/test-vectors/valid/edge-numbers.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 115,
+      "file": "base/test-vectors/valid/empty-members.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 116,
+      "file": "base/test-vectors/valid/feb29-leap.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 117,
+      "file": "base/test-vectors/valid/fraction-one-digit.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 118,
+      "file": "base/test-vectors/valid/input-hash-multikey-20.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 119,
+      "file": "base/test-vectors/valid/large-payload.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 120,
+      "file": "base/test-vectors/valid/legacy-02.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 121,
+      "file": "base/test-vectors/valid/legacy-03.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 122,
+      "file": "base/test-vectors/valid/legacy-real-2.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 123,
+      "file": "base/test-vectors/valid/maximum-offset-timestamp.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 124,
+      "file": "base/test-vectors/valid/metadata-hash-non-ascii-tool.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 125,
+      "file": "base/test-vectors/valid/optional-inner-provenance.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 126,
+      "file": "base/test-vectors/valid/optional-inner-version.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 127,
+      "file": "base/test-vectors/valid/optional-members-18.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 128,
+      "file": "base/test-vectors/valid/real-04.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 129,
+      "file": "base/test-vectors/valid/real-1-bare.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 130,
+      "file": "base/test-vectors/valid/receipt-01.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 131,
+      "file": "base/test-vectors/valid/receipt-02.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 132,
+      "file": "base/test-vectors/valid/receipt-03-live.json",
+      "family": "schema-0.3/0.2",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 133,
+      "file": "base/test-vectors/valid/typographic-unicode.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 134,
+      "file": "base/test-vectors/valid/uuid-v1-core.json",
+      "family": "schema-0.4",
+      "vector_count_in_file": 1,
+      "file_check_index": 1,
+      "checks_in_file": 1,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 135,
+      "file": "base/unicode-vectors.json",
+      "family": "unicode-vectors",
+      "vector_count_in_file": 5,
+      "file_check_index": 1,
+      "checks_in_file": 5,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 136,
+      "file": "base/unicode-vectors.json",
+      "family": "unicode-vectors",
+      "vector_count_in_file": 5,
+      "file_check_index": 2,
+      "checks_in_file": 5,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 137,
+      "file": "base/unicode-vectors.json",
+      "family": "unicode-vectors",
+      "vector_count_in_file": 5,
+      "file_check_index": 3,
+      "checks_in_file": 5,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 138,
+      "file": "base/unicode-vectors.json",
+      "family": "unicode-vectors",
+      "vector_count_in_file": 5,
+      "file_check_index": 4,
+      "checks_in_file": 5,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 139,
+      "file": "base/unicode-vectors.json",
+      "family": "unicode-vectors",
+      "vector_count_in_file": 5,
+      "file_check_index": 5,
+      "checks_in_file": 5,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 140,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 1,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 141,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 2,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 142,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 3,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 143,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 4,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 144,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 5,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 145,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 6,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 146,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 7,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    },
+    {
+      "check": 147,
+      "file": "workflow-merkle-seq-output-v1.json",
+      "family": "workflow-merkle-seq-output-v1",
+      "vector_count_in_file": 8,
+      "file_check_index": 8,
+      "checks_in_file": 8,
+      "status": "PASS",
+      "evidence": "aer1-corpus.mjs v1.6.2 run exit 0, ok=true"
+    }
+  ]
+}
