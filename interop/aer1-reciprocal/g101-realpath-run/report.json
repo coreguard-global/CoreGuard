@@ -1,0 +1,355 @@
+{
+  "package": "coreguard-aer1-reciprocal-test-package/1",
+  "generated_at": "2026-12-28T23:11:02.135Z",
+  "node": "v26.15.1",
+  "corpus": {
+    "dir": "test/fixtures/aer1-corpus-v1.6.2",
+    "ok": true,
+    "notEvaluatedVectors": 0,
+    "digest": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+    "expected": "sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d",
+    "evaluated_families": [
+      {
+        "family": "merkle",
+        "ok": true,
+        "rows": 9,
+        "problems": 0
+      },
+      {
+        "family": "unicode",
+        "ok": true,
+        "rows": 5,
+        "problems": 0
+      },
+      {
+        "family": "anchor",
+        "ok": true,
+        "rows": 8,
+        "problems": 0
+      },
+      {
+        "family": "anchored",
+        "ok": true,
+        "rows": 6,
+        "problems": 0
+      },
+      {
+        "family": "schema-0.4",
+        "ok": true,
+        "rows": 22,
+        "problems": 0
+      },
+      {
+        "family": "schema-0.3/0.2",
+        "ok": true,
+        "rows": 37,
+        "problems": 0
+      },
+      {
+        "family": "chain-vectors-v1",
+        "ok": true,
+        "rows": 7,
+        "problems": 0
+      },
+      {
+        "family": "chain-vectors-v07",
+        "ok": true,
+        "rows": 28,
+        "problems": 0
+      },
+      {
+        "family": "commitment-vectors",
+        "ok": true,
+        "rows": 8,
+        "problems": 0
+      },
+      {
+        "family": "workflow-merkle-seq-output-v1",
+        "ok": true,
+        "rows": 8,
+        "problems": 0
+      }
+    ],
+    "id_binding": {
+      "ok": true,
+      "rows": 6
+    }
+  },
+  "fixtures": {
+    "total": 20,
+    "pass": 20,
+    "fail": 0,
+    "cases": [
+      {
+        "name": "F01 allowed + confirmed execution evidence",
+        "ok": true,
+        "ms": 104,
+        "expected": {
+          "authorization": "ALLOW(modelled)",
+          "execution": "EXTERNAL_SUCCESS_CONFIRMED"
+        },
+        "actual": {
+          "code": "ACCEPTED_AND_CONFIRMED",
+          "outbox": "EXTERNAL_SUCCESS_CONFIRMED"
+        }
+      },
+      {
+        "name": "F02 allowed but not yet executed",
+        "ok": true,
+        "ms": 22,
+        "expected": {
+          "execution": "NOT_EXECUTED"
+        },
+        "actual": {
+          "outbox": "DISPATCH_PENDING",
+          "operation": "PENDING"
+        }
+      },
+      {
+        "name": "F03 review-required blocked pending review (real control-plane path)",
+        "ok": true,
+        "ms": 19,
+        "expected": {
+          "authorization": "BLOCKED_NEEDS_APPROVAL(APPROVAL_REQUIRED)",
+          "execution": "NOT_EXECUTED"
+        },
+        "actual": {
+          "allowed": false,
+          "reasons": [
+            "APPROVAL_REQUIRED"
+          ],
+          "executionCount": 0
+        },
+        "path": "real:control-plane.authorize"
+      },
+      {
+        "name": "F04 explicitly denied action (real control-plane path)",
+        "ok": true,
+        "ms": 8,
+        "expected": {
+          "authorization": "DENY(MERCHANT_DENIED)",
+          "execution": "NOT_EXECUTED"
+        },
+        "actual": {
+          "allowed": false,
+          "reasons": [
+            "MERCHANT_DENIED"
+          ],
+          "executionCount": 0
+        },
+        "path": "real:control-plane.authorize"
+      },
+      {
+        "name": "F05 held action with unresolved evidence (real decision path)",
+        "ok": true,
+        "ms": 0,
+        "expected": {
+          "authorization": "HOLD",
+          "captureAllowed": false,
+          "execution": "NOT_EXECUTED"
+        },
+        "actual": {
+          "decision": "HOLD",
+          "reason": "a record was presented and could not be resolved",
+          "captureAllowed": false,
+          "retry": true
+        },
+        "path": "real:decision.decidePayment"
+      },
+      {
+        "name": "F06 timeout after dispatch producing UNKNOWN",
+        "ok": true,
+        "ms": 31,
+        "expected": {
+          "execution": "DISPATCHED_UNKNOWN"
+        },
+        "actual": {
+          "outbox": "DISPATCHED_UNKNOWN"
+        }
+      },
+      {
+        "name": "F07 authoritative success reconciliation",
+        "ok": true,
+        "ms": 33,
+        "expected": {
+          "execution": "EXTERNAL_SUCCESS_CONFIRMED"
+        },
+        "actual": {
+          "code": "ACCEPTED_AND_CONFIRMED",
+          "outbox": "EXTERNAL_SUCCESS_CONFIRMED"
+        }
+      },
+      {
+        "name": "F08 authoritative failure reconciliation",
+        "ok": true,
+        "ms": 44,
+        "expected": {
+          "execution": "EXTERNAL_FAILURE_CONFIRMED"
+        },
+        "actual": {
+          "code": "ACCEPTED_AND_CONFIRMED",
+          "outbox": "EXTERNAL_FAILURE_CONFIRMED"
+        }
+      },
+      {
+        "name": "F09 tampered receipt bytes (AER-1 structural fail)",
+        "ok": true,
+        "ms": 0,
+        "expected": {
+          "aer1": "invalid/tampered"
+        },
+        "actual": {
+          "outcome": "VERIFICATION_FAILED",
+          "reason": "a structural check on the AER-1 artifact failed"
+        }
+      },
+      {
+        "name": "F10 invalid digest/hash (CG-EVIDENCE/1)",
+        "ok": true,
+        "ms": 0,
+        "expected": {
+          "verification": "INVALID_EVIDENCE"
+        },
+        "actual": {
+          "status": "DIGEST_MISMATCH",
+          "code": null
+        }
+      },
+      {
+        "name": "F11 hash mismatch (AER-1)",
+        "ok": true,
+        "ms": 1,
+        "expected": {
+          "aer1": "invalid"
+        },
+        "actual": {
+          "observed": "invalid",
+          "verdict": "fail"
+        }
+      },
+      {
+        "name": "F12 invalid provenance class",
+        "ok": true,
+        "ms": 1,
+        "expected": {
+          "aer1": "invalid"
+        },
+        "actual": {
+          "observed": "invalid",
+          "verdict": "fail"
+        }
+      },
+      {
+        "name": "F13 duplicate receipt identity (exact retry same digest)",
+        "ok": true,
+        "ms": 35,
+        "expected": {
+          "first": "ACCEPTED_AND_CONFIRMED",
+          "retry": "ALREADY_APPLIED"
+        },
+        "actual": {
+          "first": "ACCEPTED_AND_CONFIRMED",
+          "retry": "ALREADY_APPLIED"
+        }
+      },
+      {
+        "name": "F14 stale evidence",
+        "ok": true,
+        "ms": 0,
+        "expected": {
+          "verification": "REJECTED_STALE_OR_INVALID"
+        },
+        "actual": {
+          "status": "STALE_EVIDENCE",
+          "code": null
+        }
+      },
+      {
+        "name": "F15 replayed provider event (same event id + same digest)",
+        "ok": true,
+        "ms": 29,
+        "expected": {
+          "replay": "ALREADY_APPLIED"
+        },
+        "actual": {
+          "code": "ALREADY_APPLIED"
+        }
+      },
+      {
+        "name": "F16 conflicting evidence for same event identity",
+        "ok": true,
+        "ms": 29,
+        "expected": {
+          "first": "ACCEPTED_AND_CONFIRMED",
+          "conflict": "NOT_ACCEPTED"
+        },
+        "actual": {
+          "first": "ACCEPTED_AND_CONFIRMED",
+          "conflict": "DUPLICATE_CONFLICT"
+        }
+      },
+      {
+        "name": "F17 missing or unresolvable anchor",
+        "ok": true,
+        "ms": 0,
+        "expected": {
+          "anchor": "not verified / unresolvable"
+        },
+        "actual": {
+          "outcome": "absent",
+          "present": false,
+          "evaluated": false
+        }
+      },
+      {
+        "name": "F18 anchor not evaluated",
+        "ok": true,
+        "ms": 0,
+        "expected": {
+          "anchor": "not checked"
+        },
+        "actual": {
+          "outcome": "not checked",
+          "present": false,
+          "evaluated": false
+        }
+      },
+      {
+        "name": "F19 valid receipt with insufficient authorization evidence (real gate path)",
+        "ok": true,
+        "ms": 22,
+        "expected": {
+          "structural": "valid",
+          "authorization": "INSUFFICIENT->HOLD/BLOCK",
+          "execution": "NOT_CONFIRMED"
+        },
+        "actual": {
+          "receiptVerdict": "pass",
+          "gateDecision": "HOLD",
+          "captureAllowed": false,
+          "outbox": "DISPATCH_PENDING",
+          "operation": "PENDING"
+        },
+        "path": "real:parseAer1Record+decision.decidePayment(strict)+storage"
+      },
+      {
+        "name": "F20 valid authorization with no proof of completed execution (real control-plane+storage path)",
+        "ok": true,
+        "ms": 26,
+        "expected": {
+          "authorization": "ALLOW",
+          "execution": "NOT_EXECUTED/NOT_CONFIRMED",
+          "evidenceCount": 0
+        },
+        "actual": {
+          "authorizationAllowed": true,
+          "outbox": "DISPATCH_PENDING",
+          "operation": "PENDING",
+          "evidenceCount": 0
+        },
+        "path": "real:control-plane.authorize+storage"
+      }
+    ]
+  },
+  "ok": true
+}

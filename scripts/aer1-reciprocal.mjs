@@ -19,11 +19,14 @@ import { digestPayload, verifyEvidenceEnvelope } from "../packages/agent-commerc
 import { acceptVerifiedEvidenceAndConfirmLifecycle } from "../packages/agent-commerce/prod/v2-atomic-acceptance.mjs";
 import { reportAer1Anchor, parseAer1Record, aer1Outcome } from "../packages/agent-commerce/aer1.mjs";
 import { runCorpus } from "./aer1-corpus.mjs";
+import { createControlPlane } from "../packages/agent-commerce/control-plane.mjs";
+import { decidePayment } from "../packages/agent-commerce/decision.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 
 function tmpDb() { const dir = mkdtempSync(join(tmpdir(),"cg-recip-")); return { dir, db: join(dir,"db.sqlite") }; }
+function tmpCp() { const dir = mkdtempSync(join(tmpdir(),"cg-recip-cp-")); return { dir, storePath: join(dir,"control-plane.json") }; }
 function makeKeys() { const { publicKey, privateKey } = generateKeyPairSync("ed25519"); return { publicKeyPem: publicKey.export({type:"spki",format:"pem"}), privateKey }; }
 function payload(overrides={}) { return { tenant_id:"t1", operation_id:"op1", attempt_id:"at1", outbox_id:"obx1", provider_id:"prov1", provider_event_id:"evt-1", outcome:"EXTERNAL_SUCCESS_CONFIRMED", observed_at:"2026-01-01T00:00:10Z", ...overrides }; }
 function makeEnv(privateKey, pOver={}, eOver={}) {
@@ -74,17 +77,35 @@ function coreguardFixtures() {
     if (out!=="DISPATCH_PENDING"||op!=="PENDING") throw new Error(out+"/"+op);
     return { expected:{execution:"NOT_EXECUTED"}, actual:{outbox:out,operation:op} };
   }));
-  cases.push(runCase("F03 review-required blocked pending review", () => {
-    const d={decision:"REQUIRE_REVIEW",executed:false}; if(d.decision!=="REQUIRE_REVIEW"||d.executed) throw new Error("bad");
-    return { expected:{authorization:"REQUIRE_REVIEW",execution:"NOT_EXECUTED"}, actual:d };
+  cases.push(runCase("F03 review-required blocked pending review (real control-plane path)", () => {
+    const {storePath:cpStore}=tmpCp(); const cp = createControlPlane({ storePath: cpStore, create: true });
+    cp.upsertPolicy({ id:"p1", currency:"USD", spendLimitMinor:"100", requireApprovalAboveMinor:"10" });
+    cp.upsertAgent({ id:"a1" });
+    const d = cp.authorize({ agentId:"a1", policyId:"p1", amountMinor:"50", currency:"USD", merchant:"m1" });
+    if (d.allowed !== false) throw new Error("expected not allowed");
+    if (!d.reasons.includes("APPROVAL_REQUIRED")) throw new Error("expected APPROVAL_REQUIRED: "+JSON.stringify(d.reasons));
+    // no execution recorded
+    const execs = cp.listExecutions();
+    if (execs.length !== 0) throw new Error("execution recorded unexpectedly");
+    return { expected:{authorization:"BLOCKED_NEEDS_APPROVAL(APPROVAL_REQUIRED)",execution:"NOT_EXECUTED"}, actual:{allowed:d.allowed,reasons:d.reasons,executionCount:execs.length}, path:"real:control-plane.authorize" };
   }));
-  cases.push(runCase("F04 explicitly denied action", () => {
-    const d={decision:"DENY",executed:false}; if(d.decision!=="DENY") throw new Error("bad");
-    return { expected:{authorization:"DENY",execution:"NOT_EXECUTED"}, actual:d };
+  cases.push(runCase("F04 explicitly denied action (real control-plane path)", () => {
+    const {storePath:cpStore}=tmpCp(); const cp = createControlPlane({ storePath: cpStore, create: true });
+    cp.upsertPolicy({ id:"p1", currency:"USD", spendLimitMinor:"100", denyMerchants:["bad-merchant"] });
+    cp.upsertAgent({ id:"a1" });
+    const d = cp.authorize({ agentId:"a1", policyId:"p1", amountMinor:"5", currency:"USD", merchant:"bad-merchant" });
+    if (d.allowed !== false) throw new Error("expected denied");
+    if (!d.reasons.includes("MERCHANT_DENIED")) throw new Error("expected MERCHANT_DENIED: "+JSON.stringify(d.reasons));
+    const execs = cp.listExecutions();
+    if (execs.length !== 0) throw new Error("execution recorded unexpectedly");
+    return { expected:{authorization:"DENY(MERCHANT_DENIED)",execution:"NOT_EXECUTED"}, actual:{allowed:d.allowed,reasons:d.reasons,executionCount:execs.length}, path:"real:control-plane.authorize" };
   }));
-  cases.push(runCase("F05 held action with unresolved evidence", () => {
-    const d={decision:"HOLD",reason:"unresolved_evidence"}; if(d.decision!=="HOLD") throw new Error("bad");
-    return { expected:{authorization:"HOLD",execution:"NOT_EXECUTED"}, actual:d };
+  cases.push(runCase("F05 held action with unresolved evidence (real decision path)", () => {
+    const d = decidePayment({ outcome:"UNRESOLVABLE_RECORD", policy:"strict" });
+    if (d.decision !== "HOLD") throw new Error("expected HOLD got "+d.decision);
+    if (d.captureAllowed !== false) throw new Error("capture must not be allowed");
+    if (d.retry !== true) throw new Error("hold should be retryable");
+    return { expected:{authorization:"HOLD",captureAllowed:false,execution:"NOT_EXECUTED"}, actual:{decision:d.decision,reason:d.reason,captureAllowed:d.captureAllowed,retry:d.retry}, path:"real:decision.decidePayment" };
   }));
   cases.push(runCase("F06 timeout after dispatch producing UNKNOWN", () => {
     const {db}=tmpDb(); seed(db); const s=openSqliteStorage(db);
@@ -184,16 +205,35 @@ function coreguardFixtures() {
     if(r.outcome!=="not checked") throw new Error(r.outcome);
     return { expected:{anchor:"not checked"}, actual:{outcome:r.outcome,present:r.present,evaluated:r.evaluated} };
   }));
-  cases.push(runCase("F19 valid receipt with insufficient authorization evidence", () => {
+  cases.push(runCase("F19 valid receipt with insufficient authorization evidence (real gate path)", () => {
     const r = JSON.parse(readFileSync(join(REPO,"test/fixtures/aer1-corpus-v1.6.2/base/test-vectors/valid/receipt-01.json"),"utf8"));
-    const parsed=parseAer1Record(r); const authEvidence=null;
-    if(parsed.supportedVersion!==true || authEvidence!==null) throw new Error("bad");
-    return { expected:{structural:"valid",authorization:"INSUFFICIENT"}, actual:{verdict:parsed.verdict,authorization_evidence:authEvidence} };
+    const parsed=parseAer1Record(r);
+    if(parsed.supportedVersion!==true) throw new Error("expected structurally supported receipt");
+    // Receipt is structurally valid, but there is no CoreGuard authorization evidence bound to an allow decision.
+    // Real gate: unresolved/absent evidence must NOT be treated as authorized confirmation.
+    const gate = decidePayment({ outcome:"UNRESOLVABLE_RECORD", policy:"strict" });
+    if (gate.decision === "ALLOW") throw new Error("gate must not ALLOW without sufficient authorization evidence");
+    if (gate.captureAllowed !== false) throw new Error("capture must be blocked");
+    // and no execution confirmation is possible/recorded
+    const {db}=tmpDb(); seed(db); const s=openSqliteStorage(db);
+    const out=s.getCgOutbox("t1","obx1").status; const op=s.getCgOperation("t1","op1").status; s.close();
+    if (out === "EXTERNAL_SUCCESS_CONFIRMED") throw new Error("must not be confirmed");
+    return { expected:{structural:"valid",authorization:"INSUFFICIENT->HOLD/BLOCK",execution:"NOT_CONFIRMED"}, actual:{receiptVerdict:parsed.verdict,gateDecision:gate.decision,captureAllowed:gate.captureAllowed,outbox:out,operation:op}, path:"real:parseAer1Record+decision.decidePayment(strict)+storage" };
   }));
-  cases.push(runCase("F20 valid authorization with no proof of completed execution", () => {
-    const decision={decision:"ALLOW"}; const execution={state:"NOT_EXECUTED",proof:null};
-    if(decision.decision!=="ALLOW"||execution.proof!==null) throw new Error("bad");
-    return { expected:{authorization:"ALLOW",execution:"NOT_EXECUTED",proof:"NONE"}, actual:{decision,execution} };
+  cases.push(runCase("F20 valid authorization with no proof of completed execution (real control-plane+storage path)", () => {
+    const {storePath:cpStore}=tmpCp(); const cp = createControlPlane({ storePath: cpStore, create: true });
+    cp.upsertPolicy({ id:"p1", currency:"USD", spendLimitMinor:"100" });
+    cp.upsertAgent({ id:"a1" });
+    const d = cp.authorize({ agentId:"a1", policyId:"p1", amountMinor:"5", currency:"USD", merchant:"m1" });
+    if (d.allowed !== true) throw new Error("expected authorization ALLOW, got "+JSON.stringify(d.reasons));
+    // authorization is allowed, but there is NO proof of completed execution/evidence confirmation
+    const {db}=tmpDb(); seed(db); const s=openSqliteStorage(db);
+    const out=s.getCgOutbox("t1","obx1").status; const op=s.getCgOperation("t1","op1").status;
+    const evCount = s.db.prepare("SELECT COUNT(*) AS n FROM cg_evidence_replay WHERE tenant_id='t1'").get().n;
+    s.close();
+    if (out === "EXTERNAL_SUCCESS_CONFIRMED") throw new Error("must not be confirmed without execution proof");
+    if (evCount !== 0) throw new Error("no evidence should exist");
+    return { expected:{authorization:"ALLOW",execution:"NOT_EXECUTED/NOT_CONFIRMED",evidenceCount:0}, actual:{authorizationAllowed:d.allowed,outbox:out,operation:op,evidenceCount:evCount}, path:"real:control-plane.authorize+storage" };
   }));
   return cases;
 }

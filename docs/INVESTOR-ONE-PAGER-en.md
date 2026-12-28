@@ -7,7 +7,7 @@ A verifiable execution-truth layer: intent → policy → execution → a receip
 ## Measured state (2026-12-28T18:25:06Z)
 
 - **3105** passing tests, pinned in `docs/state-snapshot.json`.
-- **2574** files in the boundary audit, **0** violations.
+- **2581** files in the boundary audit, **0** violations.
 - Docs contract: **156 / 91 / 45**.
 - Release gate: **GATE_PASS** (18/18 legs).
 - Claims: **21/35** verified; the rest are honestly UNKNOWN/RESEARCH/GATED/NOT_PERFORMED.

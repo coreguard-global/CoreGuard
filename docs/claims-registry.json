@@ -69,7 +69,7 @@
       "recheck": "npm run boundary:audit",
       "external": false,
       "derived": {
-        "filesScanned": 2574,
+        "filesScanned": 2581,
         "violations": 0
       },
       "deriveError": null,
