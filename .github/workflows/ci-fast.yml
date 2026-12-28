@@ -32,11 +32,39 @@ jobs:
           node-version: 22
           install: "true"
       - name: Numbers, state and Trust Center are single-sourced
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          npm run docs:numbers:check
-          npm run state:check
-          npm run trust:check
+          # pull_request: state/numbers/trust snapshot is committed to the PR HEAD
+          # tree. GitHub's default pull_request checkout is the synthetic merge ref
+          # (PR head merged into main), which can differ when main advances, causing
+          # false state:check drift. Evaluate these snapshot checks against the exact
+          # PR HEAD commit. For PRs (same-repo and fork), resolve the base-repo pull
+          # ref and verify it matches the event head SHA; fail closed on mismatch.
+          # Other events run on the normal checkout.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if [ -z "${PR_HEAD_SHA:-}" ] || [ -z "${PR_NUMBER:-}" ]; then
+              echo "STATE-CHECK: missing pull_request head SHA or number (fail closed)" >&2
+              exit 1
+            fi
+            git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+            fetched="$(git rev-parse FETCH_HEAD)"
+            if [ "$fetched" != "$PR_HEAD_SHA" ]; then
+              echo "STATE-CHECK: PR head ref mismatch (expected $PR_HEAD_SHA, got $fetched) (fail closed)" >&2
+              exit 1
+            fi
+            tmp="$(mktemp -d -t coreguard-pr-head-XXXXXX)"
+            cleanup() { git worktree remove --force "$tmp" 2>/dev/null || true; rm -rf "$tmp" 2>/dev/null || true; }
+            trap cleanup EXIT
+            git worktree add --detach "$tmp" "$PR_HEAD_SHA"
+            (cd "$tmp" && npm ci --ignore-scripts && npm run docs:numbers:check && npm run state:check && npm run trust:check)
+          else
+            npm run docs:numbers:check
+            npm run state:check
+            npm run trust:check
+          fi
       - name: CI contracts (workflow shape, guards, action pins, map, security)
         run: node --test --test-concurrency=1 test/ci/workflow-yaml-contract.test.js test/ci/ci-contract.test.js test/ci/action-pins.test.js test/ci/ci-map.test.js test/ci/dependabot-contract.test.js test/ci/security-workflows-contract.test.js
       - name: Docs-node contract (every documented command)
