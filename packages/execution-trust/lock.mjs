@@ -178,6 +178,7 @@ async function acquireDirectoryLock(lockPath, { timeoutMs = 10_000, staleMs = 30
  */
 export async function acquireFileLock(lockPath, { timeoutMs = 10_000, staleMs = 30_000 } = {}) {
   mkdirSync(dirname(lockPath), { recursive: true });
+  const requireFlock = process.env.COREGUARD_REQUIRE_FLOCK === "1";
   if (process.platform !== "win32") {
     let lastError = null;
     for (const python of resolvePythonCandidates()) {
@@ -191,13 +192,18 @@ export async function acquireFileLock(lockPath, { timeoutMs = 10_000, staleMs = 
           throw new ExecutionTrustError("LOCK_TIMEOUT", `could not acquire flock within ${timeoutMs}ms`);
         }
         // A helper that started but exited early may mean fcntl is unavailable;
-        // fall through to the atomic directory lock on this machine.
+        // fall through to the atomic directory lock unless flock is required.
         break;
       }
     }
-    if (lastError && lastError.code !== "ENOENT" && process.env.COREGUARD_REQUIRE_FLOCK === "1") {
-      throw new ExecutionTrustError("FLOCK_REQUIRED", lastError.message);
+    if (requireFlock) {
+      throw new ExecutionTrustError(
+        "FLOCK_REQUIRED",
+        lastError ? lastError.message : "flock helper unavailable and COREGUARD_REQUIRE_FLOCK=1"
+      );
     }
+  } else if (requireFlock) {
+    throw new ExecutionTrustError("FLOCK_REQUIRED", "flock is not available on this platform");
   }
   return acquireDirectoryLock(lockPath, { timeoutMs, staleMs });
 }

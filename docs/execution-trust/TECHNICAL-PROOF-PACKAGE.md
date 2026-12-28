@@ -7,6 +7,7 @@ This package is the reproducible technical evidence for the Execution Trust refe
 | Artifact | Location | What it proves |
 |---|---|---|
 | Execution Trust package and tests | `packages/execution-trust`, `test/execution-trust` | Guards, fees/replay-adjacent invariants for the trust layer, UNKNOWN handling, recovery, signatures, replay fence, API and product packaging |
+| Adversarial verification tests | `test/execution-trust/adversarial.test.mjs` | Signed request/resolution/schema/key-status attacks, malformed signatures, duplicate keys, required-flock fail-closed, fallback concurrency, shard alias/corruption, invalid UNKNOWN quorum, corrupt log and HTTP abuse |
 | EvidenceRegistryV4 fuzz/invariant tests | `test/contract/EvidenceRegistryV4.invariant.t.sol` | Guards, exact fees and replay resistance on V4, source only |
 | Risk benchmark | `benchmarks/execution-risk/run.mjs` and `results.json` | Deterministic outcomes for replay, stale authorization, UNKNOWN, crash recovery and tamper/rollback |
 | Pilot runner | `scripts/execution-trust-pilot.mjs` | Offline acceptance run over one payment-assurance scenario |

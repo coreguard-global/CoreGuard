@@ -16,10 +16,11 @@ import {
 import { GENESIS_HASH, verifyEvidenceChain } from "./atomic-log.mjs";
 import {
   OBSERVATION_OUTCOMES,
+  RECORD_SCHEMA,
   RESOLUTION_STATES,
   isUnknownRecord,
   recordDigest,
-  validateAuthorizationBinding,
+  validateRequestBinding,
 } from "./records.mjs";
 
 export const BUNDLE_PROTOCOL = "CG-ET/1:BUNDLE";
@@ -87,6 +88,9 @@ export function verifyContinuity(entries, { checkpoint = null, keyRegistry = nul
 }
 
 function checkRecordShape(record, index, errors) {
+  if (record.schema !== RECORD_SCHEMA) {
+    errors.push({ code: "RECORD_SCHEMA_INVALID", index, message: `record schema must be ${RECORD_SCHEMA}` });
+  }
   const requireString = (field) => {
     if (typeof record[field] !== "string" || record[field].length === 0) {
       errors.push({ code: "FIELD_REQUIRED", index, field, message: `${field} required` });
@@ -197,10 +201,10 @@ export function verifyBundle(bundle) {
   let replayOk = true;
   const addError = (entry) => {
     errors.push(entry);
-    if (["AUTHORIZATION_DIGEST_MISMATCH", "REQUEST_DIGEST_MISMATCH", "REQUEST_BINDING_MISMATCH", "OBSERVATION_INTENT_MISMATCH", "OBSERVATION_REQUEST_MISMATCH", "AUTHORIZATION_EXPIRED", "REQUEST_PRECEDES_AUTHORIZATION", "OBSERVATION_PRECEDES_REQUEST", "FIELD_REQUIRED", "FIELD_INVALID", "AMOUNT_INVALID", "INVALID_WINDOW", "EVIDENCE_REQUIRED", "MISSING_REFERENCE", "REFERENCE_WRONG_KIND"].includes(entry.code)) {
+    if (["RECORD_SCHEMA_INVALID", "AUTHORIZATION_DIGEST_MISMATCH", "REQUEST_DIGEST_MISMATCH", "REQUEST_BINDING_MISMATCH", "OBSERVATION_INTENT_MISMATCH", "OBSERVATION_REQUEST_MISMATCH", "OBSERVATION_AUTHORIZATION_MISMATCH", "AUTHORIZATION_EXPIRED", "REQUEST_PRECEDES_AUTHORIZATION", "OBSERVATION_PRECEDES_REQUEST", "FIELD_REQUIRED", "FIELD_INVALID", "AMOUNT_INVALID", "INVALID_WINDOW", "EVIDENCE_REQUIRED", "MISSING_REFERENCE", "REFERENCE_WRONG_KIND"].includes(entry.code)) {
       proofCarryingOk = false;
     }
-    if (["UNKNOWN_MUST_STAY_UNKNOWN", "RESOLUTION_STATE_INVALID", "RESOLUTION_NOT_UNKNOWN", "QUORUM_NOT_MET", "QUORUM_INVALID", "EVIDENCE_COUNT_INVALID"].includes(entry.code)) {
+    if (["UNKNOWN_MUST_STAY_UNKNOWN", "RESOLUTION_STATE_INVALID", "RESOLUTION_NOT_UNKNOWN", "RESOLUTION_INTENT_MISMATCH", "RESOLUTION_REQUEST_MISMATCH", "QUORUM_NOT_MET", "QUORUM_INVALID", "EVIDENCE_COUNT_INVALID"].includes(entry.code)) {
       unknownOk = false;
     }
     if (["REPLAY_DUPLICATE", "IDEMPOTENCY_KEY_MISSING"].includes(entry.code)) replayOk = false;
@@ -224,10 +228,8 @@ export function verifyBundle(bundle) {
       } else if (auth.record.kind !== "AUTHORIZATION") {
         addError({ code: "REFERENCE_WRONG_KIND", index, expected: "AUTHORIZATION" });
       } else {
-        const binding = validateAuthorizationBinding(auth.record, record, null);
-        for (const e of binding.errors) {
-          if (e.code !== "OBSERVATION_INVALID" && e.code !== "AUTHORIZATION_INVALID") addError({ ...e, index });
-        }
+        const binding = validateRequestBinding(auth.record, record);
+        for (const e of binding.errors) addError({ ...e, index });
       }
     } else if (record.kind === "EXECUTION_OBSERVATION" || record.kind === "UNKNOWN_STATE") {
       const request = seen.get(record.requestDigest);
