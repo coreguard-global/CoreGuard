@@ -169,10 +169,11 @@ const cases = [
   },
   { id: "A11", title: "Preparer identity differs from receiver-held expected preparer", evidence: baseEvidence({ preparer_id: "preparer-99" }), expected: hold("PREPARER_MISMATCH") },
   { id: "A11b", title: "Preparation authority record names a different preparer", evidence: baseEvidence({ preparation_authority: prepAuthority({ preparer_id: "preparer-99" }) }), expected: hold("PREPARER_MISMATCH") },
+  { id: "A12", title: "Evidence older than the receiver-held maximum evidence age", evidence: baseEvidence({ issued_at: EVALUATION_TIME - 100000 }), expected: hold("EVIDENCE_STALE") },
 ];
 
 const bundle = {
-  schema: "coreguard.vf-model-a.bundle/3",
+  schema: "coreguard.vf-model-a.bundle/4",
   suiteId: "CG-VF-MODEL-A",
   title: "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
   synthetic: true,
@@ -182,12 +183,10 @@ const bundle = {
     hashing: "SHA-256 over canonical UTF-8 bytes",
   },
   publicContext: {
-    evaluationClock: "SYNTHETIC_FIXED",
-    evaluationTime: EVALUATION_TIME,
-    maxEvidenceAgeSeconds: 120,
+    evaluationClock: "RECEIVER_SUPPLIED",
     currencyMetadataVersion: "1",
     currencies: { USD: { exponent: 2 } },
-    note: "Evaluation time is a fixed synthetic clock for this fixture (not a wall clock or distributed freshness guarantee). Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
+    note: "Evaluation time and maximum evidence age are NOT in this bundle. The verifier reads them from receiverClock in receiver-expectations.json, which is the receiver-held side. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle.",
   },
   cases,
   boundary: {
@@ -203,8 +202,13 @@ const bundle = {
 // Simulation boundary: both files ship in one synthetic package; separation proves the verifier
 // binds to receiver-held values, not that a real external party held them (NOT_PROVEN).
 const receiverExpectations = {
-  schema: "coreguard.vf-model-a.receiver-expectations/2",
+  schema: "coreguard.vf-model-a.receiver-expectations/3",
   fixtureRole: "receiver-held independent expectations (simulated separation within one synthetic package)",
+  receiverClock: {
+    source: "receiver:configured-clock:synthetic-fixed",
+    evaluationTime: EVALUATION_TIME,
+    maxEvidenceAgeSeconds: 120,
+  },
   expected: {
     request_id: "REQ-MA-001",
     revision: 3,

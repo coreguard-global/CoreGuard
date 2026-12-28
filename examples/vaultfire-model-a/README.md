@@ -2,14 +2,14 @@
 
 **Status:** CoreGuard-side synthetic/offline evaluation package. **PROPOSED — NOT JOINTLY APPROVED.** Not a Vaultfire integration, not a joint specification, not production.
 
-Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11 hardening addendum).
+Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 hardening addenda).
 
 ## Files and trust boundaries
 
 | File | Role |
 |---|---|
-| `bundle.json` | Submitted evidence cases (27 synthetic cases, A01–A11b incl. variants) |
-| `receiver-expectations.json` | **Receiver-held** expectations (including the expected prepared-artifact digest and authorized preparer identity), accepted authority sources, expected authority sequences, consumed replay digests — separate fixture, simulated independence (see Limitations) |
+| `bundle.json` | Submitted evidence cases (28 synthetic cases, A01–A12 incl. variants) |
+| `receiver-expectations.json` | **Receiver-held** expectations: expected request values, expected prepared-artifact digest and authorized preparer identity, accepted authority sources, expected authority sequences, consumed replay digests, and the receiver clock (`receiverClock`: `evaluationTime`, `maxEvidenceAgeSeconds`) — separate fixture, simulated independence (see Limitations) |
 | `jcs-vectors.json` | Hand-specified canonicalization conformance vectors (restricted profile) |
 | `verify.mjs` / `verify.py` | Independent JS/Python verifiers (strict parser + restricted canonicalizer) |
 | `downstream-consumer.mjs` / `downstream_consumer.py` | Synthetic downstream consumer proving a `REVIEW_ONLY` receipt can never authorize payment/escrow/settlement/delivery |
@@ -22,18 +22,20 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11 hardeni
 - Fractions, exponents, `-0`, and integers outside ±9007199254740991 are **rejected** (`UNSUPPORTED_NUMBER` / `UNSAFE_INTEGER`).
 - Object keys sorted by UTF-16 code units (RFC 8785 rule); string escaping follows ECMAScript JSON semantics; lone surrogates rejected.
 - Strict JSON parsing rejects duplicate keys, invalid UTF-8, invalid Unicode escapes, and trailing data — in both verifiers.
+- Object keys `__proto__`, `constructor`, and `prototype` are rejected anywhere in JSON input (`FORBIDDEN_KEY`) in both verifiers.
 
-## Run (JavaScript)
+## Run (JavaScript and Python)
 
-```bash
-node examples/vaultfire-model-a/verify.mjs
-```
-
-## Run (Python)
+An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. Compute the SHA-256 of `manifest.json` in this directory and pass it:
 
 ```bash
-python examples/vaultfire-model-a/verify.py
+node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 <sha256:value>
+python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 <sha256:value>
 ```
+
+The pin's trust anchor must come from **outside** the package (for example the evaluated commit or the review brief that carries the value). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification.
+
+`--unpinned-synthetic` is the only unpinned path. It is an explicit local-demo opt-in, prints that the external pin is NOT enforced, and must never be described as verification. `--evaluation-mode` keeps the pin mandatory. Both verifiers accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python).
 
 ## Rebuild fixture + manifest
 
@@ -41,21 +43,25 @@ python examples/vaultfire-model-a/verify.py
 node examples/vaultfire-model-a/build.mjs
 ```
 
-With an **external** manifest pin (recommended for independent comparison): compute the SHA-256 of `manifest.json` in this directory and pass it via `--require-manifest-pin --expected-manifest-sha256 <sha256:value>`. The `--evaluation-mode` flag requires that external pin. A pin computed from this same directory is self-referential and is **not** independent verification — the trust anchor must come from outside the package (e.g. the evaluated commit). Both verifiers also accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python).
-
 ## Cases
 
-27 cases: A01 (`REVIEW_ONLY`) plus HOLD variants — A02, A03a, A03b, A04, A05, A05b (self-consistent altered artifact differs from the receiver-held expected digest), A06a–A06k (incl. source substitution, sequence rollback, positive-but-wrong sequence), A07 (structured replay digest), A07b (delimiter-stuffed id is a distinct key, `REVIEW_ONLY`), A08, A08b (stale authority), A09/A09b (financial-authority claims, incl. relabeled receipt — both `NO_FINANCIAL_AUTHORITY`), A10 (missing handoff id), A11 (evidence preparer differs from receiver-held expected preparer), A11b (preparation authority record names a different preparer).
+28 cases: A01 (`REVIEW_ONLY`) plus HOLD variants — A02, A03a, A03b, A04, A05, A05b (self-consistent altered artifact differs from the receiver-held expected digest), A06a–A06k (incl. source substitution, sequence rollback, positive-but-wrong sequence), A07 (structured replay digest), A07b (delimiter-stuffed id is a distinct key, `REVIEW_ONLY`), A08, A08b (stale authority), A09/A09b (financial-authority claims, incl. relabeled receipt — both `NO_FINANCIAL_AUTHORITY`), A10 (missing handoff id), A11 (evidence preparer differs from receiver-held expected preparer), A11b (preparation authority record names a different preparer), A12 (evidence older than the receiver-held maximum evidence age → `HOLD/EVIDENCE_STALE`).
 
-The evaluation clock is synthetic and fixed (`publicContext.evaluationClock = SYNTHETIC_FIXED`, `evaluationTime = 1766188805`). It is not a wall clock or a distributed freshness guarantee.
+## Receiver-held clock and freshness
+
+`evaluationTime` and `maxEvidenceAgeSeconds` are **receiver-held**: they live in `receiverClock` in `receiver-expectations.json` (schema `coreguard.vf-model-a.receiver-expectations/3`; bundle schema `coreguard.vf-model-a.bundle/4`). The verifier never reads them from `bundle.json`; values placed in the bundle have no effect. A missing, non-integer, or non-positive receiver clock fails closed with `RECEIVER_CLOCK_INVALID`.
+
+The fixture receiver clock is fixed synthetic time (`source: receiver:configured-clock:synthetic-fixed`, `evaluationTime = 1766188805`, `maxEvidenceAgeSeconds = 120`). It is not a wall clock or a distributed freshness guarantee.
 
 ## Limitations (explicit statuses)
 
-- **TEST_EXECUTED:** restricted-profile canonicalization vectors (7) pass in JS and Python; strict-parser rejections tested.
+- **TEST_EXECUTED:** restricted-profile canonicalization vectors (7) pass in JS and Python; strict-parser rejections tested (duplicate keys, invalid UTF-8/BOM, bad escapes, trailing data, unsafe integers, non-ASCII digits, prototype-related keys).
 - **NOT_VERIFIED:** full RFC 8785 conformance (fractions/exponents intentionally rejected by profile).
-- **TEST_EXECUTED:** receiver-held expected artifact digest and authorized preparer identity bind the prepared artifact and preparer; mismatches fail closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` / `PREPARER_MISMATCH` (A05b, A11, A11b).
+- **TEST_EXECUTED:** receiver-held expected artifact digest, authorized preparer identity, and receiver clock (`receiverClock`) bind the evaluation; mismatches fail closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` / `PREPARER_MISMATCH` / `EVIDENCE_STALE` (A05b, A11, A11b, A12), and missing or invalid receiver clock gives `RECEIVER_CLOCK_INVALID`.
+- **TEST_EXECUTED:** external manifest pin is required by default (`MANIFEST_PIN_REQUIRED`); `--unpinned-synthetic` is the explicit local-demo opt-in and prints that the pin is not enforced.
 - **NOT_PROVEN:** genuine external independence of receiver expectations — `bundle.json` and `receiver-expectations.json` ship in one synthetic package; separation proves binding to receiver-held values, not that a real external party held them.
-- **NOT_BUILT:** live authority sources, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
+- **NOT_BUILT:** live authority sources, replay-consumption recording (replay is a static receiver-held list), issuer signatures and key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
+- **NOT_CHANGED in this step:** currency metadata (`currencies`) still ships in `bundle.json`; receipt-rule parity between the verifier and the downstream consumer is still open.
 - **Receipt integrity precision:** receipt digests in this package are unkeyed SHA-256 checksums proving content consistency only — they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary (NOT_BUILT).
 - **NOT_PERFORMED:** independent security audit/certification.
 - `REVIEW_ONLY` is not payment authorization, escrow release, settlement, or delivery proof. `VERIFIED != SAFE`.

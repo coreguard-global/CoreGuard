@@ -1,6 +1,11 @@
 {
-  "schema": "coreguard.vf-model-a.receiver-expectations/2",
+  "schema": "coreguard.vf-model-a.receiver-expectations/3",
   "fixtureRole": "receiver-held independent expectations (simulated separation within one synthetic package)",
+  "receiverClock": {
+    "source": "receiver:configured-clock:synthetic-fixed",
+    "evaluationTime": 1766188805,
+    "maxEvidenceAgeSeconds": 120
+  },
   "expected": {
     "request_id": "REQ-MA-001",
     "revision": 3,

@@ -141,6 +141,7 @@ A previously consumed handoff identifier within that scope must not be accepted 
 | A10 | Handoff identifier missing or empty | `HOLD` |
 | A11 | Evidence preparer identity differs from the receiver-held expected preparer | `HOLD` |
 | A11b | Preparation authority record names a different preparer than the accepted preparer | `HOLD` |
+| A12 | Evidence older than the receiver-held maximum evidence age | `HOLD` |
 
 A09 is a critical negative boundary test. A review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial authorization.
 
@@ -261,7 +262,7 @@ The reference package in `examples/vaultfire-model-a/` now binds two additional 
 - **Expected prepared-artifact digest** — `expected.artifact_digest`. The verifier checks the canonical artifact bytes against both the declared digest and the receiver-held expected digest. A self-consistent altered artifact that differs from the receiver-held digest fails closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` (A05b).
 - **Authorized preparer identity** — `expected.preparer_id` and `expectedAuthorities.preparation.preparer_id`. The evidence `preparer_id` and the preparation authority record's `preparer_id` must match the receiver-held accepted preparer, or the result is `HOLD` / `PREPARER_MISMATCH` (A11, A11b).
 - **Synthetic evaluation clock** — the fixture declares `publicContext.evaluationClock = "SYNTHETIC_FIXED"` and uses the fixed synthetic time `1766188805`. It is not a wall clock and does not claim distributed freshness.
-- **Case matrix clarification** — A07b is a distinct valid positive case (`REVIEW_ONLY` for a delimiter-stuffed handoff id that is a different structured replay key); A10 is included (missing/empty handoff id → `HOLD`). The package now contains 27 evaluated cases.
+- **Case matrix clarification** — A07b is a distinct valid positive case (`REVIEW_ONLY` for a delimiter-stuffed handoff id that is a different structured replay key); A10 is included (missing/empty handoff id → `HOLD`). The v0.3 package contained 27 evaluated cases; A12 in §13 brings the matrix to 28.
 
 ### Scope confirmations for Vaultfire/Ghostkey review
 
@@ -275,3 +276,14 @@ For the proposed Model A evaluation only:
 - **Status.** This remains a CoreGuard-side synthetic, offline proposal. It is not a joint specification and does not represent Vaultfire or Ghostkey approval.
 
 The proposed responsibilities in §5 remain unchanged and are appropriate for founder review before any further step.
+
+## 13. v0.4 hardening: mandatory external pin, receiver-held clock and freshness, prototype-key rejection
+
+The reference package in `examples/vaultfire-model-a/` now applies three fixes raised in CoreGuard's own red-team review. Schemas are now `coreguard.vf-model-a.receiver-expectations/3` and `coreguard.vf-model-a.bundle/4`; the matrix is now 28 cases.
+
+- **External manifest pin required by default.** Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` when no `--expected-manifest-sha256` is supplied. `--unpinned-synthetic` is the only unpinned path; it is an explicit local-demo opt-in and prints that the pin is NOT enforced. A re-sealed package is never accepted as verified without the external pin. **TEST_EXECUTED.**
+- **Receiver-held evaluation time and freshness.** `evaluationTime` and `maxEvidenceAgeSeconds` live in `receiverClock` inside `receiver-expectations.json` and are never read from `bundle.json` (the bundle no longer carries them; adding them to the bundle has no effect). Missing, non-integer, or non-positive values fail closed with `RECEIVER_CLOCK_INVALID`. The fixture clock remains fixed synthetic time `1766188805`. **TEST_EXECUTED.**
+- **Prototype-related keys rejected.** Both strict parsers reject `__proto__`, `constructor`, and `prototype` as object keys anywhere in JSON input (`FORBIDDEN_KEY`), closing the JS/Python divergence and the hidden-field path. **TEST_EXECUTED.**
+- **Matrix addition.** A12: evidence older than the receiver-held maximum evidence age → `HOLD/EVIDENCE_STALE`. Both verifiers still produce byte-identical reports and agree on all 28 outcomes. **TEST_EXECUTED.**
+
+Not changed by this step and still open: replay-consumption recording, issuer signatures and key trust boundary, genuine external custody of receiver expectations, currency metadata still read from `bundle.json`, receipt-rule parity between the verifier and the downstream consumer, live authority sources, Go verifier.

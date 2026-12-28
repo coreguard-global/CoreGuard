@@ -115,6 +115,8 @@ class StrictParser:
             if self.peek() != '"':
                 raise ParseFail("MALFORMED_JSON")
             key = self.string()
+            if key in ("__proto__", "constructor", "prototype"):
+                raise ParseFail("FORBIDDEN_KEY")
             if key in seen:
                 raise ParseFail("DUPLICATE_KEY")
             seen.add(key)
@@ -320,7 +322,7 @@ def verify_manifest(expected_pin, require_pin):
     raw = open(os.path.join(HERE, "manifest.json"), "rb").read()
     actual = sha256_hex(raw)
     if require_pin and not expected_pin:
-        return False, "MANIFEST_PIN_REQUIRED", actual, None
+        return False, "MANIFEST_PIN_REQUIRED", actual, "supply --expected-manifest-sha256 <sha256:...>"
     if expected_pin and expected_pin != actual:
         return False, "MANIFEST_PIN_MISMATCH", actual, None
     try:
@@ -401,16 +403,23 @@ def authority_failure(auth, kind, receiver, evaluation_time, max_age):
 
 def evaluate_case(c, bundle, receiver):
     ctx = bundle["publicContext"]
-    evaluation_time = ctx["evaluationTime"]
-    max_age = ctx["maxEvidenceAgeSeconds"]
     exp = receiver["expected"]
     ev = c.get("evidence") or {}
 
     def hold(reason):
         return {"decision": "HOLD", "reason": reason}
 
-    if receiver.get("schema") != "coreguard.vf-model-a.receiver-expectations/2":
+    if receiver.get("schema") != "coreguard.vf-model-a.receiver-expectations/3":
         return hold("RECEIVER_EXPECTATIONS_INVALID")
+    # Evaluation time and maximum evidence age are receiver-held. They are never read
+    # from the submitted bundle (bundle.json may carry any value without effect).
+    clock = receiver.get("receiverClock")
+    if not isinstance(clock, dict):
+        return hold("RECEIVER_CLOCK_INVALID")
+    if not is_int(clock.get("evaluationTime")) or not is_int(clock.get("maxEvidenceAgeSeconds")) or clock["maxEvidenceAgeSeconds"] <= 0:
+        return hold("RECEIVER_CLOCK_INVALID")
+    evaluation_time = clock["evaluationTime"]
+    max_age = clock["maxEvidenceAgeSeconds"]
     if not is_nonempty_str(exp.get("preparer_id")) or not is_nonempty_str(exp.get("artifact_digest")):
         return hold("RECEIVER_EXPECTATIONS_INVALID")
     if ev.get("schema_id") != "CG-VF-MA-EVIDENCE" or ev.get("schema_version") != "0.1":
@@ -505,15 +514,23 @@ def evaluate_case(c, bundle, receiver):
 
 
 def parse_args(argv):
-    require_pin = False
+    # The external manifest pin is required by default. --unpinned-synthetic is the
+    # only way to run without it, and is a local demo opt-in, never verification.
+    require_pin = True
+    unpinned_synthetic = False
     expected_pin = None
     report_path = None
     i = 0
     while i < len(argv):
         if argv[i] == "--require-manifest-pin":
             require_pin = True
+            unpinned_synthetic = False
         elif argv[i] == "--evaluation-mode":
             require_pin = True
+            unpinned_synthetic = False
+        elif argv[i] == "--unpinned-synthetic":
+            require_pin = False
+            unpinned_synthetic = True
         elif argv[i] == "--expected-manifest-sha256":
             i += 1
             expected_pin = argv[i] if i < len(argv) else None
@@ -521,11 +538,11 @@ def parse_args(argv):
             i += 1
             report_path = argv[i] if i < len(argv) else None
         i += 1
-    return require_pin, expected_pin, report_path
+    return require_pin, unpinned_synthetic, expected_pin, report_path
 
 
 def main():
-    require_pin, expected_pin, report_path = parse_args(sys.argv[1:])
+    require_pin, unpinned_synthetic, expected_pin, report_path = parse_args(sys.argv[1:])
     ok_pin, pin_reason, actual, detail = verify_manifest(expected_pin, require_pin)
     if not ok_pin:
         print(f"FAIL manifest -> {pin_reason}" + (f" {detail}" if detail else ""))
@@ -578,7 +595,7 @@ def main():
             "status": "PROPOSED_NOT_JOINTLY_APPROVED",
             "manifestSha256": actual,
             "conformance": {"profile": "CG-VF-MA-JCS-PROFILE/1", "vectors": vector_results},
-            "parser": {"strict": True, "rejectsDuplicateKeys": True, "integersOnly": True},
+            "parser": {"strict": True, "rejectsDuplicateKeys": True, "rejectsPrototypeKeys": True, "integersOnly": True},
             "cases": case_results,
             "limitations": LIMITATIONS,
         }
@@ -590,8 +607,8 @@ def main():
         sys.exit(1)
     print(f"VAULTFIRE-MODEL-A: OK ({len(case_results)} cases, {len(vector_results)} conformance vectors, decision computed independently)")
     print(f"Manifest SHA-256: {actual}")
-    if not expected_pin:
-        print("NOTE: no external manifest pin supplied (use --require-manifest-pin --expected-manifest-sha256 <sha256:...>; --evaluation-mode requires it).")
+    if unpinned_synthetic and not expected_pin:
+        print("NOTE: --unpinned-synthetic: external manifest pin NOT enforced (local demo only, not verification).")
 
 
 if __name__ == "__main__":
