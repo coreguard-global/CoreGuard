@@ -1,5 +1,5 @@
 {
-  "schema": "coreguard.vf-model-a.bundle/2",
+  "schema": "coreguard.vf-model-a.bundle/3",
   "suiteId": "CG-VF-MODEL-A",
   "title": "Vaultfire Model A synthetic acceptance fixture (CoreGuard proposal, synthetic/offline)",
   "synthetic": true,
@@ -9,6 +9,7 @@
     "hashing": "SHA-256 over canonical UTF-8 bytes"
   },
   "publicContext": {
+    "evaluationClock": "SYNTHETIC_FIXED",
     "evaluationTime": 1766188805,
     "maxEvidenceAgeSeconds": 120,
     "currencyMetadataVersion": "1",
@@ -17,7 +18,7 @@
         "exponent": 2
       }
     },
-    "note": "Evaluation time fixed for this synthetic fixture. Receiver-held expectations live in receiver-expectations.json, NOT in this bundle."
+    "note": "Evaluation time is a fixed synthetic clock for this fixture (not a wall clock or distributed freshness guarantee). Receiver-held expectations live in receiver-expectations.json, NOT in this bundle."
   },
   "cases": [
     {
@@ -49,6 +50,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -107,6 +109,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -165,6 +168,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -223,6 +227,7 @@
         "review_recipient_id": "reviewer-99",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -281,6 +286,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -339,6 +345,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -366,6 +373,65 @@
       "expected": {
         "decision": "HOLD",
         "reason": "ARTIFACT_DIGEST_MISMATCH"
+      }
+    },
+    {
+      "id": "A05b",
+      "title": "Artifact differs from receiver-held expected digest (self-consistent declared digest)",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 999999,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:a71be418d0af678199fa03b8819d76b0e5d4edd8c1978f720f8e54af061ee223",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "EXPECTED_ARTIFACT_DIGEST_MISMATCH"
       }
     },
     {
@@ -445,6 +511,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -503,6 +570,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "REVOKED",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -561,6 +629,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PAYMENT_RELEASE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -619,6 +688,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -667,6 +737,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -725,6 +796,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -783,6 +855,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -841,6 +914,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:handoff-authority:synthetic:v1",
@@ -899,6 +973,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -957,6 +1032,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1015,6 +1091,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1073,6 +1150,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1131,6 +1209,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "unknown:source",
@@ -1189,6 +1268,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1247,6 +1327,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1306,6 +1387,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1371,6 +1453,7 @@
         "review_recipient_id": "reviewer-07",
         "preparation_authority": {
           "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
           "status": "ACTIVE",
           "scope": "PREPARE_INVOICE",
           "source": "vaultfire:preparation-authority:synthetic:v1",
@@ -1398,6 +1481,124 @@
       "expected": {
         "decision": "HOLD",
         "reason": "MISSING_HANDOFF_ID"
+      }
+    },
+    {
+      "id": "A11",
+      "title": "Preparer identity differs from receiver-held expected preparer",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-99",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "PREPARER_MISMATCH"
+      }
+    },
+    {
+      "id": "A11b",
+      "title": "Preparation authority record names a different preparer",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-99",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "PREPARER_MISMATCH"
       }
     }
   ],

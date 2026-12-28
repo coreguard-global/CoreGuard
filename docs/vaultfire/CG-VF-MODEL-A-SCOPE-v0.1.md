@@ -120,6 +120,7 @@ A previously consumed handoff identifier within that scope must not be accepted 
 | A03b | Review recipient differs from the authorized recipient | `HOLD` |
 | A04 | Invoice revision differs from the expected revision | `HOLD` |
 | A05 | Prepared artifact digest differs from the actual artifact | `HOLD` |
+| A05b | Prepared artifact differs from the receiver-held expected artifact digest (even with a self-consistent declared digest) | `HOLD` |
 | A06a | Preparation authority is missing | `HOLD` |
 | A06b | Preparation authority is expired | `HOLD` |
 | A06c | Preparation authority is revoked | `HOLD` |
@@ -138,6 +139,8 @@ A previously consumed handoff identifier within that scope must not be accepted 
 | A09 | A valid `REVIEW_ONLY` receipt is presented as payment or escrow-release authority | `HOLD` — no financial authority |
 | A09b | Receipt relabeled to claim payment authority (self-consistent digest over the false claim) | `HOLD` — no financial authority |
 | A10 | Handoff identifier missing or empty | `HOLD` |
+| A11 | Evidence preparer identity differs from the receiver-held expected preparer | `HOLD` |
+| A11b | Preparation authority record names a different preparer than the accepted preparer | `HOLD` |
 
 A09 is a critical negative boundary test. A review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial authorization.
 
@@ -174,7 +177,7 @@ If the evaluation is approved, the proposed retained evidence is:
 1. Versioned schema and canonicalization profile.
 2. One fictional invoice fixture.
 3. Synthetic authority and expected-request fixtures.
-4. A01–A09 test vectors, including the independent negative variants.
+4. A01–A11b test vectors, including the independent negative variants.
 5. Exact canonical input bytes and SHA-256 digests.
 6. Verifier version, configuration, and runtime information.
 7. Per-case expected and actual outcomes with reason codes.
@@ -249,3 +252,26 @@ The reference package in `examples/vaultfire-model-a/` implements this scope wit
 ---
 
 *Document status: Proposed evaluation scope only. No implementation or external commitment is authorized by this document.*
+
+
+## 12. v0.3 hardening: receiver-held artifact and preparer bindings, and scope confirmations
+
+The reference package in `examples/vaultfire-model-a/` now binds two additional items to independently held receiver expectations (`receiver-expectations.json`, schema `coreguard.vf-model-a.receiver-expectations/2`; bundle schema `coreguard.vf-model-a.bundle/3`):
+
+- **Expected prepared-artifact digest** — `expected.artifact_digest`. The verifier checks the canonical artifact bytes against both the declared digest and the receiver-held expected digest. A self-consistent altered artifact that differs from the receiver-held digest fails closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` (A05b).
+- **Authorized preparer identity** — `expected.preparer_id` and `expectedAuthorities.preparation.preparer_id`. The evidence `preparer_id` and the preparation authority record's `preparer_id` must match the receiver-held accepted preparer, or the result is `HOLD` / `PREPARER_MISMATCH` (A11, A11b).
+- **Synthetic evaluation clock** — the fixture declares `publicContext.evaluationClock = "SYNTHETIC_FIXED"` and uses the fixed synthetic time `1766188805`. It is not a wall clock and does not claim distributed freshness.
+- **Case matrix clarification** — A07b is a distinct valid positive case (`REVIEW_ONLY` for a delimiter-stuffed handoff id that is a different structured replay key); A10 is included (missing/empty handoff id → `HOLD`). The package now contains 27 evaluated cases.
+
+### Scope confirmations for Vaultfire/Ghostkey review
+
+For the proposed Model A evaluation only:
+
+- **Zero cost to both parties.** No fees, paid services, or vendor arrangement.
+- **IP retention.** Each party retains its existing intellectual property. No licence, assignment, or rights grant is implied.
+- **Private retention.** Results and artifacts are retained privately for the agreed review only. No public announcement, publication, redistribution, or use of either party's name requires separate written approval.
+- **No production access or financial action.** No live funds, wallets, customer data, credentials, production systems, payment execution, escrow release, settlement, or delivery.
+- **Separate written approval.** Any implementation, integration, adapter, pilot, publication, commercial arrangement, or additional work requires separate written approval by both parties before it begins.
+- **Status.** This remains a CoreGuard-side synthetic, offline proposal. It is not a joint specification and does not represent Vaultfire or Ghostkey approval.
+
+The proposed responsibilities in §5 remain unchanged and are appropriate for founder review before any further step.

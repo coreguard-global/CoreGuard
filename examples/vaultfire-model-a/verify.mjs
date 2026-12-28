@@ -249,6 +249,7 @@ function authorityFailure(auth, kind, receiver, evaluationTime, maxAge) {
   if ((evaluationTime - auth.observed_at) > maxAge) return `${prefix}_AUTHORITY_STALE`;
   if (auth.scope !== expectedAuth.scope) return `${prefix}_AUTHORITY_OUT_OF_SCOPE`;
   if (auth.mandate_id !== expectedAuth.mandate_id) return `${prefix}_MANDATE_MISMATCH`;
+  if (kind === "preparation" && auth.preparer_id !== expectedAuth.preparer_id) return "PREPARER_MISMATCH";
   return null;
 }
 
@@ -260,6 +261,8 @@ function evaluateCase(c, bundle, receiver) {
   const ev = c.evidence || {};
   const hold = (reason) => ({ decision: "HOLD", reason });
 
+  if (receiver.schema !== "coreguard.vf-model-a.receiver-expectations/2") return hold("RECEIVER_EXPECTATIONS_INVALID");
+  if (!isNonEmptyStr(exp.preparer_id) || !isNonEmptyStr(exp.artifact_digest)) return hold("RECEIVER_EXPECTATIONS_INVALID");
   if (ev.schema_id !== "CG-VF-MA-EVIDENCE" || ev.schema_version !== "0.1") return hold("SCHEMA_INVALID");
   if (!isNonEmptyStr(ev.handoff_id)) return hold("MISSING_HANDOFF_ID");
   if (!isInt(ev.amount_minor) || !isInt(ev.currency_exponent) || !isInt(ev.revision)) return hold("SCHEMA_INVALID");
@@ -279,12 +282,14 @@ function evaluateCase(c, bundle, receiver) {
   if (ev.review_recipient_id !== exp.review_recipient_id) return hold("RECIPIENT_MISMATCH");
   if (ev.preparation_mandate_id !== exp.preparation_mandate_id) return hold("PREPARATION_MANDATE_MISMATCH");
   if (ev.handoff_mandate_id !== exp.handoff_mandate_id) return hold("HANDOFF_MANDATE_MISMATCH");
+  if (ev.preparer_id !== exp.preparer_id) return hold("PREPARER_MISMATCH");
 
   if (!ev.artifact || typeof ev.artifact !== "object" || Array.isArray(ev.artifact)) return hold("ARTIFACT_DIGEST_MISMATCH");
   if (ev.digest_algorithm !== "SHA-256") return hold("SCHEMA_INVALID");
   let actualDigest;
   try { actualDigest = digestObject(ev.artifact); } catch { return hold("ARTIFACT_DIGEST_MISMATCH"); }
   if (actualDigest !== ev.artifact_digest) return hold("ARTIFACT_DIGEST_MISMATCH");
+  if (actualDigest !== exp.artifact_digest) return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH");
 
   const prepFail = authorityFailure(ev.preparation_authority, "preparation", receiver, evaluationTime, maxAge);
   if (prepFail) return hold(prepFail);

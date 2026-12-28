@@ -37,26 +37,29 @@ function retamperManifest(dir, filename) {
   return manifestPin(dir);
 }
 
-test("Model A (synthetic): JS verifier passes pinned 24-case matrix + conformance", () => {
+test("Model A (synthetic): JS verifier passes pinned 27-case matrix + conformance", () => {
   const pin = manifestPin(DIR);
   const r = runJs(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, r.stderr + "\n" + r.stdout);
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(24 cases, 7 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(27 cases, 7 conformance vectors, decision computed independently\)/);
   assert.match(r.stdout, /Manifest SHA-256: sha256:[0-9a-f]{64}/);
-  for (const id of ["A01", "A02", "A03a", "A03b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A10"]) {
+  for (const id of ["A01", "A02", "A03a", "A03b", "A05b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A10", "A11", "A11b"]) {
     assert.match(r.stdout, new RegExp(`OK ${id} ->`));
   }
   assert.match(r.stdout, /A01 -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
   assert.match(r.stdout, /A07b -> computed=REVIEW_ONLY\/ALL_CHECKS_MATCH/);
   assert.match(r.stdout, /A09 -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
   assert.match(r.stdout, /A09b -> computed=HOLD\/NO_FINANCIAL_AUTHORITY/);
+  assert.match(r.stdout, /A05b -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+  assert.match(r.stdout, /A11 -> computed=HOLD\/PREPARER_MISMATCH/);
+  assert.match(r.stdout, /A11b -> computed=HOLD\/PREPARER_MISMATCH/);
 });
 
 test("Model A (synthetic): Python verifier parity on same pinned manifest", () => {
   const pin = manifestPin(DIR);
   const r = runPy(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(24 cases, 7 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(27 cases, 7 conformance vectors, decision computed independently\)/);
   assert.match(r.stdout, new RegExp(`Manifest SHA-256: ${pin}`));
 });
 
@@ -82,7 +85,7 @@ test("Model A (synthetic): JS and Python reports are byte-identical", () => {
     const b = fs.readFileSync(rp);
     assert.ok(a.equals(b), "JS/Python reports must be byte-identical");
     const report = JSON.parse(a.toString("utf8"));
-    assert.equal(report.cases.length, 24);
+    assert.equal(report.cases.length, 27);
     assert.equal(report.conformance.vectors.length, 7);
     assert.ok(report.cases.every((c) => c.ok === true));
   } finally {
@@ -95,9 +98,9 @@ test("Model A (synthetic): duplicate JSON keys rejected by strict parser (JS and
   try {
     const bp = path.join(dest, "bundle.json");
     let text = fs.readFileSync(bp, "utf8");
-    const needle = '"schema": "coreguard.vf-model-a.bundle/2",';
+    const needle = '"schema": "coreguard.vf-model-a.bundle/3",';
     assert.ok(text.includes(needle));
-    text = text.replace(needle, needle + '\n  "schema": "coreguard.vf-model-a.bundle/2",');
+    text = text.replace(needle, needle + '\n  "schema": "coreguard.vf-model-a.bundle/3",');
     fs.writeFileSync(bp, text);
     const pin = retamperManifest(dest, "bundle.json");
     const rj = runJs(dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
@@ -142,6 +145,42 @@ test("Model A (synthetic): tampered receiver expectations flip A01 to HOLD (mani
     assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/AMOUNT_MISMATCH/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): receiver-held expected artifact digest and preparer bind A01 (manifest resealed)", () => {
+  const digestCase = copyPackage();
+  try {
+    const rp = path.join(digestCase.dest, "receiver-expectations.json");
+    const doc = JSON.parse(fs.readFileSync(rp, "utf8"));
+    doc.expected.artifact_digest = "sha256:" + "1".repeat(64);
+    fs.writeFileSync(rp, JSON.stringify(doc, null, 2) + "\n");
+    const pin = retamperManifest(digestCase.dest, "receiver-expectations.json");
+    const rj = runJs(digestCase.dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+    const rpRun = runPy(digestCase.dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rpRun.status, 0);
+    assert.match(rpRun.stdout || "", /FAIL A01 -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+  } finally {
+    fs.rmSync(digestCase.tmp, { recursive: true, force: true });
+  }
+  const preparerCase = copyPackage();
+  try {
+    const rp = path.join(preparerCase.dest, "receiver-expectations.json");
+    const doc = JSON.parse(fs.readFileSync(rp, "utf8"));
+    doc.expected.preparer_id = "preparer-99";
+    doc.expectedAuthorities.preparation.preparer_id = "preparer-99";
+    fs.writeFileSync(rp, JSON.stringify(doc, null, 2) + "\n");
+    const pin = retamperManifest(preparerCase.dest, "receiver-expectations.json");
+    const rj = runJs(preparerCase.dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/PREPARER_MISMATCH/);
+    const rpRun = runPy(preparerCase.dest, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
+    assert.notEqual(rpRun.status, 0);
+    assert.match(rpRun.stdout || "", /FAIL A01 -> computed=HOLD\/PREPARER_MISMATCH/);
+  } finally {
+    fs.rmSync(preparerCase.tmp, { recursive: true, force: true });
   }
 });
 

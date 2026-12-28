@@ -394,6 +394,8 @@ def authority_failure(auth, kind, receiver, evaluation_time, max_age):
         return f"{prefix}_AUTHORITY_OUT_OF_SCOPE"
     if auth.get("mandate_id") != expected_auth["mandate_id"]:
         return f"{prefix}_MANDATE_MISMATCH"
+    if kind == "preparation" and auth.get("preparer_id") != expected_auth.get("preparer_id"):
+        return "PREPARER_MISMATCH"
     return None
 
 
@@ -407,6 +409,10 @@ def evaluate_case(c, bundle, receiver):
     def hold(reason):
         return {"decision": "HOLD", "reason": reason}
 
+    if receiver.get("schema") != "coreguard.vf-model-a.receiver-expectations/2":
+        return hold("RECEIVER_EXPECTATIONS_INVALID")
+    if not is_nonempty_str(exp.get("preparer_id")) or not is_nonempty_str(exp.get("artifact_digest")):
+        return hold("RECEIVER_EXPECTATIONS_INVALID")
     if ev.get("schema_id") != "CG-VF-MA-EVIDENCE" or ev.get("schema_version") != "0.1":
         return hold("SCHEMA_INVALID")
     if not is_nonempty_str(ev.get("handoff_id")):
@@ -442,6 +448,8 @@ def evaluate_case(c, bundle, receiver):
         return hold("PREPARATION_MANDATE_MISMATCH")
     if ev.get("handoff_mandate_id") != exp["handoff_mandate_id"]:
         return hold("HANDOFF_MANDATE_MISMATCH")
+    if ev.get("preparer_id") != exp.get("preparer_id"):
+        return hold("PREPARER_MISMATCH")
 
     if not isinstance(ev.get("artifact"), dict):
         return hold("ARTIFACT_DIGEST_MISMATCH")
@@ -453,6 +461,8 @@ def evaluate_case(c, bundle, receiver):
         return hold("ARTIFACT_DIGEST_MISMATCH")
     if actual_digest != ev.get("artifact_digest"):
         return hold("ARTIFACT_DIGEST_MISMATCH")
+    if actual_digest != exp.get("artifact_digest"):
+        return hold("EXPECTED_ARTIFACT_DIGEST_MISMATCH")
 
     prep_fail = authority_failure(ev.get("preparation_authority"), "preparation", receiver, evaluation_time, max_age)
     if prep_fail:

@@ -1,5 +1,5 @@
 {
-  "schema": "coreguard.vf-model-a.receiver-expectations/1",
+  "schema": "coreguard.vf-model-a.receiver-expectations/2",
   "fixtureRole": "receiver-held independent expectations (simulated separation within one synthetic package)",
   "expected": {
     "request_id": "REQ-MA-001",
@@ -9,6 +9,8 @@
     "currency_exponent": 2,
     "beneficiary_id": "beneficiary-alpha",
     "review_recipient_id": "reviewer-07",
+    "preparer_id": "preparer-03",
+    "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
     "preparation_mandate_id": "prep-mandate-1",
     "handoff_mandate_id": "handoff-mandate-1",
     "preparation_scope": "PREPARE_INVOICE",
@@ -21,6 +23,7 @@
   "expectedAuthorities": {
     "preparation": {
       "mandate_id": "prep-mandate-1",
+      "preparer_id": "preparer-03",
       "status_sequence": 7,
       "scope": "PREPARE_INVOICE"
     },
