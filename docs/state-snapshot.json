@@ -1,10 +1,10 @@
 {
-  "measuredAtUtc": "2026-12-29T02:35:19Z",
-  "gitCommit": "202a9d8f3c502d1c9af178ec4e4e5efd72773174",
+  "measuredAtUtc": "2026-12-29T02:59:40Z",
+  "gitCommit": "b0b683ead2c5381c891ff1593e672bd04940f65e",
   "commitsAheadOfV060": 995,
   "testsTotal": 3161,
   "boundaryAudit": {
-    "filesScanned": 2604,
+    "filesScanned": 2662,
     "violations": 0,
     "check": "PASS"
   },
@@ -21,5 +21,5 @@
     "docsNode": "node --test --test-concurrency=1 test/ci/docs-node-contract.test.js",
     "snapshot": "node scripts/current-state.mjs --write --tests <full-suite pass count>"
   },
-  "filesScanned": 2604
+  "filesScanned": 2662
 }
