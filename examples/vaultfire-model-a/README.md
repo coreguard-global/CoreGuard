@@ -50,11 +50,11 @@ python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 "$EXPECT
 
 The external file is read with the same strict parser, must be outside the package directory (otherwise `EXTERNAL_EXPECTATIONS_INSIDE_PACKAGE` fails closed), and its raw-byte SHA-256 is bound into the report as `receiverExpectationsSha256`. The in-package `receiver-expectations.json` is ignored in this mode while the package itself remains pinned and manifest-checked. This is **file/process separation**, not proof of genuine third-party custody.
 
-## Replay state: a static list, no consumption recording
+## Replay state: static receiver-held list + optional local durable consumption store
 
 Replay is a **static receiver-held list**, not a consumption store. `receiver-expectations.json` contains `consumed_replay_digests`; the verifier computes the digest of `(review_recipient_id, request_id, revision, handoff_id)` and checks whether it appears in that list. The verifier never records consumption and never adds to the list.
 
-So the same fresh evidence evaluated twice returns `REVIEW_ONLY` twice; only identifiers already present in the list are rejected (A07). Any new `handoff_id` string that is not in the list is a new key (A07b). **Replay-consumption recording is NOT_BUILT.**
+So the same fresh evidence evaluated twice returns `REVIEW_ONLY` twice against the static list alone; only identifiers already present in the list are rejected (A07). Any new `handoff_id` string that is not in the list is a new key (A07b). **Durable replay-consumption recording is BUILT (local file-backed):** pass `--replay-store <path>` to `verify.mjs` to persist consumed replay digests across runs (a recorded REVIEW_ONLY is rejected as `REPLAY_CONSUMED` on the next run). This is a local store, not distributed consensus/HA.
 
 ## Rebuild fixture + manifest
 

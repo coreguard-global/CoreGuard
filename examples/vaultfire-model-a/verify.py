@@ -33,7 +33,8 @@ MAX_SAFE = 9007199254740991
 LIMITATIONS = [
     "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
     "Independence: receiver expectations are a separate fixture file; --external-receiver-expectations <path> accepts a strictly parsed file held outside this package and binds its SHA-256 into the report, but genuine third-party custody is NOT_PROVEN.",
-    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
+    "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
+    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
     "Go verifier for Model A: NOT_BUILT.",
     "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ]

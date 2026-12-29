@@ -269,7 +269,7 @@ function authorityFailure(auth, kind, receiver, evaluationTime, maxAge) {
   return null;
 }
 
-function evaluateCase(c, bundle, receiver) {
+function evaluateCase(c, bundle, receiver, replayStore = null) {
   const ctx = bundle.publicContext;
   const exp = receiver.expected;
   const ev = c.evidence || {};
@@ -323,7 +323,9 @@ function evaluateCase(c, bundle, receiver) {
     revision: ev.revision,
     handoff_id: ev.handoff_id,
   });
-  if ((receiver.consumed_replay_digests || []).includes(replayDigest)) return hold("REPLAY_CONSUMED");
+  const staticConsumed = Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : [];
+  const storeConsumed = replayStore && replayStore.digests instanceof Set ? replayStore.digests.has(replayDigest) : false;
+  if (staticConsumed.includes(replayDigest) || storeConsumed) return hold("REPLAY_CONSUMED");
 
   if (ev.receipt !== undefined) {
     const r = ev.receipt;
@@ -340,13 +342,35 @@ function evaluateCase(c, bundle, receiver) {
   }
   if (ev.claimed_financial_authority) return hold("NO_FINANCIAL_AUTHORITY");
 
+  if (replayStore && replayStore.pending instanceof Set) replayStore.pending.add(replayDigest);
   return { decision: "REVIEW_ONLY", reason: "ALL_CHECKS_MATCH" };
+}
+
+function loadReplayStore(storePath) {
+  if (!storePath) return { path: null, digests: new Set(), pending: new Set(), _loaded: true };
+  if (!fs.existsSync(storePath)) return { path: storePath, digests: new Set(), pending: new Set(), _loaded: true };
+  const raw = fs.readFileSync(storePath, "utf8");
+  const parsed = JSON.parse(raw);
+  const digests = Array.isArray(parsed?.consumed_replay_digests) ? parsed.consumed_replay_digests : [];
+  return { path: storePath, digests: new Set(digests.filter((x) => typeof x === "string" && x.length > 0)), pending: new Set(), _loaded: true };
+}
+
+function persistReplayStore(store) {
+  if (!store?.path) return;
+  const merged = new Set([...(store.digests || []), ...(store.pending || [])]);
+  const payload = {
+    schema: "coreguard.vf-model-a.replay-store/1",
+    updated_at: new Date().toISOString(),
+    consumed_replay_digests: [...merged].sort(),
+  };
+  fs.mkdirSync(path.dirname(store.path), { recursive: true });
+  fs.writeFileSync(store.path, JSON.stringify(payload, null, 2) + "\n");
 }
 
 function parseArgs(argv) {
   // The external manifest pin is required by default. --unpinned-synthetic is the
   // only way to run without it, and is a local demo opt-in, never verification.
-  const out = { requirePin: true, expectedPin: null, evaluationMode: false, unpinnedSynthetic: false, reportPath: null, externalReceiverPath: null };
+  const out = { requirePin: true, expectedPin: null, evaluationMode: false, unpinnedSynthetic: false, reportPath: null, externalReceiverPath: null, replayStore: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--require-manifest-pin") { out.requirePin = true; out.unpinnedSynthetic = false; }
     else if (argv[i] === "--evaluation-mode") { out.evaluationMode = true; out.requirePin = true; out.unpinnedSynthetic = false; }
@@ -354,6 +378,7 @@ function parseArgs(argv) {
     else if (argv[i] === "--expected-manifest-sha256") out.expectedPin = argv[++i] ?? null;
     else if (argv[i] === "--external-receiver-expectations") out.externalReceiverPath = argv[++i] ?? null;
     else if (argv[i] === "--report") out.reportPath = argv[++i] ?? null;
+    else if (argv[i] === "--replay-store") out.replayStore = argv[++i] ?? null;
   }
   return out;
 }
@@ -361,7 +386,8 @@ function parseArgs(argv) {
 const LIMITATIONS = [
   "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
   "Independence: receiver expectations are a separate fixture file; --external-receiver-expectations <path> accepts a strictly parsed file held outside this package and binds its SHA-256 into the report, but genuine third-party custody is NOT_PROVEN.",
-  "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
+  "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
+  "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
   "Go verifier for Model A: NOT_BUILT.",
   "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ];
@@ -401,6 +427,16 @@ function main() {
   }
   const receiverSha256 = external ? external.sha256 : sha256Hex(fs.readFileSync(path.join(dir, "receiver-expectations.json")));
 
+  let replayStore = null;
+  try {
+    replayStore = loadReplayStore(args.replayStore);
+  } catch (e) {
+    console.log(`FAIL replay-store -> REPLAY_STORE_INVALID ${e.message || e}`);
+    console.log("VAULTFIRE-MODEL-A: FAIL (replay-store)");
+    process.exitCode = 1;
+    return;
+  }
+
   let failures = 0;
 
   // Conformance vectors (restricted profile)
@@ -416,13 +452,14 @@ function main() {
   const caseResults = [];
   for (const c of bundle.cases) {
     let computed;
-    try { computed = evaluateCase(c, bundle, receiver); }
+    try { computed = evaluateCase(c, bundle, receiver, replayStore); }
     catch { computed = { decision: "HOLD", reason: "EVALUATION_ERROR" }; }
     const ok = computed.decision === c.expected.decision && computed.reason === c.expected.reason;
     if (!ok) failures++;
     console.log(`${ok ? "OK" : "FAIL"} ${c.id} -> computed=${computed.decision}/${computed.reason} expected=${c.expected.decision}/${c.expected.reason}`);
     caseResults.push({ id: c.id, computed, expected: c.expected, ok });
   }
+  if (replayStore && replayStore.path) persistReplayStore(replayStore);
 
   if (args.reportPath) {
     const report = {
