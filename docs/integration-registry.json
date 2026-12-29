@@ -1,7 +1,7 @@
 {
   "platform": {
-    "testsTotal": 3129,
-    "filesScanned": 2600,
+    "testsTotal": 3145,
+    "filesScanned": 2604,
     "violations": 0,
     "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
     "docsNode": {
@@ -105,7 +105,5 @@
       "state": "NOT_STARTED",
       "target": "application programs (per-application owner gate)"
     }
-  ],
-  "testsTotal": 3129,
-  "filesScanned": 2600
+  ]
 }
