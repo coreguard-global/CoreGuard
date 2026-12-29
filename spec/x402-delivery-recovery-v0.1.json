@@ -1,0 +1,177 @@
+{
+  "spec": "CG-X402-DR/1",
+  "packetId": "x402-delivery-recovery-v0.1",
+  "status": "DRAFT_FOR_REVIEW",
+  "date": "2026-12-29",
+  "boundary": "Portable conformance vectors for JCS request digests, acceptance digests, refund keys and outcome partitions. No network, chain, settlement or refund. Passing a vector is agreement with this packet, not a safety claim. VERIFIED != SAFE; PASS != SAFE.",
+  "vectors": [
+    {
+      "id": "jcs-key-order",
+      "kind": "jcs",
+      "input": {
+        "value": {
+          "b": 2,
+          "a": 1
+        }
+      },
+      "expected": "{\"a\":1,\"b\":2}"
+    },
+    {
+      "id": "request-digest-order-stable",
+      "kind": "requestDigest",
+      "input": {
+        "terms": {
+          "model": "image-v3",
+          "prompt": "a lighthouse in a storm, oil painting",
+          "size": "1024x1024",
+          "options": {
+            "quality": "high",
+            "seed": 7,
+            "negative": [
+              "text",
+              "watermark"
+            ]
+          }
+        }
+      },
+      "expected": "sha256:3f02f3566296217743fa0e9289f1ced9b2ee8fae3f6b657e240951f2ed03d246"
+    },
+    {
+      "id": "request-digest-reordered-stable",
+      "kind": "requestDigest",
+      "input": {
+        "terms": {
+          "options": {
+            "quality": "high",
+            "seed": 7,
+            "negative": [
+              "text",
+              "watermark"
+            ]
+          },
+          "size": "1024x1024",
+          "prompt": "a lighthouse in a storm, oil painting",
+          "model": "image-v3"
+        }
+      },
+      "expected": "sha256:3f02f3566296217743fa0e9289f1ced9b2ee8fae3f6b657e240951f2ed03d246"
+    },
+    {
+      "id": "request-digest-changed-term",
+      "kind": "requestDigest",
+      "input": {
+        "terms": {
+          "model": "image-v3",
+          "prompt": "a lighthouse in a storm, watercolor",
+          "size": "1024x1024",
+          "options": {
+            "quality": "high",
+            "seed": 7,
+            "negative": [
+              "text",
+              "watermark"
+            ]
+          }
+        }
+      },
+      "expected": "sha256:df7da6d4db0764e7dcd09f256eafbfb92b58268a31e4105c1c484b15ae70a608"
+    },
+    {
+      "id": "acceptance-digest",
+      "kind": "acceptanceDigest",
+      "input": {
+        "criteria": {
+          "mediaType": "application/json",
+          "requiredJsonFields": [
+            "status",
+            "image.url",
+            "image.width"
+          ]
+        }
+      },
+      "expected": "sha256:33dda4b877ac96e8233ed9eac663a22ee35c81c846de739cc20abc5d5e39bb7e"
+    },
+    {
+      "id": "refund-key-order-4774-epoch-1",
+      "kind": "refundIdempotencyKey",
+      "input": {
+        "orderIdentity": "order-4774",
+        "refundEpoch": 1
+      },
+      "expected": "sha256:f17f341d9623cf234c03c0a6571f802903037bc6e7e2f0741fde7ffd9d11b0b6"
+    },
+    {
+      "id": "partition-balanced",
+      "kind": "partition",
+      "input": {
+        "paidIds": [
+          "p1",
+          "p2",
+          "p3"
+        ],
+        "deliveredIds": [
+          "p1"
+        ],
+        "refundedIds": [
+          "p2"
+        ],
+        "pendingIds": [
+          "p3"
+        ],
+        "unknownIds": []
+      },
+      "expected": "PARTITION_OK"
+    },
+    {
+      "id": "partition-overlap",
+      "kind": "partition",
+      "input": {
+        "paidIds": [
+          "p1"
+        ],
+        "deliveredIds": [
+          "p1"
+        ],
+        "refundedIds": [
+          "p1"
+        ],
+        "pendingIds": [],
+        "unknownIds": []
+      },
+      "expected": "PARTITION_DOUBLE_COUNT"
+    },
+    {
+      "id": "partition-missing",
+      "kind": "partition",
+      "input": {
+        "paidIds": [
+          "p1",
+          "p2"
+        ],
+        "deliveredIds": [
+          "p1"
+        ],
+        "refundedIds": [],
+        "pendingIds": [],
+        "unknownIds": []
+      },
+      "expected": "PARTITION_MISSING"
+    },
+    {
+      "id": "partition-foreign",
+      "kind": "partition",
+      "input": {
+        "paidIds": [
+          "p1"
+        ],
+        "deliveredIds": [
+          "p2"
+        ],
+        "refundedIds": [],
+        "pendingIds": [],
+        "unknownIds": []
+      },
+      "expected": "PARTITION_FOREIGN_ID"
+    }
+  ]
+}
