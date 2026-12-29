@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Independent Python verifier for CG-VF-MODEL-A (synthetic/offline). No CoreGuard imports.
 
-Restricted canonicalization profile CG-VF-MA-JCS-PROFILE/1 (safe integers only).
+RFC 8785 (JCS) canonicalization profile with an unsafe-integer precision guard.
 Strict JSON parsing: duplicate keys, invalid UTF-8, invalid Unicode escapes,
-fractions/exponents, -0, and unsafe integers are rejected fail-closed.
+and integers outside IEEE 754 safe-integer range are rejected fail-closed.
+Numbers are serialized per ECMAScript Number::toString (RFC 8785).
 """
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -31,9 +33,10 @@ EXPECTED_FILES = [
 MAX_SAFE = 9007199254740991
 
 LIMITATIONS = [
-    "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
-    "Independence: receiver expectations are a separate fixture file, but both fixtures ship in one synthetic package; genuine external independence is NOT_PROVEN.",
-    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
+    "JCS: RFC 8785 (JSON Canonicalization Scheme) canonicalizer implemented (numbers per ECMAScript Number::toString incl. decimals/exponents/-0, UTF-16 key sort, JSON string escaping). Verified against bundled RFC 8785 conformance vectors (JS+Python verifiers). Integer tokens outside IEEE 754 safe-integer range are rejected (UNSAFE_INTEGER) to prevent silent precision loss.",
+    "Independence: receiver expectations are a separate fixture file and can be held/loaded separately; both fixtures ship in one synthetic package, so genuine third-party external custody is NOT_PROVEN.",
+    "Replay: file-backed replay-consumption recording is BUILT (local --replay-store); distributed/HA consensus is NOT_BUILT.",
+    "Authority: synthetic fixtures only; live authority sources are NOT_BUILT. Trusted issuer signature verification / key trust boundary is NOT_BUILT.",
     "Go verifier for Model A: NOT_BUILT.",
     "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
 ]
@@ -44,7 +47,7 @@ class ParseFail(Exception):
         self.code = code
 
 
-# ---------------- Strict parser (restricted profile) ----------------
+# ---------------- Strict JSON parser ----------------
 
 def strict_parse_buffer(raw):
     if raw[:3] == b"\xef\xbb\xbf":
@@ -229,16 +232,16 @@ class StrictParser:
                 self.i += 1
         else:
             raise ParseFail("MALFORMED_JSON")
-        restricted = True
+        is_integer_token = True
         if self.peek() == ".":
-            restricted = False
+            is_integer_token = False
             self.i += 1
             if not self._is_ascii_digit(self.peek()):
                 raise ParseFail("MALFORMED_JSON")
             while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         if self.peek() in ("e", "E"):
-            restricted = False
+            is_integer_token = False
             self.i += 1
             if self.peek() in ("+", "-"):
                 self.i += 1
@@ -247,15 +250,95 @@ class StrictParser:
             while self.i < self.n and self._is_ascii_digit(self.s[self.i]):
                 self.i += 1
         token = self.s[start:self.i]
-        if not restricted or token == "-0":
+        if is_integer_token:
+            if token == "-0":
+                return 0  # RFC 8785: -0 serializes as 0
+            v = int(token)
+            if v > MAX_SAFE or v < -MAX_SAFE:
+                raise ParseFail("UNSAFE_INTEGER")
+            return v
+        # Decimal/exponent: RFC 8785 accepts IEEE 754 binary64 numbers.
+        num = float(token)
+        if not math.isfinite(num):
             raise ParseFail("UNSUPPORTED_NUMBER")
-        v = int(token)
+        return num
+
+
+# ---------------- RFC 8785 canonicalizer ----------------
+
+def _es_number_to_string(v):
+    """ECMAScript Number::toString for a JSON number (RFC 8785)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ParseFail("UNSUPPORTED_VALUE")
+    if isinstance(v, int):
+        if v == 0:
+            return "0"
         if v > MAX_SAFE or v < -MAX_SAFE:
             raise ParseFail("UNSAFE_INTEGER")
-        return v
+        return str(v)
+    # float (IEEE 754 binary64)
+    if math.isnan(v) or math.isinf(v):
+        raise ParseFail("UNSUPPORTED_NUMBER")
+    if v == 0.0:
+        return "0"  # -0.0 -> "0"
+    return _es_float_to_string(v)
 
 
-# ---------------- Restricted canonicalizer ----------------
+def _es_float_to_string(v):
+    sign = "-" if math.copysign(1.0, v) < 0 else ""
+    av = abs(v)
+    # shortest round-trip decimal representation (Python repr), then normalize to ES.
+    r = repr(av)
+    # parse into (digits, k, n) where av = s * 10^(n-k), s has k digits
+    if 'e' in r or 'E' in r:
+        mant, exp_s = r.lower().split('e')
+        exp10 = int(exp_s)
+        if '.' in mant:
+            a, b = mant.split('.')
+            digits = (a + b).lstrip('0') or '0'
+        else:
+            digits = mant.lstrip('0') or '0'
+        # strip trailing zeros (keep at least one digit)
+        digits = digits.rstrip('0') or '0'
+        k = len(digits)
+        n = exp10 + 1
+    else:
+        # plain decimal
+        if '.' in r:
+            a, b = r.split('.')
+            if a.lstrip('0') == '':
+                # 0.xxx
+                stripped = b.lstrip('0')
+                leading = len(b) - len(stripped)
+                digits = stripped.rstrip('0') or '0'
+                k = len(digits)
+                n = -leading
+            else:
+                n = len(a.lstrip('0'))
+                digits = (a + b).lstrip('0') or '0'
+                digits = digits.rstrip('0') or '0'
+                k = len(digits)
+        else:
+            digits = r.lstrip('0') or '0'
+            digits = digits.rstrip('0') or '0'
+            k = len(digits)
+            n = len(r.lstrip('0'))
+    # ES formatting (ECMA-262 7.1.12.1)
+    if k <= n <= 21:
+        s = digits + ('0' * (n - k))
+    elif 0 < n <= 21:
+        s = digits[:n] + '.' + (digits[n:] if n < k else ('0' * (n - k)))
+    elif -6 < n <= 0:
+        s = '0.' + ('0' * (-n)) + digits
+    else:
+        # exponential
+        exp = n - 1
+        exp_str = ('+' + str(exp)) if exp > 0 else ('-' + str(abs(exp)))
+        if k == 1:
+            s = digits + 'e' + exp_str
+        else:
+            s = digits[0] + '.' + digits[1:] + 'e' + exp_str
+    return sign + s
 
 def canonical_string(s):
     out = ['"']
@@ -295,15 +378,15 @@ def canonicalize(value):
     if isinstance(value, bool):
         raise ParseFail("UNSUPPORTED_VALUE")
     if isinstance(value, int):
-        if value > MAX_SAFE or value < -MAX_SAFE:
-            raise ParseFail("UNSUPPORTED_NUMBER")
-        return str(value)
+        return _es_number_to_string(value)
+    if isinstance(value, float):
+        return _es_number_to_string(value)
     if isinstance(value, str):
         return canonical_string(value)
     if isinstance(value, list):
         return "[" + ",".join(canonicalize(v) for v in value) + "]"
     if isinstance(value, dict):
-        keys = sorted(value.keys(), key=lambda k: k.encode("utf-16-be"))
+        keys = sorted(value.keys(), key=lambda k: k.encode("utf-16-be"))  # UTF-16 code unit order
         return "{" + ",".join(canonical_string(k) + ":" + canonicalize(value[k]) for k in keys) + "}"
     raise ParseFail("UNSUPPORTED_VALUE")
 
@@ -594,7 +677,7 @@ def main():
             "synthetic": True,
             "status": "PROPOSED_NOT_JOINTLY_APPROVED",
             "manifestSha256": actual,
-            "conformance": {"profile": "CG-VF-MA-JCS-PROFILE/1", "vectors": vector_results},
+            "conformance": {"profile": "RFC 8785 (JCS) + unsafe-integer guard", "vectors": vector_results},
             "parser": {"strict": True, "rejectsDuplicateKeys": True, "rejectsPrototypeKeys": True, "integersOnly": True},
             "cases": case_results,
             "limitations": LIMITATIONS,

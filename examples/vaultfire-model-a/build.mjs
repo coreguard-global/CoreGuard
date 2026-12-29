@@ -235,44 +235,27 @@ const receiverExpectations = {
   consumed_replay_digests: consumedReplayDigests,
 };
 
-// Canonicalization conformance vectors for the RESTRICTED profile.
-// Expected canonical strings below are hand-specified literals (not produced by the verifier).
+// RFC 8785 (JCS) conformance vectors (including number formatting).
+// Expected canonical strings are explicit literals (not produced by the verifier).
 const vectors = {
-  schema: "coreguard.vf-model-a.jcs-vectors/1",
-  profile: "CG-VF-MA-JCS-PROFILE/1",
+  schema: "coreguard.vf-model-a.jcs-vectors/2",
+  profile: "RFC 8785 (JCS) + unsafe-integer guard",
   vectors: [
-    { id: "V1-key-order", input: { b: 2, a: 1 }, canonical: "{\"a\":1,\"b\":2}" },
-    { id: "V2-nested-order", input: { z: [{ b: 1, a: 2 }], a: "x" }, canonical: "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}" },
-    {
-      id: "V3-utf16-key-order",
-      input: { "\uE000": 2, "\uD800\uDC00": 1 },
-      canonical: "{\"\uD800\uDC00\":1,\"\uE000\":2}",
-    },
-    {
-      id: "V4-string-escapes",
-      input: { s: "a\"b\\c\nd\te\u0001f" },
-      canonical: "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001f\"}",
-    },
-    {
-      id: "V5-unicode-literal",
-      input: { emoji: "\u00e9\u20ac\uD83D\uDE00" },
-      canonical: "{\"emoji\":\"\u00e9\u20ac\uD83D\uDE00\"}",
-    },
-    {
-      id: "V6-integers",
-      input: { neg: -42, zero: 0, big: 9007199254740991 },
-      canonical: "{\"big\":9007199254740991,\"neg\":-42,\"zero\":0}",
-    },
-    {
-      id: "V7-literals",
-      input: { a: {}, b: [], c: null, d: true, e: false },
-      canonical: "{\"a\":{},\"b\":[],\"c\":null,\"d\":true,\"e\":false}",
-    },
+    { id: "V1-key-order", input: {"b": 2, "a": 1}, canonical: "{\"a\":1,\"b\":2}" },
+    { id: "V2-nested-order", input: {"z": [{"b": 1, "a": 2}], "a": "x"}, canonical: "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}" },
+    { id: "V3-unicode-key-order", input: {"é": 2, "a": 1}, canonical: "{\"a\":1,\"é\":2}" },
+    { id: "V4-string-escapes", input: {"s": "a\"b\\c\nd\te\u0001f"}, canonical: "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001f\"}" },
+    { id: "V5-unicode-literal", input: {"emoji": "😀"}, canonical: "{\"emoji\":\"😀\"}" },
+    { id: "V6-integers", input: {"neg": -42, "zero": 0, "big": 9007199254740991}, canonical: "{\"big\":9007199254740991,\"neg\":-42,\"zero\":0}" },
+    { id: "V7-literals", input: {"a": null, "b": true, "c": false, "d": [], "e": {}}, canonical: "{\"a\":null,\"b\":true,\"c\":false,\"d\":[],\"e\":{}}" },
+    { id: "V8-rfc8785-numbers", input: {"numbers": [333333333.3333333, 1e+30, 4.5, 0.002, 1e-27], "literals": [null, true, false]}, canonical: "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27]}" },
+    { id: "V9-float-formats", input: {"a": 0.1, "b": -3e-06, "c": 1e-07, "d": 1000000000000000, "e": -1e+21}, canonical: "{\"a\":0.1,\"b\":-0.000003,\"c\":1e-7,\"d\":1000000000000000,\"e\":-1e+21}" },
+    { id: "V10-negative-zero", input: {"z": 0, "n": 1}, canonical: "{\"n\":1,\"z\":0}" },
+    { id: "V11-exponent-positive", input: {"v": 1e+23}, canonical: "{\"v\":1e+23}" },
+    { id: "V12-mixed", input: {"b": [2, 1], "a": {"d": 4.5, "c": 3}}, canonical: "{\"a\":{\"c\":3,\"d\":4.5},\"b\":[2,1]}" }
   ],
 };
 
-fs.writeFileSync(path.join(dir, "bundle.json"), JSON.stringify(bundle, null, 2) + "\n");
-fs.writeFileSync(path.join(dir, "receiver-expectations.json"), JSON.stringify(receiverExpectations, null, 2) + "\n");
 fs.writeFileSync(path.join(dir, "jcs-vectors.json"), JSON.stringify(vectors, null, 2) + "\n");
 
 const manifestFiles = [

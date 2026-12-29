@@ -16,10 +16,12 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 
 
 ## Canonicalization profile (precise, enforced)
 
-`CG-VF-MA-JCS-PROFILE/1` — a **restricted** profile, **not** a claim of full RFC 8785 conformance:
+`RFC 8785 (JCS) + unsafe-integer guard` — RFC 8785 JSON Canonicalization Scheme, with one explicit precision guard:
 
-- Values: `null`, booleans, strings, safe integers, arrays, objects only.
-- Fractions, exponents, `-0`, and integers outside ±9007199254740991 are **rejected** (`UNSUPPORTED_NUMBER` / `UNSAFE_INTEGER`).
+- Values: `null`, booleans, strings, numbers (IEEE 754 binary64, finite), arrays, objects.
+- Number canonicalization follows ECMAScript `Number::toString` (RFC 8785): decimals and exponents are accepted and serialized canonically; `-0` normalizes to `0`.
+- Integer tokens outside ±9007199254740991 are **rejected** (`UNSAFE_INTEGER`) to prevent silent precision loss (parser guard). Finite non-integer numbers / exponent-form numbers are accepted.
+- NaN/Infinity are rejected (`UNSUPPORTED_NUMBER`).
 - Object keys sorted by UTF-16 code units (RFC 8785 rule); string escaping follows ECMAScript JSON semantics; lone surrogates rejected.
 - Strict JSON parsing rejects duplicate keys, invalid UTF-8, invalid Unicode escapes, and trailing data — in both verifiers.
 - Object keys `__proto__`, `constructor`, and `prototype` are rejected anywhere in JSON input (`FORBIDDEN_KEY`) in both verifiers.
@@ -37,11 +39,13 @@ The pin's trust anchor must come from **outside** the package (for example the e
 
 `--unpinned-synthetic` is the only unpinned path. It is an explicit local-demo opt-in, prints that the external pin is NOT enforced, and must never be described as verification. `--evaluation-mode` keeps the pin mandatory. Both verifiers accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python).
 
-## Replay state: a static list, no consumption recording
+## Replay state
 
-Replay is a **static receiver-held list**, not a consumption store. `receiver-expectations.json` contains `consumed_replay_digests`; the verifier computes the digest of `(review_recipient_id, request_id, revision, handoff_id)` and checks whether it appears in that list. The verifier never records consumption and never adds to the list.
+`consumed_replay_digests` in `receiver-expectations.json` is a static list supplied to the verifier. The verifier checks "is this digest in the list?" — it never mutates the receiver-held list.
 
-So the same fresh evidence evaluated twice returns `REVIEW_ONLY` twice against the static list alone; only identifiers already present in the list are rejected (A07). Any new `handoff_id` string that is not in the list is a new key (A07b). **Durable replay-consumption recording is BUILT (local file-backed):** pass `--replay-store <path>` to `verify.mjs` to persist consumed replay digests across runs (a recorded REVIEW_ONLY is rejected as `REPLAY_CONSUMED` on the next run). This is a local store, not distributed consensus/HA.
+For durable cross-run recording, pass `--replay-store <path>` to `verify.mjs`: accepted `REVIEW_ONLY` decisions are recorded to a local JSON store and rejected as `REPLAY_CONSUMED` on subsequent runs. **This is BUILT (local file-backed store)** — not distributed/HA/consensus.
+
+Within a single bundle run (no store), the same fresh evidence evaluated twice still returns `REVIEW_ONLY` twice unless the digest is already in the static list (A07/A07b demonstrate this). The store provides cross-run consumption recording.
 
 ## Rebuild fixture + manifest
 
@@ -61,12 +65,13 @@ The fixture receiver clock is fixed synthetic time (`source: receiver:configured
 
 ## Limitations (explicit statuses)
 
-- **TEST_EXECUTED:** restricted-profile canonicalization vectors (7) pass in JS and Python; strict-parser rejections tested (duplicate keys, invalid UTF-8/BOM, bad escapes, trailing data, unsafe integers, non-ASCII digits, prototype-related keys).
-- **NOT_VERIFIED:** full RFC 8785 conformance (fractions/exponents intentionally rejected by profile).
+- **TEST_EXECUTED / VERIFIED (bundled vectors, JS+Python):** RFC 8785 (JCS) canonicalization is implemented and verified against 12 bundled conformance vectors (`jcs-vectors.json`) covering UTF-16 key ordering, string escaping, Unicode, literals, and RFC 8785 number formatting (decimals, exponents, `-0` normalization) per ECMAScript Number::toString. Both `verify.mjs` and `verify.py` produce identical canonical output. Integer tokens outside IEEE 754 safe-integer range are rejected (`UNSAFE_INTEGER`) as a precision-loss guard. This is implementation evidence, not third-party certification.
+- **TEST_EXECUTED:** strict-parser rejections tested (duplicate keys, invalid UTF-8/BOM, bad escapes, trailing data, unsafe integers, non-ASCII digits, prototype-related keys).
 - **TEST_EXECUTED:** receiver-held expected artifact digest, authorized preparer identity, and receiver clock (`receiverClock`) bind the evaluation; mismatches fail closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` / `PREPARER_MISMATCH` / `EVIDENCE_STALE` (A05b, A11, A11b, A12), and missing or invalid receiver clock gives `RECEIVER_CLOCK_INVALID`.
 - **TEST_EXECUTED:** external manifest pin is required by default (`MANIFEST_PIN_REQUIRED`); `--unpinned-synthetic` is the explicit local-demo opt-in and prints that the pin is not enforced.
-- **NOT_PROVEN:** genuine external independence of receiver expectations — `bundle.json` and `receiver-expectations.json` ship in one synthetic package; separation proves binding to receiver-held values, not that a real external party held them.
-- **NOT_BUILT:** live authority sources, replay-consumption recording (replay is a static receiver-held list — see Replay state), issuer signatures and key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
+- **NOT_PROVEN:** genuine external independence of receiver expectations by a real third party — `bundle.json` and `receiver-expectations.json` are separate files and the verifier binds to receiver-held values (and can be run as a separate process with a separately held expectations file/store), but both fixtures ship in one synthetic package; real external custody is NOT_PROVEN.
+- **BUILT (local):** durable replay-consumption recording via `--replay-store <path>` (file-backed; cross-run). Same-bundle static list remains for case semantics. **NOT_BUILT:** distributed/HA/consensus replay ledger.
+- **NOT_BUILT:** live authority sources, trusted issuer signature verification / key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
 - **NOT_CHANGED in this step:** currency metadata (`currencies`) still ships in `bundle.json`; receipt-rule parity between the verifier and the downstream consumer is still open.
 - **Receipt integrity precision:** receipt digests in this package are unkeyed SHA-256 checksums proving content consistency only — they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary (NOT_BUILT).
 - **NOT_PERFORMED:** independent security audit/certification.

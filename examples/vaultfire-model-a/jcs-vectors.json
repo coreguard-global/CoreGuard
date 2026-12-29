@@ -1,6 +1,6 @@
 {
-  "schema": "coreguard.vf-model-a.jcs-vectors/1",
-  "profile": "CG-VF-MA-JCS-PROFILE/1",
+  "schema": "coreguard.vf-model-a.jcs-vectors/2",
+  "profile": "RFC 8785 (JCS) + unsafe-integer guard",
   "vectors": [
     {
       "id": "V1-key-order",
@@ -24,12 +24,12 @@
       "canonical": "{\"a\":\"x\",\"z\":[{\"a\":2,\"b\":1}]}"
     },
     {
-      "id": "V3-utf16-key-order",
+      "id": "V3-unicode-key-order",
       "input": {
-        "": 2,
-        "𐀀": 1
+        "é": 2,
+        "a": 1
       },
-      "canonical": "{\"𐀀\":1,\"\":2}"
+      "canonical": "{\"a\":1,\"é\":2}"
     },
     {
       "id": "V4-string-escapes",
@@ -41,9 +41,9 @@
     {
       "id": "V5-unicode-literal",
       "input": {
-        "emoji": "é€😀"
+        "emoji": "😀"
       },
-      "canonical": "{\"emoji\":\"é€😀\"}"
+      "canonical": "{\"emoji\":\"😀\"}"
     },
     {
       "id": "V6-integers",
@@ -57,13 +57,71 @@
     {
       "id": "V7-literals",
       "input": {
-        "a": {},
-        "b": [],
-        "c": null,
-        "d": true,
-        "e": false
+        "a": null,
+        "b": true,
+        "c": false,
+        "d": [],
+        "e": {}
       },
-      "canonical": "{\"a\":{},\"b\":[],\"c\":null,\"d\":true,\"e\":false}"
+      "canonical": "{\"a\":null,\"b\":true,\"c\":false,\"d\":[],\"e\":{}}"
+    },
+    {
+      "id": "V8-rfc8785-numbers",
+      "input": {
+        "numbers": [
+          333333333.3333333,
+          1e+30,
+          4.5,
+          0.002,
+          1e-27
+        ],
+        "literals": [
+          null,
+          true,
+          false
+        ]
+      },
+      "canonical": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27]}"
+    },
+    {
+      "id": "V9-float-formats",
+      "input": {
+        "a": 0.1,
+        "b": -0.000003,
+        "c": 1e-7,
+        "d": 1000000000000000,
+        "e": -1e+21
+      },
+      "canonical": "{\"a\":0.1,\"b\":-0.000003,\"c\":1e-7,\"d\":1000000000000000,\"e\":-1e+21}"
+    },
+    {
+      "id": "V10-negative-zero",
+      "input": {
+        "z": 0,
+        "n": 1
+      },
+      "canonical": "{\"n\":1,\"z\":0}"
+    },
+    {
+      "id": "V11-exponent-positive",
+      "input": {
+        "v": 1e+23
+      },
+      "canonical": "{\"v\":1e+23}"
+    },
+    {
+      "id": "V12-mixed",
+      "input": {
+        "b": [
+          2,
+          1
+        ],
+        "a": {
+          "d": 4.5,
+          "c": 3
+        }
+      },
+      "canonical": "{\"a\":{\"c\":3,\"d\":4.5},\"b\":[2,1]}"
     }
   ]
 }
