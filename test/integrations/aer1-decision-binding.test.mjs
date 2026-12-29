@@ -187,7 +187,7 @@ test("verify_pair.py verifies a synthetic pair pack pinned to the committed deci
   ]) {
     assert.ok(run.stdout.includes(expected), `missing: ${expected}\n${run.stdout}`);
   }
-  assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 12);
+  assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 13);
   assert.equal(/^\[FAIL\]/m.test(run.stdout), false);
   assert.match(run.stdout, /OVERALL: PAIR VERIFIED/);
   // Synthetic fixtures use reserved, clearly synthetic UUIDs, never a real receipt/pair ID.
@@ -291,7 +291,8 @@ test("prove.mjs emits the decision, pins it, and verify_pair.py verifies the syn
   assert.match(run.stdout, /\[PASS\] decision\.json matches its manifest entry/);
   assert.match(run.stdout, /\[PASS\] decision covers this exact execution \(full tool_call\)/);
   assert.match(run.stdout, /\[PASS\] maker attribution/);
-  assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 12);
+  assert.match(run.stdout, /\[PASS\] saved execution result matches the receipt committed output/);
+  assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 13);
   assert.match(run.stdout, /OVERALL: PAIR VERIFIED \(decision and execution receipt check together as one chain\)/);
   assert.match(run.stdout, /PROVE: OK — emitter output is pinned and verify_pair\.py exited 0/);
 });

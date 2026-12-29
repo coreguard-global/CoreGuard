@@ -207,11 +207,12 @@ function emit(argv) {
 
   // Manifest lists every regular file in the package except manifest.json itself.
   const files = {};
-  const names = fs.readdirSync(outDir).filter((n) => n !== "manifest.json").sort();
+  const names = fs.readdirSync(outDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name !== "manifest.json")
+    .map((entry) => entry.name)
+    .sort();
   for (const name of names) {
-    const p = path.join(outDir, name);
-    if (!fs.statSync(p).isFile()) continue;
-    const buf = fs.readFileSync(p);
+    const buf = fs.readFileSync(path.join(outDir, name));
     files[name] = { sha256: sha256(buf), bytes: buf.length };
   }
   const manifest = {

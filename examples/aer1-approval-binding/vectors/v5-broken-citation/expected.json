@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "The acceptance cites an offer hash that does not recompute from the offer record presented. The citation is the binding, so the chain verification fails."
+}

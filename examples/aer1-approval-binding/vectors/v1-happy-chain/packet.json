@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 636,
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OjI4NmQyODZmYjhjMjVhNWU5MGMyZDVhNzkxNzhhNTIzNDg5ZjBkNjNmN2JjYmYzYWEzMGIyNzk2Mzk5NjdiMDIifSwiZXhlY3V0aW9uX3JlY2VpcHQiOnsiaWQiOiIxMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDMiLCJvdXRwdXRfaGFzaCI6InNoYTI1Njo4ODZlNGUwZjViMTA4YWYxZTI4MjRmYjU5MThhMWY5NjljMTI0YjdiY2RhZWZkYTQ1MmI5N2Y4Y2ZlNzIxYTgyIn0sImpvYl9pZCI6ImpvYi1wcm9maWxlLXYxIiwib2ZmZXIiOnsiaWQiOiIxMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1NjozODc4NWVhZGE1NDc1ZmU0YWNmNGY5ZTFjOTZjN2NhMjQ2M2VmNzhjMDhkNTk1ZDY1YzZhODgwM2E5MTAyZTk4In19LCJvdXRwdXRzIjp7ImNoYWluIjoiY29tcGxldGUiLCJkZWxpdmVyZWQiOnsiam9iX2lkIjoiam9iLXByb2ZpbGUtdjEiLCJyZXN1bHQiOnsiY3VycmVuY3kiOiJVU0QiLCJwcmljZV91c2QiOiI0ODIyOS42NSIsInN5bWJvbCI6IkJUQyJ9fX0sInRvb2wiOiJoYW5kb3ZlciJ9",
+  "created_at": "2026-12-29T18:03:00Z",
+  "hash_algorithm": "sha256",
+  "id": "10000000-0000-4000-8000-000000000004",
+  "input_hash": "sha256:6430abe223c1af12eb3bdd03cfa083dff0b7c81685586e9b9d9e7d0df84f6947",
+  "metadata_hash": "sha256:5bb2bceb56ab482c7985e07e6257fb02f1ea9109029acc7bb33f6a797bd55ad3",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:0eda153e0f0ca2b141b57b0375ccefc6b1ba2d7541d34aacb5f9e885caee9798",
+  "provenance_class": "EXECUTED BY BRAVO",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "handover",
+    "scope": "handover",
+    "version": "profile-1"
+  },
+  "vector_note": "Profile test vector. Synthetic fixture record, built locally for the AER-1 approval-binding profile. Not a production receipt.",
+  "verification_status": "not_verified"
+}
