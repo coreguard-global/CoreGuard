@@ -1,0 +1,21 @@
+{
+  "contract": "CG-FAILOVER-RESTART-DEMO/1",
+  "generated_at": "2026-12-29T00:14:57.824Z",
+  "mode": "SINGLE_NODE_RESTART_SAME_SQLITE_WAL",
+  "boundary": {
+    "multi_region_ha_consensus": "NOT_BUILT",
+    "this_demo": "LOCAL_RESTART_FAILOVER_SIMULATION_ONLY"
+  },
+  "steps": {
+    "first_accept": {
+      "code": "ACCEPTED_AND_CONFIRMED",
+      "ok": true
+    },
+    "after_restart_duplicate": {
+      "code": "ALREADY_APPLIED",
+      "ok": true
+    },
+    "replay_row_count": 1
+  },
+  "pass": true
+}
