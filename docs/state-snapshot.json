@@ -1,5 +1,5 @@
 {
-  "measuredAtUtc": "2026-12-29T02:21:08Z",
+  "measuredAtUtc": "2026-12-29T02:35:19Z",
   "gitCommit": "202a9d8f3c502d1c9af178ec4e4e5efd72773174",
   "commitsAheadOfV060": 995,
   "testsTotal": 3161,
@@ -10,8 +10,8 @@
   },
   "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
   "docsNode": {
-    "executed": 156,
-    "skipListed": 91,
+    "executed": 154,
+    "skipListed": 93,
     "docsCovered": 45
   },
   "reproduce": {

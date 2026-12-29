@@ -2,8 +2,8 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-29T02:20:26Z",
-  "measuredOnCommit": "a5b6c79520f3a03d027f1ce8ec9a4d95a0df8273",
+  "measuredAtUtc": "2026-12-29T02:35:19Z",
+  "measuredOnCommit": "202a9d8f3c502d1c9af178ec4e4e5efd72773174",
   "metrics": [
     {
       "id": "tests",
@@ -32,7 +32,7 @@
     {
       "id": "docs-executed",
       "label": "Docs contract — commands executed",
-      "value": 156,
+      "value": 154,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.executed",
       "note": "Documented node/npm commands that actually run in the docs harness."
@@ -40,7 +40,7 @@
     {
       "id": "docs-skip-listed",
       "label": "Docs contract — skip-listed",
-      "value": 91,
+      "value": 93,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.skipListed",
       "note": "Each skip has a named, still-true reason; unclassified commands fail the contract."
