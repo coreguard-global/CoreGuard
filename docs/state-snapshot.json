@@ -4,7 +4,7 @@
   "commitsAheadOfV060": 995,
   "testsTotal": 3161,
   "boundaryAudit": {
-    "filesScanned": 2662,
+    "filesScanned": 2661,
     "violations": 0,
     "check": "PASS"
   },
@@ -21,5 +21,5 @@
     "docsNode": "node --test --test-concurrency=1 test/ci/docs-node-contract.test.js",
     "snapshot": "node scripts/current-state.mjs --write --tests <full-suite pass count>"
   },
-  "filesScanned": 2662
+  "filesScanned": 2661
 }

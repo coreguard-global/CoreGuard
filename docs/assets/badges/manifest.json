@@ -15,7 +15,7 @@
       "id": "boundary",
       "file": "state-boundary.svg",
       "label": "boundary",
-      "value": "2662 files · 0 violations",
+      "value": "2661 files · 0 violations",
       "source": "docs/state-snapshot.json#boundaryAudit"
     },
     {
