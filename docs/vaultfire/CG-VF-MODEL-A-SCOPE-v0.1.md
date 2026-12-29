@@ -35,7 +35,9 @@ No live financial system or production environment is involved.
 
 Provisional schema identifier: `CG-VF-MA-EVIDENCE/0.1`
 
-The proposed encoding is UTF-8 JSON under the restricted canonicalization profile `CG-VF-MA-JCS-PROFILE/1` (see §11 hardening addendum). This is **not** a claim of full RFC 8785 conformance:
+The encoding is UTF-8 JSON canonicalized per RFC 8785 (JCS) with one explicit precision guard (`UNSAFE_INTEGER` for integer tokens outside IEEE 754 safe-integer range) (see Â§11/Â§14). Verified against bundled conformance vectors in JS and Python (implementation evidence, not third-party certification).
+
+- Values: null, booleans, strings, finite IEEE 754 numbers (decimals/exponents accepted; `-0` normalized to `0`), arrays, objects.
 
 - Values are restricted to null, booleans, strings, safe integers, arrays, and objects.
 - Fractions, exponents, negative zero, and integers beyond ±9007199254740991 are rejected.
@@ -112,42 +114,50 @@ The proposed replay key is the structured tuple `(review_recipient_id, request_i
 
 A previously consumed handoff identifier within that scope must not be accepted again.
 
-In the synthetic package, replay state is a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`); the verifier only tests membership and never records consumption. **Replay-consumption recording is NOT_BUILT** (§13).
+In the synthetic package, replay state is a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`); the verifier tests membership and never mutates that list. Durable cross-run replay-consumption recording is **BUILT (local file-backed)** via `--replay-store <path>` (JSON store; recorded REVIEW_ONLY digests are rejected as `REPLAY_CONSUMED` on subsequent runs). **NOT_BUILT:** distributed/HA/consensus replay.
 
-## 4. Synthetic acceptance matrix
+## 4. Synthetic acceptance matrix (32 evaluated cases)
 
 | ID | Test | Expected result |
 |---|---|---|
-| A01 | All expected fields, artifact digest, mandates, recipient, and freshness match | `REVIEW_ONLY` |
-| A02 | Amount differs from the independent expected request | `HOLD` |
-| A03a | Beneficiary differs from the expected beneficiary | `HOLD` |
-| A03b | Review recipient differs from the authorized recipient | `HOLD` |
-| A04 | Invoice revision differs from the expected revision | `HOLD` |
-| A05 | Prepared artifact digest differs from the actual artifact | `HOLD` |
-| A05b | Prepared artifact differs from the receiver-held expected artifact digest (even with a self-consistent declared digest) | `HOLD` |
-| A06a | Preparation authority is missing | `HOLD` |
-| A06b | Preparation authority is expired | `HOLD` |
-| A06c | Preparation authority is revoked | `HOLD` |
-| A06d | Preparation authority is outside its permitted scope | `HOLD` |
-| A06e | Handoff authority is missing | `HOLD` |
-| A06f | Handoff authority is expired | `HOLD` |
-| A06g | Handoff authority is revoked | `HOLD` |
-| A06h | Handoff authority is outside its permitted scope | `HOLD` |
-| A06i | Preparation authority source substituted with the handoff authority source | `HOLD` |
-| A06j | Preparation authority status sequence rolled back (positive but wrong) | `HOLD` |
-| A06k | Handoff authority status sequence positive-but-wrong | `HOLD` |
-| A07 | Handoff identifier has already been consumed within the recipient scope (structured replay digest) | `HOLD` |
-| A07b | Delimiter-stuffed handoff identifier colliding textually with a consumed key | `REVIEW_ONLY` (distinct structured key — no false replay match) |
-| A08 | Independent request, authority provenance, or freshness cannot be established | `HOLD` |
-| A08b | Authority observation stale beyond the configured freshness limit | `HOLD` |
-| A09 | A valid `REVIEW_ONLY` receipt is presented as payment or escrow-release authority | `HOLD` — no financial authority |
-| A09b | Receipt relabeled to claim payment authority (self-consistent digest over the false claim) | `HOLD` — no financial authority |
-| A10 | Handoff identifier missing or empty | `HOLD` |
-| A11 | Evidence preparer identity differs from the receiver-held expected preparer | `HOLD` |
-| A11b | Preparation authority record names a different preparer than the accepted preparer | `HOLD` |
-| A12 | Evidence older than the receiver-held maximum evidence age | `HOLD` |
+| A01 | All expected fields, artifact digest, mandates, recipient, freshness, and issuer attestation match | `REVIEW_ONLY / ALL_CHECKS_MATCH` |
+| A02 | Amount differs from the independent expected request | `HOLD / AMOUNT_MISMATCH` |
+| A03a | Beneficiary differs from the expected beneficiary | `HOLD / BENEFICIARY_MISMATCH` |
+| A03b | Review recipient differs from the authorized recipient | `HOLD / RECIPIENT_MISMATCH` |
+| A04 | Revision differs from the expected revision | `HOLD / REVISION_MISMATCH` |
+| A05 | Prepared artifact digest differs from the expected artifact digest | `HOLD / ARTIFACT_DIGEST_MISMATCH` |
+| A05b | Artifact differs from receiver-held expected digest (self-consistent declared digest) | `HOLD / EXPECTED_ARTIFACT_DIGEST_MISMATCH` |
+| A06a | Preparation authority is missing | `HOLD / PREPARATION_AUTHORITY_MISSING` |
+| A06b | Preparation authority has expired | `HOLD / PREPARATION_AUTHORITY_EXPIRED` |
+| A06c | Preparation authority is revoked | `HOLD / PREPARATION_AUTHORITY_REVOKED` |
+| A06d | Preparation authority scope is wrong | `HOLD / PREPARATION_AUTHORITY_OUT_OF_SCOPE` |
+| A06e | Handoff authority is missing | `HOLD / HANDOFF_AUTHORITY_MISSING` |
+| A06f | Handoff authority has expired | `HOLD / HANDOFF_AUTHORITY_EXPIRED` |
+| A06g | Handoff authority is revoked | `HOLD / HANDOFF_AUTHORITY_REVOKED` |
+| A06h | Handoff authority scope is wrong | `HOLD / HANDOFF_AUTHORITY_OUT_OF_SCOPE` |
+| A06i | Preparation authority source substituted with handoff source | `HOLD / SOURCE_SUBSTITUTION` |
+| A06j | Preparation authority sequence rollback (positive but wrong) | `HOLD / PREPARATION_AUTHORITY_SEQUENCE_MISMATCH` |
+| A06k | Handoff authority sequence positive-but-wrong | `HOLD / HANDOFF_AUTHORITY_SEQUENCE_MISMATCH` |
+| A07 | Handoff identifier already consumed within recipient scope (structured replay digest) | `HOLD / REPLAY_CONSUMED` |
+| A07b | Delimiter-stuffed handoff identifier (distinct structured key, not replay) | `REVIEW_ONLY / ALL_CHECKS_MATCH` |
+| A08 | Provenance cannot be established (unknown authority source) | `HOLD / PROVENANCE_UNVERIFIABLE` |
+| A08b | Authority freshness stale (observed_at too old) | `HOLD / PREPARATION_AUTHORITY_STALE` |
+| A09 | `REVIEW_ONLY` presented as payment/escrow authority (direct claim) | `HOLD / NO_FINANCIAL_AUTHORITY` |
+| A09b | Receipt relabeled to claim payment authority (self-consistent digest) | `HOLD / NO_FINANCIAL_AUTHORITY` |
+| A10 | Missing/empty handoff identifier | `HOLD / MISSING_HANDOFF_ID` |
+| A11 | Preparer identity differs from receiver-held expected preparer | `HOLD / PREPARER_MISMATCH` |
+| A11b | Preparation authority record names a different preparer | `HOLD / PREPARER_MISMATCH` |
+| A13 | Missing issuer attestation (trusted issuer required) | `HOLD / ISSUER_ATTESTATION_MISSING` |
+| A13b | Unknown issuer (not in receiver trust registry) | `HOLD / ISSUER_UNTRUSTED` |
+| A13c | Tampered issuer signature | `HOLD / ISSUER_SIGNATURE_INVALID` |
+| A13d | Signature over different payload (payload digest mismatch / tampered binding) | `HOLD / ISSUER_SIGNATURE_INVALID` |
+| A12 | Evidence older than receiver-held maximum evidence age | `HOLD / EVIDENCE_STALE` |
 
-A09 is a critical negative boundary test. A review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial authorization.
+A09/A09b remain critical negative boundary tests: a review receipt is evidence of a review-eligible handoff only. It is not a reusable capability, payment token, or financial instruction. The downstream consumer (A09) is the enforcement point for this rule.
+
+Issuer attestation cases (A13-A13d) are fail-closed: missing, unknown, or invalid issuer signatures hold. This is synthetic/local trust-boundary evidence (Ed25519, receiver-held trusted-issuer registry), **not** HSM/KMS/PKI production custody.
+
+Replay is a static receiver-held list for in-bundle cases; durable local cross-run recording is available via `--replay-store` (file-backed). Distributed/HA/consensus replay is NOT_BUILT.
 
 ## 5. Responsibilities
 
@@ -289,6 +299,21 @@ The reference package in `examples/vaultfire-model-a/` now applies three fixes r
 - **Receiver-held evaluation time and freshness.** `evaluationTime` and `maxEvidenceAgeSeconds` live in `receiverClock` inside `receiver-expectations.json` and are never read from `bundle.json` (the bundle no longer carries them; adding them to the bundle has no effect). Missing, non-integer, or non-positive values fail closed with `RECEIVER_CLOCK_INVALID`. The fixture clock remains fixed synthetic time `1766188805`. **TEST_EXECUTED.**
 - **Prototype-related keys rejected.** Both strict parsers reject `__proto__`, `constructor`, and `prototype` as object keys anywhere in JSON input (`FORBIDDEN_KEY`), closing the JS/Python divergence and the hidden-field path. **TEST_EXECUTED.**
 - **Matrix addition.** A12: evidence older than the receiver-held maximum evidence age → `HOLD/EVIDENCE_STALE`. Both verifiers still produce byte-identical reports and agree on all 28 outcomes. **TEST_EXECUTED.**
-- **Replay state and primary command (stated plainly).** Replay remains a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`); the verifier tests membership only and never records consumption. **Replay-consumption recording is NOT_BUILT.** The pinned command (`verify.mjs` or `verify.py` with `--expected-manifest-sha256 <sha256:...>`) is the primary and only verification path; `--unpinned-synthetic` is a local-demo opt-in only.
+- **Replay state and primary command (stated plainly).** Replay remains a static receiver-held list (`consumed_replay_digests` in `receiver-expectations.json`) for in-bundle cases; the verifier never mutates that list. **Durable local cross-run replay recording is BUILT** via `--replay-store <path>` (file-backed; §14). The pinned command (`verify.mjs` or `verify.py` with `--expected-manifest-sha256 <sha256:...>`) is the primary and only verification path; `--unpinned-synthetic` is a local-demo opt-in only.
 
-Not changed by this step and still open: replay-consumption recording, issuer signatures and key trust boundary, genuine external custody of receiver expectations, currency metadata still read from `bundle.json`, receipt-rule parity between the verifier and the downstream consumer, live authority sources, Go verifier.
+Not changed by v0.4 (status updated in §14): replay-consumption recording and issuer signature/key trust boundary were later implemented at synthetic/local scope; genuine external custody of receiver expectations, currency metadata still read from `bundle.json`, receipt-rule parity between the verifier and the downstream consumer, live authority sources, Go verifier, and production/distributed guarantees remain open.
+
+## 14. v0.5 status update: RFC 8785 JCS verified + trusted issuer authentication + local replay store (synthetic/local)
+
+This addendum records the current Model A reference-package state (as of PR #326, merged to `main`). It does **not** change the evaluation boundary into a production claim.
+
+- **Matrix size:** 32 evaluated cases (A01-A13d, including A12). JS and Python verifiers agree and produce byte-identical reports.
+- **Canonicalization (RFC 8785 JCS): VERIFIED (bundled vectors, JS+Python implementation evidence; not third-party certification).** Canonicalization follows RFC 8785 rules (UTF-16 key ordering, JSON string escaping, ECMAScript `Number::toString` for finite IEEE 754 numbers incl. decimals/exponents; `-0` normalized to `0`). 12 bundled conformance vectors pass in both verifiers. An explicit precision guard remains: integer tokens outside IEEE 754 safe-integer range are rejected (`UNSAFE_INTEGER`).
+- **Trusted issuer authentication: BUILT (synthetic/local, TEST_EXECUTED).** Receiver-held `trustedIssuers` registry + `requireIssuerSignature` live in `receiver-expectations.json` (trust boundary). Evidence carries `issuer_attestation` (Ed25519) over a canonical payload binding request/revision/handoff/artifact/preparer/authority ids/issued_at. JS+Python fail closed: missing/unknown/untrusted/invalid/tampered signature (`ISSUER_ATTESTATION_MISSING`, `ISSUER_UNTRUSTED`, `ISSUER_SIGNATURE_INVALID`; A13-A13d).
+  - **NOT_BUILT / NOT_CLAIMED:** HSM/KMS, production key custody/rotation/revocation, external PKI/CA, real issuer operations.
+- **Replay consumption recording: BUILT (local file-backed).** `--replay-store <path>` records accepted REVIEW_ONLY replay digests in a local JSON store and rejects reuse as `REPLAY_CONSUMED` on subsequent runs.
+  - **NOT_BUILT:** distributed replay ledger, HA/consensus, multi-region durability.
+- **External receiver independence:** separate receiver-held file + separate-process verification supported; **real third-party custody NOT_PROVEN**.
+- **Still NOT_BUILT / NOT_VERIFIED / NOT_PERFORMED:** live authority sources; Go verifier for Model A; receipt-rule parity closure beyond existing consumer; production deployment; independent security audit/certification; full regression beyond the listed Model A/integration tests; commercial/payment/customer proof.
+
+Status labels remain strict: VERIFIED/TEST_EXECUTED/BUILT(local) do not imply production readiness, distributed correctness, or external assurance.
