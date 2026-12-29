@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import {
-  createPolicySnapshot, signHoldDecision, verifyHoldDecision, evaluateHoldDecisions, actionHash, verifyPolicySnapshot
+  createPolicySnapshot, signHoldDecision, verifyHoldDecision, evaluateHoldDecisions, actionHash, verifyPolicySnapshot,
+  signPolicySnapshotIssuer, verifyPolicySnapshotIssuer
 } from "../../packages/hold-lifecycle/policy-authority.mjs";
 
 function kp() {
@@ -354,4 +355,83 @@ test("escalation quorum: activation requires a real original disagreement; escal
   assert.equal(out.state, "HOLD");
   assert.equal(out.releaseAuthorized, false);
   assert.equal(out.code, "QUORUM_NOT_MET");
+});
+
+test("escalation quorum: votes cast before expiry but evaluated after expiry must NOT release (fail closed)", () => {
+  const f = escalationFixture();
+  const owner = ownerRelease(f);
+  const backup = backupBlock(f);
+  // both escalation releases issued before window expiry (ESC_EXPIRES=03:00:00Z), decisions themselves still valid
+  const escRelease1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:10:00.000Z", expiresAt:"2026-12-26T04:00:00.000Z" });
+  const escRelease2 = f.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:"2026-12-26T00:15:00.000Z", expiresAt:"2026-12-26T04:00:00.000Z" });
+  // evaluated AFTER escalationQuorum.expiresAt (03:00:00Z) even though quorum was reached by votes
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [owner, backup, escRelease1, escRelease2],
+    keyRegistry: f.keyRegistry,
+    now: "2026-12-26T03:00:01.000Z",
+  });
+  assert.equal(out.state, "EXPIRED");
+  assert.equal(out.decision, "HOLD");
+  assert.equal(out.code, "ESCALATION_WINDOW_EXPIRED");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.neverAllowed, true);
+  assert.ok(out.events.some((e) => e.type === "ESCALATION_EXPIRED"));
+  assert.ok(!out.events.some((e) => e.type === "RELEASE_OVER_OBJECTION"));
+});
+
+
+test("policy snapshot issuer signature: signed snapshot verifies; tamper/missing/wrong-key fails", () => {
+  const issuer = kp();
+  const now = "2026-12-26T00:00:00.000Z";
+  const snap = createPolicySnapshot({
+    holdId:"hold-iss-1", action:{x:1}, createdAt:now,
+    policy:{ quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:1}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER","BACKUP"] },
+    issuer: { actorId:"policy-issuer-1", keyId:"k-iss-1", privateKeyPem: issuer.privateKeyPem, issuedAt: now }
+  });
+  assert.ok(snap.issuer);
+  assert.equal(verifyPolicySnapshot(snap).ok, true);
+  const v = verifyPolicySnapshotIssuer(snap, { publicKeyPem: issuer.publicKeyPem, now });
+  assert.equal(v.ok, true);
+
+  // tamper snapshotDigest/action binding => issuer digest mismatch
+  const tampered = { ...snap, snapshotDigest: "deadbeef" };
+  const vTampered = verifyPolicySnapshotIssuer(tampered, { publicKeyPem: issuer.publicKeyPem, now });
+  assert.equal(vTampered.ok, false);
+  assert.equal(vTampered.code, "ISSUER_DIGEST_MISMATCH");
+
+  const other = kp();
+  const vWrong = verifyPolicySnapshotIssuer(snap, { publicKeyPem: other.publicKeyPem, now });
+  assert.equal(vWrong.ok, false);
+  assert.equal(vWrong.code, "INVALID_POLICY_ISSUER_SIGNATURE");
+
+  const noIssuer = createPolicySnapshot({ holdId:"hold-iss-2", action:{x:1}, createdAt:now, policy:{ quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:1}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER","BACKUP"] } });
+  const vMissing = verifyPolicySnapshotIssuer(noIssuer, { publicKeyPem: issuer.publicKeyPem, now });
+  assert.equal(vMissing.ok, false);
+  assert.equal(vMissing.code, "MISSING_POLICY_ISSUER_SIGNATURE");
+});
+
+test("evaluateHoldDecisions: requirePolicyIssuerSignature enforces independent issuer signature", () => {
+  const issuer = kp();
+  const owner = kp();
+  const now = "2026-12-26T00:00:00.000Z";
+  const basePolicy = { quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:1}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER"] };
+  const signed = createPolicySnapshot({ holdId:"hold-iss-3", action:{x:2}, createdAt:now, policy: basePolicy, issuer:{ actorId:"policy-issuer-1", keyId:"k-iss-1", privateKeyPem: issuer.privateKeyPem, issuedAt: now } });
+  const release = signHoldDecision({ holdId: signed.holdId, actionHash: signed.actionHash, policySnapshotDigest: signed.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem: owner.privateKeyPem, decision:"RELEASE", reason:"ok", issuedAt: now, expiresAt:"2026-12-26T00:10:00.000Z" });
+  const keyRegistry = { "OWNER:owner-1:k-owner": { publicKeyPem: owner.publicKeyPem, status:"ACTIVE" } };
+  const issuerRegistry = { "k-iss-1": { publicKeyPem: issuer.publicKeyPem } };
+
+  const ok = evaluateHoldDecisions({ policySnapshot:signed, decisions:[release], keyRegistry, now, policyIssuerKeyRegistry: issuerRegistry, requirePolicyIssuerSignature: true });
+  assert.equal(ok.state, "RELEASE_AUTHORIZED");
+
+  const unsigned = createPolicySnapshot({ holdId:"hold-iss-4", action:{x:2}, createdAt:now, policy: basePolicy });
+  const release2 = signHoldDecision({ holdId: unsigned.holdId, actionHash: unsigned.actionHash, policySnapshotDigest: unsigned.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem: owner.privateKeyPem, decision:"RELEASE", reason:"ok", issuedAt: now, expiresAt:"2026-12-26T00:10:00.000Z" });
+  const missing = evaluateHoldDecisions({ policySnapshot:unsigned, decisions:[release2], keyRegistry, now, policyIssuerKeyRegistry: issuerRegistry, requirePolicyIssuerSignature: true });
+  assert.equal(missing.code, "MISSING_POLICY_ISSUER_SIGNATURE");
+  assert.equal(missing.releaseAuthorized, false);
+
+  const badRegistry = { "k-iss-1": { publicKeyPem: kp().publicKeyPem } };
+  const bad = evaluateHoldDecisions({ policySnapshot:signed, decisions:[release], keyRegistry, now, policyIssuerKeyRegistry: badRegistry, requirePolicyIssuerSignature: true });
+  assert.equal(bad.code, "INVALID_POLICY_ISSUER_SIGNATURE");
+  assert.equal(bad.releaseAuthorized, false);
 });

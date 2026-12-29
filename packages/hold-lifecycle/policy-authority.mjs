@@ -2,6 +2,7 @@ import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sig
 
 export const HOLD_POLICY_VERSION = "CG-HOLD/POLICY/1";
 export const HOLD_DECISION_DOMAIN = "CGEP/1:HOLD_DECISION";
+export const HOLD_POLICY_ISSUER_DOMAIN = "CGEP/1:HOLD_POLICY_ISSUER";
 export const HOLD_DECISION_ACTIONS = Object.freeze(["RELEASE", "HOLD", "DENY", "ESCALATE"]);
 
 function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -112,12 +113,63 @@ function normalizeEscalationQuorum(raw, { policy, createdAt, originalAuthority }
   return { required, members, expiresAt };
 }
 
+export function signPolicySnapshotIssuer({ snapshotDigest, holdId, actionHash, actorId, keyId, privateKeyPem, issuedAt, expiresAt = null }) {
+  if (!isStr(snapshotDigest) || !isStr(holdId) || !isStr(actionHash) || !isStr(actorId) || !isStr(keyId) || !isStr(privateKeyPem) || !iso(issuedAt)) {
+    throw new TypeError("signPolicySnapshotIssuer requires snapshotDigest, holdId, actionHash, actorId, keyId, privateKeyPem, issuedAt");
+  }
+  if (expiresAt !== null && !iso(expiresAt)) throw new TypeError("issuer expiresAt must be ISO instant or null");
+  const priv = createPrivateKey(privateKeyPem);
+  if (priv.asymmetricKeyType !== "ed25519") throw new TypeError("policy issuer key must be ed25519");
+  const payload = {
+    domain: HOLD_POLICY_ISSUER_DOMAIN,
+    snapshotDigest, holdId, actionHash, actorId, keyId, issuedAt, expiresAt,
+  };
+  const issuerDigest = digestObject(payload);
+  const signature = edSign(null, Buffer.from(issuerDigest, "utf8"), priv).toString("hex");
+  return { domain: HOLD_POLICY_ISSUER_DOMAIN, actorId, keyId, issuedAt, expiresAt, issuerDigest, signature };
+}
+
+export function verifyPolicySnapshotIssuer(snapshot, { publicKeyPem, now } = {}) {
+  if (!isObj(snapshot) || !isObj(snapshot.issuer)) return { ok:false, code:"MISSING_POLICY_ISSUER_SIGNATURE" };
+  const iss = snapshot.issuer;
+  if (iss.domain !== HOLD_POLICY_ISSUER_DOMAIN) return { ok:false, code:"INVALID_ISSUER_DOMAIN" };
+  for (const f of ["actorId","keyId","issuedAt","issuerDigest","signature"]) {
+    if (!isStr(iss[f])) return { ok:false, code:"MISSING_ISSUER_FIELD" };
+  }
+  if (iss.expiresAt !== null && iss.expiresAt !== undefined && !iso(iss.expiresAt)) return { ok:false, code:"INVALID_ISSUER_EXPIRY" };
+  const payload = {
+    domain: HOLD_POLICY_ISSUER_DOMAIN,
+    snapshotDigest: snapshot.snapshotDigest,
+    holdId: snapshot.holdId,
+    actionHash: snapshot.actionHash,
+    actorId: iss.actorId,
+    keyId: iss.keyId,
+    issuedAt: iss.issuedAt,
+    expiresAt: iss.expiresAt ?? null,
+  };
+  const recomputed = digestObject(payload);
+  if (recomputed !== iss.issuerDigest) return { ok:false, code:"ISSUER_DIGEST_MISMATCH" };
+  if (!isStr(publicKeyPem)) return { ok:false, code:"UNKNOWN_ISSUER_KEY" };
+  const nowMs = now ? Date.parse(now) : Date.now();
+  if (!Number.isFinite(nowMs)) return { ok:false, code:"INVALID_NOW" };
+  if (Date.parse(iss.issuedAt) > nowMs + 60_000) return { ok:false, code:"ISSUER_NOT_YET_VALID" };
+  if (iss.expiresAt && Date.parse(iss.expiresAt) <= nowMs) return { ok:false, code:"ISSUER_SIGNATURE_EXPIRED" };
+  let pub;
+  try { pub = createPublicKey(publicKeyPem); } catch { return { ok:false, code:"UNKNOWN_ISSUER_KEY" }; }
+  if (pub.asymmetricKeyType !== "ed25519") return { ok:false, code:"UNKNOWN_ISSUER_KEY" };
+  let valid = false;
+  try { valid = edVerify(null, Buffer.from(iss.issuerDigest, "utf8"), pub, Buffer.from(iss.signature, "hex")); } catch { valid = false; }
+  if (!valid) return { ok:false, code:"INVALID_POLICY_ISSUER_SIGNATURE" };
+  return { ok:true, code:"OK" };
+}
+
 export function createPolicySnapshot({
   holdId,
   action,
   policy,
   createdAt,
   issuerId = "coreguard-reference",
+  issuer = null,
 }) {
   if (!isStr(holdId)) throw new TypeError("holdId required");
   if (!isObj(policy)) throw new TypeError("policy object required");
@@ -146,7 +198,20 @@ export function createPolicySnapshot({
     },
   };
   const snapshotDigest = digestObject(normalized);
-  return { ...normalized, snapshotDigest };
+  const snapshot = { ...normalized, snapshotDigest };
+  if (issuer) {
+    snapshot.issuer = signPolicySnapshotIssuer({
+      snapshotDigest,
+      holdId: snapshot.holdId,
+      actionHash: snapshot.actionHash,
+      actorId: issuer.actorId,
+      keyId: issuer.keyId,
+      privateKeyPem: issuer.privateKeyPem,
+      issuedAt: issuer.issuedAt || createdAt,
+      expiresAt: issuer.expiresAt ?? null,
+    });
+  }
+  return snapshot;
 }
 
 export function verifyPolicySnapshot(policySnapshot) {
@@ -162,7 +227,7 @@ export function verifyPolicySnapshot(policySnapshot) {
   ) {
     return { ok: false, code: "INVALID_POLICY_SNAPSHOT" };
   }
-  const { snapshotDigest, ...body } = policySnapshot;
+  const { snapshotDigest, issuer: _issuer, ...body } = policySnapshot;
   if (digestObject(body) !== snapshotDigest) return { ok: false, code: "POLICY_SNAPSHOT_TAMPERED" };
 
   const policy = policySnapshot.policy;
@@ -321,6 +386,32 @@ function evaluateConflictEscalation({
     escalation: escalationEvidence,
   };
 
+  if (nowMs >= deadlineMs) {
+    events.push(event("ESCALATION_EXPIRED", {
+      at: now,
+      holdId: policySnapshot.holdId,
+      actionHash: policySnapshot.actionHash,
+      policySnapshotDigest: policySnapshot.snapshotDigest,
+      expiresAt: eq.expiresAt,
+      required: eq.required,
+      acceptedReleaseActorIds: qualifiedReleaseActors,
+      originalObjectionDigests: blocks.map((d) => d.decisionDigest),
+    }));
+    return {
+      ok: true,
+      state: "EXPIRED",
+      decision: "HOLD",
+      code: "ESCALATION_WINDOW_EXPIRED",
+      releaseAuthorized: false,
+      overObjection: false,
+      neverAllowed: true,
+      acceptedCount: accepted.length,
+      rejected,
+      events,
+      evidence,
+    };
+  }
+
   if (qualifiedReleaseActors.length >= eq.required) {
     events.push(event("ESCALATION_QUORUM_SATISFIED", {
       at: now,
@@ -357,32 +448,6 @@ function evaluateConflictEscalation({
     };
   }
 
-  if (nowMs >= deadlineMs) {
-    events.push(event("ESCALATION_EXPIRED", {
-      at: now,
-      holdId: policySnapshot.holdId,
-      actionHash: policySnapshot.actionHash,
-      policySnapshotDigest: policySnapshot.snapshotDigest,
-      expiresAt: eq.expiresAt,
-      required: eq.required,
-      acceptedReleaseActorIds: qualifiedReleaseActors,
-      originalObjectionDigests: blocks.map((d) => d.decisionDigest),
-    }));
-    return {
-      ok: true,
-      state: "EXPIRED",
-      decision: "HOLD",
-      code: "ESCALATION_WINDOW_EXPIRED",
-      releaseAuthorized: false,
-      overObjection: false,
-      neverAllowed: true,
-      acceptedCount: accepted.length,
-      rejected,
-      events,
-      evidence,
-    };
-  }
-
   events.push(event("ESCALATION_PENDING", {
     at: now,
     holdId: policySnapshot.holdId,
@@ -406,7 +471,7 @@ function evaluateConflictEscalation({
   };
 }
 
-export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, now }) {
+export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, now, policyIssuerKeyRegistry = null, requirePolicyIssuerSignature = false }) {
   if (!isObj(policySnapshot) || !isStr(policySnapshot.snapshotDigest)) return { ok:false, code:"INVALID_POLICY_SNAPSHOT" };
   if (!Array.isArray(decisions)) return { ok:false, code:"INVALID_DECISIONS" };
   if (!isObj(keyRegistry)) return { ok:false, code:"INVALID_KEY_REGISTRY" };
@@ -415,6 +480,18 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
   const snapshotCheck = verifyPolicySnapshot(policySnapshot);
   if (!snapshotCheck.ok) {
     return { ok: false, code: snapshotCheck.code, state: "HOLD", releaseAuthorized: false };
+  }
+
+  if (requirePolicyIssuerSignature || (policySnapshot.issuer && policyIssuerKeyRegistry)) {
+    if (!policySnapshot.issuer) {
+      return { ok: false, code: "MISSING_POLICY_ISSUER_SIGNATURE", state: "HOLD", releaseAuthorized: false };
+    }
+    const issuerKey = policyIssuerKeyRegistry ? (policyIssuerKeyRegistry[policySnapshot.issuer.keyId] || policyIssuerKeyRegistry[`${policySnapshot.issuer.actorId}:${policySnapshot.issuer.keyId}`] || null) : null;
+    const issuerPub = issuerKey && typeof issuerKey === "object" ? issuerKey.publicKeyPem : issuerKey;
+    const issuerCheck = verifyPolicySnapshotIssuer(policySnapshot, { publicKeyPem: issuerPub, now });
+    if (!issuerCheck.ok) {
+      return { ok: false, code: issuerCheck.code, state: "HOLD", releaseAuthorized: false };
+    }
   }
 
   const events = [];
