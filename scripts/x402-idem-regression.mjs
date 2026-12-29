@@ -60,7 +60,9 @@ function git(args, fallback) {
 }
 
 const commit = git(["rev-parse", "HEAD"], "unknown");
-const dirty = git(["status", "--porcelain", "--untracked-files=no"], "") !== "";
+const dirtyOut = git(["status", "--porcelain", "--untracked-files=no"], "");
+const dirty = dirtyOut !== "";
+const dirtyFiles = dirtyOut ? dirtyOut.split("\n").filter(Boolean) : [];
 
 const checks = [];
 const record = (id, ok, detail) => checks.push({ id, ok, detail });
@@ -305,6 +307,7 @@ const report = {
   packet: "x402-idem-regression-v0.1",
   commit,
   dirty,
+  dirtyFiles,
   checks,
   passed: checks.length - failed.length,
   failed: failed.length,

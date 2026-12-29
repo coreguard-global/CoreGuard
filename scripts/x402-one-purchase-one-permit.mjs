@@ -727,7 +727,8 @@ async function main() {
     // ----- Pack -----------------------------------------------------------
     const pins = {
       coreguardCommit: git(["rev-parse", "HEAD"], "unknown"),
-      dirtyWorkingTree: git(["status", "--porcelain", "--untracked-files=no"], "") !== "",
+      dirtyWorkingTree: (() => { const d = git(["status", "--porcelain", "--untracked-files=no"], ""); globalThis.__x402Dirty = d; return d !== ""; })(),
+  dirtyWorkingTreeFiles: (() => { const d = globalThis.__x402Dirty || ""; return d ? d.split("\n").filter(Boolean) : []; })(),
       modules: {
         "packages/x402/idempotency.mjs": sha256File("packages/x402/idempotency.mjs"),
         "packages/canonical/index.js": sha256File("packages/canonical/index.js"),

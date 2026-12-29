@@ -124,7 +124,9 @@ function git(args, fallback) {
 }
 
 const commit = git(["rev-parse", "HEAD"], "unknown");
-const dirty = git(["status", "--porcelain", "--untracked-files=no"], "") !== "";
+const dirtyOut = git(["status", "--porcelain", "--untracked-files=no"], "");
+const dirty = dirtyOut !== "";
+const dirtyFiles = dirtyOut ? dirtyOut.split("\n").filter(Boolean) : [];
 
 const cases = [];
 for (const def of OFFER_RACE_CASES) {
@@ -178,6 +180,7 @@ const report = {
   packetDigest: OFFER_RACE_PACKET_DIGEST,
   commit,
   dirty,
+  dirtyFiles,
   cases,
   passed: cases.length - failed.length,
   failed: failed.length,

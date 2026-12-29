@@ -271,13 +271,16 @@ function run() {
 
   const failed = checks.filter((c) => !c.ok);
   const commit = git(["rev-parse", "HEAD"], "unknown");
-  const dirty = git(["status", "--porcelain", "--untracked-files=no"], "") !== "";
+  const dirtyOut = git(["status", "--porcelain", "--untracked-files=no"], "");
+const dirty = dirtyOut !== "";
+const dirtyFiles = dirtyOut ? dirtyOut.split("\n").filter(Boolean) : [];
   const report = {
     packet: PACKET_ID,
     spec: SPEC,
     packetSha256: FROZEN_PACKET_SHA256,
     commit,
     dirty,
+  dirtyFiles,
     checks,
     passed: checks.length - failed.length,
     failed: failed.length,
