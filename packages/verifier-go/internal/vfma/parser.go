@@ -288,7 +288,9 @@ func parseHex4(s string) (int, error) {
 
 func (p *strictParser) parseNumber() (interface{}, error) {
 	start := p.i
+	neg := false
 	if p.s[p.i] == '-' {
+		neg = true
 		p.i++
 	}
 	if p.i >= len(p.s) || p.s[p.i] < '0' || p.s[p.i] > '9' {
@@ -333,11 +335,18 @@ func (p *strictParser) parseNumber() (interface{}, error) {
 		return nil, fail("UNSUPPORTED_NUMBER")
 	}
 	var v int64
-	for _, c := range token {
+	digits := token
+	if neg {
+		digits = token[1:]
+	}
+	for _, c := range digits {
 		v = v*10 + int64(c-'0')
 		if v > 9007199254740991 {
 			return nil, fail("UNSAFE_INTEGER")
 		}
+	}
+	if neg {
+		v = -v
 	}
 	return v, nil
 }
@@ -427,13 +436,28 @@ func canonicalize(v interface{}) (string, error) {
 }
 
 func utf16Less(a, b string) bool {
-	for i := 0; i < len(a) && i < len(b); i++ {
-		ca, cb := a[i], b[i]
-		if ca != cb {
-			return ca < cb
+	aa := utf16CodeUnits(a)
+	bb := utf16CodeUnits(b)
+	for i := 0; i < len(aa) && i < len(bb); i++ {
+		if aa[i] != bb[i] {
+			return aa[i] < bb[i]
 		}
 	}
-	return len(a) < len(b)
+	return len(aa) < len(bb)
+}
+
+func utf16CodeUnits(s string) []uint16 {
+	out := make([]uint16, 0, len(s))
+	for _, r := range s {
+		if r <= 0xFFFF {
+			out = append(out, uint16(r))
+		} else {
+			v := r - 0x10000
+			out = append(out, uint16(0xD800+(v>>10)))
+			out = append(out, uint16(0xDC00+(v&0x3FF)))
+		}
+	}
+	return out
 }
 
 func digestObject(v interface{}) (string, error) {
