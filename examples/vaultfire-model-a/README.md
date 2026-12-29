@@ -29,8 +29,8 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 
 An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. Compute the SHA-256 of `manifest.json` in this directory and pass it. **The pinned command below is the primary way to run either verifier; a run without the pin is not a verification run.**
 
 ```bash
-node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 sha256:5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e
-python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 sha256:5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e
+node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 <sha256:value>
+python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 <sha256:value>
 ```
 
 The pin's trust anchor must come from **outside** the package (for example the evaluated commit or the review brief that carries the value). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification.
@@ -41,7 +41,7 @@ The pin's trust anchor must come from **outside** the package (for example the e
 
 Replay is a **static receiver-held list**, not a consumption store. `receiver-expectations.json` contains `consumed_replay_digests`; the verifier computes the digest of `(review_recipient_id, request_id, revision, handoff_id)` and checks whether it appears in that list. The verifier never records consumption and never adds to the list.
 
-So the same fresh evidence evaluated twice returns `REVIEW_ONLY` twice; only identifiers already present in the list are rejected (A07). Any new `handoff_id` string that is not in the list is a new key (A07b). **Replay-consumption recording is NOT_BUILT.**
+So the same fresh evidence evaluated twice returns `REVIEW_ONLY` twice against the static list alone; only identifiers already present in the list are rejected (A07). Any new `handoff_id` string that is not in the list is a new key (A07b). **Durable replay-consumption recording is BUILT (local file-backed):** pass `--replay-store <path>` to `verify.mjs` to persist consumed replay digests across runs (a recorded REVIEW_ONLY is rejected as `REPLAY_CONSUMED` on the next run). This is a local store, not distributed consensus/HA.
 
 ## Rebuild fixture + manifest
 
