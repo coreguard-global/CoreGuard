@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -209,6 +209,47 @@ function canonicalString(s) {
 }
 function digestObject(obj) { return sha256Hex(Buffer.from(canonicalize(obj), "utf8")); }
 
+function issuerPayload(ev) {
+  return {
+    artifact_digest: ev.artifact_digest,
+    handoff_id: ev.handoff_id,
+    handoff_mandate_id: ev.handoff_mandate_id,
+    issued_at: ev.issued_at,
+    preparer_id: ev.preparer_id,
+    preparation_mandate_id: ev.preparation_mandate_id,
+    request_id: ev.request_id,
+    review_recipient_id: ev.review_recipient_id,
+    revision: ev.revision,
+  };
+}
+
+function verifyIssuerAttestation(ev, receiver) {
+  if (!receiver.requireIssuerSignature) return null;
+  const att = ev.issuer_attestation;
+  if (!att || typeof att !== "object" || Array.isArray(att)) return "ISSUER_ATTESTATION_MISSING";
+  if (!isNonEmptyStr(att.issuer_id) || !isNonEmptyStr(att.kid) || !isNonEmptyStr(att.alg) || !isNonEmptyStr(att.signature) || !isNonEmptyStr(att.payload_digest)) {
+    return "ISSUER_ATTESTATION_INVALID";
+  }
+  if (att.alg !== "Ed25519") return "ISSUER_ALG_UNSUPPORTED";
+  const issuers = Array.isArray(receiver.trustedIssuers) ? receiver.trustedIssuers : [];
+  const issuer = issuers.find((i) => i && i.issuer_id === att.issuer_id && i.kid === att.kid && i.alg === "Ed25519");
+  if (!issuer) return "ISSUER_UNTRUSTED";
+  if (issuer.status !== "ACTIVE") return "ISSUER_UNTRUSTED";
+  if (!isNonEmptyStr(issuer.public_key_raw_base64)) return "ISSUER_TRUST_REGISTRY_INVALID";
+  let payload;
+  try { payload = issuerPayload(ev); } catch { return "ISSUER_PAYLOAD_INVALID"; }
+  let expectedDigest;
+  try { expectedDigest = digestObject(payload); } catch { return "ISSUER_PAYLOAD_INVALID"; }
+  if (att.payload_digest !== expectedDigest) return "ISSUER_SIGNATURE_INVALID";
+  try {
+    const pub = createPublicKey({ key: Buffer.from(issuer.public_key_raw_base64, "base64"), format: "der", type: "spki" });
+    const ok = edVerify(null, Buffer.from(canonicalize(payload), "utf8"), pub, Buffer.from(att.signature, "base64"));
+    return ok ? null : "ISSUER_SIGNATURE_INVALID";
+  } catch {
+    return "ISSUER_SIGNATURE_INVALID";
+  }
+}
+
 /* ---------- Manifest ---------- */
 function verifyManifest(expectedPin, requirePin) {
   const raw = fs.readFileSync(path.join(dir, "manifest.json"));
@@ -341,6 +382,9 @@ function evaluateCase(c, bundle, receiver, replayStore = null) {
     if (body.decision !== "REVIEW_ONLY") return hold("NO_FINANCIAL_AUTHORITY");
     if (body.action !== "PRESENT_FOR_REVIEW") return hold("RECEIPT_ACTION_MISMATCH");
   }
+  const issuerFail = verifyIssuerAttestation(ev, receiver);
+  if (issuerFail) return hold(issuerFail);
+
   if (ev.claimed_financial_authority) return hold("NO_FINANCIAL_AUTHORITY");
 
   if (replayStore && replayStore.pending instanceof Set) replayStore.pending.add(replayDigest);

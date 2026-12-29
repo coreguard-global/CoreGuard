@@ -40,5 +40,15 @@
   },
   "consumed_replay_digests": [
     "sha256:0a08de1c5531cb76cab544eb5e8644a39a725ea35b96ce53411b345bb31f4b46"
-  ]
+  ],
+  "trustedIssuers": [
+    {
+      "issuer_id": "issuer-synthetic-1",
+      "kid": "k1",
+      "alg": "Ed25519",
+      "public_key_raw_base64": "MCowBQYDK2VwAyEAEv+hcIxF4kGyeeVaYZw+9hi5av/FtqNJK15N1blxc7Y=",
+      "status": "ACTIVE"
+    }
+  ],
+  "requireIssuerSignature": true
 }

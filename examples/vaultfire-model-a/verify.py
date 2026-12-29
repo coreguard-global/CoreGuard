@@ -6,6 +6,7 @@ Strict JSON parsing: duplicate keys, invalid UTF-8, invalid Unicode escapes,
 and integers outside IEEE 754 safe-integer range are rejected fail-closed.
 Numbers are serialized per ECMAScript Number::toString (RFC 8785).
 """
+import base64
 import hashlib
 import json
 import math
@@ -399,6 +400,143 @@ def digest_object(obj):
     return sha256_hex(canonicalize(obj).encode("utf-8"))
 
 
+# ---------------- Ed25519 verify (RFC 8032) - pure python, verify-only ----------------
+# Minimal verifier for synthetic/local issuer-authentication checks (NOT KMS/HSM).
+_Q = 2**255 - 19
+_L = 2**252 + 27742317777372353535851937790883648493
+
+def _ed_H(m): return hashlib.sha512(m).digest()
+def _ed_inv(x): return pow(x, _Q-2, _Q)
+_d = -121665 * _ed_inv(121666) % _Q
+_I = pow(2, (_Q-1)//4, _Q)
+
+def _ed_xrecover(y):
+    xx = (y*y-1) * _ed_inv(_d*y*y+1) % _Q
+    x = pow(xx, (_Q+3)//8, _Q)
+    if (x*x - xx) % _Q != 0:
+        x = (x*_I) % _Q
+    if x % 2 != 0:
+        x = _Q-x
+    return x
+
+def _ed_edwards(P, Qp):
+    (x1, y1) = P
+    (x2, y2) = Qp
+    x3 = (x1*y2+x2*y1) * _ed_inv(1+_d*x1*x2*y1*y2) % _Q
+    y3 = (y1*y2+x1*x2) * _ed_inv(1-_d*x1*x2*y1*y2) % _Q
+    return (x3, y3)
+
+def _ed_scalarmult(P, e):
+    if e == 0:
+        return (0, 1)
+    Qp = _ed_scalarmult(P, e//2)
+    Qp = _ed_edwards(Qp, Qp)
+    if e & 1:
+        Qp = _ed_edwards(Qp, P)
+    return Qp
+
+def _ed_bit(h, i):
+    return (h[i//8] >> (i%8)) & 1
+
+def _ed_decodeint(s):
+    return sum(2**i * _ed_bit(s, i) for i in range(0, 256))
+
+def _ed_decodepoint(s):
+    y = sum(2**i * _ed_bit(s, i) for i in range(0, 255))
+    x = _ed_xrecover(y)
+    if x & 1 != _ed_bit(s, 255):
+        x = _Q-x
+    P = (x, y)
+    if not _ed_isoncurve(P):
+        raise ValueError("bad point")
+    return P
+
+def _ed_isoncurve(P):
+    (x, y) = P
+    return (-x*x + y*y - 1 - _d*x*x*y*y) % _Q == 0
+
+def _ed_hint(m):
+    h = _ed_H(m)
+    return sum(2**i * _ed_bit(h, i) for i in range(2*256))
+
+def ed25519_verify(signature, message, public_key_raw):
+    if len(signature) != 64 or len(public_key_raw) != 32:
+        return False
+    try:
+        R = _ed_decodepoint(signature[:32])
+        A = _ed_decodepoint(public_key_raw)
+        S = _ed_decodeint(signature[32:])
+        if S >= _L:
+            return False
+        h = _ed_hint(signature[:32] + public_key_raw + message)
+        By = 4 * _ed_inv(5) % _Q
+        Bx = _ed_xrecover(By)
+        B = (Bx % _Q, By % _Q)
+        if _ed_scalarmult(B, S) != _ed_edwards(R, _ed_scalarmult(A, h)):
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def issuer_payload(ev):
+    return {
+        "artifact_digest": ev.get("artifact_digest"),
+        "handoff_id": ev.get("handoff_id"),
+        "handoff_mandate_id": ev.get("handoff_mandate_id"),
+        "issued_at": ev.get("issued_at"),
+        "preparer_id": ev.get("preparer_id"),
+        "preparation_mandate_id": ev.get("preparation_mandate_id"),
+        "request_id": ev.get("request_id"),
+        "review_recipient_id": ev.get("review_recipient_id"),
+        "revision": ev.get("revision"),
+    }
+
+
+def verify_issuer_attestation(ev, receiver):
+    if not receiver.get("requireIssuerSignature"):
+        return None
+    att = ev.get("issuer_attestation")
+    if not isinstance(att, dict):
+        return "ISSUER_ATTESTATION_MISSING"
+    for k in ("issuer_id", "kid", "alg", "signature", "payload_digest"):
+        if not is_nonempty_str(att.get(k)):
+            return "ISSUER_ATTESTATION_INVALID"
+    if att.get("alg") != "Ed25519":
+        return "ISSUER_ALG_UNSUPPORTED"
+    issuers = receiver.get("trustedIssuers")
+    if not isinstance(issuers, list):
+        issuers = []
+    issuer = None
+    for i in issuers:
+        if isinstance(i, dict) and i.get("issuer_id") == att.get("issuer_id") and i.get("kid") == att.get("kid") and i.get("alg") == "Ed25519":
+            issuer = i
+            break
+    if issuer is None:
+        return "ISSUER_UNTRUSTED"
+    if issuer.get("status") != "ACTIVE":
+        return "ISSUER_UNTRUSTED"
+    if not is_nonempty_str(issuer.get("public_key_raw_base64")):
+        return "ISSUER_TRUST_REGISTRY_INVALID"
+    try:
+        payload = issuer_payload(ev)
+        expected_digest = digest_object(payload)
+    except Exception:
+        return "ISSUER_PAYLOAD_INVALID"
+    if att.get("payload_digest") != expected_digest:
+        return "ISSUER_SIGNATURE_INVALID"
+    try:
+        pub_der = base64.b64decode(issuer["public_key_raw_base64"])
+        pub_raw = pub_der[-32:]
+        sig = base64.b64decode(att["signature"])
+        msg = canonicalize(payload).encode("utf-8")
+        ok = ed25519_verify(sig, msg, pub_raw)
+        return None if ok else "ISSUER_SIGNATURE_INVALID"
+    except Exception:
+        return "ISSUER_SIGNATURE_INVALID"
+
+
+
 # ---------------- Manifest ----------------
 
 def verify_manifest(expected_pin, require_pin):
@@ -590,6 +728,10 @@ def evaluate_case(c, bundle, receiver):
             return hold("NO_FINANCIAL_AUTHORITY")
         if body["action"] != "PRESENT_FOR_REVIEW":
             return hold("RECEIPT_ACTION_MISMATCH")
+    issuer_fail = verify_issuer_attestation(ev, receiver)
+    if issuer_fail:
+        return hold(issuer_fail)
+
     if ev.get("claimed_financial_authority"):
         return hold("NO_FINANCIAL_AUTHORITY")
 

@@ -8,7 +8,7 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 
 
 | File | Role |
 |---|---|
-| `bundle.json` | Submitted evidence cases (28 synthetic cases, A01–A12 incl. variants) |
+| `bundle.json` | Submitted evidence cases (32 synthetic cases, A01–A12 incl. variants) |
 | `receiver-expectations.json` | **Receiver-held** expectations: expected request values, expected prepared-artifact digest and authorized preparer identity, accepted authority sources, expected authority sequences, consumed replay digests, and the receiver clock (`receiverClock`: `evaluationTime`, `maxEvidenceAgeSeconds`) — separate fixture, simulated independence (see Limitations) |
 | `jcs-vectors.json` | Hand-specified canonicalization conformance vectors (restricted profile) |
 | `verify.mjs` / `verify.py` | Independent JS/Python verifiers (strict parser + restricted canonicalizer) |
@@ -55,7 +55,7 @@ node examples/vaultfire-model-a/build.mjs
 
 ## Cases
 
-28 cases: A01 (`REVIEW_ONLY`) plus HOLD variants — A02, A03a, A03b, A04, A05, A05b (self-consistent altered artifact differs from the receiver-held expected digest), A06a–A06k (incl. source substitution, sequence rollback, positive-but-wrong sequence), A07 (structured replay digest), A07b (delimiter-stuffed id is a distinct key, `REVIEW_ONLY`), A08, A08b (stale authority), A09/A09b (financial-authority claims, incl. relabeled receipt — both `NO_FINANCIAL_AUTHORITY`), A10 (missing handoff id), A11 (evidence preparer differs from receiver-held expected preparer), A11b (preparation authority record names a different preparer), A12 (evidence older than the receiver-held maximum evidence age → `HOLD/EVIDENCE_STALE`).
+32 cases: A01 (`REVIEW_ONLY`) plus HOLD variants — A02, A03a, A03b, A04, A05, A05b (self-consistent altered artifact differs from the receiver-held expected digest), A06a–A06k (incl. source substitution, sequence rollback, positive-but-wrong sequence), A07 (structured replay digest), A07b (delimiter-stuffed id is a distinct key, `REVIEW_ONLY`), A08, A08b (stale authority), A09/A09b (financial-authority claims, incl. relabeled receipt — both `NO_FINANCIAL_AUTHORITY`), A10 (missing handoff id), A11 (evidence preparer differs from receiver-held expected preparer), A11b (preparation authority record names a different preparer), A12 (evidence older than the receiver-held maximum evidence age → `HOLD/EVIDENCE_STALE`).
 
 ## Receiver-held clock and freshness
 
@@ -71,8 +71,9 @@ The fixture receiver clock is fixed synthetic time (`source: receiver:configured
 - **TEST_EXECUTED:** external manifest pin is required by default (`MANIFEST_PIN_REQUIRED`); `--unpinned-synthetic` is the explicit local-demo opt-in and prints that the pin is not enforced.
 - **NOT_PROVEN:** genuine external independence of receiver expectations by a real third party — `bundle.json` and `receiver-expectations.json` are separate files and the verifier binds to receiver-held values (and can be run as a separate process with a separately held expectations file/store), but both fixtures ship in one synthetic package; real external custody is NOT_PROVEN.
 - **BUILT (local):** durable replay-consumption recording via `--replay-store <path>` (file-backed; cross-run). Same-bundle static list remains for case semantics. **NOT_BUILT:** distributed/HA/consensus replay ledger.
-- **NOT_BUILT:** live authority sources, trusted issuer signature verification / key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
+- **BUILT (synthetic/local, TEST_EXECUTED):** trusted issuer authentication / key trust boundary for Model A evidence. Receiver-held `trustedIssuers` registry + `requireIssuerSignature` are in `receiver-expectations.json` (trust boundary). Evidence carries `issuer_attestation` (Ed25519, signed over canonical payload binding request/revision/handoff/artifact/preparer/authority ids/issued_at). JS and Python verifiers fail closed on missing/unknown/untrusted/invalid/tampered issuer signature (A13-A13d). **NOT_BUILT:** production key custody/rotation/revocation infrastructure, HSM/KMS, external PKI/CA.
+- **NOT_BUILT:** live authority sources, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
 - **NOT_CHANGED in this step:** currency metadata (`currencies`) still ships in `bundle.json`; receipt-rule parity between the verifier and the downstream consumer is still open.
-- **Receipt integrity precision:** receipt digests in this package are unkeyed SHA-256 checksums proving content consistency only — they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary (NOT_BUILT).
+- **Receipt integrity precision:** receipt digests remain unkeyed SHA-256 content checksums (not signatures). Issuer authentication is provided separately by `issuer_attestation` Ed25519 signatures verified against receiver-held trusted issuer keys (synthetic/local trust boundary).
 - **NOT_PERFORMED:** independent security audit/certification.
 - `REVIEW_ONLY` is not payment authorization, escrow release, settlement, or delivery proof. `VERIFIED != SAFE`.

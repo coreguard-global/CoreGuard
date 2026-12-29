@@ -71,7 +71,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "REVIEW_ONLY",
@@ -130,7 +137,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -189,7 +203,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -248,7 +269,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:252347348f00562c6cbdcc47279f73d7b27ba0511ef42dc7c63b0e197731361c",
+          "signature": "nUDHD2QprGmLK29vHVAnbdUvSK4Ml76ecK+HAzoGm6Bn3Z7kvERK/FinhPYiR68Ig8H7Dk4R1g70JXIx6NNyDg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -307,7 +335,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:d27d4486551a54fc11a5890fa5d450bf1542564bef3fc1b3d3c03e8051bde301",
+          "signature": "VvQ/1iUgDaZl24MVQXGSwcB8TFYbQI+L20nTeQCvCjkm8Zp0gWuELh0ZYjNJLjU6eEFGdalxNU07R430ZX8NDQ=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -366,7 +401,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:2bd2c2b6127206350be86e2b854abe5b919e854f30358f81d05aff8a6b654f44",
+          "signature": "tLJ7HNJ3cEhCepwUV3DHqmKrYVC0dKnzctlw95bQMl8CBfJYe/hQRZj6FozOH9aF70vUQz7cxd6SaIXtHGcxBw=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -425,7 +467,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:dace7e10067ba666ee0a2ba5843d1d6a1811f1b32a59034f6eb3443b9a854a05",
+          "signature": "vESoaleuRTXjimYxrXcVe39H++7eHuF/LvOsb5hJT/JCGEAXIJyfZ9F3nxY9XePZOAk8ZosK5th2i8NSeKpNCw=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -473,7 +522,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -532,7 +588,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -591,7 +654,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -650,7 +720,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -699,7 +776,14 @@
         "handoff_authority": null,
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -758,7 +842,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -817,7 +908,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -876,7 +974,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -935,7 +1040,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -994,7 +1106,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1053,7 +1172,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1112,7 +1238,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:72592e1e2e138b3cebf67c4c1db08bd1816421026ecf30a350d3df97f6060c8d",
+          "signature": "2HTe9RzUcUvaL1/UMo/KTOFME4kdQzdub97G4UzqvSrLc8XGa7oUJT2lYcn2cHoF55zGZizzDRW1G0I2v+yKDA=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1171,7 +1304,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:60707ce25e1ba0c3b23f96c5ed6dc29e007b7bee3a80c6caeb730e0863ea1d69",
+          "signature": "EeHFBTXVXFBVDfGHiTRY5tbyDuBUa6n5aYgPBXEC/4BMgus+wQTUhEcZ1eVaVF6XY5ENjyEa/XKv4VpL2zl7Bg=="
+        }
       },
       "expected": {
         "decision": "REVIEW_ONLY",
@@ -1230,7 +1370,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1289,7 +1436,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1349,7 +1503,14 @@
         "issued_at": 1766188775,
         "not_before": 1766185205,
         "expires_at": 1766192405,
-        "claimed_financial_authority": "PAYMENT_OR_ESCROW_RELEASE"
+        "claimed_financial_authority": "PAYMENT_OR_ESCROW_RELEASE",
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1415,6 +1576,13 @@
           "case_id": "A09b",
           "request_id": "REQ-MA-001",
           "digest": "sha256:3037bfc89fbc935b5f76aa7be259d4b3a96d5086e6f0231fc64396ba827348e5"
+        },
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
         }
       },
       "expected": {
@@ -1474,7 +1642,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:a103cc32b09a49351224295c8a4b0b62efe452aa39cc74c44ffc993e86a2cebe",
+          "signature": "U6HE/TpV09pr1yIfNeK8wYIECbVJIWsuSUOobpvZRyXwCGGdkUKX+5eyfddmy+8cNXZJVa/KFZ9CcIU3c76UBw=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1533,7 +1708,14 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:5d3e566312a26cf649d46e9cb1e29b626dea9f30e8b1401a3c5be6e74dda4ba1",
+          "signature": "AIoA5ni+Gc1g4z6pPux58rCmdu8U5yQkxo8O7qCe7xDkZfE3E79dYd8HalJ3PxSzFvTHwX8hggjCqTask4CJCg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
@@ -1592,11 +1774,276 @@
         },
         "issued_at": 1766188775,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
       },
       "expected": {
         "decision": "HOLD",
         "reason": "PREPARER_MISMATCH"
+      }
+    },
+    {
+      "id": "A13",
+      "title": "Missing issuer attestation (trusted issuer required)",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405,
+        "issuer_attestation": null
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "ISSUER_ATTESTATION_MISSING"
+      }
+    },
+    {
+      "id": "A13b",
+      "title": "Unknown issuer (not in receiver trust registry)",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-unknown",
+          "kid": "k9",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "3Jp8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "ISSUER_UNTRUSTED"
+      }
+    },
+    {
+      "id": "A13c",
+      "title": "Tampered issuer signature",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:50519977e480be9fcd6b972a1a9f738acb687f124142309607819769309d4235",
+          "signature": "I5p8AyuVmL/oIA+tPiufTJyYWW5PWNZj7I540WsG0kHshqGx1F+T3Xpx2Syx7UltaTEo8n6RYcYVV6+1L1fNAg=="
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "ISSUER_SIGNATURE_INVALID"
+      }
+    },
+    {
+      "id": "A13d",
+      "title": "Signature over different payload (payload digest mismatch / tampered binding)",
+      "evidence": {
+        "schema_id": "CG-VF-MA-EVIDENCE",
+        "schema_version": "0.1",
+        "request_id": "REQ-MA-001",
+        "revision": 3,
+        "amount_minor": 250000,
+        "currency_code": "USD",
+        "currency_exponent": 2,
+        "beneficiary_id": "beneficiary-alpha",
+        "artifact": {
+          "request_id": "REQ-MA-001",
+          "revision": 3,
+          "amount_minor": 250000,
+          "currency_code": "USD",
+          "currency_exponent": 2,
+          "beneficiary_id": "beneficiary-alpha"
+        },
+        "artifact_digest": "sha256:e15e0ca54c4195be8a8c9e4a8593f8f714e28a1fbe0aad1ecf098667902bf27c",
+        "digest_algorithm": "SHA-256",
+        "preparer_id": "preparer-03",
+        "preparation_mandate_id": "prep-mandate-1",
+        "handoff_mandate_id": "handoff-mandate-1",
+        "handoff_id": "handoff-MA-001",
+        "review_recipient_id": "reviewer-07",
+        "preparation_authority": {
+          "mandate_id": "prep-mandate-1",
+          "preparer_id": "preparer-03",
+          "status": "ACTIVE",
+          "scope": "PREPARE_INVOICE",
+          "source": "vaultfire:preparation-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-prep",
+          "status_sequence": 7,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "handoff_authority": {
+          "mandate_id": "handoff-mandate-1",
+          "status": "ACTIVE",
+          "scope": "HANDOFF_FOR_REVIEW",
+          "source": "vaultfire:handoff-authority:synthetic:v1",
+          "provenance": "synthetic-fixture-handoff",
+          "status_sequence": 11,
+          "not_before": 1766185205,
+          "expires_at": 1766192405,
+          "observed_at": 1766188775
+        },
+        "issued_at": 1766188775,
+        "not_before": 1766185205,
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:3b866d0df07fdf2162f0fd47feeb384281aacf4bf8db416beef76b2e9136a93e",
+          "signature": "vYlFuW4+QRkwUDqxK9BfnRnyfKqihr4vw92T7INEW2kM6NATNupFN1nQhQo9/fTR0mNfMgDGhRljyF7bOUcVDA=="
+        }
+      },
+      "expected": {
+        "decision": "HOLD",
+        "reason": "ISSUER_SIGNATURE_INVALID"
       }
     },
     {
@@ -1651,7 +2098,14 @@
         },
         "issued_at": 1766088805,
         "not_before": 1766185205,
-        "expires_at": 1766192405
+        "expires_at": 1766192405,
+        "issuer_attestation": {
+          "issuer_id": "issuer-synthetic-1",
+          "kid": "k1",
+          "alg": "Ed25519",
+          "payload_digest": "sha256:40d509f4e14032f6dd4f3c84ef7fa43eb0bf146effb455dc01290ba8d9c58388",
+          "signature": "Eh2S3c/d+eRrPuF4S80FGrmghk9B5uH2HIpK8l8I+/jsS/sIu8FOo2K/sLBty9GJwGiyqBNiqc9JfL8X+YyQDw=="
+        }
       },
       "expected": {
         "decision": "HOLD",

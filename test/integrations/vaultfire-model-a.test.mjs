@@ -41,7 +41,7 @@ test("Model A (synthetic): JS verifier passes pinned 28-case matrix + conformanc
   const pin = manifestPin(DIR);
   const r = runJs(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, r.stderr + "\n" + r.stdout);
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(28 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(32 cases, 12 conformance vectors, decision computed independently\)/);
   assert.match(r.stdout, /Manifest SHA-256: sha256:[0-9a-f]{64}/);
   for (const id of ["A01", "A02", "A03a", "A03b", "A05b", "A06i", "A06j", "A06k", "A07", "A07b", "A08b", "A09", "A09b", "A10", "A11", "A11b", "A12"]) {
     assert.match(r.stdout, new RegExp(`OK ${id} ->`));
@@ -60,7 +60,7 @@ test("Model A (synthetic): Python verifier parity on same pinned manifest", () =
   const pin = manifestPin(DIR);
   const r = runPy(DIR, ["--require-manifest-pin", "--expected-manifest-sha256", pin]);
   assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
-  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(28 cases, 12 conformance vectors, decision computed independently\)/);
+  assert.match(r.stdout, /VAULTFIRE-MODEL-A: OK \(32 cases, 12 conformance vectors, decision computed independently\)/);
   assert.match(r.stdout, new RegExp(`Manifest SHA-256: ${pin}`));
 });
 
@@ -107,7 +107,7 @@ test("Model A (synthetic): JS and Python reports are byte-identical", () => {
     const b = fs.readFileSync(rp);
     assert.ok(a.equals(b), "JS/Python reports must be byte-identical");
     const report = JSON.parse(a.toString("utf8"));
-    assert.equal(report.cases.length, 28);
+    assert.equal(report.cases.length, 32);
     assert.equal(report.conformance.vectors.length, 12);
     assert.ok(report.cases.every((c) => c.ok === true));
   } finally {
@@ -337,10 +337,10 @@ test("Model A (synthetic): evaluation time and max evidence age come from the re
     const pin = retamperManifest(bundleCase.dest, "bundle.json");
     const rj = runJs(bundleCase.dest, ["--expected-manifest-sha256", pin]);
     assert.equal(rj.status, 0, rj.stderr + "\n" + rj.stdout);
-    assert.match(rj.stdout, /OK \(28 cases/);
+    assert.match(rj.stdout, /OK \(32 cases/);
     const rpy = runPy(bundleCase.dest, ["--expected-manifest-sha256", pin]);
     assert.equal(rpy.status, 0, (rpy.stderr || "") + (rpy.stdout || ""));
-    assert.match(rpy.stdout || "", /OK \(28 cases/);
+    assert.match(rpy.stdout || "", /OK \(32 cases/);
   } finally {
     fs.rmSync(bundleCase.tmp, { recursive: true, force: true });
   }
