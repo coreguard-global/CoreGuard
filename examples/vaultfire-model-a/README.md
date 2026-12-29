@@ -29,8 +29,8 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 
 An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. Compute the SHA-256 of `manifest.json` in this directory and pass it. **The pinned command below is the primary way to run either verifier; a run without the pin is not a verification run.**
 
 ```bash
-node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 <sha256:value>
-python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 <sha256:value>
+node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 sha256:5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e
+python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 sha256:5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e
 ```
 
 The pin's trust anchor must come from **outside** the package (for example the evaluated commit or the review brief that carries the value). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification.
