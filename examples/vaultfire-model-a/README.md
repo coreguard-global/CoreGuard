@@ -26,14 +26,15 @@ Scoping document: `docs/vaultfire/CG-VF-MODEL-A-SCOPE-v0.1.md` (see §11–§13 
 
 ## Run (JavaScript and Python)
 
-An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. Compute the SHA-256 of `manifest.json` in this directory and pass it. **The pinned command below is the primary way to run either verifier; a run without the pin is not a verification run.**
+An **external manifest pin is required by default**. Both verifiers fail closed with `MANIFEST_PIN_REQUIRED` unless `--expected-manifest-sha256 <sha256:value>` is supplied. **The pinned command below is the primary way to run either verifier; a run without the pin is not a verification run.**
 
 ```bash
-node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 sha256:5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e
-python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 sha256:5adabfd5ae26d8fcbe8ea4797a70afbda706fd9df7f40deb2a37c1c71dc5295e
+export EXPECTED_MODEL_A_MANIFEST_SHA256='sha256:<pin-supplied-from-outside-this-directory>'
+node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 "$EXPECTED_MODEL_A_MANIFEST_SHA256"
+python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 "$EXPECTED_MODEL_A_MANIFEST_SHA256"
 ```
 
-The pin's trust anchor must come from **outside** the package (for example the evaluated commit or the review brief that carries the value). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification.
+The pin's trust anchor must come from **outside** the package (the SHA-256 of `manifest.json` at the evaluated commit, as published in the review brief or commit record). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification. This is also why this file does not carry a literal current pin: `manifest.json` hashes `README.md`, so any pin embedded in `README.md` cannot be the trust anchor for its own manifest — it is necessarily a stale reference from an earlier build.
 
 `--unpinned-synthetic` is the only unpinned path. It is an explicit local-demo opt-in, prints that the external pin is NOT enforced, and must never be described as verification. `--evaluation-mode` keeps the pin mandatory. Both verifiers accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python).
 
