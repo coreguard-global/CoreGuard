@@ -15,14 +15,14 @@
       "id": "boundary",
       "file": "state-boundary.svg",
       "label": "boundary",
-      "value": "2605 files · 0 violations",
+      "value": "2604 files · 0 violations",
       "source": "docs/state-snapshot.json#boundaryAudit"
     },
     {
       "id": "docs",
       "file": "state-docs.svg",
       "label": "docs-node",
-      "value": "154 executed · 93 skipped",
+      "value": "155 executed · 92 skipped",
       "source": "docs/state-snapshot.json#docsNode"
     }
   ]

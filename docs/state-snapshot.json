@@ -4,14 +4,14 @@
   "commitsAheadOfV060": 995,
   "testsTotal": 3161,
   "boundaryAudit": {
-    "filesScanned": 2605,
+    "filesScanned": 2604,
     "violations": 0,
     "check": "PASS"
   },
   "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
   "docsNode": {
-    "executed": 154,
-    "skipListed": 93,
+    "executed": 155,
+    "skipListed": 92,
     "docsCovered": 45
   },
   "reproduce": {
@@ -20,5 +20,6 @@
     "harness": "npm run peoples-court:harness",
     "docsNode": "node --test --test-concurrency=1 test/ci/docs-node-contract.test.js",
     "snapshot": "node scripts/current-state.mjs --write --tests <full-suite pass count>"
-  }
+  },
+  "filesScanned": 2604
 }
