@@ -228,6 +228,21 @@ function loadJsonStrict(name) {
   return strictParseBuffer(fs.readFileSync(path.join(dir, name)));
 }
 
+function loadExternalReceiver(rawPath) {
+  if (!rawPath || typeof rawPath !== "string" || rawPath.length === 0) {
+    return { ok: false, reason: "EXTERNAL_EXPECTATIONS_PATH_REQUIRED" };
+  }
+  const resolved = path.resolve(rawPath);
+  const rel = path.relative(dir, resolved);
+  const inside = rel === "" || (!rel.startsWith(".." + path.sep) && rel !== ".." && !path.isAbsolute(rel));
+  if (inside) return { ok: false, reason: "EXTERNAL_EXPECTATIONS_INSIDE_PACKAGE" };
+  let raw;
+  try { raw = fs.readFileSync(resolved); }
+  catch { return { ok: false, reason: "EXTERNAL_EXPECTATIONS_UNREADABLE" }; }
+  try { return { ok: true, doc: strictParseBuffer(raw), sha256: sha256Hex(raw) }; }
+  catch (e) { return { ok: false, reason: "EXTERNAL_EXPECTATIONS_PARSE_" + (e.code || "MALFORMED_JSON") }; }
+}
+
 function isInt(v) { return typeof v === "number" && Number.isSafeInteger(v); }
 function isNonEmptyStr(v) { return typeof v === "string" && v.length > 0; }
 
@@ -331,12 +346,13 @@ function evaluateCase(c, bundle, receiver) {
 function parseArgs(argv) {
   // The external manifest pin is required by default. --unpinned-synthetic is the
   // only way to run without it, and is a local demo opt-in, never verification.
-  const out = { requirePin: true, expectedPin: null, evaluationMode: false, unpinnedSynthetic: false, reportPath: null };
+  const out = { requirePin: true, expectedPin: null, evaluationMode: false, unpinnedSynthetic: false, reportPath: null, externalReceiverPath: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--require-manifest-pin") { out.requirePin = true; out.unpinnedSynthetic = false; }
     else if (argv[i] === "--evaluation-mode") { out.evaluationMode = true; out.requirePin = true; out.unpinnedSynthetic = false; }
     else if (argv[i] === "--unpinned-synthetic") { out.unpinnedSynthetic = true; out.requirePin = false; }
     else if (argv[i] === "--expected-manifest-sha256") out.expectedPin = argv[++i] ?? null;
+    else if (argv[i] === "--external-receiver-expectations") out.externalReceiverPath = argv[++i] ?? null;
     else if (argv[i] === "--report") out.reportPath = argv[++i] ?? null;
   }
   return out;
@@ -344,7 +360,7 @@ function parseArgs(argv) {
 
 const LIMITATIONS = [
   "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
-  "Independence: receiver expectations are a separate fixture file, but both fixtures ship in one synthetic package; genuine external independence is NOT_PROVEN.",
+  "Independence: receiver expectations are a separate fixture file; --external-receiver-expectations <path> accepts a strictly parsed file held outside this package and binds its SHA-256 into the report, but genuine third-party custody is NOT_PROVEN.",
   "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
   "Go verifier for Model A: NOT_BUILT.",
   "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
@@ -361,10 +377,21 @@ function main() {
     return;
   }
 
+  let external;
+  if (args.externalReceiverPath !== null) {
+    external = loadExternalReceiver(args.externalReceiverPath);
+    if (!external.ok) {
+      console.log(`FAIL external-expectations -> ${external.reason}`);
+      console.log("VAULTFIRE-MODEL-A: FAIL (external-expectations)");
+      process.exitCode = 1;
+      return;
+    }
+  }
+
   let bundle, receiver, vectorsDoc;
   try {
     bundle = loadJsonStrict("bundle.json");
-    receiver = loadJsonStrict("receiver-expectations.json");
+    receiver = external ? external.doc : loadJsonStrict("receiver-expectations.json");
     vectorsDoc = loadJsonStrict("jcs-vectors.json");
   } catch (e) {
     console.log(`FAIL strict-parse -> ${e.code || "MALFORMED_JSON"}`);
@@ -372,6 +399,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
+  const receiverSha256 = external ? external.sha256 : sha256Hex(fs.readFileSync(path.join(dir, "receiver-expectations.json")));
 
   let failures = 0;
 
@@ -402,6 +430,7 @@ function main() {
       synthetic: true,
       status: "PROPOSED_NOT_JOINTLY_APPROVED",
       manifestSha256: pinCheck.actual,
+      receiverExpectationsSha256: receiverSha256,
       conformance: { profile: "CG-VF-MA-JCS-PROFILE/1", vectors: vectorResults },
       parser: { strict: true, rejectsDuplicateKeys: true, rejectsPrototypeKeys: true, integersOnly: true },
       cases: caseResults,

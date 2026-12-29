@@ -8,7 +8,7 @@
       "id": "tests",
       "file": "state-tests.svg",
       "label": "tests",
-      "value": "3161 passing",
+      "value": "3163 passing",
       "source": "docs/state-snapshot.json#testsTotal"
     },
     {

@@ -429,3 +429,62 @@ test("Model A (synthetic): prototype-related keys (__proto__, constructor, proto
     }
   }
 });
+
+test("Model A (synthetic): externally held receiver expectations pass with bound sha256 and byte-identical reports", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const ext = path.join(tmp, "receiver-held-expectations.json");
+    fs.copyFileSync(path.join(dest, "receiver-expectations.json"), ext);
+    const pin = manifestPin(dest);
+    const extSha = "sha256:" + createHash("sha256").update(fs.readFileSync(ext)).digest("hex");
+    const args = ["--expected-manifest-sha256", pin, "--external-receiver-expectations", ext];
+    const rj = runJs(dest, args);
+    assert.equal(rj.status, 0, rj.stderr + "\n" + rj.stdout);
+    assert.match(rj.stdout, /VAULTFIRE-MODEL-A: OK \(28 cases, 7 conformance vectors, decision computed independently\)/);
+    const rpy = runPy(dest, args);
+    assert.equal(rpy.status, 0, (rpy.stderr || "") + "\n" + (rpy.stdout || ""));
+    assert.match(rpy.stdout || "", /VAULTFIRE-MODEL-A: OK \(28 cases, 7 conformance vectors, decision computed independently\)/);
+    const rjp = path.join(tmp, "external-js.json");
+    const rpp = path.join(tmp, "external-py.json");
+    assert.equal(runJs(dest, [...args, "--report", rjp]).status, 0);
+    assert.equal(runPy(dest, [...args, "--report", rpp]).status, 0);
+    const a = fs.readFileSync(rjp);
+    const b = fs.readFileSync(rpp);
+    assert.ok(a.equals(b), "JS/Python external-expectations reports must be byte-identical");
+    const report = JSON.parse(a.toString("utf8"));
+    assert.equal(report.manifestSha256, pin);
+    assert.equal(report.receiverExpectationsSha256, extSha);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Model A (synthetic): external expectations fail closed on in-package path, missing file, and tampered expected digest", () => {
+  const { tmp, dest } = copyPackage();
+  try {
+    const pin = manifestPin(dest);
+    const base = ["--expected-manifest-sha256", pin, "--external-receiver-expectations"];
+    const inside = path.join(dest, "receiver-expectations.json");
+    const missing = path.join(tmp, "does-not-exist.json");
+    const ext = path.join(tmp, "tampered-expectations.json");
+    const doc = JSON.parse(fs.readFileSync(inside, "utf8"));
+    doc.expected.artifact_digest = "sha256:" + "1".repeat(64);
+    fs.writeFileSync(ext, JSON.stringify(doc, null, 2) + "\n");
+    for (const [target, reason] of [[inside, "EXTERNAL_EXPECTATIONS_INSIDE_PACKAGE"], [missing, "EXTERNAL_EXPECTATIONS_UNREADABLE"]]) {
+      const rj = runJs(dest, [...base, target]);
+      assert.notEqual(rj.status, 0);
+      assert.match(rj.stdout, new RegExp(reason));
+      const rpy = runPy(dest, [...base, target]);
+      assert.notEqual(rpy.status, 0);
+      assert.match(rpy.stdout || "", new RegExp(reason));
+    }
+    const rj = runJs(dest, [...base, ext]);
+    assert.notEqual(rj.status, 0);
+    assert.match(rj.stdout, /FAIL A01 -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+    const rpy = runPy(dest, [...base, ext]);
+    assert.notEqual(rpy.status, 0);
+    assert.match(rpy.stdout || "", /FAIL A01 -> computed=HOLD\/EXPECTED_ARTIFACT_DIGEST_MISMATCH/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

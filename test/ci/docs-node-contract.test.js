@@ -178,8 +178,8 @@ const SKIP = [
   { re: /node examples\/agent-commerce-mcp\/run\.mjs/, reason: "real stdio MCP child is timing-sensitive in docs-node sandbox under CI load; covered by test/integrations/agent-commerce-mcp.test.mjs (11 tests, real stdio child) and scripts/agent-commerce-mcp-smoke.mjs" },
   { re: /node examples\/agent-commerce-control-plane\/run\.mjs/, reason: "the demo opens a real HTTP server on an ephemeral port, and the docs sandbox stages only packages/ scripts/ node_modules (not examples/); covered by test/integrations/agent-commerce-control-plane-http.test.mjs and the example's own 8/8 run" },
   { re: /node scripts\/agent-commerce-mcp-smoke\.mjs/, reason: "real stdio MCP child is timing-sensitive in docs-node sandbox under CI load; covered by test/integrations/agent-commerce-mcp.test.mjs (11 tests, real stdio child) and standalone smoke evidence" },
-  { re: /node examples\/vaultfire-model-a\/verify\.mjs --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (16 tests) and the verifier's own fail-closed manifest checks" },
-  { re: /python3 examples\/vaultfire-model-a\/verify\.py --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (16 tests) and the verifier's own fail-closed manifest checks" },
+  { re: /node examples\/vaultfire-model-a\/verify\.mjs --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (18 tests) and the verifier's own fail-closed manifest checks" },
+  { re: /python3 examples\/vaultfire-model-a\/verify\.py --expected-manifest-sha256/, reason: "requires a computed manifest SHA-256 pin argument; the pinned+full verification contract is covered by test/integrations/vaultfire-model-a.test.mjs (18 tests) and the verifier's own fail-closed manifest checks" },
 ];
 
 /**

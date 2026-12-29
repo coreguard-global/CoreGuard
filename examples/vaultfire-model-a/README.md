@@ -36,7 +36,19 @@ python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 "$EXPECT
 
 The pin's trust anchor must come from **outside** the package (the SHA-256 of `manifest.json` at the evaluated commit, as published in the review brief or commit record). A pin computed from the same directory by the same reviewer is self-referential and is not independent verification. This is also why this file does not carry a literal current pin: `manifest.json` hashes `README.md`, so any pin embedded in `README.md` cannot be the trust anchor for its own manifest — it is necessarily a stale reference from an earlier build.
 
-`--unpinned-synthetic` is the only unpinned path. It is an explicit local-demo opt-in, prints that the external pin is NOT enforced, and must never be described as verification. `--evaluation-mode` keeps the pin mandatory. Both verifiers accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python).
+`--unpinned-synthetic` is the only unpinned path. It is an explicit local-demo opt-in, prints that the external pin is NOT enforced, and must never be described as verification. `--evaluation-mode` keeps the pin mandatory. Both verifiers accept `--report <path>` and write a deterministic machine-readable report (byte-identical across JS/Python), including `manifestSha256` and `receiverExpectationsSha256`.
+
+### Externally held receiver expectations
+
+To evaluate against a receiver-held expectations file stored **outside** this package, pass `--external-receiver-expectations <path>` alongside the external manifest pin:
+
+```bash
+export EXPECTED_MODEL_A_MANIFEST_SHA256='sha256:<pin-supplied-from-outside-this-directory>'
+node examples/vaultfire-model-a/verify.mjs --expected-manifest-sha256 "$EXPECTED_MODEL_A_MANIFEST_SHA256" --external-receiver-expectations /path/to/receiver-expectations.json --report /path/to/report.json
+python3 examples/vaultfire-model-a/verify.py --expected-manifest-sha256 "$EXPECTED_MODEL_A_MANIFEST_SHA256" --external-receiver-expectations /path/to/receiver-expectations.json --report /path/to/report.json
+```
+
+The external file is read with the same strict parser, must be outside the package directory (otherwise `EXTERNAL_EXPECTATIONS_INSIDE_PACKAGE` fails closed), and its raw-byte SHA-256 is bound into the report as `receiverExpectationsSha256`. The in-package `receiver-expectations.json` is ignored in this mode while the package itself remains pinned and manifest-checked. This is **file/process separation**, not proof of genuine third-party custody.
 
 ## Replay state: a static list, no consumption recording
 
@@ -66,7 +78,8 @@ The fixture receiver clock is fixed synthetic time (`source: receiver:configured
 - **NOT_VERIFIED:** full RFC 8785 conformance (fractions/exponents intentionally rejected by profile).
 - **TEST_EXECUTED:** receiver-held expected artifact digest, authorized preparer identity, and receiver clock (`receiverClock`) bind the evaluation; mismatches fail closed with `EXPECTED_ARTIFACT_DIGEST_MISMATCH` / `PREPARER_MISMATCH` / `EVIDENCE_STALE` (A05b, A11, A11b, A12), and missing or invalid receiver clock gives `RECEIVER_CLOCK_INVALID`.
 - **TEST_EXECUTED:** external manifest pin is required by default (`MANIFEST_PIN_REQUIRED`); `--unpinned-synthetic` is the explicit local-demo opt-in and prints that the pin is not enforced.
-- **NOT_PROVEN:** genuine external independence of receiver expectations — `bundle.json` and `receiver-expectations.json` ship in one synthetic package; separation proves binding to receiver-held values, not that a real external party held them.
+- **TEST_EXECUTED:** externally held receiver expectations via `--external-receiver-expectations <path>`, strict-parsed outside the package, with `receiverExpectationsSha256` bound into the report and in-package paths rejected.
+- **NOT_PROVEN:** genuine third-party custody / external independence — file/process separation proves binding to externally supplied values, not that a real external party independently held them; by default `bundle.json` and `receiver-expectations.json` ship in one synthetic package.
 - **NOT_BUILT:** live authority sources, replay-consumption recording (replay is a static receiver-held list — see Replay state), issuer signatures and key trust boundary, Vaultfire/Ghostkey approval or integration, Go verifier for Model A, production deployment.
 - **NOT_CHANGED in this step:** currency metadata (`currencies`) still ships in `bundle.json`; receipt-rule parity between the verifier and the downstream consumer is still open.
 - **Receipt integrity precision:** receipt digests in this package are unkeyed SHA-256 checksums proving content consistency only — they are **not** digital signatures and prove neither issuer identity nor authenticity. Trusted issuer authentication requires a separately designed key/trust boundary (NOT_BUILT).

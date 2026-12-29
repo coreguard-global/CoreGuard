@@ -32,7 +32,7 @@ MAX_SAFE = 9007199254740991
 
 LIMITATIONS = [
     "JCS: restricted profile CG-VF-MA-JCS-PROFILE/1 only (safe integers/strings/bools/null/arrays/objects); full RFC 8785 fractions/exponents are NOT_VERIFIED (rejected by profile).",
-    "Independence: receiver expectations are a separate fixture file, but both fixtures ship in one synthetic package; genuine external independence is NOT_PROVEN.",
+    "Independence: receiver expectations are a separate fixture file; --external-receiver-expectations <path> accepts a strictly parsed file held outside this package and binds its SHA-256 into the report, but genuine third-party custody is NOT_PROVEN.",
     "Authority: synthetic fixtures only; live authority sources are NOT_BUILT.",
     "Go verifier for Model A: NOT_BUILT.",
     "Vaultfire/Ghostkey approval, integration, production readiness: NOT_CLAIMED.",
@@ -356,6 +356,24 @@ def load_strict(name):
     return strict_parse_buffer(open(os.path.join(HERE, name), "rb").read())
 
 
+def load_external_receiver(raw_path):
+    if not raw_path:
+        return False, "EXTERNAL_EXPECTATIONS_PATH_REQUIRED", None, None
+    resolved = os.path.abspath(raw_path)
+    rel = os.path.relpath(resolved, HERE)
+    inside = rel == "." or (not rel.startswith(".." + os.sep) and rel != ".." and not os.path.isabs(rel))
+    if inside:
+        return False, "EXTERNAL_EXPECTATIONS_INSIDE_PACKAGE", None, None
+    try:
+        raw = open(resolved, "rb").read()
+    except OSError:
+        return False, "EXTERNAL_EXPECTATIONS_UNREADABLE", None, None
+    try:
+        return True, "OK", strict_parse_buffer(raw), sha256_hex(raw)
+    except ParseFail as e:
+        return False, "EXTERNAL_EXPECTATIONS_PARSE_" + e.code, None, None
+
+
 def is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
@@ -520,6 +538,7 @@ def parse_args(argv):
     unpinned_synthetic = False
     expected_pin = None
     report_path = None
+    external_receiver_path = None
     i = 0
     while i < len(argv):
         if argv[i] == "--require-manifest-pin":
@@ -534,29 +553,42 @@ def parse_args(argv):
         elif argv[i] == "--expected-manifest-sha256":
             i += 1
             expected_pin = argv[i] if i < len(argv) else None
+        elif argv[i] == "--external-receiver-expectations":
+            i += 1
+            external_receiver_path = argv[i] if i < len(argv) else None
         elif argv[i] == "--report":
             i += 1
             report_path = argv[i] if i < len(argv) else None
         i += 1
-    return require_pin, unpinned_synthetic, expected_pin, report_path
+    return require_pin, unpinned_synthetic, expected_pin, report_path, external_receiver_path
 
 
 def main():
-    require_pin, unpinned_synthetic, expected_pin, report_path = parse_args(sys.argv[1:])
+    require_pin, unpinned_synthetic, expected_pin, report_path, external_receiver_path = parse_args(sys.argv[1:])
     ok_pin, pin_reason, actual, detail = verify_manifest(expected_pin, require_pin)
     if not ok_pin:
         print(f"FAIL manifest -> {pin_reason}" + (f" {detail}" if detail else ""))
         print("VAULTFIRE-MODEL-A: FAIL (manifest)")
         sys.exit(1)
 
+    external = None
+    if external_receiver_path is not None:
+        ok_ext, ext_reason, ext_doc, ext_sha = load_external_receiver(external_receiver_path)
+        if not ok_ext:
+            print(f"FAIL external-expectations -> {ext_reason}")
+            print("VAULTFIRE-MODEL-A: FAIL (external-expectations)")
+            sys.exit(1)
+        external = (ext_doc, ext_sha)
+
     try:
         bundle = load_strict("bundle.json")
-        receiver = load_strict("receiver-expectations.json")
+        receiver = external[0] if external else load_strict("receiver-expectations.json")
         vectors_doc = load_strict("jcs-vectors.json")
     except ParseFail as e:
         print(f"FAIL strict-parse -> {e.code}")
         print("VAULTFIRE-MODEL-A: FAIL (parse)")
         sys.exit(1)
+    receiver_sha256 = external[1] if external else sha256_hex(open(os.path.join(HERE, "receiver-expectations.json"), "rb").read())
 
     failures = 0
 
@@ -594,6 +626,7 @@ def main():
             "synthetic": True,
             "status": "PROPOSED_NOT_JOINTLY_APPROVED",
             "manifestSha256": actual,
+            "receiverExpectationsSha256": receiver_sha256,
             "conformance": {"profile": "CG-VF-MA-JCS-PROFILE/1", "vectors": vector_results},
             "parser": {"strict": True, "rejectsDuplicateKeys": True, "rejectsPrototypeKeys": True, "integersOnly": True},
             "cases": case_results,
