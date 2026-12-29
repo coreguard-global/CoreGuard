@@ -1,6 +1,6 @@
 {
   "platform": {
-    "testsTotal": 3107,
+    "testsTotal": 3128,
     "filesScanned": 2594,
     "violations": 0,
     "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
@@ -105,7 +105,5 @@
       "state": "NOT_STARTED",
       "target": "application programs (per-application owner gate)"
     }
-  ],
-  "testsTotal": 3107,
-  "filesScanned": 2594
+  ]
 }

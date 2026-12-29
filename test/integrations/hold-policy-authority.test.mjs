@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import {
-  createPolicySnapshot, signHoldDecision, verifyHoldDecision, evaluateHoldDecisions, actionHash
+  createPolicySnapshot, signHoldDecision, verifyHoldDecision, evaluateHoldDecisions, actionHash, verifyPolicySnapshot
 } from "../../packages/hold-lifecycle/policy-authority.mjs";
 
 function kp() {
@@ -93,4 +93,265 @@ test("holdId mismatch rejected (no replay across holds)", () => {
   const release = signHoldDecision({ holdId:"hold-OTHER", actionHash:snap.actionHash, policySnapshotDigest:snap.snapshotDigest, actorId:"owner-1", role:"OWNER", keyId:"k-owner", privateKeyPem:owner.privateKeyPem, decision:"RELEASE", reason:"ok", issuedAt:now, expiresAt:later });
   const out = evaluateHoldDecisions({ policySnapshot:snap, decisions:[release], now, keyRegistry:{ "OWNER:owner-1:k-owner":{publicKeyPem:owner.publicKeyPem,status:"ACTIVE"} } });
   assert.equal(out.rejected[0].code, "HOLD_ID_MISMATCH");
+});
+
+const ESC_ACTION = { type:"PAYOUT", amount:"250.00", currency:"USD", to:"merchant-9" };
+const ESC_EXPIRES = "2026-12-26T03:00:00.000Z";
+const ESC_DECISION_EXPIRES = "2026-12-26T06:00:00.000Z";
+
+function escalationFixture({ holdId = "hold-esc", action = ESC_ACTION, escalation = {} } = {}) {
+  const keys = {
+    owner: kp(),
+    backup: kp(),
+    esc1: kp(),
+    esc2: kp(),
+    esc3: kp(),
+    rogue: kp(),
+  };
+  const escalationQuorum = {
+    required: 2,
+    expiresAt: ESC_EXPIRES,
+    members: [
+      { actorId:"esc-1", keyId:"k-esc-1" },
+      { actorId:"esc-2", keyId:"k-esc-2" },
+      { actorId:"esc-3", keyId:"k-esc-3" },
+    ],
+    ...escalation,
+  };
+  const snap = createPolicySnapshot({
+    holdId,
+    action,
+    createdAt: now,
+    policy: {
+      quorum: { type:"ROLE_THRESHOLD", required:[{ role:"OWNER", count:1 }] },
+      disagreementRule: "HOLD_ON_CONFLICT",
+      allowRoles: ["OWNER", "BACKUP"],
+      originalAuthority: { ownerId:"owner-1", backupOwnerId:"backup-1", ownerKeyId:"k-owner", backupKeyId:"k-backup" },
+      escalationQuorum,
+    },
+  });
+  const keyRegistry = {
+    "OWNER:owner-1:k-owner": { publicKeyPem: keys.owner.publicKeyPem, status:"ACTIVE" },
+    "BACKUP:backup-1:k-backup": { publicKeyPem: keys.backup.publicKeyPem, status:"ACTIVE" },
+    "ESCALATION:esc-1:k-esc-1": { publicKeyPem: keys.esc1.publicKeyPem, status:"ACTIVE" },
+    "ESCALATION:esc-2:k-esc-2": { publicKeyPem: keys.esc2.publicKeyPem, status:"ACTIVE" },
+    "ESCALATION:esc-3:k-esc-3": { publicKeyPem: keys.esc3.publicKeyPem, status:"ACTIVE" },
+    "ESCALATION:esc-rogue:k-rogue": { publicKeyPem: keys.rogue.publicKeyPem, status:"ACTIVE" },
+  };
+  function sign(keyName, role, actorId, keyId, decision, {
+    issuedAt = now,
+    expiresAt = ESC_DECISION_EXPIRES,
+    reason = decision,
+    targetHoldId = snap.holdId,
+    targetActionHash = snap.actionHash,
+    targetSnapshotDigest = snap.snapshotDigest,
+  } = {}) {
+    return signHoldDecision({
+      holdId: targetHoldId,
+      actionHash: targetActionHash,
+      policySnapshotDigest: targetSnapshotDigest,
+      actorId, role, keyId,
+      privateKeyPem: keys[keyName].privateKeyPem,
+      decision, reason, issuedAt, expiresAt,
+    });
+  }
+  return { snap, keys, keyRegistry, sign };
+}
+
+function ownerRelease(f) {
+  return f.sign("owner", "OWNER", "owner-1", "k-owner", "RELEASE", { issuedAt: now, expiresAt: ESC_DECISION_EXPIRES });
+}
+
+function backupBlock(f) {
+  return f.sign("backup", "BACKUP", "backup-1", "k-backup", "HOLD", { issuedAt: now, expiresAt: ESC_DECISION_EXPIRES });
+}
+
+test("escalation quorum: frozen at snapshot creation, independent of owner/backup, and strictly higher", () => {
+  const base = {
+    quorum: { type:"ROLE_THRESHOLD", required:[{ role:"OWNER", count:1 }] },
+    originalAuthority: { ownerId:"owner-1", backupOwnerId:"backup-1" },
+  };
+  assert.throws(() => createPolicySnapshot({
+    holdId:"hold-e0", action:ESC_ACTION, createdAt:now,
+    policy: { ...base, escalationQuorum: { required:2, expiresAt:ESC_EXPIRES, members:["owner-1", "esc-1"] } },
+  }), /share no members/);
+  assert.throws(() => createPolicySnapshot({
+    holdId:"hold-e0", action:ESC_ACTION, createdAt:now,
+    policy: { ...base, escalationQuorum: { required:2, expiresAt:ESC_EXPIRES, members:["esc-1", "backup-1"] } },
+  }), /share no members/);
+  assert.throws(() => createPolicySnapshot({
+    holdId:"hold-e0", action:ESC_ACTION, createdAt:now,
+    policy: { ...base, escalationQuorum: { required:1, expiresAt:ESC_EXPIRES, members:["esc-1", "esc-2"] } },
+  }), /strictly higher/);
+  assert.throws(() => createPolicySnapshot({
+    holdId:"hold-e0", action:ESC_ACTION, createdAt:now,
+    policy: { ...base, escalationQuorum: { required:2, expiresAt:ESC_EXPIRES, members:["esc-1"] } },
+  }), /cannot exceed/);
+  assert.throws(() => createPolicySnapshot({
+    holdId:"hold-e0", action:ESC_ACTION, createdAt:now,
+    policy: { ...base, escalationQuorum: { required:2, expiresAt:now, members:["esc-1", "esc-2"] } },
+  }), /after snapshot createdAt/);
+  assert.throws(() => createPolicySnapshot({
+    holdId:"hold-e0", action:ESC_ACTION, createdAt:now,
+    policy: { quorum:base.quorum, escalationQuorum:{ required:2, expiresAt:ESC_EXPIRES, members:["esc-1", "esc-2"] } },
+  }), /originalAuthority/);
+  const fixture = escalationFixture();
+  assert.equal(verifyPolicySnapshot(fixture.snap).ok, true);
+});
+
+test("escalation quorum: release over objection binds to hold/action/snapshot and preserves the original disagreement", () => {
+  const f = escalationFixture();
+  const release = ownerRelease(f);
+  const block = backupBlock(f);
+  const escRelease1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:10:00.000Z", expiresAt:ESC_DECISION_EXPIRES });
+  const escRelease2 = f.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:"2026-12-26T00:15:00.000Z", expiresAt:ESC_DECISION_EXPIRES });
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [release, block, escRelease1, escRelease2],
+    keyRegistry: f.keyRegistry,
+    now: "2026-12-26T00:20:00.000Z",
+  });
+  assert.equal(out.ok, true);
+  assert.equal(out.state, "RELEASE_AUTHORIZED");
+  assert.equal(out.decision, "ALLOW");
+  assert.equal(out.code, "ESCALATION_RELEASE_OVER_OBJECTION");
+  assert.equal(out.releaseAuthorized, true);
+  assert.equal(out.overObjection, true);
+  assert.equal(out.evidence.releases.length, 1);
+  assert.equal(out.evidence.blocks.length, 1);
+  assert.equal(out.evidence.blocks[0].decisionDigest, block.decisionDigest);
+  assert.equal(out.evidence.escalation.releases.length, 2);
+  assert.deepEqual(out.evidence.disagreement.blockingDecisionDigests, [block.decisionDigest]);
+  assert.deepEqual(out.evidence.disagreement.releaseDecisionDigests, [release.decisionDigest]);
+  assert.ok(out.events.some((e) => e.type === "DISAGREEMENT_RECORDED"));
+  assert.ok(out.events.some((e) => e.type === "ESCALATION_QUORUM_SATISFIED"));
+  assert.ok(out.events.some((e) => e.type === "RELEASE_OVER_OBJECTION" && e.originalObjectionDigests.includes(block.decisionDigest)));
+});
+
+test("escalation quorum: disputants, non-members, duplicate signers, and wrong frozen keys cannot satisfy it", () => {
+  const f = escalationFixture();
+  const release = ownerRelease(f);
+  const block = backupBlock(f);
+  const escRelease1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:05:00.000Z" });
+  const duplicateEsc1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:06:00.000Z", reason:"second vote from same member" });
+  const ownerAsEscalation = f.sign("owner", "ESCALATION", "owner-1", "k-owner", "RELEASE");
+  const backupAsEscalation = f.sign("backup", "ESCALATION", "backup-1", "k-backup", "RELEASE");
+  const rogueRelease = f.sign("rogue", "ESCALATION", "esc-rogue", "k-rogue", "RELEASE");
+  const wrongFrozenKey = f.sign("esc2", "ESCALATION", "esc-1", "k-esc-2", "RELEASE");
+  f.keyRegistry["ESCALATION:esc-1:k-esc-2"] = { publicKeyPem: f.keys.esc2.publicKeyPem, status:"ACTIVE" };
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [release, block, escRelease1, duplicateEsc1, ownerAsEscalation, backupAsEscalation, rogueRelease, wrongFrozenKey],
+    keyRegistry: f.keyRegistry,
+    now: "2026-12-26T00:20:00.000Z",
+  });
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.code, "ESCALATION_PENDING");
+  assert.equal(out.releaseAuthorized, false);
+  assert.deepEqual(out.evidence.escalation.qualifiedReleaseActorIds, ["esc-1"]);
+  const codes = out.rejected.map((r) => r.code);
+  assert.ok(codes.includes("ESCALATION_NOT_FROZEN_MEMBER"));
+  assert.ok(codes.includes("ESCALATION_KEY_NOT_FROZEN"));
+  assert.equal(out.evidence.blocks[0].decisionDigest, block.decisionDigest);
+});
+
+test("escalation quorum: time-box expiry fails closed as EXPIRED and late approval cannot revive it", () => {
+  const f = escalationFixture();
+  const release = ownerRelease(f);
+  const block = backupBlock(f);
+  const escRelease1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T02:55:00.000Z" });
+  const lateEscRelease2 = f.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:ESC_EXPIRES });
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [release, block, escRelease1, lateEscRelease2],
+    keyRegistry: f.keyRegistry,
+    now: "2026-12-26T03:01:00.000Z",
+  });
+  assert.equal(out.ok, true);
+  assert.equal(out.state, "EXPIRED");
+  assert.equal(out.decision, "HOLD");
+  assert.equal(out.code, "ESCALATION_WINDOW_EXPIRED");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.neverAllowed, true);
+  assert.equal(out.evidence.blocks[0].decisionDigest, block.decisionDigest);
+  assert.ok(out.rejected.some((r) => r.code === "ESCALATION_DECISION_AFTER_EXPIRY" && r.actorId === "esc-2"));
+  assert.ok(out.events.some((e) => e.type === "ESCALATION_EXPIRED"));
+  assert.ok(out.events.some((e) => e.type === "DISAGREEMENT_RECORDED"));
+});
+
+test("escalation quorum: unresolved at the deadline expires as not-released even with zero votes", () => {
+  const f = escalationFixture();
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [ownerRelease(f), backupBlock(f)],
+    keyRegistry: f.keyRegistry,
+    now: ESC_EXPIRES,
+  });
+  assert.equal(out.state, "EXPIRED");
+  assert.equal(out.decision, "HOLD");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.neverAllowed, true);
+});
+
+test("adversarial replay: escalation approval on hold A fails on hold B with same actionHash but different policySnapshotDigest", () => {
+  const first = escalationFixture({ holdId:"hold-A" });
+  const second = escalationFixture({ holdId:"hold-B", escalation:{ expiresAt:"2026-12-26T02:00:00.000Z" } });
+  assert.equal(first.snap.actionHash, second.snap.actionHash);
+  assert.notEqual(first.snap.snapshotDigest, second.snap.snapshotDigest);
+  const escReleaseA1 = first.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE", { issuedAt:"2026-12-26T00:10:00.000Z", expiresAt:ESC_DECISION_EXPIRES });
+  const escReleaseA2 = first.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE", { issuedAt:"2026-12-26T00:11:00.000Z", expiresAt:ESC_DECISION_EXPIRES });
+  const secondRelease = second.sign("owner", "OWNER", "owner-1", "k-owner", "RELEASE", { issuedAt: now, expiresAt: ESC_DECISION_EXPIRES });
+  const secondBlock = second.sign("backup", "BACKUP", "backup-1", "k-backup", "HOLD", { issuedAt: now, expiresAt: ESC_DECISION_EXPIRES });
+  const out = evaluateHoldDecisions({
+    policySnapshot: second.snap,
+    decisions: [secondRelease, secondBlock, escReleaseA1, escReleaseA2],
+    keyRegistry: second.keyRegistry,
+    now: "2026-12-26T00:20:00.000Z",
+  });
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.code, "ESCALATION_PENDING");
+  assert.equal(out.evidence.escalation.releases.length, 0);
+  assert.equal(out.evidence.blocks[0].decisionDigest, secondBlock.decisionDigest);
+  assert.equal(out.rejected.filter((r) => r.code === "POLICY_SNAPSHOT_MISMATCH").length, 2);
+});
+
+test("escalation snapshot: tampering or adding escalation authority after creation is rejected", () => {
+  const f = escalationFixture();
+  const tampered = JSON.parse(JSON.stringify(f.snap));
+  tampered.policy.escalationQuorum.required = 1;
+  const tamperedCheck = verifyPolicySnapshot(tampered);
+  assert.equal(tamperedCheck.ok, false);
+  assert.equal(tamperedCheck.code, "POLICY_SNAPSHOT_TAMPERED");
+  const outTampered = evaluateHoldDecisions({
+    policySnapshot: tampered,
+    decisions: [ownerRelease(f), backupBlock(f)],
+    keyRegistry: f.keyRegistry,
+    now,
+  });
+  assert.equal(outTampered.ok, false);
+  assert.equal(outTampered.code, "POLICY_SNAPSHOT_TAMPERED");
+
+  const base = createPolicySnapshot({
+    holdId:"hold-no-escalation", action:ESC_ACTION, createdAt:now,
+    policy: { quorum:{ type:"ROLE_THRESHOLD", required:[{ role:"OWNER", count:1 }] }, allowRoles:["OWNER","BACKUP"], originalAuthority:{ ownerId:"owner-1", backupOwnerId:"backup-1" } },
+  });
+  const added = JSON.parse(JSON.stringify(base));
+  added.policy.escalationQuorum = { required:2, expiresAt:ESC_EXPIRES, members:[{ actorId:"esc-1", keyId:null }, { actorId:"esc-2", keyId:null }] };
+  assert.equal(verifyPolicySnapshot(added).code, "POLICY_SNAPSHOT_TAMPERED");
+});
+
+test("escalation quorum: activation requires a real original disagreement; escalation votes alone cannot release", () => {
+  const f = escalationFixture();
+  const escRelease1 = f.sign("esc1", "ESCALATION", "esc-1", "k-esc-1", "RELEASE");
+  const escRelease2 = f.sign("esc2", "ESCALATION", "esc-2", "k-esc-2", "RELEASE");
+  const out = evaluateHoldDecisions({
+    policySnapshot: f.snap,
+    decisions: [escRelease1, escRelease2],
+    keyRegistry: f.keyRegistry,
+    now,
+  });
+  assert.equal(out.state, "HOLD");
+  assert.equal(out.releaseAuthorized, false);
+  assert.equal(out.code, "QUORUM_NOT_MET");
 });
