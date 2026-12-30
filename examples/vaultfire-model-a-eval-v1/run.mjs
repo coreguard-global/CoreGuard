@@ -532,7 +532,47 @@ for (const [label, badSig] of invalidSigs) {
   const extraReport = JSON.parse(JSON.stringify(reportExample));
   extraReport.expected_outcomes = [];
   if (validateSchema(REPORT_SCHEMA, extraReport).length === 0) { fail("schema validation: report with unexpected expected_outcomes property was not rejected"); schemaOK = false; }
-  if (schemaOK) pass("schema validation: positive receiver/evidence/expected/mapping/report pass; negative key/report constraints rejected");
+
+  // A valid rejected report shape must pass; each weakening of it must fail.
+  const rejectedReport = JSON.parse(JSON.stringify(reportExample));
+  rejectedReport.input_status = "REJECTED";
+  rejectedReport.input_error = "INPUT_REJECTED";
+  rejectedReport.inputs = { baseline_manifest_sha256: null, revision_manifest_sha256: null, receiver_sha256: null, evidence_sha256: null, case_mapping_sha256: null };
+  rejectedReport.conformance.vectors = [];
+  rejectedReport.cases = rejectedReport.cases.map((c) => ({ case_id: c.case_id, evidence_case_id: null, execution_status: "NOT_EVALUATED", decision: null, reason_code: "INPUT_REJECTED", evidence_digest: null }));
+  const rejectedErrs = validateSchema(REPORT_SCHEMA, rejectedReport);
+  if (rejectedErrs.length > 0) { fail(`schema validation: valid rejected report shape was rejected: ${rejectedErrs.slice(0, 3).join("; ")}`); schemaOK = false; }
+
+  const rejectedMutation = (label, mutate) => {
+    const r = JSON.parse(JSON.stringify(reportExample));
+    mutate(r);
+    if (validateSchema(REPORT_SCHEMA, r).length === 0) { fail(`schema validation: ${label} was not rejected`); schemaOK = false; }
+  };
+  rejectedMutation("report with 33 cases", (r) => { r.cases.pop(); });
+  rejectedMutation("report with duplicate case_id and one missing case", (r) => { r.cases[33] = JSON.parse(JSON.stringify(r.cases[0])); });
+  rejectedMutation("report with unknown case_id", (r) => { r.cases[33].case_id = "ZZZ"; });
+  rejectedMutation("ACCEPTED report with non-null input_error", (r) => { r.input_error = "SOMETHING"; });
+  rejectedMutation("ACCEPTED report with null input digest", (r) => { r.inputs.evidence_sha256 = null; });
+  rejectedMutation("ACCEPTED report with empty conformance vectors", (r) => { r.conformance.vectors = []; });
+  rejectedMutation("EXECUTED row with null reason_code", (r) => { r.cases[0].reason_code = null; });
+  rejectedMutation("EXECUTED row with null evidence_case_id", (r) => { r.cases[0].evidence_case_id = null; });
+  rejectedMutation("EXECUTED row with null evidence_digest", (r) => { r.cases[0].evidence_digest = null; });
+  const rejectedShapeMutation = (label, mutate) => {
+    const r = JSON.parse(JSON.stringify(rejectedReport));
+    mutate(r);
+    if (validateSchema(REPORT_SCHEMA, r).length === 0) { fail(`schema validation: ${label} was not rejected`); schemaOK = false; }
+  };
+  rejectedShapeMutation("REJECTED report with null input_error", (r) => { r.input_error = null; });
+  rejectedShapeMutation("REJECTED report with an EXECUTED row", (r) => { r.cases[0] = JSON.parse(JSON.stringify(reportExample.cases[0])); });
+  rejectedShapeMutation("REJECTED report with a non-INPUT_REJECTED reason", (r) => { r.cases[0].reason_code = "MISSING_EVIDENCE"; });
+  rejectedShapeMutation("REJECTED report with non-empty conformance vectors", (r) => { r.conformance.vectors = JSON.parse(JSON.stringify(reportExample.conformance.vectors)); });
+
+  // The validator itself must fail closed on unknown or malformed schema keywords.
+  if (validateSchema({ type: "object", $ref: "#/defs/x" }, {}).length === 0) { fail("schema validation: unsupported $ref keyword was silently ignored"); schemaOK = false; }
+  if (validateSchema({ type: "object", notAJsonSchemaKeyword: true }, {}).length === 0) { fail("schema validation: unknown schema keyword was silently ignored"); schemaOK = false; }
+  if (validateSchema({ type: "not-a-json-type" }, "x").length === 0) { fail("schema validation: invalid type name was accepted"); schemaOK = false; }
+  if (validateSchema({ type: "array", contains: { const: 1 }, minContains: 2 }, [1, 2]).length === 0) { fail("schema validation: minContains was not enforced"); schemaOK = false; }
+  if (schemaOK) pass("schema validation: positive receiver/evidence/expected/mapping/report pass; negative key/report/keyword constraints rejected");
 }
 
 fs.rmSync(tmpRoot, { recursive: true, force: true });
