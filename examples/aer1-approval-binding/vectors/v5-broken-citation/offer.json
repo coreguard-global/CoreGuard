@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 248,
+  "canonical_bytes": "eyJpbnB1dHMiOnsiam9iX2lkIjoiam9iLXByb2ZpbGUtdjUiLCJ0ZXJtcyI6eyJleHBpcmVzX2F0IjoiMjAyNi0xMi0zMFQxODowMDowMFoifSwidG8iOiJhZ2VudDpicmF2byIsInRvb2xfY2FsbCI6eyJhcmd1bWVudHMiOnsic3ltYm9sIjoiQlRDIn0sIm5hbWUiOiJsaXZlX3ByaWNlIn19LCJvdXRwdXRzIjp7ImpvYl9pZCI6ImpvYi1wcm9maWxlLXY1Iiwic3RhdGUiOiJvZmZlcmVkIn0sInRvb2wiOiJwcm9wb3NlX2hhbmRvdmVyIn0=",
+  "created_at": "2026-12-29T18:40:00Z",
+  "hash_algorithm": "sha256",
+  "id": "50000000-0000-4000-8000-000000000001",
+  "input_hash": "sha256:69bd87a54707ed152bf8436b5d5055cc48fa1a2d05c49f26885463ae3b06c0f5",
+  "metadata_hash": "sha256:0255ea7929132bbf45db1e5ff74a9441d247460317fd69ebd29d043d224bdae0",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:c90237236d227a9bd1e73ab050e313a2a374d2f1045fe603b61de4ee1d165ad8",
+  "provenance_class": "EXECUTED BY ALPHA",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "propose_handover",
+    "scope": "handover",
+    "version": "profile-1"
+  },
+  "vector_note": "Profile test vector. Synthetic fixture record, built locally for the AER-1 approval-binding profile. Not a production receipt.",
+  "verification_status": "not_verified"
+}

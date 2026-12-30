@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 370,
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjIwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OjEzMzMyNGEwYTRhN2VlNTRkYjRjZDhiNWZmOWZjZjI1M2M2OGQ3YWNmZjcwYzI3OGI5YzBhNzRkNWQ1OTBiYTQifSwiZXhlY3V0b3IiOiJhZ2VudDpicmF2byIsInRvb2xfY2FsbCI6eyJhcmd1bWVudHMiOnsic3ltYm9sIjoiRVRIIn0sIm5hbWUiOiJsaXZlX3ByaWNlIn19LCJvdXRwdXRzIjp7ImpvYl9pZCI6ImpvYi1wcm9maWxlLXYyIiwicmVzdWx0Ijp7ImN1cnJlbmN5IjoiVVNEIiwicHJpY2VfdXNkIjoiMzQxMi4xMCIsInN5bWJvbCI6IkVUSCJ9fSwidG9vbCI6ImxpdmVfcHJpY2UifQ==",
+  "created_at": "2026-12-29T18:12:00Z",
+  "hash_algorithm": "sha256",
+  "id": "20000000-0000-4000-8000-000000000003",
+  "input_hash": "sha256:302250459384dcda6ad15332767599f85777c2b6262529278f456d2da6745988",
+  "metadata_hash": "sha256:15e0a1ea1a5441afabc848402808064970e6b1e2aa69e7a27ca52fb6dce2738b",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:4669c6157f4b345fbed9ec79ce37146acc1c6f2f02effbf394c9a58511d3d526",
+  "provenance_class": "EXECUTED BY BRAVO",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "live_price",
+    "scope": "work",
+    "version": "vector-1"
+  },
+  "vector_note": "Profile test vector. Synthetic fixture record, built locally for the AER-1 approval-binding profile. Not a production receipt.",
+  "verification_status": "not_verified"
+}

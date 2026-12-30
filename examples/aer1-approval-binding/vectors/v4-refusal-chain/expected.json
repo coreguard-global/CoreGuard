@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "The offer was refused, with the reason recorded in the refusal record. Both records verify. The chain outcome is a rejection carrying the recorded reason, which is a valid terminal state of the chain, not a verification failure."
+}

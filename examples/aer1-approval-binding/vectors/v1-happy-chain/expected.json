@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFIED",
+  "note": "Full chain: offer, acceptance, execution, packet. Every citation recomputes, coverage holds."
+}

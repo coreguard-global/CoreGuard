@@ -290,10 +290,13 @@ def main():
           dec_hash == committed_dec_hash,
           f"recomputed {dec_hash} from decision.json canonical bytes, pair commits to {committed_dec_hash}")
 
-    # Check 2: pair output_hash recomputes over its canonical payload bytes.
+    # Check 2: pair output_hash recomputes over its canonical payload bytes,
+    # and the recorded byte length matches the decoded canonical bytes.
     pair_hash = digest(payload_bytes)
-    check("pair output_hash recomputes", pair_hash == pair["output_hash"],
-          f"recomputed {pair_hash}, pair record states {pair['output_hash']}")
+    pair_len_ok = pair.get("canonical_byte_length") == len(payload_bytes)
+    check("pair output_hash recomputes", pair_hash == pair["output_hash"] and pair_len_ok,
+          f"recomputed {pair_hash}, pair record states {pair['output_hash']}; "
+          f"byte length {len(payload_bytes)} {'matches' if pair_len_ok else 'MISMATCH'}")
 
     # Check 3 and 4: decision reference in pair outputs and inputs matches id and hash.
     ref_out = payload.get("outputs", {}).get("decision", {})
@@ -304,12 +307,17 @@ def main():
     check("decision reference in pair inputs matches decision record",
           ref_in == expect_ref, f"pair inputs carry {ref_in}")
 
-    # Check 5: the Zambo execution receipt verifies on its own bytes.
+    # Check 5: the execution receipt verifies on its own bytes, including length.
+    zpayload = None
     try:
         zbytes = base64.b64decode(zreceipt["canonical_bytes"])
         zhash = digest(zbytes)
-        zok = zhash == zreceipt["output_hash"]
-        zdetail = f"recomputed {zhash}, execution receipt states {zreceipt['output_hash']}"
+        zlen_ok = zreceipt.get("canonical_byte_length") == len(zbytes)
+        zok = zhash == zreceipt["output_hash"] and zlen_ok
+        zdetail = (f"recomputed {zhash}, execution receipt states {zreceipt['output_hash']}; "
+                   f"byte length {len(zbytes)} {'matches' if zlen_ok else 'MISMATCH'}")
+        if zok:
+            zpayload = json.loads(zbytes)
     except Exception as e:
         zok, zdetail = False, f"{type(e).__name__}: {e}"
     check("Zambo execution receipt output_hash recomputes", zok, zdetail)
@@ -326,6 +334,13 @@ def main():
     check("pair payload result matches the saved execution result",
           payload.get("outputs", {}).get("result_text") == zexec.get("result_text"),
           "result_text in pair payload compared with zambo_execution.json")
+
+    # Check 7b: the saved result text is the receipt's committed output text,
+    # not only an uncommitted wrapper field beside the receipt.
+    committed_text = zpayload.get("output", {}).get("text") if isinstance(zpayload, dict) else None
+    check("saved execution result matches the receipt committed output",
+          isinstance(committed_text, str) and zexec.get("result_text") == committed_text,
+          "result_text compared with the output.text committed inside canonical_bytes")
 
     # Check 8 (changed): full coverage.
     # The committed tool_call must equal the decision tool_call (name and all arguments);
