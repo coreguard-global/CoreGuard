@@ -269,6 +269,7 @@ function buildSandbox(tmp) {
   mkdirSync(join(tmp, "examples"), { recursive: true });
   symlinkSync(join(REPO, "packages"), join(tmp, "packages"), "junction");
   symlinkSync(join(REPO, "scripts"), join(tmp, "scripts"), "junction");
+  symlinkSync(join(REPO, "spec"), join(tmp, "spec"), "junction");
   symlinkSync(join(REPO, "node_modules"), join(tmp, "node_modules"), "junction");
   // README documents `node demo.mjs`; it imports ./packages (junctioned above)
   // and writes ./var (inside the sandbox), so only the root file must be staged.
