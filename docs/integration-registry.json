@@ -5,9 +5,9 @@
     "violations": 0,
     "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
     "docsNode": {
-      "executed": 155,
+      "executed": 157,
       "skipListed": 92,
-      "docsCovered": 45
+      "docsCovered": 47
     },
     "conformanceSuite": "CG-CS/1",
     "platformLevel": "L0",

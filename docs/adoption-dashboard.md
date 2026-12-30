@@ -54,7 +54,7 @@ default.
 |---|---|
 | Test suite | 3223 |
 | Boundary audit | 2687 files / 0 violations |
-| Docs-node contract | 155 executed · 92 skip-listed · 45 covered |
+| Docs-node contract | 157 executed · 92 skip-listed · 47 covered |
 | Live-submission harness | PEOPLES_COURT_HARNESS_READY |
 
 ## Adoption surface (from the integration registry)

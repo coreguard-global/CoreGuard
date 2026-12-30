@@ -105,9 +105,9 @@
     "filesScanned": 2687,
     "violations": 0,
     "docsNode": {
-      "executed": 155,
+      "executed": 157,
       "skipListed": 92,
-      "docsCovered": 45
+      "docsCovered": 47
     }
   }
 }
