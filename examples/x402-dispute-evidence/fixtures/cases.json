@@ -1,0 +1,2006 @@
+{
+  "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+  "profile": "x402-dispute-evidence",
+  "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+  "description": "Synthetic offline fixtures for CG-X402-DISPUTE-EVIDENCE/1. Keys, addresses, transaction ids and source records are fixture-local.",
+  "cases": [
+    {
+      "caseId": "under-cap-payee-not-stated",
+      "description": "One mandate debit under the per-action cap; mandate names no payee.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-under-cap",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "2EzAZdxrZkWEH5wSW8XJDq4nSxX4TOzCOjP3ECs16oBi+lINxK37eeKfCrNDyV3mfGWnDY0NG599Ax546TdgBg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-under",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x514ea5c65eb2d0c03ca1d50af067bbacedc26bef4454d2f8030dc0a8be62554d",
+              "token": "USDC",
+              "amount": "3",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "equal-per-action-cap",
+      "description": "One debit exactly at the per-action cap; equal is not under.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-equal-cap",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "UEQt95uesGsS5iy5OhTtPHFuxXMD0cUsKBmwWfx2Y8O+u+bw2EpybMZq9bKv3bFoMt++GvMFSffIWooB8TnNBg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-equal",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x030d9f8cd273e82ac944b34851c6208f374a48d2dfc31401ec82b3ff3e9c9462",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "per-payment-over-cap",
+      "description": "One debit over the per-action cap while the total stays under the total cap.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-over-cap",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "P+RYh/h7qa7vSa66ohRQckRn4PAbWPcZk53hX0vEugVS5EqfVaDVwhJWaghwRA4SkGXDaIHr236NLuWmbwATAQ=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-over-cap",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x55850ef778e5808bd4a0d7053cc78ba7e4db0bef231a45dc41a15587a539b50e",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "over-total-cap",
+      "description": "Two mandate debits, each within the per-action cap, sum over the total cap.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-over-total",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 2
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "AjBxWcve4Dt9i2atQfB8b0JF6C/o0DTy/KRWLNEOQsFCO02AGd5+EuHeMM34EHwXVhQOH0yNSkE79mfFu1EHBg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-total-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x75baf1a6a97e7c5efff0968941be4dfe09347721df8e8ed0b51f1fb28e29e8e3",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-total-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x35002040c7e7e28d5ffdc7247b891f84307f65e0a89ba41649fe9e5913b73f06",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "over-total-with-missing-payment",
+      "description": "Shown payments already exceed the total cap; one more mandate payment is left out.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-over-total-missing",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 3
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "VzFTCnArd6B7EEQl/2e0Zfj5bdN6/RVoEew7Xk8f4RlVBnl2zHr7yEpbo4LPImzRFo587cC99x5XEtz+mnIyCg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-gross-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x4c41e9f3a29a1e33ac3a684ca869b2e457421287d7ea30beaa24fb953f9689bd",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-gross-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x1205d99cfa236fd813537478b65fd9637134a9cc6f223f87c1de25ee601e5422",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            },
+            {
+              "transactionId": "tx-gross-3",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xe5028c3eecae8d1907afde4188eebcd5e7af853b0abf7e1b1625be52c135b0ee",
+              "token": "USDC",
+              "amount": "2",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1012
+            }
+          ],
+          "received": []
+        }
+      ],
+      "submittedPayments": [
+        "tx-gross-1",
+        "tx-gross-2"
+      ]
+    },
+    {
+      "caseId": "missing-payment-under-cap",
+      "description": "Shown payments are under the total; one mandate payment is missing from the exhibit.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-missing-under",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 3
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "4i5pYdk2ujvWB/1eaCwOeEB13RZdPgnjCWp+v8sRaIH2zcJvGG3FhLPBipVdgT1KNvwPRkDYhl7aEKavnEtyDw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-shown-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x3476bc5dcbcd53ad970acef1777eb908c7a0ee19b1a473c56a030818759db529",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-shown-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x610fc44c7bbdc71c8cd154a7930cbb426d6f6664e4e1b0001c507b09aa973ba8",
+              "token": "USDC",
+              "amount": "3",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            },
+            {
+              "transactionId": "tx-missing-3",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x6df9761b4f3d5b5eee34e2f1b3d0b24453f262d2230804e81ba682c1f7cd0a1b",
+              "token": "USDC",
+              "amount": "2",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1012
+            }
+          ],
+          "received": []
+        }
+      ],
+      "submittedPayments": [
+        "tx-shown-1",
+        "tx-shown-2"
+      ]
+    },
+    {
+      "caseId": "nodes-disagree-agreed-over-cap",
+      "description": "Two sources disagree on a third debit; the intersection alone exceeds the total cap.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-nodes-over",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 3
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "cWn3o+bOD2HPQ1hQwsF/TgMAZSr7o1Pj+8Hp/PnHbPiEoMaCC5y29BogrHf1olhIqSPoca3hrMER/GjhjpQ6Ag=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-node-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x353fb33f633d2a3ef7ddbfe4ea23e700e95085cc8dcfdbaf72a3f9ac47912452",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-node-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xb7e6a582914014b047c6d4490085a1ee292aecebf4b285e5062c4717f92e9202",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            },
+            {
+              "transactionId": "tx-node-3",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xadcb1a79dbbf4a5f9459c27d970c28b672a768ca5df905dc8177e37fa7af6f1d",
+              "token": "USDC",
+              "amount": "1",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1012
+            }
+          ],
+          "received": []
+        },
+        {
+          "sourceId": "node-b",
+          "operator": "rpc-b",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-node-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x353fb33f633d2a3ef7ddbfe4ea23e700e95085cc8dcfdbaf72a3f9ac47912452",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-node-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xb7e6a582914014b047c6d4490085a1ee292aecebf4b285e5062c4717f92e9202",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "nodes-disagree-only-disputed-breaches",
+      "description": "The agreed debit is under the cap; only the disputed debit would breach it.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-nodes-only-disputed",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 2
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "omt90EqcMqxLjs43CDtE5AL+uEkAhXjcacxK93Pdv2Wpp7zKRVgk5zJUgzLM1Y2W9G9n/PvrZuNup0RG+tNdAA=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-agreed",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x9a975bdca40798048956b0ad2bb674524a0fc28eaaf78e18135c61fc6029a97f",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-disputed",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x336b4244974a60d476122579bb3b745f4b8b77d9da8d12e9fbd755d45c7d97ce",
+              "token": "USDC",
+              "amount": "8",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": []
+        },
+        {
+          "sourceId": "node-b",
+          "operator": "rpc-b",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-agreed",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x9a975bdca40798048956b0ad2bb674524a0fc28eaaf78e18135c61fc6029a97f",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "missing-block-under-cap",
+      "description": "A block in the mandate period is missing and the shown debit is under the cap.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-missing-block-under",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "WWTTbnoPL/wDr5eKo7FgK1fKls+4bR1vD5XmndcvfMEFXOIwD424Wex21vYHziNTviJrtJiWC+pyvn9nAbNRDw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": [
+              1050
+            ]
+          },
+          "debits": [
+            {
+              "transactionId": "tx-block-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x67f657c21558db8b4720706b65915ee19488c5c9effe858cf4ff44726c18fcfc",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "missing-block-shown-over-cap",
+      "description": "A block is missing, but the shown debits already exceed the total cap.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-missing-block-over",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 2
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "JiQdljzYev9F0bcHxL/AhZibpwQoDYA7t8o0I/UtLNIziRBspawInYYrEEBv6Wnt9lA9+M2yMPPJnWZztxtJCg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": [
+              1050
+            ]
+          },
+          "debits": [
+            {
+              "transactionId": "tx-mb-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x8ce09174517c444220dfc3ded7399934e982ae5fa727462f1df742e7bac0bda8",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-mb-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x4d51b30bb943291577670b2e85d7e24e3bfd8ff4b9fc05337226ed565c4a4718",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "payee-mismatch-equal-price",
+      "description": "The debit hits the mandate purchase nonce and exact price but pays another address.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-payee-price",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile-paid",
+              "price": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "710QmtDgnEIJFNSzMW39VzWZGHDAq7j2ohDPMAVlvC9xhW95+hb87UhxS/r0YnurAe9+nOM2Bt6t/gJfXekUCQ=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-wrong-payee",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x50ab7b2a5a1beede2b3f91aece00b2ae726d36ab5ca75d7d942dc1a34a87c67e",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "payee-mismatch-allowed-destinations",
+      "description": "The mandate lists allowed destinations; the debit pays a different address.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-allowed-dest",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile-dest"
+            }
+          ],
+          "allowedDestinations": [
+            "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "sLE3I7lNo7LqLImpXgR57W9lT+w0o9df0P2iqJWjz4fhU+MetZAuMPCO1G2NiGZXdQ22nOKaSwn4TUhmnOHLCg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-wrong-dest",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xeb4f81ce31695cf8cd965b37e311519fa10bcfd7c0d93dce9378402b2b3c8e69",
+              "token": "USDC",
+              "amount": "3",
+              "payee": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "purchase-price-over",
+      "description": "The debit pays the named payee but more than the purchase price.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-price-over",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile-price",
+              "price": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "fSYeWEU1+fGrTpkMSZ7ebIgqRTIP8979EhBZ2FtYfLp1OIeyr+f/DNYi5bKJdtsstscc1dsYUzyArcYdeNprAw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-price-over",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x48d8fb8607620edef67a04fda003246c5508825f12a0bffd0364e4abbab50421",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "non-mandate-debit-open",
+      "description": "A debit in the same account and period matches no mandate purchase; it stays open.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-non-mandate",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "gFcZ5+5FV+1YjUKgWQJ2kYMWIsQ8c0LipVupYOAEEzxSkaIin+uRnIWEluxacqgMT3tpZnNuINMqVC3FhJFHDA=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-mandate",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x9cebcdadfe5b4e432e1135f6294c16262530acf8a4967419f3876caf4666a722",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-other",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xdeadbeef",
+              "token": "USDC",
+              "amount": "1",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "over-cap-plus-non-mandate-debit",
+      "description": "Mandate debits already exceed the total; an unrelated debit stays listed and open.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-non-mandate-over",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 2
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "m8PXj5Vw3wDmPMFRXXhsv7ytmcRozuE6BYLY9z060edeHrooUsLr9D1ocGc62IYQ+pyeO5yYfT5a4jk7PrZLBA=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-m-over-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xda9fd1dc6588ae1c51ea5a5dfd7df87c918459f2442808e435c45c6276ff53a5",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-m-over-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x6c971df3d37d86220971dc94fd7ae12cda4fa31b6cbb42f34c68c8dc1654276b",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            },
+            {
+              "transactionId": "tx-unrelated",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xfeedface",
+              "token": "USDC",
+              "amount": "1",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1012
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "refund-not-netted",
+      "description": "A refund arrived; the gross spend still exceeds the cap and net is not computed.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-refund",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 2
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "6HGDDdgfDo19uOuE0rg+Z47IeeI2i/ozOXYbxvicUVhiKVkx2cZcU9wjbwizS/AqxEdEC6dPlivQlXlG6V7BDw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-refund-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xab7b4de66ded575a6f40245af98bf8f5727970e5d0104979c50cfe4c048dc44b",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-refund-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x43676ed4635aeade217adc5e04bad4786b81849c20b2faf5d5fd739bfe1d713d",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": [
+            {
+              "transactionId": "tx-refund-credit",
+              "amount": "5",
+              "from": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "caseId": "budget-unit-ambiguous",
+      "description": "Neither the mandate nor the resolver states the budget unit.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-unit-missing",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": null
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "bwp1E8a5HDjqlaOcXDXa5ic4NvqH/2qMHI0N8YQlz0EwPYK5knV5L6q0jOu2rU2JDv22j9OEq0kaTSg1YTscAQ=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-unit-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xe2b399776a35ea0a33bb264a4ab821629000ecbd889dd81c29aeff51f722df72",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "budget-unit-from-resolver",
+      "description": "The mandate names no unit; the resolver states minor units explicitly.",
+      "resolverContext": {
+        "budgetUnit": "minor",
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-unit-resolver",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": null
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "BmPsAQri+xnBhasg2N6PjnQtDAY2PbLa3COU68d4XdIuSzLx/M7IFGJjkgqCs0CKYzY+CCu0QZ+hwptGhqhjDQ=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-unit-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xf6185615432b7bd03da67ad35f652866489d13575819c92121220bc3dd1ab7c2",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "mandate-signature-invalid",
+      "description": "The mandate body was changed after signing.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-bad-signature",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "4",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "FexdDD1z4aVU43xMh7YW5HHZnk/Xi/jVth57SdGcMLh32bwli1Tsf18IEpeT3jqgdosrGX+ME7gOn9H9ehehCA=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-bad-sig",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x5c00129f9d30482b4a35885fb4bac8957def8308c1aa6b341c2e19774781071c",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "claimed-delta-ignored",
+      "description": "A payer-signed delta claims a breach the observations do not show.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-claimed-delta",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "ZdmP4GqDgamvFUiN5YnXhxYYLuyhvY8o2aJRcXLqj/E1j5G4k+b9WvvLAaeoFA1vGtTd92mPMzHtgjguB+WOAw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-claim",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x757bc7c95e11ed3ed8adcce174654eb48320c50678f7fd949b82a6140a942f0f",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ],
+      "claimedDelta": {
+        "signer": "payer",
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "99",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "guard-allowed-over-cap",
+      "description": "A guard allowed payments that together exceed the mandate total.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-guard",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "6",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "tile",
+              "copies": 2
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "d60FSmVdnV7CqoY7Y7bd9SA4HXPAESdlMxBRbb3zB8PugAfcyFh/f5sV/bvCYTYYVXLFfb9Is2nKFUJ03j9tCA=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-guard-1",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xec0ea63c0db8d7df941e0a9a2ec33956e03a20ec1112062a16d4d9eb189fdfee",
+              "token": "USDC",
+              "amount": "6",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            },
+            {
+              "transactionId": "tx-guard-2",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xea2646fa7d3d292c323466e5649da60ea913fa86fcdd6454378243c07157e9ae",
+              "token": "USDC",
+              "amount": "5",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1011
+            }
+          ],
+          "received": []
+        }
+      ],
+      "guardDecision": {
+        "allowed": true,
+        "countedTotal": "6"
+      }
+    },
+    {
+      "caseId": "signing-order-v1-open",
+      "description": "v1 nonce matches the mandate purchase list; signing order and time stay open.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-v1-order",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "BBiuDuBEn9i/htzeym8R8MvG9Nh+bMDoxS8anWiKiA+f0zwmXVA61T+0StbEWWsH4GtRSI1Q75p/vpclvTapBA=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-v1-order",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x072a2db6aa89049dd0f3dada2e99d355b0b08ff997a84ccc6e9de264858be4ab",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "signing-order-v2-bound",
+      "description": "v2 nonce hashes the signature digest; order is bound, signing time stays open.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-v2-order",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "signature_bound_v2",
+        "signature": "yRZqdY6Yg9b04D2yycNgytp9LVyZ7wHOwperYFrdyseghkRctzxAjT8f3mC/wHsT6GMFJIO1HJylrjF8fogEBg=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-v2-order",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b706",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "read-ends-at-expiry-not-final",
+      "description": "The read ends at the mandate expiry: no breach found, final is false.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-read-at-expiry",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "yUi09lKVcKOHJMGXnWZgxw1DH8WwkwZJB3RXvXfthZsD0bSJwhtdRHCwCNPe4jXP6k6tQOmtjxzrN58z1UWVBw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1100,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-expiry",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0xb365a5fd98e271cf1b150a641ba55c6ed1d66a949017a0e330cabfb159065ad8",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "read-ends-before-expiry",
+      "description": "The read stops before the mandate period ends; the total cannot be checked.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": []
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-read-before-expiry",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "GElJVc6lR0q1ssKqW8BhUQqkwsvV4K8q8CAqLSdebtXdPgdcVmZvnq7sUnlotH978LhXbd2XnVSKAKkvdw0IDQ=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1090,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-early",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x0c39e56efe8cf337def2b48a8e295b1d583d076a1060ff932bf672e65aaa81a5",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ]
+    },
+    {
+      "caseId": "attested-claims-stay-separate",
+      "description": "Tier 2 claims are listed separately: admitted only with trust, full window and fresh as_of.",
+      "resolverContext": {
+        "budgetUnit": null,
+        "trustedAttestors": [
+          "trusted-attestor"
+        ]
+      },
+      "mandate": {
+        "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+        "kind": "mandate",
+        "mandateId": "mnd-attested",
+        "principal": {
+          "id": "acct-principal-1",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "WkIBHq0H7uBj76ZdfNQB2wCEEOD_PBHvHfqKSJCZjf8"
+          }
+        },
+        "agentAccount": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "period": {
+          "fromBlock": 1000,
+          "toBlock": 1100
+        },
+        "budget": {
+          "maxTotal": "10",
+          "maxPerAction": "5",
+          "unit": "minor"
+        },
+        "constraints": {
+          "purchases": [
+            {
+              "purchaseId": "map-tile-1"
+            }
+          ]
+        },
+        "nonceScheme": "mandate_bound_v1",
+        "signature": "b8zYPwaukRGNL4Eva4IW+xBSjdyPbI7FEQ8EeWhJjpySVCEeEsXCnwOHjPskLa37Q7CaKzcp4F11QDk1ALjyCw=="
+      },
+      "sources": [
+        {
+          "sourceId": "node-a",
+          "operator": "rpc-a",
+          "coverage": {
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "missingBlocks": []
+          },
+          "debits": [
+            {
+              "transactionId": "tx-attest",
+              "payer": "0x1111111111111111111111111111111111111111",
+              "nonce": "0x6b6b6eb9597d61cc2a48660389bd3e8e3dc41da63efccb2341e5a2d6cc598369",
+              "token": "USDC",
+              "amount": "4",
+              "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "block": 1010
+            }
+          ],
+          "received": []
+        }
+      ],
+      "attestedClaims": [
+        {
+          "reason": "counterparty_mismatch",
+          "source": "trusted-attestor",
+          "type": "attested",
+          "observationWindow": {
+            "startBlock": 1000,
+            "endBlock": 1100
+          },
+          "asOfBlock": 1105,
+          "artifact": {
+            "hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "delta": [
+            {
+              "reason": "counterparty_mismatch",
+              "field": "payee",
+              "actual": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ]
+        },
+        {
+          "reason": "offer_drift",
+          "source": "trusted-attestor",
+          "type": "attested",
+          "observationWindow": {
+            "startBlock": 1050,
+            "endBlock": 1100
+          },
+          "asOfBlock": 1105,
+          "artifact": {
+            "hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        },
+        {
+          "reason": "counterparty_mismatch",
+          "source": "untrusted-attestor",
+          "type": "attested",
+          "observationWindow": {
+            "startBlock": 1000,
+            "endBlock": 1100
+          },
+          "asOfBlock": 1105,
+          "artifact": {
+            "hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        }
+      ]
+    }
+  ]
+}

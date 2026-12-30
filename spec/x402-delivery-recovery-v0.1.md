@@ -159,6 +159,19 @@ digest supplied only by a recovery response all fail closed. A seller
 signature or a `delivered` state never substitutes for a receiver-held
 expectation.
 
+### 2.9 Dispute scope evidence is a separate question
+
+This profile also does not decide whether observed account debits stayed
+inside a signed principal mandate. That question, the three separate per-debit
+results (`purchase_matched`, `payee_matched` or `not_stated`, and an amount
+grade with distinct under/equal/over values), mandate-fixed nonce attribution,
+three-state verdicts with `also` limitations, signing-order grades and
+resolver-computed deltas live in
+[`x402-dispute-evidence-v0.1.md`](x402-dispute-evidence-v0.1.md). A delivery
+recovery record, a guard's `allowed: true` or a listed received credit never
+substitutes for a mandate-scope finding, and a missing block or non-mandate
+debit never becomes an empty answer.
+
 ## 3. Record shape
 
 ```json

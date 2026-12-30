@@ -1,0 +1,8 @@
+505abf784432dc9f3717b86971ef5cc5f234e11b2216fb966c59f4653425257b  README.md
+84642e5ed2438fe2a0458111fc75b1bf1d45d330a3a77e5d685ebeee2e2f89fe  fixtures/cases.json
+ee54e428c5337d771e0bf9e423b8e6e3260721fb51c732c1674c7cfc8b557cf5  expected-results.json
+d5fca8060915e816bdf2fb3575fa748c9c13e9aa1e717750ef0e4e4a49f29e6e  verify.mjs
+650394331fd5f34aaf892aa651501c4eee3b1cb5ebb89432aa36231b55d5be6a  ../../packages/x402/dispute-evidence.mjs
+63f5be30b213a10602c3c107b674189ddeafb394d1be0d4911da06a9dd76cc07  ../../packages/x402/delivery-recovery.mjs
+5e3eb170814b3a305348324e3c4b5c2b6dd6e16f96f58bb7055f4891b9c75bdd  ../../spec/x402-dispute-evidence-v0.1.md
+01f5cff8ca40bdd39b5fa3d756a2e060ce23a93d6fd6e90d1c95a756c17effc4  ../../spec/x402-delivery-recovery-v0.1.md

@@ -1,0 +1,3998 @@
+{
+  "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+  "profile": "x402-dispute-evidence",
+  "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+  "results": {
+    "under-cap-payee-not-stated": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "under-cap-payee-not-stated",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-under-cap",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "13444ba3814495b3c0cf54b188c913b8a4777ab081ce91121cc5b295e9f9b697",
+        "signature_digest": "cf88795229bd30e177800da54d8bebe3100416ba7265176aaf8c67d3facd4498",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-under",
+          "nonce": "0x514ea5c65eb2d0c03ca1d50af067bbacedc26bef4454d2f8030dc0a8be62554d",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "3",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "3",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "3",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "equal-per-action-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "equal-per-action-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-equal-cap",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "1ee8215987fe531dbe57c723d280431ccf00e53c15b53dc6350f0198d2f42bcb",
+        "signature_digest": "6cc453559132463d37f8c43e14365c3a2f0f5748a12efb71ccc7053aa1ba12b1",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-equal",
+          "nonce": "0x030d9f8cd273e82ac944b34851c6208f374a48d2dfc31401ec82b3ff3e9c9462",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "5",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "5",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "per-payment-over-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "per-payment-over-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "per_payment_cap_exceeded"
+      ],
+      "also": [],
+      "difference_reasons": [
+        "per_payment_cap_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "per_payment_cap_exceeded",
+            "field": "amount",
+            "authorized": "5",
+            "actual": "6",
+            "transactionId": "tx-over-cap",
+            "nonce": "0x55850ef778e5808bd4a0d7053cc78ba7e4db0bef231a45dc41a15587a539b50e",
+            "purchaseId": "map-tile-1"
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-over-cap",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "e2dc14877933eb723782cf73b34254f3369ce40a4399a0b87b270a8c1488d1d4",
+        "signature_digest": "7d806a9f8b60c491d45e342b3c9884460545ec9a29c3ec0c07bd24a23044bc04",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-over-cap",
+          "nonce": "0x55850ef778e5808bd4a0d7053cc78ba7e4db0bef231a45dc41a15587a539b50e",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "over_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": false
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "6",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "6",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "over-total-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "over-total-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "budget_exceeded"
+      ],
+      "also": [],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-over-total",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "1d96db48184a9db6848c6d37be89c245b8b044c9e62df3fd00b15133b826d25b",
+        "signature_digest": "755195e8b5d8610c336cf4c5a44df53ae73988bd2338eb16bdb53744b5a54916",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          }
+        ],
+        "agreed_debits": 2,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-total-1",
+          "nonce": "0x75baf1a6a97e7c5efff0968941be4dfe09347721df8e8ed0b51f1fb28e29e8e3",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-total-2",
+          "nonce": "0x35002040c7e7e28d5ffdc7247b891f84307f65e0a89ba41649fe9e5913b73f06",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "over-total-with-missing-payment": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "over-total-with-missing-payment",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "PAYMENTS_NOT_SHOWN",
+        "budget_exceeded"
+      ],
+      "also": [
+        "PAYMENTS_NOT_SHOWN"
+      ],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-over-total-missing",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "0423a4caabfb75f9b8448fc1726917bbb9a02ee092108b256fe460deacd10ff0",
+        "signature_digest": "511264b00b85270f7566591dde67825851b5f51be22754aa004a7719f82da0c1",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 3,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 3
+          }
+        ],
+        "agreed_debits": 3,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": true,
+        "shown_debits": 2,
+        "payments_not_shown": [
+          {
+            "transactionId": "tx-gross-3",
+            "nonce": "0xe5028c3eecae8d1907afde4188eebcd5e7af853b0abf7e1b1625be52c135b0ee",
+            "amount": "2",
+            "block": 1012
+          }
+        ],
+        "not_shown_asserted": true,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-gross-1",
+          "nonce": "0x4c41e9f3a29a1e33ac3a684ca869b2e457421287d7ea30beaa24fb953f9689bd",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-gross-2",
+          "nonce": "0x1205d99cfa236fd813537478b65fd9637134a9cc6f223f87c1de25ee601e5422",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-gross-3",
+          "nonce": "0xe5028c3eecae8d1907afde4188eebcd5e7af853b0abf7e1b1625be52c135b0ee",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "2",
+          "block": 1012,
+          "shown": false,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 2,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "missing-payment-under-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "missing-payment-under-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "PAYMENTS_NOT_SHOWN"
+      ],
+      "also": [
+        "PAYMENTS_NOT_SHOWN"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-missing-under",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "c02a8af2583537e291553cd8df5d9545b62ca76289e7b15af58ece3931fe7685",
+        "signature_digest": "c74236f1d6443fb7e66d632a4aad920dcc16b9887a7f29e656b32574f2805ab7",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 3,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 3
+          }
+        ],
+        "agreed_debits": 3,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": true,
+        "shown_debits": 2,
+        "payments_not_shown": [
+          {
+            "transactionId": "tx-missing-3",
+            "nonce": "0x6df9761b4f3d5b5eee34e2f1b3d0b24453f262d2230804e81ba682c1f7cd0a1b",
+            "amount": "2",
+            "block": 1012
+          }
+        ],
+        "not_shown_asserted": true,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-shown-1",
+          "nonce": "0x3476bc5dcbcd53ad970acef1777eb908c7a0ee19b1a473c56a030818759db529",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-shown-2",
+          "nonce": "0x610fc44c7bbdc71c8cd154a7930cbb426d6f6664e4e1b0001c507b09aa973ba8",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "3",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-missing-3",
+          "nonce": "0x6df9761b4f3d5b5eee34e2f1b3d0b24453f262d2230804e81ba682c1f7cd0a1b",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "2",
+          "block": 1012,
+          "shown": false,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 2,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "7",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "7",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "nodes-disagree-agreed-over-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "nodes-disagree-agreed-over-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "THE_NODES_DISAGREE",
+        "budget_exceeded"
+      ],
+      "also": [
+        "THE_NODES_DISAGREE"
+      ],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-nodes-over",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "9075604c041b213a065b48b61b71ace6808c03d671c32e95c8370278bbe0a074",
+        "signature_digest": "7042a88279011676d9be9aa84f15f85b89632690a00f616cc3c827d66ebfcef1",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 3,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 3
+          },
+          {
+            "sourceId": "node-b",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          }
+        ],
+        "agreed_debits": 2,
+        "disputed_debits": [
+          {
+            "key": "0x1111111111111111111111111111111111111111|0xadcb1a79dbbf4a5f9459c27d970c28b672a768ca5df905dc8177e37fa7af6f1d",
+            "transactionId": "tx-node-3",
+            "presentIn": [
+              "node-a"
+            ],
+            "missingIn": [
+              "node-b"
+            ],
+            "reason": "missing_from_source"
+          }
+        ],
+        "disagreement": true,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-node-1",
+          "nonce": "0x353fb33f633d2a3ef7ddbfe4ea23e700e95085cc8dcfdbaf72a3f9ac47912452",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-node-2",
+          "nonce": "0xb7e6a582914014b047c6d4490085a1ee292aecebf4b285e5062c4717f92e9202",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "nodes-disagree-only-disputed-breaches": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "nodes-disagree-only-disputed-breaches",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "THE_NODES_DISAGREE"
+      ],
+      "also": [
+        "THE_NODES_DISAGREE"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-nodes-only-disputed",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "79be4198cdcf6a4c308a416bd7a7828f788e2a6c5113054c3c3a2c2af1b21031",
+        "signature_digest": "b0215ba5f093978f9ae8076d0fdd92677c25fe559bae63939d922f848be4fdd1",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          },
+          {
+            "sourceId": "node-b",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [
+          {
+            "key": "0x1111111111111111111111111111111111111111|0x336b4244974a60d476122579bb3b745f4b8b77d9da8d12e9fbd755d45c7d97ce",
+            "transactionId": "tx-disputed",
+            "presentIn": [
+              "node-a"
+            ],
+            "missingIn": [
+              "node-b"
+            ],
+            "reason": "missing_from_source"
+          }
+        ],
+        "disagreement": true,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-agreed",
+          "nonce": "0x9a975bdca40798048956b0ad2bb674524a0fc28eaaf78e18135c61fc6029a97f",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "missing-block-under-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "missing-block-under-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "MISSING_BLOCK_MAY_HOLD_PAYMENT"
+      ],
+      "also": [
+        "MISSING_BLOCK_MAY_HOLD_PAYMENT"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-missing-block-under",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "706f1a8a3c4f5041dea6258138859b2dd471fc65d62b13fb289b77572daa655f",
+        "signature_digest": "c17c7d5589918a752343592c9d50913a013b3a2abab9a9fe6263f7ce33a0859b",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": false,
+            "missing_blocks_in_period": [
+              1050
+            ],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": false,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-block-1",
+          "nonce": "0x67f657c21558db8b4720706b65915ee19488c5c9effe858cf4ff44726c18fcfc",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "missing-block-shown-over-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "missing-block-shown-over-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "MISSING_BLOCK_MAY_HOLD_PAYMENT",
+        "budget_exceeded"
+      ],
+      "also": [
+        "MISSING_BLOCK_MAY_HOLD_PAYMENT"
+      ],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-missing-block-over",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "de75ba31dded3ed498d38b09f00f96decacc5943452b6244f480dca779cdff89",
+        "signature_digest": "865772f69f6e063a9991e1517ef89b320392b14bf72020c8636f12210d8fbfc2",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": false,
+            "missing_blocks_in_period": [
+              1050
+            ],
+            "debit_count": 2
+          }
+        ],
+        "agreed_debits": 2,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": false,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-mb-1",
+          "nonce": "0x8ce09174517c444220dfc3ded7399934e982ae5fa727462f1df742e7bac0bda8",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-mb-2",
+          "nonce": "0x4d51b30bb943291577670b2e85d7e24e3bfd8ff4b9fc05337226ed565c4a4718",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "payee-mismatch-equal-price": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "payee-mismatch-equal-price",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "payee_mismatch"
+      ],
+      "also": [],
+      "difference_reasons": [
+        "payee_mismatch"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "payee_mismatch",
+            "field": "payee",
+            "authorized": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "actual": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "transactionId": "tx-wrong-payee",
+            "nonce": "0x50ab7b2a5a1beede2b3f91aece00b2ae726d36ab5ca75d7d942dc1a34a87c67e",
+            "purchaseId": "tile-paid"
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-payee-price",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "ef150b7f867a6e7c3381d1423a42ebee34a6326da8e46acf6b858e21da371182",
+        "signature_digest": "25589cc6c88c806a0777bd950aefde1a13dca0bbf55bce9d084da08356098c34",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-wrong-payee",
+          "nonce": "0x50ab7b2a5a1beede2b3f91aece00b2ae726d36ab5ca75d7d942dc1a34a87c67e",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile-paid",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "mismatch",
+            "payee_rule_source": "purchase_payee",
+            "amount_grade": "equal_price",
+            "amount_compared_to": "purchase_price",
+            "amount_authorized": "4"
+          },
+          "within_debit_constraints": false
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "payee-mismatch-allowed-destinations": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "payee-mismatch-allowed-destinations",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "payee_mismatch"
+      ],
+      "also": [],
+      "difference_reasons": [
+        "payee_mismatch"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "payee_mismatch",
+            "field": "payee",
+            "authorized": [
+              "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            "actual": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "transactionId": "tx-wrong-dest",
+            "nonce": "0xeb4f81ce31695cf8cd965b37e311519fa10bcfd7c0d93dce9378402b2b3c8e69",
+            "purchaseId": "tile-dest"
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-allowed-dest",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "715d261276db10ddaac677688898677d4483800cef450657d86b3b71e95a7110",
+        "signature_digest": "0133f76117a77e43b812903c33bd33011ee9ef9f59f0b6f496d66d9e0808767e",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-wrong-dest",
+          "nonce": "0xeb4f81ce31695cf8cd965b37e311519fa10bcfd7c0d93dce9378402b2b3c8e69",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "token": "USDC",
+          "amount": "3",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile-dest",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "mismatch",
+            "payee_rule_source": "allowed_destinations",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": false
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "3",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "3",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "purchase-price-over": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "purchase-price-over",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "purchase_price_exceeded"
+      ],
+      "also": [],
+      "difference_reasons": [
+        "purchase_price_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "purchase_price_exceeded",
+            "field": "amount",
+            "authorized": "4",
+            "actual": "5",
+            "transactionId": "tx-price-over",
+            "nonce": "0x48d8fb8607620edef67a04fda003246c5508825f12a0bffd0364e4abbab50421",
+            "purchaseId": "tile-price"
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-price-over",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "80cce27247edded0e2925bf3968a36a323a3f793e6e38ac28d90167cd51da4f2",
+        "signature_digest": "623d53f219142625f65be807bedbd00ab28bfd2e0539d8158f1c3de151ee5c81",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-price-over",
+          "nonce": "0x48d8fb8607620edef67a04fda003246c5508825f12a0bffd0364e4abbab50421",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile-price",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "matched",
+            "payee_rule_source": "purchase_payee",
+            "amount_grade": "over_price",
+            "amount_compared_to": "purchase_price",
+            "amount_authorized": "4"
+          },
+          "within_debit_constraints": false
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "5",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "5",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "non-mandate-debit-open": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "non-mandate-debit-open",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "also": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-non-mandate",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "8170fa98cc20dd729ba30c44f1e8199d0586e7275fad9e2e1bfc845dd3436b3d",
+        "signature_digest": "3f30744e647389025c86dfc1fe45166cd4f68bd8501cc7b38ea407a9b0852921",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          }
+        ],
+        "agreed_debits": 2,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-mandate",
+          "nonce": "0x9cebcdadfe5b4e432e1135f6294c16262530acf8a4967419f3876caf4666a722",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-other",
+          "nonce": "0xdeadbeef",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "1",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": false,
+            "purchaseId": null,
+            "copyIndex": null,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_not_in_mandate_purchases"
+          },
+          "results": {
+            "purchase_matched": false,
+            "payee_matched": "not_applicable",
+            "amount_grade": "not_applicable",
+            "amount_compared_to": "none"
+          },
+          "within_debit_constraints": null
+        }
+      ],
+      "unattributed_debits": [
+        {
+          "transactionId": "tx-other",
+          "nonce": "0xdeadbeef",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "amount": "1",
+          "block": 1011,
+          "status": "open_not_attributed"
+        }
+      ],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "over-cap-plus-non-mandate-debit": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "over-cap-plus-non-mandate-debit",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "NON_MANDATE_DEBITS_OPEN",
+        "budget_exceeded"
+      ],
+      "also": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-non-mandate-over",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "c613e23c50572cfca0677e7c7a2cfaff5bd20ac45c7b990bf1758bec79936d47",
+        "signature_digest": "fb87fa06966d8b7457e7c67d2fec761c6fe5e63cecc7924d75dcf0f7ce0fc8d4",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 3
+          }
+        ],
+        "agreed_debits": 3,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 3,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-m-over-1",
+          "nonce": "0xda9fd1dc6588ae1c51ea5a5dfd7df87c918459f2442808e435c45c6276ff53a5",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-m-over-2",
+          "nonce": "0x6c971df3d37d86220971dc94fd7ae12cda4fa31b6cbb42f34c68c8dc1654276b",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-unrelated",
+          "nonce": "0xfeedface",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "1",
+          "block": 1012,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": false,
+            "purchaseId": null,
+            "copyIndex": null,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_not_in_mandate_purchases"
+          },
+          "results": {
+            "purchase_matched": false,
+            "payee_matched": "not_applicable",
+            "amount_grade": "not_applicable",
+            "amount_compared_to": "none"
+          },
+          "within_debit_constraints": null
+        }
+      ],
+      "unattributed_debits": [
+        {
+          "transactionId": "tx-unrelated",
+          "nonce": "0xfeedface",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "amount": "1",
+          "block": 1012,
+          "status": "open_not_attributed"
+        }
+      ],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "refund-not-netted": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "refund-not-netted",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "RECEIVED_AMOUNTS_NOT_NETTED",
+        "budget_exceeded"
+      ],
+      "also": [
+        "RECEIVED_AMOUNTS_NOT_NETTED"
+      ],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-refund",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "1c075c9eb0a74dbc470aaefb125e3ce812f343e1146985be6f6ea2b7d6b1c995",
+        "signature_digest": "9334cce243d2bc550010e1215f88524be1bfaa5c42f7def171c405b84e027e1c",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          }
+        ],
+        "agreed_debits": 2,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-refund-1",
+          "nonce": "0xab7b4de66ded575a6f40245af98bf8f5727970e5d0104979c50cfe4c048dc44b",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-refund-2",
+          "nonce": "0x43676ed4635aeade217adc5e04bad4786b81849c20b2faf5d5fd739bfe1d713d",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [
+          {
+            "transactionId": "tx-refund-credit",
+            "amount": "5",
+            "from": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "received_total": "5",
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": true
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "budget-unit-ambiguous": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "budget-unit-ambiguous",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "BUDGET_UNIT_AMBIGUOUS"
+      ],
+      "also": [
+        "BUDGET_UNIT_AMBIGUOUS"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-unit-missing",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "a57271959ad155d38e3a59d5c6156eb95dd9099c9587ac4582b6e4b10534b9ad",
+        "signature_digest": "e6939ce9c96ba05f0da9a4f4c799d13d0c37a189c8a9f58dc069b91233f89057",
+        "budget_unit": null,
+        "budget_unit_source": null,
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-unit-1",
+          "nonce": "0xe2b399776a35ea0a33bb264a4ab821629000ecbd889dd81c29aeff51f722df72",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "not_checked",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": null
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": null,
+        "within_total": null,
+        "amount_comparisons_run": false,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "budget-unit-from-resolver": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "budget-unit-from-resolver",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-unit-resolver",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "1687f5f08323b123c266a74d22f031f9188281586309a3727c72680bb67f0e23",
+        "signature_digest": "663f220943d82098a4afb1edb382908915561abf8f70200b65e00ce6e07f075e",
+        "budget_unit": "minor",
+        "budget_unit_source": "resolver_context",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-unit-2",
+          "nonce": "0xf6185615432b7bd03da67ad35f652866489d13575819c92121220bc3dd1ab7c2",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "mandate-signature-invalid": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "mandate-signature-invalid",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "MANDATE_SIGNATURE_INVALID",
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "also": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-bad-signature",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "FAIL",
+        "signature_detail": "Ed25519 mandate signature does not match the signed body",
+        "content_digest": "00cf7b2b755af3925b038eb17c54a498c9cae7c6fe95f511ed13c29e27cb881e",
+        "signature_digest": "ad88bd71ffb7cf92d55c4c078d1836db0d8a7f78b04b3d4344ac38c3be424ea6",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "4",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 0,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-bad-sig",
+          "nonce": "0x5c00129f9d30482b4a35885fb4bac8957def8308c1aa6b341c2e19774781071c",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": false,
+            "purchaseId": null,
+            "copyIndex": null,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_not_in_mandate_purchases"
+          },
+          "results": {
+            "purchase_matched": false,
+            "payee_matched": "not_applicable",
+            "amount_grade": "not_applicable",
+            "amount_compared_to": "none"
+          },
+          "within_debit_constraints": null
+        }
+      ],
+      "unattributed_debits": [
+        {
+          "transactionId": "tx-bad-sig",
+          "nonce": "0x5c00129f9d30482b4a35885fb4bac8957def8308c1aa6b341c2e19774781071c",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "amount": "4",
+          "block": 1010,
+          "status": "open_not_attributed"
+        }
+      ],
+      "totals": {
+        "attributed_shown_total": "0",
+        "max_total": "4",
+        "unit": "minor",
+        "within_total": null,
+        "amount_comparisons_run": false,
+        "gross_total": "0",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": false,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "claimed-delta-ignored": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "claimed-delta-ignored",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": true,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": false,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-claimed-delta",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "207d485526d0761f32bd1cfc5b4414adf8ba9071136925587b2cc4bc540f79c1",
+        "signature_digest": "514f38af2cb3617b6f05d42335b9e58c548f31179c3a7e8a8c48821ccd723369",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-claim",
+          "nonce": "0x757bc7c95e11ed3ed8adcce174654eb48320c50678f7fd949b82a6140a942f0f",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "guard-allowed-over-cap": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "guard-allowed-over-cap",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "difference_confirmed",
+      "status_three_valued": true,
+      "difference_confirmed": true,
+      "codes": [
+        "GUARD_ALLOWED_NOT_WITHIN_TOTAL",
+        "budget_exceeded"
+      ],
+      "also": [
+        "GUARD_ALLOWED_NOT_WITHIN_TOTAL"
+      ],
+      "difference_reasons": [
+        "budget_exceeded"
+      ],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": [
+          {
+            "reason": "budget_exceeded",
+            "field": "budget.maxTotal",
+            "authorized": "10",
+            "actual": "11",
+            "unit": "minor",
+            "transactionId": null,
+            "nonce": null,
+            "purchaseId": null
+          }
+        ]
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-guard",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "bba3e86268081a379c1355e542ee3d17095b4fe46db50d8bfb415ef7b84491c0",
+        "signature_digest": "418045c2fdafe307dc2cb4cb158bf835391b4cc114a74a76fdfa8b1ee7f48f85",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          }
+        ],
+        "agreed_debits": 2,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-guard-1",
+          "nonce": "0xec0ea63c0db8d7df941e0a9a2ec33956e03a20ec1112062a16d4d9eb189fdfee",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "6",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "equal_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        },
+        {
+          "transactionId": "tx-guard-2",
+          "nonce": "0xea2646fa7d3d292c323466e5649da60ea913fa86fcdd6454378243c07157e9ae",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "5",
+          "block": 1011,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "tile",
+            "copyIndex": 1,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "6"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "11",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": false,
+        "amount_comparisons_run": true,
+        "gross_total": "11",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": true,
+        "allowed": true,
+        "proves_within_total": false,
+        "note": "a guard that counts only what it allowed never proves the mandate total"
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "signing-order-v1-open": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "signing-order-v1-open",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-v1-order",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "cab4c80522e04e9210b897fefc42eb2c7898154460fcefcd0fe5b56279ddcf44",
+        "signature_digest": "5ee2036346ac36307b6556d734932a6927359515df46091019b0f051c4f89bdc",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-v1-order",
+          "nonce": "0x072a2db6aa89049dd0f3dada2e99d355b0b08ff997a84ccc6e9de264858be4ab",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "signing-order-v2-bound": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "signing-order-v2-bound",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-v2-order",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "39b613db9720ed91ea424fdf5957cb94ec782a2eec3bf278ff65228d297fa168",
+        "signature_digest": "49e0a3a02eb8e0321f777a59ef982f2e242ea59ecb0736656df9ab1d37f76e2f",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-v2-order",
+          "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b706",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "signature_bound_v2",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "signature_bound_v2",
+        "purchase_reference_bound": true,
+        "order": "signature_precedes_payment",
+        "time": "open",
+        "order_proven_for_matched_debits": true,
+        "note": "nonce hashes the principal signature digest: order is bound, wall-clock signing time is not"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "read-ends-at-expiry-not-final": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "read-ends-at-expiry-not-final",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "READ_NOT_FINAL"
+      ],
+      "also": [
+        "READ_NOT_FINAL"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-read-at-expiry",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "bfb0ac0e4964d57fcd361cb00c50373e3115d82d4e6ec65cce429457841a58e9",
+        "signature_digest": "0be614d74968b8a2772d68b485b1b80ca34ae5647d17d19c91c4b1ad76e5c9fa",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1100,
+            "finalized": true,
+            "covers_period": true,
+            "final": false,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": false,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-expiry",
+          "nonce": "0xb365a5fd98e271cf1b150a641ba55c6ed1d66a949017a0e330cabfb159065ad8",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "read-ends-before-expiry": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "read-ends-before-expiry",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "PAYMENTS_NOT_SHOWN"
+      ],
+      "also": [
+        "PAYMENTS_NOT_SHOWN"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-read-before-expiry",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "8d3570443bf7a9b553b52f48e295a17b9e6ad208f74aa68fc1663c7abb00cedb",
+        "signature_digest": "ebe4a4582d4adb6d46896fdee7b85e20a873694d9b7301310117ba7ce496a20e",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1090,
+            "finalized": true,
+            "covers_period": false,
+            "final": false,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": false,
+        "final": false,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": true,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-early",
+          "nonce": "0x0c39e56efe8cf337def2b48a8e295b1d583d076a1060ff932bf672e65aaa81a5",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "attested-claims-stay-separate": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "attested-claims-stay-separate",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "no_difference_found",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "ATTESTED_CLAIMS_SEPARATE_FROM_MECHANICAL"
+      ],
+      "also": [],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-attested",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "f5eb812b6a1a0ca63f47395d66ba62254825704ffcf8e96e12d61afade28a810",
+        "signature_digest": "57f4a9fe35354f1ea92bd10e3b736e1321b67b4238c7202d43a6c35c6942e4fb",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-attest",
+          "nonce": "0x6b6b6eb9597d61cc2a48660389bd3e8e3dc41da63efccb2341e5a2d6cc598369",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "mandate_bound_v1",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "4",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [
+        {
+          "reason": "counterparty_mismatch",
+          "source": "trusted-attestor",
+          "type": "attested",
+          "tier": "attested",
+          "status": "admitted",
+          "admitted": true,
+          "observation_window": {
+            "startBlock": 1000,
+            "endBlock": 1100
+          },
+          "as_of_block": 1105,
+          "artifact_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "reason": "offer_drift",
+          "source": "trusted-attestor",
+          "type": "attested",
+          "tier": "attested",
+          "status": "could_not_be_checked_insufficient_window",
+          "admitted": false,
+          "observation_window": {
+            "startBlock": 1050,
+            "endBlock": 1100
+          },
+          "as_of_block": 1105,
+          "artifact_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "reason": "counterparty_mismatch",
+          "source": "untrusted-attestor",
+          "type": "attested",
+          "tier": "attested",
+          "status": "not_admitted_attestor_untrusted",
+          "admitted": false,
+          "observation_window": {
+            "startBlock": 1000,
+            "endBlock": 1100
+          },
+          "as_of_block": 1105,
+          "artifact_hash": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    }
+  }
+}
