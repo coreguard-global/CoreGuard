@@ -173,8 +173,8 @@
       },
       {
         "file": "../docs/GOVERNANCE-DASHBOARD.html",
-        "sha256": "0xd91e773e00809245f8a39a1a1d767e1a171a695893f3103e70525a56851d1427",
-        "bytes": 77034
+        "sha256": "0x0626c6e7c6f76e692c3093e99e5cbbb4165fe11f6d11dea036e6b43656149793",
+        "bytes": 77039
       },
       {
         "file": "../docs/coreguard-gate41-visual.html",
@@ -301,8 +301,8 @@
     },
     {
       "file": "../docs/GOVERNANCE-DASHBOARD.html",
-      "commit": "ea411027cdb005f6a28d127f69dfb878b0448424",
-      "reason": "re-pinned to the #76 main state: PR #76 edited this pinned page after the freeze, and its bytes are what main serves now (frozenAtUtc unchanged)"
+      "commit": "e15cdf16b5cfef764c6098a1aa3946430c4b421c",
+      "reason": "re-pinned to the repository-map main state: e15cdf16 updated the INTEGRATION.md link on this pinned page after the freeze; its bytes are what main serves now (frozenAtUtc unchanged)"
     },
     {
       "file": "../docs/coreguard-gate41-visual.html",
