@@ -1,4 +1,5 @@
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign as edSign, verify as edVerify } from "node:crypto";
+import { DEFAULT_WITNESS_TOLERANCE_MS, parseInstantValue, validateTimeWitness } from "./temporal-assurance.mjs";
 
 export const HOLD_POLICY_VERSION = "CG-HOLD/POLICY/1";
 export const HOLD_DECISION_DOMAIN = "CGEP/1:HOLD_DECISION";
@@ -154,8 +155,9 @@ export function verifyPolicySnapshotIssuer(snapshot, { publicKeyPem, now } = {})
   const recomputed = digestObject(payload);
   if (recomputed !== iss.issuerDigest) return { ok:false, code:"ISSUER_DIGEST_MISMATCH" };
   if (!isStr(publicKeyPem)) return { ok:false, code:"UNKNOWN_ISSUER_KEY" };
-  const nowMs = now ? Date.parse(now) : Date.now();
-  if (!Number.isFinite(nowMs)) return { ok:false, code:"INVALID_NOW" };
+  const nowParsed = parseInstantValue(now);
+  if (!nowParsed.ok) return { ok:false, code:"INVALID_NOW" };
+  const nowMs = nowParsed.ms;
   if (Date.parse(iss.issuedAt) > nowMs + 60_000) return { ok:false, code:"ISSUER_NOT_YET_VALID" };
   if (iss.expiresAt && Date.parse(iss.expiresAt) <= nowMs) return { ok:false, code:"ISSUER_SIGNATURE_EXPIRED" };
   let pub;
@@ -340,10 +342,14 @@ export function verifyHoldDecision(decision, { publicKeyPem, now }) {
   if (!normalizeRole(decision.role)) return { ok: false, code: "INVALID_DECISION" };
   if (!HOLD_DECISION_ACTIONS.includes(decision.decision)) return { ok: false, code: "INVALID_DECISION" };
   if (!iso(decision.issuedAt) || !iso(decision.expiresAt) || Date.parse(decision.expiresAt) <= Date.parse(decision.issuedAt)) return { ok: false, code: "INVALID_APPROVAL" };
-  const nowMs = Date.parse(now);
-  if (Number.isNaN(nowMs)) return { ok: false, code: "INVALID_NOW" };
-  if (Date.parse(decision.issuedAt) > nowMs + 60_000) return { ok: false, code: "INVALID_APPROVAL" };
-  if (Date.parse(decision.expiresAt) <= nowMs) return { ok: false, code: "APPROVAL_EXPIRED" };
+  const nowParsed = parseInstantValue(now);
+  if (!nowParsed.ok) return { ok: false, code: "INVALID_NOW" };
+  const nowMs = nowParsed.ms;
+  const issuedParsed = parseInstantValue(decision.issuedAt);
+  const expiresParsed = parseInstantValue(decision.expiresAt);
+  if (!issuedParsed.ok || !expiresParsed.ok || expiresParsed.ms <= issuedParsed.ms) return { ok: false, code: "INVALID_APPROVAL" };
+  if (issuedParsed.ms > nowMs + 60_000) return { ok: false, code: "INVALID_APPROVAL" };
+  if (expiresParsed.ms <= nowMs) return { ok: false, code: "APPROVAL_EXPIRED" };
   const { signature, decisionDigest, ...rest } = decision;
   const expected = digestObject(rest);
   if (expected !== decisionDigest) return { ok: false, code: "INVALID_DECISION_DIGEST" };
@@ -372,9 +378,10 @@ function evaluateConflictEscalation({
   escalations,
   escalationVotes,
   disagreement,
+  timeEvidence = null,
 }) {
   const eq = policySnapshot.policy.escalationQuorum;
-  const nowMs = Date.parse(now);
+  const nowMs = parseInstantValue(now).ms;
   const deadlineMs = Date.parse(eq.expiresAt);
 
   const byActor = new Map();
@@ -436,6 +443,8 @@ function evaluateConflictEscalation({
       rejected,
       events,
       evidence,
+      evaluatedAt: now,
+      timeEvidence,
     };
   }
 
@@ -472,6 +481,8 @@ function evaluateConflictEscalation({
       rejected,
       events,
       evidence,
+      evaluatedAt: now,
+      timeEvidence,
     };
   }
 
@@ -498,11 +509,43 @@ function evaluateConflictEscalation({
   };
 }
 
-export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, now, policyIssuerKeyRegistry = null, requirePolicyIssuerSignature = false, requireIndependentRoles = false }) {
+export function evaluateHoldDecisions({
+  policySnapshot,
+  decisions,
+  keyRegistry,
+  now,
+  policyIssuerKeyRegistry = null,
+  requirePolicyIssuerSignature = false,
+  requireIndependentRoles = false,
+  timeWitness = null,
+  requireTimeWitness = false,
+  witnessToleranceMs = DEFAULT_WITNESS_TOLERANCE_MS,
+  clockSource = "CALLER_SUPPLIED_TRUSTED_NOW",
+}) {
   if (!isObj(policySnapshot) || !isStr(policySnapshot.snapshotDigest)) return { ok:false, code:"INVALID_POLICY_SNAPSHOT" };
   if (!Array.isArray(decisions)) return { ok:false, code:"INVALID_DECISIONS" };
   if (!isObj(keyRegistry)) return { ok:false, code:"INVALID_KEY_REGISTRY" };
-  if (!iso(now)) return { ok:false, code:"INVALID_NOW" };
+  let nowRaw = now;
+  if (typeof now === "function") {
+    try { nowRaw = now(); } catch { return { ok:false, code:"INVALID_NOW", state:"HOLD", decision:"HOLD", releaseAuthorized:false, failClosed:true }; }
+  }
+  const nowParsed = parseInstantValue(nowRaw);
+  if (!nowParsed.ok) return { ok:false, code:"INVALID_NOW", state:"HOLD", decision:"HOLD", releaseAuthorized:false, failClosed:true };
+  now = nowParsed.iso;
+  const witnessCheck = validateTimeWitness(timeWitness, {
+    evaluationMs: nowParsed.ms,
+    localSource: clockSource,
+    toleranceMs: witnessToleranceMs,
+    required: requireTimeWitness === true,
+  });
+  if (!witnessCheck.ok) {
+    return { ok:false, code:witnessCheck.code, state:"HOLD", decision:"HOLD", releaseAuthorized:false, failClosed:true };
+  }
+  const timeEvidence = {
+    locallyObservedReceiptAt: { value: now, source: clockSource, accuracyMs: 0 },
+    authorizationEvaluationTime: { value: now, source: clockSource, accuracyMs: 0 },
+    independentTimeWitness: witnessCheck.witness,
+  };
 
   const snapshotCheck = verifyPolicySnapshot(policySnapshot);
   if (!snapshotCheck.ok) {
@@ -535,6 +578,8 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
       rejected: [],
       events: [],
       evidence: { releases: [], blocks: [], escalations: [] },
+      evaluatedAt: now,
+      timeEvidence,
     };
   }
 
@@ -612,6 +657,8 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
         rejected,
         events,
         evidence: { releases, blocks, escalations, disagreement },
+        evaluatedAt: now,
+        timeEvidence,
       };
     }
     return evaluateConflictEscalation({
@@ -625,6 +672,7 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
       escalations,
       escalationVotes,
       disagreement,
+      timeEvidence,
     });
   }
 
@@ -682,7 +730,7 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
 
   if (releases.length > 0 && quorumMet && blocks.length === 0) {
     events.push(event("QUORUM_SATISFIED", { at: now, holdId: policySnapshot.holdId, actionHash: policySnapshot.actionHash, policySnapshotDigest: policySnapshot.snapshotDigest, releaseDecisionDigests: releases.map((d)=>d.decisionDigest) }));
-    return { ok:true, state:"RELEASE_AUTHORIZED", decision:"ALLOW", code:"QUORUM_SATISFIED", releaseAuthorized:true, acceptedCount: accepted.length, rejected, events, evidence:{releases,blocks,escalations} };
+    return { ok:true, state:"RELEASE_AUTHORIZED", decision:"ALLOW", code:"QUORUM_SATISFIED", releaseAuthorized:true, acceptedCount: accepted.length, rejected, events, evidence:{releases,blocks,escalations}, evaluatedAt: now, timeEvidence };
   }
 
   if (escalations.length > 0 && releases.length === 0) {
@@ -695,5 +743,5 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
     return { ok:true, state:"HOLD", decision:"HOLD", code:"HOLD_BLOCKED", releaseAuthorized:false, acceptedCount: accepted.length, rejected, events, evidence:{releases,blocks,escalations} };
   }
 
-  return { ok:true, state:"HOLD", decision:"HOLD", code:"QUORUM_NOT_MET", releaseAuthorized:false, acceptedCount: accepted.length, rejected, events, evidence:{releases,blocks,escalations} };
+  return { ok:true, state:"HOLD", decision:"HOLD", code:"QUORUM_NOT_MET", releaseAuthorized:false, acceptedCount: accepted.length, rejected, events, evidence:{releases,blocks,escalations}, evaluatedAt: now, timeEvidence };
 }

@@ -84,9 +84,9 @@ test("hold lifecycle: application cannot release its own hold", () => {
   assert.equal(denied.code, "APPLICATION_CANNOT_RELEASE_OWN_HOLD");
 });
 
-test("hold lifecycle: signed owner approval can release after escalation", () => {
-  const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
+test("hold lifecycle: expired/escalated hold releases only under an explicit post-expiry policy", () => {
   const owner = newKey();
+  const lifecycle = createHoldLifecycle({ now: () => "2026-12-24T00:00:00.000Z" });
   const created = lifecycle.createHold({
     jobId: "job-z",
     amountCents: 90,
@@ -96,20 +96,33 @@ test("hold lifecycle: signed owner approval can release after escalation", () =>
     applicationId: "app-3",
   });
   lifecycle.escalateExpired("2026-12-24T02:00:00.000Z");
-  const authority = approval(owner.privateKey, {
-    action: "RELEASE",
-    holdId: created.holdId,
-    actorId: "owner-3",
-    reason: "owner approved after review",
+  const authority = signHoldApproval({
+    action: "RELEASE", holdId: created.holdId, actorId: "owner-3", reason: "owner approved after review",
+    issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T03:00:00.000Z", privateKey: owner.privateKey,
   });
-  const released = lifecycle.releaseHold({
-    holdId: created.holdId,
-    authority,
-    reason: "owner approved after review",
+  const blocked = lifecycle.releaseHold({ holdId: created.holdId, authority, reason: "owner approved after review" });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.code, "HOLD_EXPIRED");
+  assert.equal(lifecycle.getHold(created.holdId).state, "ESCALATED");
+
+  // The same flow succeeds only when a grace period is an explicit, tested policy.
+  const graced = createHoldLifecycle({
+    now: () => "2026-12-24T02:30:00.000Z",
+    temporalPolicy: { releaseGracePeriodMs: 2 * 60 * 60 * 1000 },
   });
+  const gracedCreated = graced.createHold({
+    jobId: "job-z-grace", amountCents: 90, ownerId: "owner-3", ownerPublicKey: owner.publicKeyPem,
+    expiresAt: "2026-12-24T01:00:00.000Z", applicationId: "app-3",
+  });
+  const gracedAuth = signHoldApproval({
+    action: "RELEASE", holdId: gracedCreated.holdId, actorId: "owner-3", reason: "late review",
+    issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T03:00:00.000Z", privateKey: owner.privateKey,
+  });
+  const released = graced.releaseHold({ holdId: gracedCreated.holdId, authority: gracedAuth, reason: "late review" });
   assert.equal(released.ok, true);
   assert.equal(released.state, "RELEASED");
   assert.equal(released.decision, "ALLOW");
+  assert.equal(released.graceApplied, true);
 });
 
 test("hold lifecycle: persists holds across instances", () => {
@@ -1198,8 +1211,26 @@ test("hold lifecycle: identity-bound approvals fail when the attestation expires
   assert.equal(expired.ok, false);
   assert.equal(expired.code, "IDENTITY_ATTESTATION_EXPIRED");
   assert.equal(lifecycle.getHold(created.holdId).state, "ACTIVE");
+  // Rolling the same lifecycle clock backwards is now rejected fail-closed.
   clock = APPROVAL_NOW;
-  const released = lifecycle.releaseHold({ holdId: created.holdId, authority, reason: "owner approved" });
+  const rolledBack = lifecycle.releaseHold({ holdId: created.holdId, authority, reason: "owner approved" });
+  assert.equal(rolledBack.ok, false);
+  assert.equal(rolledBack.code, "CLOCK_ROLLBACK");
+  // A fresh lifecycle with a valid (non-rolled-back) clock can still release.
+  const fresh = createHoldLifecycle({
+    now: () => APPROVAL_NOW,
+    identityAttesters: [{ attesterId: "idp-1", publicKey: attester.publicKeyPem }],
+  });
+  const freshCreated = fresh.createHold({
+    ...request,
+    identityRequired: true,
+    ownerIdentityClaim: identityClaim(attester, request, { role: "OWNER" }),
+  });
+  const freshAuthority = approval(owner.privateKey, {
+    action: "RELEASE", holdId: freshCreated.holdId, actorId: "owner-1", reason: "owner approved",
+    expiresAt: "2026-12-24T03:00:00.000Z",
+  });
+  const released = fresh.releaseHold({ holdId: freshCreated.holdId, authority: freshAuthority, reason: "owner approved" });
   assert.equal(released.ok, true);
   assert.equal(released.state, "RELEASED");
 });

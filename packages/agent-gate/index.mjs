@@ -623,10 +623,10 @@ export function status() {
  * Reference integration helper: resolve a hold in the lifecycle and mark the review queue item resolved.
  * Fail-closed: lifecycle refusal is returned; queue is only updated on lifecycle success.
  */
-export function resolveHoldIntegration({ holdLifecycle, reviewQueue, action, holdId, actorId, reason, authority, disposition = null, eventId = null } = {}) {
+export function resolveHoldIntegration({ holdLifecycle, reviewQueue, action, holdId, actorId, reason, authority, disposition = null, eventId = null, evaluationTime = null, receivedAt = null, timeWitness = null, expectedStateVersion = null, clockSource = null } = {}) {
   if (!holdLifecycle || typeof holdLifecycle !== "object") return { ok: false, code: "HOLD_LIFECYCLE_REQUIRED" };
   let r;
-  if (action === "RELEASE") r = holdLifecycle.releaseHold({ holdId, actorId, reason, authority });
+  if (action === "RELEASE") r = holdLifecycle.releaseHold({ holdId, actorId, reason, authority, evaluationTime, receivedAt, timeWitness, expectedStateVersion, clockSource });
   else if (action === "CLOSE" || action === "REFUND") r = holdLifecycle.closeHold({ holdId, actorId, disposition: disposition || (action === "REFUND" ? "REFUNDED" : "CLOSED"), reason, authority });
   else return { ok: false, code: "INVALID_ACTION" };
   let queueResult = null;

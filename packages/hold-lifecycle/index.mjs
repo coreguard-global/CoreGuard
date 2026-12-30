@@ -9,8 +9,21 @@
  */
 
 import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign as edSign, verify as edVerify } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import {
+  APPROVAL_CLOCK_SKEW_MS as TEMPORAL_APPROVAL_CLOCK_SKEW_MS,
+  DEFAULT_WITNESS_TOLERANCE_MS,
+  HOLD_RELEASE_RECORD_TYPE,
+  TEMPORAL_EVIDENCE_VERSION,
+  captureReceiptReading,
+  captureTemporalReading,
+  finalizeDecisionRecord,
+  parseInstantValue,
+  validateTimeWitness,
+  verifyRecordDigest,
+  verifyTemporalDecisionRecord,
+} from "./temporal-assurance.mjs";
 
 export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
 export const HOLD_STATES = Object.freeze(["ACTIVE", "EXPIRED", "ESCALATED", "CLOSED", "RELEASED", "REFUNDED"]);
@@ -506,7 +519,45 @@ function normalizeHold(hold) {
     }
   }
   if (!Array.isArray(hold.identityEvents)) hold.identityEvents = [];
+  if (!Number.isInteger(hold.stateVersion) || hold.stateVersion < 1) hold.stateVersion = 1;
+  if (!Array.isArray(hold.decisionRecords)) hold.decisionRecords = [];
+  if (hold.lastDecisionRecord === undefined) hold.lastDecisionRecord = hold.decisionRecords[hold.decisionRecords.length - 1] ?? null;
   return hold;
+}
+
+function normalizeTemporalPolicy(raw = {}) {
+  if (raw === null || raw === undefined) raw = {};
+  if (typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("createHoldLifecycle: temporalPolicy must be an object");
+  const releaseGracePeriodMs = raw.releaseGracePeriodMs ?? 0;
+  const clockAccuracyMs = raw.clockAccuracyMs ?? 0;
+  const witnessToleranceMs = raw.witnessToleranceMs ?? DEFAULT_WITNESS_TOLERANCE_MS;
+  const maxForwardJumpMs = raw.maxForwardJumpMs ?? null;
+  const clockSkewMs = raw.clockSkewMs ?? TEMPORAL_APPROVAL_CLOCK_SKEW_MS;
+  if (!Number.isInteger(releaseGracePeriodMs) || releaseGracePeriodMs < 0) throw new TypeError("createHoldLifecycle: temporalPolicy.releaseGracePeriodMs must be a non-negative integer");
+  if (!Number.isInteger(clockAccuracyMs) || clockAccuracyMs < 0) throw new TypeError("createHoldLifecycle: temporalPolicy.clockAccuracyMs must be a non-negative integer");
+  if (!Number.isInteger(witnessToleranceMs) || witnessToleranceMs < 0) throw new TypeError("createHoldLifecycle: temporalPolicy.witnessToleranceMs must be a non-negative integer");
+  if (maxForwardJumpMs !== null && (!Number.isInteger(maxForwardJumpMs) || maxForwardJumpMs < 0)) throw new TypeError("createHoldLifecycle: temporalPolicy.maxForwardJumpMs must be null or a non-negative integer");
+  if (!Number.isInteger(clockSkewMs) || clockSkewMs < 0) throw new TypeError("createHoldLifecycle: temporalPolicy.clockSkewMs must be a non-negative integer");
+  if (typeof raw.requireTimeWitness !== "boolean" && raw.requireTimeWitness !== undefined) throw new TypeError("createHoldLifecycle: temporalPolicy.requireTimeWitness must be a boolean");
+  if (typeof raw.rejectClockRollback !== "boolean" && raw.rejectClockRollback !== undefined) throw new TypeError("createHoldLifecycle: temporalPolicy.rejectClockRollback must be a boolean");
+  const clockSource = raw.clockSource ?? "INJECTED_CLOCK";
+  if (typeof clockSource !== "string" || clockSource.length === 0) throw new TypeError("createHoldLifecycle: temporalPolicy.clockSource must be a non-empty string");
+  return Object.freeze({
+    releaseGracePeriodMs,
+    clockAccuracyMs,
+    witnessToleranceMs,
+    maxForwardJumpMs,
+    clockSkewMs,
+    requireTimeWitness: raw.requireTimeWitness === true,
+    rejectClockRollback: raw.rejectClockRollback !== false,
+    clockSource,
+  });
+}
+
+function storeError(code, detail) {
+  const error = new Error(detail ? `${code}: ${detail}` : code);
+  error.code = code;
+  return error;
 }
 
 export function createHoldLifecycle({
@@ -515,12 +566,37 @@ export function createHoldLifecycle({
   escalationSink = null,
   autoEscalateIntervalMs = null,
   identityAttesters = [],
+  temporalPolicy = {},
 } = {}) {
   const attesters = normalizeIdentityAttesters(identityAttesters);
+  const timePolicy = normalizeTemporalPolicy(temporalPolicy);
   let holds = new Map();
   let escalations = [];
   let timer = null;
   let lastTimerError = null;
+  let lastClockReadingMs = null;
+
+  function readClock({ explicitInstant = null, sourceOverride = null } = {}) {
+    const idempotent = explicitInstant === null || explicitInstant === undefined;
+    const reading = captureTemporalReading({
+      clock: now,
+      explicitInstant,
+      source: sourceOverride || timePolicy.clockSource,
+      accuracyMs: timePolicy.clockAccuracyMs,
+      previousMs: idempotent ? lastClockReadingMs : null,
+      rejectRollback: timePolicy.rejectClockRollback,
+      maxForwardJumpMs: timePolicy.maxForwardJumpMs,
+    });
+    if (reading.ok && idempotent) lastClockReadingMs = reading.ms;
+    return reading;
+  }
+
+  function resolveInstant(instant) {
+    if (instant === null || instant === undefined) return readClock();
+    const parsed = parseInstantValue(instant);
+    if (!parsed.ok) return parsed;
+    return { ok: true, ms: parsed.ms, iso: parsed.iso, source: "EXPLICIT_INSTANT", accuracyMs: 0 };
+  }
 
   function load() {
     if (!storePath || !existsSync(storePath)) return;
@@ -534,24 +610,62 @@ export function createHoldLifecycle({
       throw new Error("HOLD_STORE_INVALID");
     }
     holds = new Map(Object.entries(parsed.holds).map(([id, hold]) => [id, normalizeHold(hold)]));
+    for (const hold of holds.values()) {
+      for (const record of hold.decisionRecords) {
+        const check = verifyRecordDigest(record);
+        if (!check.ok) throw new Error(`HOLD_STORE_INTEGRITY_FAILED: ${check.code}`);
+      }
+    }
     escalations = Array.isArray(parsed.escalations) ? parsed.escalations : [];
   }
 
-  function persist() {
+  function persist({ holdId = null, expectedVersion = null, expectedState = null } = {}) {
     if (!storePath) return;
     const dir = dirname(storePath);
     if (dir && dir !== "." && !existsSync(dir)) mkdirSync(dir, { recursive: true });
     const tmp = `${storePath}.tmp`;
+    if (holdId && expectedVersion !== null && existsSync(storePath)) {
+      let disk;
+      try {
+        disk = JSON.parse(readFileSync(storePath, "utf8"));
+      } catch (error) {
+        throw storeError("HOLD_STORE_UNREADABLE", error.message);
+      }
+      const diskHold = disk && typeof disk === "object" && disk.holds && typeof disk.holds === "object" ? disk.holds[holdId] : null;
+      if (diskHold) {
+        const diskVersion = Number.isInteger(diskHold.stateVersion) ? diskHold.stateVersion : 1;
+        if (diskVersion !== expectedVersion || diskHold.state !== expectedState) {
+          throw storeError("STATE_VERSION_CONFLICT", `expected ${expectedState}@${expectedVersion}, found ${diskHold.state}@${diskVersion}`);
+        }
+      }
+      // Preserve newer versions of unrelated holds written by another instance.
+      if (disk && disk.holds && typeof disk.holds === "object") {
+        for (const [id, diskHoldEntry] of Object.entries(disk.holds)) {
+          if (id === holdId) continue;
+          const local = holds.get(id);
+          const diskVersion = Number.isInteger(diskHoldEntry?.stateVersion) ? diskHoldEntry.stateVersion : 1;
+          if (!local || diskVersion > (local.stateVersion ?? 1)) holds.set(id, normalizeHold(diskHoldEntry));
+        }
+      }
+    }
     const payload = {
       version: HOLD_LIFECYCLE_VERSION,
       holds: Object.fromEntries(holds),
       escalations,
     };
+    let fd = null;
     try {
-      writeFileSync(tmp, JSON.stringify(payload, null, 2) + "\n", "utf8");
+      fd = openSync(tmp, "w");
+      writeFileSync(fd, JSON.stringify(payload, null, 2) + "\n", "utf8");
+      fsyncSync(fd);
+      closeSync(fd);
+      fd = null;
       renameSync(tmp, storePath);
     } catch (error) {
-      throw new Error(`HOLD_STORE_WRITE_FAILED: ${error.message}`);
+      if (fd !== null) {
+        try { closeSync(fd); } catch { /* already failed; keep the original error */ }
+      }
+      throw storeError("HOLD_STORE_WRITE_FAILED", error.message);
     }
   }
 
@@ -594,6 +708,9 @@ export function createHoldLifecycle({
     if (typeof identityRequired !== "boolean") {
       throw new TypeError("createHold: identityRequired must be a boolean");
     }
+    const createdAtReading = readClock();
+    if (!createdAtReading.ok) return { ok: false, code: createdAtReading.code };
+    const createdAt = createdAtReading.iso;
     const identityMode = identityRequired === true || identityScheme === HOLD_IDENTITY_SCHEME || Boolean(ownerIdentityClaim) || Boolean(backupIdentityClaim);
     let ownerClaim = null;
     let backupClaim = null;
@@ -606,7 +723,7 @@ export function createHoldLifecycle({
       if (ownerKey) {
         if (!ownerIdentityClaim) return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED" };
         const ownerDenial = identityClaimDenial(ownerIdentityClaim, attesters, {
-          role: "OWNER", actorId: ownerId, keyId: holdKeyId(ownerKey), requestDigest: identityRequestDigest, nowIso: now(),
+          role: "OWNER", actorId: ownerId, keyId: holdKeyId(ownerKey), requestDigest: identityRequestDigest, nowIso: createdAt,
         });
         if (ownerDenial) return { ok: false, code: ownerDenial };
         ownerClaim = ownerIdentityClaim;
@@ -616,7 +733,7 @@ export function createHoldLifecycle({
       if (backupKey && backupOwnerId) {
         if (!backupIdentityClaim) return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED" };
         const backupDenial = identityClaimDenial(backupIdentityClaim, attesters, {
-          role: "BACKUP", actorId: backupOwnerId, keyId: holdKeyId(backupKey), requestDigest: identityRequestDigest, nowIso: now(),
+          role: "BACKUP", actorId: backupOwnerId, keyId: holdKeyId(backupKey), requestDigest: identityRequestDigest, nowIso: createdAt,
         });
         if (backupDenial) return { ok: false, code: backupDenial };
         backupClaim = backupIdentityClaim;
@@ -625,7 +742,6 @@ export function createHoldLifecycle({
         return { ok: false, code: "DUPLICATE_IDENTITY_SUBJECT" };
       }
     }
-    const createdAt = now();
     const id = holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt });
     if (holds.has(id)) {
       // Never overwrite an existing hold (a closed/released hold would be
@@ -699,6 +815,9 @@ export function createHoldLifecycle({
       closedBy: null,
       closedReason: null,
       escalationEvents: [],
+      stateVersion: 1,
+      decisionRecords: [],
+      lastDecisionRecord: null,
     };
     holds.set(id, hold);
     try {
@@ -714,15 +833,22 @@ export function createHoldLifecycle({
     return holds.get(holdId) || null;
   }
 
-  function isExpired(hold, instant = now()) {
-    return Date.parse(instant) >= Date.parse(hold.expiresAt);
+  function isExpired(hold, instant) {
+    const parsed = parseInstantValue(instant);
+    const expires = parseInstantValue(hold?.expiresAt);
+    if (!parsed.ok || !expires.ok) return true; // UNKNOWN TIME -> fail closed
+    return parsed.ms >= expires.ms;
   }
 
-  function status(holdId, instant = now()) {
+  function status(holdId, instant = undefined) {
     const hold = getHold(holdId);
     if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    const nowReading = resolveInstant(instant);
+    if (!nowReading.ok) {
+      return { ok: false, code: nowReading.code, holdId, state: "UNKNOWN", decision: "HOLD", failClosed: true };
+    }
     let state = hold.state;
-    if (state === "ACTIVE" && isExpired(hold, instant)) state = "EXPIRED";
+    if (state === "ACTIVE" && isExpired(hold, nowReading.iso)) state = "EXPIRED";
     return {
       ok: true,
       holdId,
@@ -732,18 +858,26 @@ export function createHoldLifecycle({
       backupOwnerId: hold.backupOwnerId,
       expiresAt: hold.expiresAt,
       escalationAt: hold.escalationAt,
+      stateVersion: hold.stateVersion,
+      evaluatedAt: nowReading.iso,
       failClosed: true,
     };
   }
 
-  function escalateExpired(instant = now()) {
+  function escalateExpired(instant = undefined) {
+    const nowReading = resolveInstant(instant);
+    if (!nowReading.ok) return { ok: false, code: nowReading.code, escalated: 0, events: [], failClosed: true };
+    const nowMs = nowReading.ms;
     const escalated = [];
     for (const hold of holds.values()) {
       if (hold.state !== "ACTIVE" && hold.state !== "EXPIRED") continue;
-      if (!isExpired(hold, instant)) continue;
-      if (Date.parse(instant) < Date.parse(hold.escalationAt)) continue;
+      if (!isExpired(hold, nowReading.iso)) continue;
+      const escalationMs = parseInstantValue(hold.escalationAt);
+      if (!escalationMs.ok) continue; // fail closed: no escalation without a valid window
+      if (nowMs < escalationMs.ms) continue;
       hold.state = "ESCALATED";
       hold.decision = "HOLD";
+      hold.stateVersion = (hold.stateVersion ?? 1) + 1;
       const event = {
         eventId: `esc_${randomUUID()}`,
         holdId: hold.holdId,
@@ -752,7 +886,8 @@ export function createHoldLifecycle({
         backupOwnerId: hold.backupOwnerId,
         ownerPublicKey: hold.ownerPublicKey ?? null,
         backupOwnerPublicKey: hold.backupOwnerPublicKey ?? null,
-        escalatedAt: instant,
+        escalatedAt: nowReading.iso,
+        stateVersion: hold.stateVersion,
         reason: "hold expired without owner response",
         failClosed: true,
         humanQueue: true,
@@ -792,9 +927,13 @@ export function createHoldLifecycle({
     ) {
       return "UNDOCUMENTED_AUTHORITY";
     }
-    if (Number.isNaN(Date.parse(issuedAt)) || Number.isNaN(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.parse(issuedAt)) {
+    const issuedParsed = parseInstantValue(issuedAt);
+    const expiresParsed = parseInstantValue(expiresAt);
+    if (!issuedParsed.ok || !expiresParsed.ok || expiresParsed.ms <= issuedParsed.ms) {
       return "INVALID_APPROVAL";
     }
+    const evaluation = context.evaluation ?? resolveInstant(null);
+    if (!evaluation.ok) return evaluation.code;
     const allowed = [hold.ownerId, hold.backupOwnerId].filter((id) => typeof id === "string" && id.length > 0);
     if (!allowed.includes(actorId)) return "UNAUTHORIZED_ACTOR";
     const role = actorId === hold.ownerId ? "OWNER" : "BACKUP";
@@ -812,7 +951,8 @@ export function createHoldLifecycle({
       }
       if (binding.status === "KEY_INACTIVE") return "HOLD_KEY_REVOKED";
       if (binding.status !== "VERIFIED") return "IDENTITY_REVOKED";
-      if (Date.parse(binding.expiresAt) <= Date.parse(now())) return "IDENTITY_ATTESTATION_EXPIRED";
+      const bindingExpires = parseInstantValue(binding.expiresAt);
+      if (!bindingExpires.ok || bindingExpires.ms <= evaluation.ms) return "IDENTITY_ATTESTATION_EXPIRED";
     }
     let publicKey;
     try {
@@ -821,9 +961,8 @@ export function createHoldLifecycle({
       return "HOLD_AUTHORITY_UNCONFIGURED";
     }
     if (publicKey.asymmetricKeyType !== "ed25519") return "HOLD_AUTHORITY_UNCONFIGURED";
-    const nowMs = Date.parse(now());
-    if (Date.parse(issuedAt) > nowMs + APPROVAL_CLOCK_SKEW_MS) return "INVALID_APPROVAL";
-    if (Date.parse(expiresAt) <= nowMs) return "APPROVAL_EXPIRED";
+    if (issuedParsed.ms > evaluation.ms + APPROVAL_CLOCK_SKEW_MS) return "INVALID_APPROVAL";
+    if (expiresParsed.ms <= evaluation.ms) return "APPROVAL_EXPIRED";
     if (!/^[0-9a-fA-F]{128}$/.test(signature)) return "INVALID_APPROVAL_SIGNATURE";
     const digest = holdApprovalDigest({
       action: context.action ?? null,
@@ -848,33 +987,164 @@ export function createHoldLifecycle({
     return null;
   }
 
-  function releaseHold({ holdId, authority, reason = null } = {}) {
+  function checkHoldWindow({ hold, evaluation, receipt, authority, policy }) {
+    const expires = parseInstantValue(hold.expiresAt);
+    if (!expires.ok) return { ok: false, code: "CLOCK_INVALID" };
+    const graceMs = policy.releaseGracePeriodMs;
+    const graceEndMs = expires.ms + graceMs;
+    const issued = parseInstantValue(authority.issuedAt);
+    if (!issued.ok) return { ok: false, code: "INVALID_APPROVAL" };
+    const needsGrace = evaluation.ms >= expires.ms || receipt.ms >= expires.ms || hold.state === "ESCALATED";
+    if (!needsGrace) return { ok: true, graceApplied: false };
+    if (graceMs <= 0) {
+      if (evaluation.ms >= expires.ms || hold.state === "ESCALATED") return { ok: false, code: "HOLD_EXPIRED" };
+      return { ok: false, code: "APPROVAL_RECEIVED_AFTER_EXPIRY" };
+    }
+    if (evaluation.ms >= graceEndMs) return { ok: false, code: "HOLD_EXPIRED" };
+    if (receipt.ms >= graceEndMs) return { ok: false, code: "APPROVAL_RECEIVED_AFTER_EXPIRY" };
+    if (issued.ms >= expires.ms) return { ok: false, code: "APPROVAL_ISSUED_AFTER_HOLD_EXPIRY" };
+    return { ok: true, graceApplied: true };
+  }
+
+  function releaseHold({
+    holdId,
+    authority,
+    reason = null,
+    evaluationTime = null,
+    receivedAt = null,
+    timeWitness = null,
+    expectedStateVersion = null,
+    clockSource = null,
+  } = {}) {
     const hold = getHold(holdId);
     if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    const preStateVersion = hold.stateVersion ?? 1;
+    const preState = hold.state;
+    // One clock reading is taken for this evaluation and reused for every
+    // check and for the persisted decision record. Never re-read during save.
+    const evaluation = readClock({ explicitInstant: evaluationTime, sourceOverride: clockSource });
+    if (!evaluation.ok) {
+      return { ok: false, code: evaluation.code, holdId, decision: "HOLD", releaseAuthorized: false, failClosed: true };
+    }
+    const receipt = captureReceiptReading({ receivedAt, evaluation });
+    if (!receipt.ok) {
+      return { ok: false, code: receipt.code, holdId, decision: "HOLD", releaseAuthorized: false, failClosed: true };
+    }
+    const witnessCheck = validateTimeWitness(timeWitness, {
+      evaluationMs: evaluation.ms,
+      localSource: evaluation.source,
+      toleranceMs: timePolicy.witnessToleranceMs,
+      required: timePolicy.requireTimeWitness,
+    });
+    if (!witnessCheck.ok) {
+      return { ok: false, code: witnessCheck.code, holdId, decision: "HOLD", releaseAuthorized: false, failClosed: true };
+    }
     if (hold.applicationId && authority && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_RELEASE_OWN_HOLD", holdId };
     }
-    const effectiveReason = reason || "released by signed approval";
-    const denial = authorityDenial(authority, hold, { action: "RELEASE", holdId, reason: effectiveReason });
-    if (denial) {
-      return { ok: false, code: denial, holdId };
+    if (expectedStateVersion !== null && expectedStateVersion !== preStateVersion) {
+      return { ok: false, code: "STATE_VERSION_CONFLICT", holdId, expectedStateVersion, stateVersion: preStateVersion };
     }
     if (hold.state === "CLOSED" || hold.state === "RELEASED" || hold.state === "REFUNDED") {
       return { ok: false, code: "HOLD_ALREADY_CLOSED", holdId, state: hold.state };
     }
+    const effectiveReason = reason || "released by signed approval";
+    const denial = authorityDenial(authority, hold, { action: "RELEASE", holdId, reason: effectiveReason, evaluation });
+    if (denial) {
+      return { ok: false, code: denial, holdId };
+    }
+    const windowCheck = checkHoldWindow({ hold, evaluation, receipt, authority, policy: timePolicy });
+    if (!windowCheck.ok) {
+      return { ok: false, code: windowCheck.code, holdId, decision: "HOLD", releaseAuthorized: false, failClosed: true };
+    }
+    if ((hold.stateVersion ?? 1) !== preStateVersion || hold.state !== preState) {
+      return { ok: false, code: "STATE_CHANGED_DURING_EVALUATION", holdId, decision: "HOLD", releaseAuthorized: false };
+    }
+    const previousSnapshot = JSON.parse(JSON.stringify(hold));
+    const role = authority.actorId === hold.ownerId ? "OWNER" : "BACKUP";
+    const approvalDigest = holdApprovalDigest({
+      action: "RELEASE",
+      holdId,
+      actorId: authority.actorId,
+      keyId: authority.keyId,
+      role: null,
+      reason: effectiveReason,
+      issuedAt: authority.issuedAt,
+      expiresAt: authority.expiresAt,
+    });
     hold.state = "RELEASED";
     hold.decision = "ALLOW";
+    hold.stateVersion = preStateVersion + 1;
     hold.closedBy = authority.actorId;
     hold.closedReason = effectiveReason;
-    hold.ownerResponse = { action: "RELEASE", authority, at: now() };
+    const recordBody = {
+      version: TEMPORAL_EVIDENCE_VERSION,
+      recordType: HOLD_RELEASE_RECORD_TYPE,
+      holdId,
+      action: "RELEASE",
+      decision: "ALLOW",
+      stateBefore: preState,
+      stateAfter: "RELEASED",
+      previousStateVersion: preStateVersion,
+      stateVersion: hold.stateVersion,
+      reason: effectiveReason,
+      policy: {
+        holdExpiresAt: hold.expiresAt,
+        releaseGracePeriodMs: timePolicy.releaseGracePeriodMs,
+        graceApplied: windowCheck.graceApplied,
+        requireTimeWitness: timePolicy.requireTimeWitness,
+        clockSkewMs: timePolicy.clockSkewMs,
+        rejectClockRollback: timePolicy.rejectClockRollback,
+        maxForwardJumpMs: timePolicy.maxForwardJumpMs,
+        witnessToleranceMs: timePolicy.witnessToleranceMs,
+      },
+      signer: {
+        actorId: authority.actorId,
+        role,
+        keyId: authority.keyId,
+        issuedAt: authority.issuedAt,
+        expiresAt: authority.expiresAt,
+        signature: authority.signature,
+      },
+      approvalDigest,
+      time: {
+        signerClaimedIssuedAt: authority.issuedAt,
+        locallyObservedReceiptAt: { value: receipt.iso, source: receipt.source, accuracyMs: receipt.accuracyMs },
+        authorizationEvaluationTime: { value: evaluation.iso, source: evaluation.source, accuracyMs: evaluation.accuracyMs },
+        independentTimeWitness: witnessCheck.witness,
+      },
+      recordedAt: evaluation.iso,
+    };
+    const decisionRecord = finalizeDecisionRecord(recordBody);
+    hold.decisionRecords.push(decisionRecord);
+    hold.lastDecisionRecord = decisionRecord;
+    hold.ownerResponse = {
+      action: "RELEASE",
+      authority,
+      at: evaluation.iso,
+      temporalEvidence: decisionRecord.time,
+      decisionRecordDigest: decisionRecord.recordDigest,
+    };
     try {
-      persist();
+      persist({ holdId, expectedVersion: preStateVersion, expectedState: preState });
     } catch (error) {
-      hold.state = "ESCALATED";
-      hold.decision = "HOLD";
-      throw error;
+      for (const key of Object.keys(hold)) delete hold[key];
+      Object.assign(hold, previousSnapshot);
+      const code = error && error.code === "STATE_VERSION_CONFLICT" ? "STATE_VERSION_CONFLICT" : "HOLD_STORE_WRITE_FAILED";
+      return { ok: false, code, holdId, decision: "HOLD", releaseAuthorized: false, error: error.message };
     }
-    return { ok: true, holdId, state: "RELEASED", decision: "ALLOW", closedBy: hold.closedBy };
+    return {
+      ok: true,
+      holdId,
+      state: "RELEASED",
+      decision: "ALLOW",
+      closedBy: hold.closedBy,
+      stateVersion: hold.stateVersion,
+      graceApplied: windowCheck.graceApplied,
+      temporalEvidence: decisionRecord.time,
+      decisionRecord,
+      recordDigest: decisionRecord.recordDigest,
+    };
   }
 
   function closeHold({ holdId, authority, disposition = "REFUNDED", reason = null } = {}) {
@@ -886,12 +1156,15 @@ export function createHoldLifecycle({
     if (hold.applicationId && authority && authority.actorId === hold.applicationId) {
       return { ok: false, code: "APPLICATION_CANNOT_CLOSE_OWN_HOLD", holdId };
     }
+    const evaluation = readClock();
+    if (!evaluation.ok) return { ok: false, code: evaluation.code, holdId, decision: "HOLD" };
     const effectiveReason = reason || disposition.toLowerCase();
     const denial = authorityDenial(authority, hold, {
       action: disposition === "REFUNDED" ? "REFUND" : "CLOSE",
       holdId,
       disposition,
       reason: effectiveReason,
+      evaluation,
     });
     if (denial) {
       return { ok: false, code: denial, holdId };
@@ -899,21 +1172,22 @@ export function createHoldLifecycle({
     if (hold.state === "CLOSED" || hold.state === "RELEASED" || hold.state === "REFUNDED") {
       return { ok: false, code: "HOLD_ALREADY_CLOSED", holdId, state: hold.state };
     }
-    const previousState = hold.state;
-    const previousDecision = hold.decision;
+    const previousSnapshot = JSON.parse(JSON.stringify(hold));
+    const previousStateVersion = hold.stateVersion ?? 1;
     hold.state = disposition;
     hold.decision = disposition === "REFUNDED" ? "DENY" : "HOLD";
+    hold.stateVersion = previousStateVersion + 1;
     hold.closedBy = authority.actorId;
     hold.closedReason = effectiveReason;
-    hold.ownerResponse = { action: disposition, authority, at: now() };
+    hold.ownerResponse = { action: disposition, authority, at: evaluation.iso };
     try {
-      persist();
+      persist({ holdId, expectedVersion: previousStateVersion, expectedState: previousSnapshot.state });
     } catch (error) {
-      hold.state = previousState;
-      hold.decision = previousDecision;
+      for (const key of Object.keys(hold)) delete hold[key];
+      Object.assign(hold, previousSnapshot);
       throw error;
     }
-    return { ok: true, holdId, state: hold.state, decision: hold.decision, closedBy: hold.closedBy };
+    return { ok: true, holdId, state: hold.state, decision: hold.decision, closedBy: hold.closedBy, stateVersion: hold.stateVersion };
   }
 
   /**
@@ -941,6 +1215,8 @@ export function createHoldLifecycle({
     }
     const previous = activeAuthorityKey(hold, role);
     if (!previous) return { ok: false, code: "HOLD_AUTHORITY_UNCONFIGURED", holdId, role };
+    const atReading = readClock();
+    if (!atReading.ok) return { ok: false, code: atReading.code, holdId, role };
     const effectiveReason = reason || `rotated ${role.toLowerCase()} authority key`;
     const denial = authorityDenial(authority, hold, {
       action: "ROTATE_KEY",
@@ -948,8 +1224,10 @@ export function createHoldLifecycle({
       role,
       newKeyId,
       reason: effectiveReason,
+      evaluation: atReading,
     });
     if (denial) return { ok: false, code: denial, holdId };
+
     let rotatedIdentityClaim = null;
     if (hold.identityScheme === HOLD_IDENTITY_SCHEME) {
       const previousBinding = hold.identityBindings?.[role] ?? null;
@@ -959,7 +1237,7 @@ export function createHoldLifecycle({
       }
       if (!newIdentityClaim) return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED", holdId, role };
       const claimDenial = identityClaimDenial(newIdentityClaim, attesters, {
-        role, actorId: roleActorId, keyId: newKeyId, holdId, nowIso: now(),
+        role, actorId: roleActorId, keyId: newKeyId, holdId, nowIso: atReading.iso,
       });
       if (claimDenial) return { ok: false, code: claimDenial, holdId, role };
       if (newIdentityClaim.subjectId !== previousBinding.subjectId) {
@@ -973,7 +1251,8 @@ export function createHoldLifecycle({
     const previousIdentityEvents = JSON.parse(JSON.stringify(hold.identityEvents));
     const previousOwnerPublicKey = hold.ownerPublicKey;
     const previousBackupPublicKey = hold.backupOwnerPublicKey;
-    const at = now();
+    const previousStateVersion = hold.stateVersion ?? 1;
+    const at = atReading.iso;
     const approvalDigest = holdApprovalDigest({
       action: "ROTATE_KEY",
       holdId,
@@ -1016,6 +1295,7 @@ export function createHoldLifecycle({
       authority,
     };
     hold.keyEvents.push(keyEvent);
+    hold.stateVersion = previousStateVersion + 1;
     let rotatedBinding = null;
     if (hold.identityScheme === HOLD_IDENTITY_SCHEME && rotatedIdentityClaim) {
       const previousBinding = hold.identityBindings[role];
@@ -1058,6 +1338,7 @@ export function createHoldLifecycle({
       hold.identityEvents = previousIdentityEvents;
       hold.ownerPublicKey = previousOwnerPublicKey;
       hold.backupOwnerPublicKey = previousBackupPublicKey;
+      hold.stateVersion = previousStateVersion;
       throw error;
     }
     return {
@@ -1091,12 +1372,15 @@ export function createHoldLifecycle({
     if (entries.length === 0) return { ok: false, code: "HOLD_AUTHORITY_UNCONFIGURED", holdId, role };
     const current = activeAuthorityKey(hold, role);
     if (!current) return { ok: false, code: "HOLD_KEY_ALREADY_REVOKED", holdId, role };
+    const atReading = readClock();
+    if (!atReading.ok) return { ok: false, code: atReading.code, holdId, role };
     const effectiveReason = reason || `revoked ${role.toLowerCase()} authority key`;
     const denial = authorityDenial(authority, hold, {
       action: "REVOKE_KEY",
       holdId,
       role,
       reason: effectiveReason,
+      evaluation: atReading,
     });
     if (denial) return { ok: false, code: denial, holdId };
     const previousAuthorityKeys = JSON.parse(JSON.stringify(hold.authorityKeys));
@@ -1105,7 +1389,8 @@ export function createHoldLifecycle({
     const previousIdentityEvents = JSON.parse(JSON.stringify(hold.identityEvents));
     const previousOwnerPublicKey = hold.ownerPublicKey;
     const previousBackupPublicKey = hold.backupOwnerPublicKey;
-    const at = now();
+    const previousStateVersion = hold.stateVersion ?? 1;
+    const at = atReading.iso;
     const approvalDigest = holdApprovalDigest({
       action: "REVOKE_KEY",
       holdId,
@@ -1137,6 +1422,7 @@ export function createHoldLifecycle({
       authority,
     };
     hold.keyEvents.push(keyEvent);
+    hold.stateVersion = previousStateVersion + 1;
     if (hold.identityScheme === HOLD_IDENTITY_SCHEME && hold.identityBindings?.[role]) {
       const binding = hold.identityBindings[role];
       binding.status = "KEY_INACTIVE";
@@ -1168,6 +1454,7 @@ export function createHoldLifecycle({
       hold.identityEvents = previousIdentityEvents;
       hold.ownerPublicKey = previousOwnerPublicKey;
       hold.backupOwnerPublicKey = previousBackupPublicKey;
+      hold.stateVersion = previousStateVersion;
       throw error;
     }
     return {
@@ -1210,15 +1497,17 @@ export function createHoldLifecycle({
       return { ok: false, code: "UNAUTHORIZED_ACTOR", holdId, role };
     }
     const effectiveReason = reason || `bound ${role.toLowerCase()} identity`;
+    const atReading = readClock();
+    if (!atReading.ok) return { ok: false, code: atReading.code, holdId, role };
     const denial = authorityDenial(authority, hold, {
-      action: "BIND_IDENTITY", holdId, role, reason: effectiveReason,
+      action: "BIND_IDENTITY", holdId, role, reason: effectiveReason, evaluation: atReading,
     });
     if (denial) return { ok: false, code: denial, holdId };
     if (authority.actorId !== actorId || authority.keyId !== current.keyId) {
       return { ok: false, code: "UNAUTHORIZED_ACTOR", holdId, role };
     }
     const claimDenial = identityClaimDenial(claim, attesters, {
-      role, actorId, keyId: current.keyId, holdId, nowIso: now(),
+      role, actorId, keyId: current.keyId, holdId, nowIso: atReading.iso,
     });
     if (claimDenial) return { ok: false, code: claimDenial, holdId, role };
     const otherRole = role === "OWNER" ? "BACKUP" : "OWNER";
@@ -1230,7 +1519,8 @@ export function createHoldLifecycle({
     const previousIdentityRequired = hold.identityRequired;
     const previousIdentityBindings = JSON.parse(JSON.stringify(hold.identityBindings));
     const previousIdentityEvents = JSON.parse(JSON.stringify(hold.identityEvents));
-    const at = now();
+    const previousStateVersion = hold.stateVersion ?? 1;
+    const at = atReading.iso;
     const approvalDigest = holdApprovalDigest({
       action: "BIND_IDENTITY",
       holdId,
@@ -1245,6 +1535,7 @@ export function createHoldLifecycle({
     hold.identityScheme = HOLD_IDENTITY_SCHEME;
     hold.identityRequired = true;
     hold.identityBindings[role] = binding;
+    hold.stateVersion = previousStateVersion + 1;
     const identityEvent = {
       eventId: `idevt_${randomUUID()}`,
       holdId,
@@ -1269,6 +1560,7 @@ export function createHoldLifecycle({
       hold.identityRequired = previousIdentityRequired;
       hold.identityBindings = previousIdentityBindings;
       hold.identityEvents = previousIdentityEvents;
+      hold.stateVersion = previousStateVersion;
       throw error;
     }
     return {
@@ -1280,6 +1572,31 @@ export function createHoldLifecycle({
       keyId: binding.keyId,
       identityEventId: identityEvent.eventId,
     };
+  }
+
+  function getDecisionRecord(holdId) {
+    const hold = getHold(holdId);
+    if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    if (!hold.lastDecisionRecord) return { ok: false, code: "NO_DECISION_RECORD" };
+    return { ok: true, record: JSON.parse(JSON.stringify(hold.lastDecisionRecord)) };
+  }
+
+  /**
+   * Verify the persisted release decision record of a hold. The caller must
+   * supply trusted Ed25519 public keys from outside the hold record; the
+   * hold's own key registry is not trusted as the only root here.
+   */
+  function verifyHoldEvidence(holdId, { trustedPublicKeys } = {}) {
+    const hold = getHold(holdId);
+    if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    if (!hold.lastDecisionRecord) return { ok: false, code: "NO_DECISION_RECORD" };
+    const verified = verifyTemporalDecisionRecord({ record: hold.lastDecisionRecord, trustedPublicKeys });
+    if (!verified.ok) return verified;
+    const record = hold.lastDecisionRecord;
+    if (record.holdId !== holdId || record.stateVersion !== hold.stateVersion || record.stateAfter !== hold.state) {
+      return { ok: false, code: "STATE_RECORD_MISMATCH" };
+    }
+    return { ...verified, holdId, stateVersion: hold.stateVersion };
   }
 
   function pendingEscalations() {
@@ -1303,15 +1620,17 @@ export function createHoldLifecycle({
         event.escalatedAt ?? null
       ),
     };
+    const evaluation = readClock();
+    if (!evaluation.ok) return { ok: false, code: evaluation.code };
     const denial = authorityDenial(
       authority,
       target,
-      { action: "ACK_ESCALATION", holdId: event.holdId, eventId, reason: null }
+      { action: "ACK_ESCALATION", holdId: event.holdId, eventId, reason: null, evaluation }
     );
     if (denial) return { ok: false, code: denial };
     event.acknowledged = true;
     event.acknowledgedBy = authority.actorId;
-    event.acknowledgedAt = now();
+    event.acknowledgedAt = evaluation.iso;
     try {
       persist();
     } catch (error) {
@@ -1331,7 +1650,8 @@ export function createHoldLifecycle({
     if (timer) return timer;
     timer = setInterval(() => {
       try {
-        escalateExpired(now());
+        const result = escalateExpired();
+        if (result && result.ok === false) throw new Error(result.code || "ESCALATION_FAILED");
       } catch (error) {
         // Fail closed: a timer error does not create an ALLOW. Record it so the
         // failure is observable instead of swallowed.
@@ -1374,6 +1694,11 @@ export function createHoldLifecycle({
       webauthnReferenceVerifier: "IMPLEMENTED_REFERENCE_OFFLINE",
       oidcReferenceVerifier: "IMPLEMENTED_REFERENCE_OFFLINE",
       identityStatusFeed: "IMPLEMENTED_REFERENCE_OFFLINE",
+      temporalAssurance: "IMPLEMENTED_REFERENCE_CG_TEMPORAL_1",
+      temporalPolicy: "SINGLE_CLOCK_READ_AND_EXPLICIT_GRACE_POLICY",
+      externalTimeWitness: "OPTIONAL_STRUCTURE_AND_CONSISTENCY_CHECKED_NOT_LIVE",
+      persistenceEvidence: "STATE_VERSION_AND_RECORD_DIGEST_WITH_ATOMIC_FILE_REPLACE",
+      externalTimeAuthority: "NOT_CONNECTED_REFERENCE_ONLY",
       agentGateIntegration: "IMPLEMENTED_REFERENCE",
       productionHostedServices: "NOT_BUILT",
       liveWebAuthnOidcProvider: "NOT_CONNECTED_REFERENCE_ONLY",
@@ -1417,7 +1742,20 @@ export function createHoldLifecycle({
       action: "RELEASE", holdId: created.holdId, actorId: "owner-1", reason: "owner approved",
       issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z", privateKey: ownerKeys.privateKey,
     });
-    const released = lifecycle.releaseHold({ holdId: created.holdId, authority: signedAuth, reason: "owner approved" });
+    const blockedAfterExpiry = lifecycle.releaseHold({ holdId: created.holdId, authority: signedAuth, reason: "owner approved" });
+    const releaseTarget = lifecycle.createHold({
+      jobId: "job-release",
+      amountCents: 80,
+      ownerId: "owner-1",
+      ownerPublicKey,
+      expiresAt: "2026-12-24T01:00:00.000Z",
+      applicationId: "app-release",
+    });
+    const releaseTargetAuth = signHoldApproval({
+      action: "RELEASE", holdId: releaseTarget.holdId, actorId: "owner-1", reason: "owner approved",
+      issuedAt: "2026-12-24T00:00:00.000Z", expiresAt: "2026-12-24T01:00:00.000Z", privateKey: ownerKeys.privateKey,
+    });
+    const released = lifecycle.releaseHold({ holdId: releaseTarget.holdId, authority: releaseTargetAuth, reason: "owner approved" });
     const rotating = lifecycle.createHold({
       jobId: "job-2",
       amountCents: 50,
@@ -1578,7 +1916,8 @@ export function createHoldLifecycle({
       ["application cannot release its own hold", appRelease.ok === false && appRelease.code === "APPLICATION_CANNOT_RELEASE_OWN_HOLD"],
       ["self-asserted authority cannot release", noAuth.ok === false && noAuth.code === "UNDOCUMENTED_AUTHORITY"],
       ["forged signature cannot release", forged.ok === false && forged.code === "INVALID_APPROVAL_SIGNATURE"],
-      ["signed owner approval can release", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"],
+      ["expired escalated hold refuses release without explicit grace", blockedAfterExpiry.ok === false && blockedAfterExpiry.code === "HOLD_EXPIRED"],
+      ["signed owner approval can release an active hold", released.ok === true && released.state === "RELEASED" && released.decision === "ALLOW"],
       ["backup can revoke a compromised owner key", revoked.ok === true && revoked.role === "OWNER" && typeof revoked.revokedKeyId === "string"],
       ["revoked owner key cannot approve release", revokedOwnerRelease.ok === false && revokedOwnerRelease.code === "HOLD_KEY_REVOKED"],
       ["backup key rotates by signed approval", rotated.ok === true && rotated.role === "BACKUP" && typeof rotated.previousKeyId === "string" && typeof rotated.keyId === "string"],
@@ -1600,6 +1939,8 @@ export function createHoldLifecycle({
     status,
     createHold,
     getHold,
+    getDecisionRecord,
+    verifyHoldEvidence,
     statusHold: status,
     escalateExpired,
     releaseHold,
@@ -1650,3 +1991,5 @@ if (process.argv[1] && process.argv[1].endsWith("index.mjs")) main();
 
 // Policy-bound authority (CG-HOLD/POLICY/1 reference)
 export * from './policy-authority.mjs';
+// CG Temporal Evidence (CG-TEMPORAL/1 reference)
+export * from './temporal-assurance.mjs';

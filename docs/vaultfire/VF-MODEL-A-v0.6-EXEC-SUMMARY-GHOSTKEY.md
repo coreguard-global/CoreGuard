@@ -26,7 +26,7 @@ The fixture uses one fictional invoice. It involves no real funds, wallets, cust
 - **Canonicalization:** RFC 8785 (JCS) with the unsafe-integer guard, checked against the 12 bundled vectors in all three verifiers.
 - **Issuer attestation:** Ed25519 evidence signatures are checked against the receiver-held `trustedIssuers` registry. Missing, unknown, or invalid signatures fail closed (`A13`–`A13d`).
 - **External pin:** the manifest pin is required by default. `--unpinned-synthetic` is an explicit local-demo opt-in and states that verification is not enforced.
-- **Local checks observed:** targeted Model A tests 22/22 passed, including Go parity, byte-identical reports, and focused Go tests for manifest pins, duplicate keys, unsafe integers, tampered receiver expectations, and local replay-store consumption; `state-repin --check` passed at 3224 tests and 2811 files.
+- **Local checks observed:** targeted Model A tests 22/22 passed, including Go parity, byte-identical reports, and focused Go tests for manifest pins, duplicate keys, unsafe integers, tampered receiver expectations, and local replay-store consumption; `state-repin --check` passed at 3239 tests and 2814 files.
 - **GitHub main checks:** all eight required main workflows plus the Go Verifier workflow are the authoritative check status for the package commit and its follow-up documentation commit.
 
 ## Declared limits
