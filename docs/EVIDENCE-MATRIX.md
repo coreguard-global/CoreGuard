@@ -94,6 +94,12 @@ today and cannot adopt the latter today.
 | `agent-commerce-attestation` — Cross-Chain Execution Attestation (CGXA/1) + Soroban consent-binding preparation (product 5): consent receiptId + executed-order commitment + the chain's committed binding record | BUILT | TEST_EXECUTED — the exact arc VERIFIES offline; Soroban authorized-lane consent-binding preparation (CGXA-SOROBAN/1, commit_authorized invocation payload, no broadcast) verified; the attestation view consumes nothing | NOT_BUILT — on-chain broadcast/commit_authorized call OWNER-GATED / NOT_PERFORMED (no broadcast surface exists in the module); no external adopter | `packages/agent-commerce/attest.mjs`; `test/integrations/agent-commerce-attestation.test.mjs`; `test/integrations/agent-commerce-soroban-binding.test.mjs`; `examples/agent-commerce-attestation/run.mjs` |
 | `cross-chain-execution-attestation` — unified cross-chain attestation (product 5) | NOT_BUILT (SPEC'D) | NONE | NOT_BUILT | `docs/AGENT-COMMERCE-SECURITY-SPEC-V1.md` §8; per-chain machinery committed separately (Core DAO anchors LIVE/RECORDED on chainId 1116; Stellar PSAR/1 BUILT · TEST_EXECUTED, integration NOT_BUILT) |
 
+## External reference evidence (synthetic / not adoption)
+
+| Surface | Evidence | What it proves | What it does NOT prove |
+|---|---|---|---|
+| AIGov `aigov-integrations` execution-receipt reference (merged) | PR merged: https://github.com/AIGovDev/aigov-integrations/pull/18 (merge commit `550b6df4fa32e5c9e98cc7dcc0f63b2bb1ba1100`, 2026-12-30). Bundle pins CoreGuard at `8bd98d739f909d014850eeaf3b564c1f01188d18` (`PINNED-SOURCES.json`). Includes fail-closed synthetic gate (`gate.py`), disposable-state executor (`executor.py`), independent readback (`readback.py`), manifest/tests; malformed-signature fail-closed regression fixed during review (`6854517`). | External maintainer-reviewed merge of a **synthetic/local** CoreGuard-referenced execution-receipt reference. Demonstrates inspectable receipt/effect separation pattern and fail-closed handling on bad input in that reference bundle. | No production integration, no runtime authority, no endorsement, no compliance/legal claim, no external consumer running CoreGuard in production, no funding/partnership/customer commitment, no real-world side effect. Integration status remains **NOT_BUILT**. |
+
 ## Totals
 
 Suite total: **3239 / 3239 pass**, machine-pinned in
