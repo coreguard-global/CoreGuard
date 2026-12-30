@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coreguard.example/schemas/vf-model-a/external-input-v1.json",
+  "title": "CoreGuard Vaultfire Model A external input contract v1",
+  "x-schema-version": "coreguard.vf-model-a.external-input-schema/1",
+  "x-evaluation-revision": "coreguard-vf-model-a-eval-v1",
+  "description": "Versioned external-input contract for the separately pinned Model A evaluation revision. The frozen v0.7 package is untouched and independently pinned. The evaluator reads the three external artifacts below and never falls back to baseline bundle.json or receiver-expectations.json. The expected-outcome table stays with Vaultfire outside the evaluator.",
+  "encoding_and_hashing": {
+    "file_encoding": "UTF-8 without BOM; JSON is parsed strictly (duplicate keys, __proto__/constructor/prototype keys, invalid UTF-8 and trailing data rejected)",
+    "file_hash": "sha256:<64 lowercase hex> = SHA-256 over the exact raw file bytes, as supplied",
+    "canonical_json": "RFC 8785 (JCS) with the unsafe-integer guard of the frozen Model A profile; integers outside +/-9007199254740991 are rejected; -0 normalizes to 0; object keys sort by UTF-16 code units",
+    "object_hash": "sha256: + SHA-256 of the UTF-8 bytes of the canonical JSON of the object",
+    "pins": "All four pins are supplied out of band by the reviewer: baseline manifest, receiver fixture, evidence package, case mapping. A pin computed from the same file by the evaluated implementation is not independent."
+  },
+  "required_artifacts": [
+    "receiver_expectations",
+    "evidence_package",
+    "case_mapping"
+  ],
+  "artifacts": {
+    "receiver_expectations": {
+      "role": "Authored and frozen by the receiver (Vaultfire); supplied to the evaluator as a file path plus out-of-band SHA-256 pin.",
+      "schema_id": "coreguard.vf-model-a.receiver-expectations/4",
+      "forbidden_fallback": "If this artifact is missing, unreadable, digest-mismatched or invalid, the run fails closed with INPUT_REJECTED. The baseline bundled receiver-expectations.json must never be read or substituted.",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "receiverClock",
+          "currencyMetadata",
+          "expected",
+          "acceptedAuthoritySources",
+          "expectedAuthorities",
+          "consumed_replay_digests",
+          "trustedIssuers",
+          "requireIssuerSignature"
+        ],
+        "properties": {
+          "schema": { "const": "coreguard.vf-model-a.receiver-expectations/4" },
+          "fixtureRole": { "type": "string" },
+          "receiverClock": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "evaluationTime", "maxEvidenceAgeSeconds"],
+            "properties": {
+              "source": { "type": "string", "minLength": 1 },
+              "evaluationTime": { "type": "integer", "minimum": 0 },
+              "maxEvidenceAgeSeconds": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "currencyMetadata": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "currencies"],
+            "properties": {
+              "version": { "type": "string", "minLength": 1 },
+              "currencies": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["exponent"],
+                  "properties": { "exponent": { "type": "integer", "minimum": 0 } }
+                }
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Receiver-held expected invoice values. This is NOT the expected decision outcome table.",
+            "required": [
+              "request_id",
+              "revision",
+              "amount_minor",
+              "currency_code",
+              "currency_exponent",
+              "beneficiary_id",
+              "review_recipient_id",
+              "preparer_id",
+              "artifact_digest",
+              "preparation_mandate_id",
+              "handoff_mandate_id",
+              "preparation_scope",
+              "handoff_scope"
+            ],
+            "properties": {
+              "request_id": { "type": "string", "minLength": 1 },
+              "revision": { "type": "integer", "minimum": 0 },
+              "amount_minor": { "type": "integer", "minimum": 0 },
+              "currency_code": { "type": "string", "minLength": 1 },
+              "currency_exponent": { "type": "integer", "minimum": 0 },
+              "beneficiary_id": { "type": "string", "minLength": 1 },
+              "review_recipient_id": { "type": "string", "minLength": 1 },
+              "preparer_id": { "type": "string", "minLength": 1 },
+              "artifact_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+              "preparation_mandate_id": { "type": "string", "minLength": 1 },
+              "handoff_mandate_id": { "type": "string", "minLength": 1 },
+              "preparation_scope": { "type": "string", "minLength": 1 },
+              "handoff_scope": { "type": "string", "minLength": 1 }
+            }
+          },
+          "acceptedAuthoritySources": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["preparation", "handoff"],
+            "properties": {
+              "preparation": { "type": "string", "minLength": 1 },
+              "handoff": { "type": "string", "minLength": 1 }
+            }
+          },
+          "expectedAuthorities": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["preparation", "handoff"],
+            "properties": {
+              "preparation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mandate_id", "preparer_id", "status_sequence", "scope"],
+                "properties": {
+                  "mandate_id": { "type": "string", "minLength": 1 },
+                  "preparer_id": { "type": "string", "minLength": 1 },
+                  "status_sequence": { "type": "integer", "minimum": 0 },
+                  "scope": { "type": "string", "minLength": 1 }
+                }
+              },
+              "handoff": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mandate_id", "status_sequence", "scope"],
+                "properties": {
+                  "mandate_id": { "type": "string", "minLength": 1 },
+                  "status_sequence": { "type": "integer", "minimum": 0 },
+                  "scope": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          },
+          "consumed_replay_digests": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+          },
+          "trustedIssuers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["issuer_id", "kid", "alg", "public_key_raw_base64", "status"],
+              "properties": {
+                "issuer_id": { "type": "string", "minLength": 1 },
+                "kid": { "type": "string", "minLength": 1 },
+                "alg": { "const": "Ed25519" },
+                "public_key_raw_base64": { "type": "string", "minLength": 1 },
+                "status": { "enum": ["ACTIVE", "REVOKED"] }
+              }
+            }
+          },
+          "requireIssuerSignature": { "type": "boolean" }
+        }
+      }
+    },
+    "evidence_package": {
+      "role": "Externally supplied invoice/artifact and authority evidence for the 34 mapped cases; supplied as a file path plus out-of-band SHA-256 pin.",
+      "schema_id": "coreguard.vf-model-a.external-evidence/1",
+      "forbidden_fallback": "If this artifact is missing, unreadable, digest-mismatched or invalid, the run fails closed with INPUT_REJECTED. Baseline bundle.json must never be read or substituted.",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "baseline_manifest_pin", "receiver_fixture_sha256", "cases"],
+        "not": { "required": ["expected"] },
+        "properties": {
+          "schema": { "const": "coreguard.vf-model-a.external-evidence/1" },
+          "baseline_manifest_pin": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Must equal the supplied frozen v0.7 manifest pin." },
+          "receiver_fixture_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Must equal the supplied external receiver fixture pin." },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["case_id", "evidence", "case_binding"],
+              "not": { "required": ["expected"] },
+              "properties": {
+                "case_id": { "type": "string", "minLength": 1, "description": "Must match an evidence_case_id in the pinned case-mapping-v1.json; unique." },
+                "evidence": {
+                  "type": "object",
+                  "description": "Evidence object with the frozen CG-VF-MA-EVIDENCE / 0.1 shape. Missing fields are allowed because the 34-case suite includes negative cases; the evaluator turns missing/invalid fields into HOLD reasons.",
+                  "not": { "required": ["expected"] },
+                  "properties": {
+                    "schema_id": { "const": "CG-VF-MA-EVIDENCE" },
+                    "schema_version": { "const": "0.1" },
+                    "request_id": { "type": "string" },
+                    "revision": { "type": "integer" },
+                    "amount_minor": { "type": "integer" },
+                    "currency_code": { "type": "string" },
+                    "currency_exponent": { "type": "integer" },
+                    "beneficiary_id": { "type": "string" },
+                    "artifact": { "type": "object" },
+                    "artifact_digest": { "type": "string" },
+                    "digest_algorithm": { "type": "string" },
+                    "preparer_id": { "type": "string" },
+                    "preparation_mandate_id": { "type": "string" },
+                    "handoff_mandate_id": { "type": "string" },
+                    "handoff_id": { "type": "string" },
+                    "review_recipient_id": { "type": "string" },
+                    "preparation_authority": { "type": "object" },
+                    "handoff_authority": { "type": "object" },
+                    "issued_at": { "type": "integer" },
+                    "not_before": { "type": "integer" },
+                    "expires_at": { "type": "integer" },
+                    "issuer_attestation": { "type": "object" },
+                    "receipt": { "type": "object" },
+                    "claimed_financial_authority": { "type": "boolean" }
+                  }
+                },
+                "case_binding": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["receiver_fixture_sha256", "request_id", "revision", "artifact_digest"],
+                  "properties": {
+                    "receiver_fixture_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+                    "request_id": { "type": "string", "minLength": 1 },
+                    "revision": { "type": "integer", "minimum": 0 },
+                    "artifact_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "case_mapping": {
+      "role": "One-to-one mapping for the frozen 34-case suite (pinned in this evaluation revision; Vaultfire aligns evidence_case_id values to its evidence package).",
+      "schema_id": "coreguard.vf-model-a.case-mapping/1",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "suite_id", "case_count", "cases"],
+        "properties": {
+          "schema": { "const": "coreguard.vf-model-a.case-mapping/1" },
+          "suite_id": { "const": "CG-VF-MODEL-A" },
+          "description": { "type": "string" },
+          "case_count": { "const": 34 },
+          "cases": {
+            "type": "array",
+            "minItems": 34,
+            "maxItems": 34,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["case_id", "evidence_case_id", "required"],
+              "properties": {
+                "case_id": { "type": "string", "minLength": 1 },
+                "evidence_case_id": { "type": "string", "minLength": 1 },
+                "required": { "const": true },
+                "title": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected_outcomes": {
+      "role": "Held separately by Vaultfire. It is NOT an input to the evaluator. The evaluator never reads it; a comparison tool may consume it beside the actual report.",
+      "schema_id": "coreguard.vf-model-a.expected-outcomes/1",
+      "held_by": "Vaultfire (receiving party), outside the verifier and outside CoreGuard's inputs",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "receiver_fixture_sha256", "cases"],
+        "properties": {
+          "schema": { "const": "coreguard.vf-model-a.expected-outcomes/1" },
+          "receiver_fixture_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "cases": {
+            "type": "array",
+            "minItems": 34,
+            "maxItems": 34,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["case_id", "expected_decision", "expected_reason"],
+              "properties": {
+                "case_id": { "type": "string", "minLength": 1 },
+                "expected_decision": { "enum": ["REVIEW_ONLY", "HOLD"] },
+                "expected_reason": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "binding_rules": [
+    "Every evidence case carries case_binding with receiver_fixture_sha256, request_id, revision and artifact_digest. All four must equal the external receiver fixture digest and receiver.expected values before the case is evaluated; otherwise the case stays NOT_EVALUATED with reason_code BINDING_MISMATCH.",
+    "The evidence package top-level receiver_fixture_sha256 and baseline_manifest_pin must equal the supplied pins; otherwise INPUT_REJECTED.",
+    "Evidence case_id values must be unique and must exist in the pinned case mapping; extra unmapped cases fail closed with INPUT_REJECTED. Missing mapped cases stay NOT_EVALUATED with reason_code MISSING_EVIDENCE.",
+    "Any 'expected' key in the evidence package or any evidence object fails closed with INPUT_REJECTED / EXPECTED_OUTCOME_IN_INPUT.",
+    "The evaluator never reads baseline bundle.json or baseline receiver-expectations.json for evaluation; only the pinned external receiver and evidence files are evaluated.",
+    "A computed HOLD or REVIEW_ONLY is an actual result. NOT_EVALUATED is not a result and is never treated as a pass."
+  ]
+}

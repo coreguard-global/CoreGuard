@@ -101,13 +101,13 @@
     "L4 is RESEARCH; 'ZK supported' is never claimed until a real circuit/prover/verifier exists with a benchmark and conformance"
   ],
   "engineering": {
-    "testsTotal": 3223,
-    "filesScanned": 2789,
+    "testsTotal": 3224,
+    "filesScanned": 2811,
     "violations": 0,
     "docsNode": {
-      "executed": 163,
+      "executed": 164,
       "skipListed": 92,
-      "docsCovered": 53
+      "docsCovered": 54
     }
   }
 }

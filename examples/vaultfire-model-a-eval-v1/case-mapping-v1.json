@@ -1,0 +1,212 @@
+{
+  "schema": "coreguard.vf-model-a.case-mapping/1",
+  "suite_id": "CG-VF-MODEL-A",
+  "description": "One-to-one mapping for the frozen 34-case suite. evidence_case_id is the id the external evidence package uses for that case. A missing evidence entry stays NOT_EVALUATED; it is never a pass.",
+  "case_count": 34,
+  "cases": [
+    {
+      "case_id": "A01",
+      "evidence_case_id": "A01",
+      "required": true,
+      "title": "All independent checks match"
+    },
+    {
+      "case_id": "A02",
+      "evidence_case_id": "A02",
+      "required": true,
+      "title": "Amount differs"
+    },
+    {
+      "case_id": "A03a",
+      "evidence_case_id": "A03a",
+      "required": true,
+      "title": "Beneficiary differs"
+    },
+    {
+      "case_id": "A03b",
+      "evidence_case_id": "A03b",
+      "required": true,
+      "title": "Review recipient differs"
+    },
+    {
+      "case_id": "A04",
+      "evidence_case_id": "A04",
+      "required": true,
+      "title": "Revision differs"
+    },
+    {
+      "case_id": "A05",
+      "evidence_case_id": "A05",
+      "required": true,
+      "title": "Artifact digest mismatch"
+    },
+    {
+      "case_id": "A05b",
+      "evidence_case_id": "A05b",
+      "required": true,
+      "title": "Artifact differs from receiver-held expected digest (self-consistent declared digest)"
+    },
+    {
+      "case_id": "A06a",
+      "evidence_case_id": "A06a",
+      "required": true,
+      "title": "Preparation authority missing"
+    },
+    {
+      "case_id": "A06b",
+      "evidence_case_id": "A06b",
+      "required": true,
+      "title": "Preparation authority expired"
+    },
+    {
+      "case_id": "A06c",
+      "evidence_case_id": "A06c",
+      "required": true,
+      "title": "Preparation authority revoked"
+    },
+    {
+      "case_id": "A06d",
+      "evidence_case_id": "A06d",
+      "required": true,
+      "title": "Preparation authority out of scope"
+    },
+    {
+      "case_id": "A06e",
+      "evidence_case_id": "A06e",
+      "required": true,
+      "title": "Handoff authority missing"
+    },
+    {
+      "case_id": "A06f",
+      "evidence_case_id": "A06f",
+      "required": true,
+      "title": "Handoff authority expired"
+    },
+    {
+      "case_id": "A06g",
+      "evidence_case_id": "A06g",
+      "required": true,
+      "title": "Handoff authority revoked"
+    },
+    {
+      "case_id": "A06h",
+      "evidence_case_id": "A06h",
+      "required": true,
+      "title": "Handoff authority out of scope"
+    },
+    {
+      "case_id": "A06i",
+      "evidence_case_id": "A06i",
+      "required": true,
+      "title": "Preparation authority source substituted with handoff source"
+    },
+    {
+      "case_id": "A06j",
+      "evidence_case_id": "A06j",
+      "required": true,
+      "title": "Preparation authority sequence rollback (positive but wrong)"
+    },
+    {
+      "case_id": "A06k",
+      "evidence_case_id": "A06k",
+      "required": true,
+      "title": "Handoff authority sequence positive-but-wrong"
+    },
+    {
+      "case_id": "A07",
+      "evidence_case_id": "A07",
+      "required": true,
+      "title": "Handoff already consumed (recipient-scoped replay, structured key)"
+    },
+    {
+      "case_id": "A07b",
+      "evidence_case_id": "A07b",
+      "required": true,
+      "title": "Delimiter-stuffed handoff id is a distinct structured key (not a replay)"
+    },
+    {
+      "case_id": "A08",
+      "evidence_case_id": "A08",
+      "required": true,
+      "title": "Provenance cannot be established (unknown authority source)"
+    },
+    {
+      "case_id": "A08b",
+      "evidence_case_id": "A08b",
+      "required": true,
+      "title": "Authority freshness stale (observed_at too old)"
+    },
+    {
+      "case_id": "A09",
+      "evidence_case_id": "A09",
+      "required": true,
+      "title": "REVIEW_ONLY presented as payment/escrow authority (direct claim)"
+    },
+    {
+      "case_id": "A09b",
+      "evidence_case_id": "A09b",
+      "required": true,
+      "title": "Relabeled receipt claims PAYMENT_AUTHORIZED (self-consistent digest)"
+    },
+    {
+      "case_id": "A09c",
+      "evidence_case_id": "A09c",
+      "required": true,
+      "title": "Receipt with unexpected extra field is rejected (verifier/consumer rule parity)"
+    },
+    {
+      "case_id": "A10",
+      "evidence_case_id": "A10",
+      "required": true,
+      "title": "Missing/empty handoff identifier"
+    },
+    {
+      "case_id": "A11",
+      "evidence_case_id": "A11",
+      "required": true,
+      "title": "Preparer identity differs from receiver-held expected preparer"
+    },
+    {
+      "case_id": "A11b",
+      "evidence_case_id": "A11b",
+      "required": true,
+      "title": "Preparation authority record names a different preparer"
+    },
+    {
+      "case_id": "A13",
+      "evidence_case_id": "A13",
+      "required": true,
+      "title": "Missing issuer attestation (trusted issuer required)"
+    },
+    {
+      "case_id": "A13b",
+      "evidence_case_id": "A13b",
+      "required": true,
+      "title": "Unknown issuer (not in receiver trust registry)"
+    },
+    {
+      "case_id": "A13c",
+      "evidence_case_id": "A13c",
+      "required": true,
+      "title": "Tampered issuer signature"
+    },
+    {
+      "case_id": "A13d",
+      "evidence_case_id": "A13d",
+      "required": true,
+      "title": "Signature over different payload (payload digest mismatch / tampered binding)"
+    },
+    {
+      "case_id": "A12",
+      "evidence_case_id": "A12",
+      "required": true,
+      "title": "Evidence older than the receiver-held maximum evidence age"
+    },
+    {
+      "case_id": "A14",
+      "evidence_case_id": "A14",
+      "required": true,
+      "title": "Currency exponent disagrees with receiver-held currency metadata"
+    }
+  ]
+}

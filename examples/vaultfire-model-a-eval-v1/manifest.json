@@ -1,0 +1,30 @@
+{
+  "schema": "coreguard.vf-model-a.eval-manifest/1",
+  "revision": "coreguard-vf-model-a-eval-v1",
+  "baseline": "examples/vaultfire-model-a (frozen Model A v0.7, untouched)",
+  "baseline_manifest_pin": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+  "note": "Pins the separate evaluation revision files. The manifest pin is supplied out of band from the pinned commit; it is never read from inside the evidence being evaluated.",
+  "files": {
+    "EVALUATION_REVISION.md": "sha256:7bdfa096c773c4c0e513fe516b2e5834f98a6ef926a81f63026382175948b403",
+    "README.md": "sha256:51f1bdcfddcfbd1df3c9a8cbac5c2877c5a6fa7a524fc701c3197370c3910744",
+    "REGRESSION.md": "sha256:c1e330a0d2531d4f3f5fdaab66543ba33e5e20fcd0eb291e8c15f129afff9377",
+    "__pycache__/evaluate.cpython-312.pyc": "sha256:55ee9302bf0f6615ee74826f79b813d766beab4b9ab8608eab8d6d1acac80742",
+    "build-manifest.mjs": "sha256:39f12d76600b5382f6b80b86138ef759cb4a4ffd9b18c59eda64cf42bf56a1ee",
+    "build-synthetic-fixture.mjs": "sha256:533ef2946db1de0cde3ceedd1725a28d597892c650cb4298bb04594ce9583364",
+    "case-mapping-v1.json": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb",
+    "compare.mjs": "sha256:96f7c19fd246ad19d83c77903f93d1489af6e9539996aca7caad288924028fa5",
+    "compare.py": "sha256:931247b8762f7fd993caead147a01b15d91116fcb8f4a2b6cff5dcce95e6202e",
+    "comparison-example-v1.json": "sha256:39d633c35807df4bce2144c5ee7afa4e3b1c6c415ed02ee1dbb112f6dbf64058",
+    "evaluate.go": "sha256:b2684351815ac76d0a7f890e16a7581d03091276603ff762d4eba87162252053",
+    "evaluate.mjs": "sha256:9393cdf1c46d918e9f091c345454d65801c9c60c8a68852f5e55c67a8c623861",
+    "evaluate.py": "sha256:cb59b5f7b688ed9953cd6a96aaf8369fb0f64286f6ee645cf7a533af74bb1bb5",
+    "external-input-schema-v1.json": "sha256:8f901f371e47c5f5b83eec269748df92fabe32c20924b6bca01912d0ba1724b3",
+    "report-example-v1.json": "sha256:4a1bc77b861b883b1792f323c886ea5adb3af3fc43976adb7c98d8d042182531",
+    "report-schema-v1.json": "sha256:97ba2d23e9bde9f139ed4d0455ee9daf53276816ea4f9bb1e104aaf02d8ea27a",
+    "run.mjs": "sha256:58cd0d6ea3c5cb4a3fa2cc11c738fa30982b6432277f8f0dabe6621186f98107",
+    "synthetic-fixture/evidence-package.json": "sha256:d47cc5833587b1097734988c18d34b2dc08f3ac2c8fd9d6b15476c23b36e258a",
+    "synthetic-fixture/expectations.json": "sha256:cc8f039b832c2b06224fea98c969ca14b1c8590f1487723e3c3844429db48029",
+    "synthetic-fixture/expected-outcomes.synthetic.json": "sha256:306546f43207e092078316ae60887949e052a19304baba51a1245264f05bfb8d",
+    "synthetic-fixture/receiver-expectations.json": "sha256:18b713ea7c8e834ffa4977c30e1f27614622768a519ff88c4c007143a6ce7758"
+  }
+}

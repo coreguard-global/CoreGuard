@@ -1,0 +1,178 @@
+{
+  "schema": "coreguard.vf-model-a.expected-outcomes/1",
+  "synthetic": true,
+  "note": "CoreGuard regression comparison table. Held outside the evaluator. Not Vaultfire's expected table.",
+  "receiver_fixture_sha256": "sha256:18b713ea7c8e834ffa4977c30e1f27614622768a519ff88c4c007143a6ce7758",
+  "cases": [
+    {
+      "case_id": "A01",
+      "expected_decision": "REVIEW_ONLY",
+      "expected_reason": "ALL_CHECKS_MATCH"
+    },
+    {
+      "case_id": "A02",
+      "expected_decision": "HOLD",
+      "expected_reason": "AMOUNT_MISMATCH"
+    },
+    {
+      "case_id": "A03a",
+      "expected_decision": "HOLD",
+      "expected_reason": "BENEFICIARY_MISMATCH"
+    },
+    {
+      "case_id": "A03b",
+      "expected_decision": "HOLD",
+      "expected_reason": "RECIPIENT_MISMATCH"
+    },
+    {
+      "case_id": "A04",
+      "expected_decision": "HOLD",
+      "expected_reason": "REVISION_MISMATCH"
+    },
+    {
+      "case_id": "A05",
+      "expected_decision": "HOLD",
+      "expected_reason": "ARTIFACT_DIGEST_MISMATCH"
+    },
+    {
+      "case_id": "A05b",
+      "expected_decision": "HOLD",
+      "expected_reason": "EXPECTED_ARTIFACT_DIGEST_MISMATCH"
+    },
+    {
+      "case_id": "A06a",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARATION_AUTHORITY_MISSING"
+    },
+    {
+      "case_id": "A06b",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARATION_AUTHORITY_EXPIRED"
+    },
+    {
+      "case_id": "A06c",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARATION_AUTHORITY_REVOKED"
+    },
+    {
+      "case_id": "A06d",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARATION_AUTHORITY_OUT_OF_SCOPE"
+    },
+    {
+      "case_id": "A06e",
+      "expected_decision": "HOLD",
+      "expected_reason": "HANDOFF_AUTHORITY_MISSING"
+    },
+    {
+      "case_id": "A06f",
+      "expected_decision": "HOLD",
+      "expected_reason": "HANDOFF_AUTHORITY_EXPIRED"
+    },
+    {
+      "case_id": "A06g",
+      "expected_decision": "HOLD",
+      "expected_reason": "HANDOFF_AUTHORITY_REVOKED"
+    },
+    {
+      "case_id": "A06h",
+      "expected_decision": "HOLD",
+      "expected_reason": "HANDOFF_AUTHORITY_OUT_OF_SCOPE"
+    },
+    {
+      "case_id": "A06i",
+      "expected_decision": "HOLD",
+      "expected_reason": "SOURCE_SUBSTITUTION"
+    },
+    {
+      "case_id": "A06j",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARATION_AUTHORITY_SEQUENCE_MISMATCH"
+    },
+    {
+      "case_id": "A06k",
+      "expected_decision": "HOLD",
+      "expected_reason": "HANDOFF_AUTHORITY_SEQUENCE_MISMATCH"
+    },
+    {
+      "case_id": "A07",
+      "expected_decision": "HOLD",
+      "expected_reason": "REPLAY_CONSUMED"
+    },
+    {
+      "case_id": "A07b",
+      "expected_decision": "REVIEW_ONLY",
+      "expected_reason": "ALL_CHECKS_MATCH"
+    },
+    {
+      "case_id": "A08",
+      "expected_decision": "HOLD",
+      "expected_reason": "PROVENANCE_UNVERIFIABLE"
+    },
+    {
+      "case_id": "A08b",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARATION_AUTHORITY_STALE"
+    },
+    {
+      "case_id": "A09",
+      "expected_decision": "HOLD",
+      "expected_reason": "NO_FINANCIAL_AUTHORITY"
+    },
+    {
+      "case_id": "A09b",
+      "expected_decision": "HOLD",
+      "expected_reason": "NO_FINANCIAL_AUTHORITY"
+    },
+    {
+      "case_id": "A09c",
+      "expected_decision": "HOLD",
+      "expected_reason": "RECEIPT_INVALID"
+    },
+    {
+      "case_id": "A10",
+      "expected_decision": "HOLD",
+      "expected_reason": "MISSING_HANDOFF_ID"
+    },
+    {
+      "case_id": "A11",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARER_MISMATCH"
+    },
+    {
+      "case_id": "A11b",
+      "expected_decision": "HOLD",
+      "expected_reason": "PREPARER_MISMATCH"
+    },
+    {
+      "case_id": "A13",
+      "expected_decision": "HOLD",
+      "expected_reason": "ISSUER_ATTESTATION_MISSING"
+    },
+    {
+      "case_id": "A13b",
+      "expected_decision": "HOLD",
+      "expected_reason": "ISSUER_UNTRUSTED"
+    },
+    {
+      "case_id": "A13c",
+      "expected_decision": "HOLD",
+      "expected_reason": "ISSUER_SIGNATURE_INVALID"
+    },
+    {
+      "case_id": "A13d",
+      "expected_decision": "HOLD",
+      "expected_reason": "ISSUER_SIGNATURE_INVALID"
+    },
+    {
+      "case_id": "A12",
+      "expected_decision": "HOLD",
+      "expected_reason": "EVIDENCE_STALE"
+    },
+    {
+      "case_id": "A14",
+      "expected_decision": "HOLD",
+      "expected_reason": "CURRENCY_METADATA_MISMATCH"
+    }
+  ]
+}

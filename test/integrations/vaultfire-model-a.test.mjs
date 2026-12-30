@@ -539,3 +539,28 @@ test("Model A (synthetic): prototype-related keys (__proto__, constructor, proto
     }
   }
 });
+
+test("Model A evaluation revision v1 (synthetic): external-input contract files exist and regression parity passes", () => {
+  const evalDir = path.join(ROOT, "examples", "vaultfire-model-a-eval-v1");
+  for (const name of ["external-input-schema-v1.json", "case-mapping-v1.json", "report-schema-v1.json", "EVALUATION_REVISION.md", "REGRESSION.md"]) {
+    assert.ok(fs.existsSync(path.join(evalDir, name)), `missing evaluation revision deliverable: ${name}`);
+  }
+  const mapping = JSON.parse(fs.readFileSync(path.join(evalDir, "case-mapping-v1.json"), "utf8"));
+  assert.equal(mapping.cases.length, 34);
+  assert.equal(new Set(mapping.cases.map((c) => c.case_id)).size, 34);
+  const reportExample = JSON.parse(fs.readFileSync(path.join(evalDir, "report-example-v1.json"), "utf8"));
+  assert.equal(reportExample.schema, "coreguard.vf-model-a.evaluation-report/1");
+  assert.equal(reportExample.input_status, "ACCEPTED");
+  assert.equal(reportExample.cases.length, 34);
+  assert.equal(reportExample.cases.some((c) => "expected" in c), false);
+  const run = spawnSync(process.execPath, [path.join(evalDir, "run.mjs")], {
+    cwd: ROOT, encoding: "utf8", timeout: 180000, env: { ...process.env },
+  });
+  assert.equal(run.status, 0, run.stdout + "\n" + run.stderr);
+  assert.match(run.stdout, /EVAL-V1-REGRESSION: OK \(0 failure\(s\)\)/);
+  assert.match(run.stdout, /OK   valid synthetic external fixture: javascript\+python/);
+  assert.match(run.stdout, /OK   missing receiver file fails closed \(no fallback\)/);
+  assert.match(run.stdout, /OK   missing evidence case stays NOT_EVALUATED/);
+  if (HAS_GO) assert.match(run.stdout, /valid synthetic external fixture: javascript\+python\+go parity/);
+  else assert.match(run.stdout, /SKIP go evaluator in this environment/);
+});
