@@ -1,18 +1,18 @@
 {
-  "measuredAtUtc": "2026-12-30T19:08:18Z",
-  "gitCommit": "f32f49d080d8c3d85ae202a507ab324522303cb5",
-  "commitsAheadOfV060": 1033,
+  "measuredAtUtc": "2026-12-30T20:18:04Z",
+  "gitCommit": "fe3a3017f3ecd86d4196f6bd8e1c62da1f9fc748",
+  "commitsAheadOfV060": 1035,
   "testsTotal": 3239,
   "boundaryAudit": {
-    "filesScanned": 2814,
+    "filesScanned": 2815,
     "violations": 0,
     "check": "PASS"
   },
   "peoplesCourtHarness": "PEOPLES_COURT_HARNESS_READY",
   "docsNode": {
-    "executed": 164,
+    "executed": 163,
     "skipListed": 92,
-    "docsCovered": 54
+    "docsCovered": 53
   },
   "reproduce": {
     "tests": "npm test",
