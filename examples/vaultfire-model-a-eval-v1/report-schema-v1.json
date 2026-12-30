@@ -12,6 +12,7 @@
     "status",
     "evaluation_revision",
     "baseline_manifest_pin",
+    "revision_manifest_pin",
     "inputs",
     "input_status",
     "input_error",
@@ -25,12 +26,14 @@
     "status": { "const": "EVALUATION_REVISION_V1" },
     "evaluation_revision": { "const": "coreguard-vf-model-a-eval-v1" },
     "baseline_manifest_pin": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "revision_manifest_pin": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Out-of-band pin of the evaluation revision manifest supplied with --expected-revision-manifest-sha256." },
     "inputs": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["baseline_manifest_sha256", "receiver_sha256", "evidence_sha256", "case_mapping_sha256"],
+      "required": ["baseline_manifest_sha256", "revision_manifest_sha256", "receiver_sha256", "evidence_sha256", "case_mapping_sha256"],
       "properties": {
         "baseline_manifest_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+        "revision_manifest_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$", "description": "Actual SHA-256 of the verified evaluation revision manifest, recorded for independent reproduction." },
         "receiver_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
         "evidence_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
         "case_mapping_sha256": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" }

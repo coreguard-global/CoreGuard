@@ -1,8 +1,8 @@
 {
   "schema": "coreguard.vf-model-a.expected-outcomes/1",
   "synthetic": true,
-  "note": "CoreGuard regression comparison table. Held outside the evaluator. Not Vaultfire's expected table.",
-  "receiver_fixture_sha256": "sha256:18b713ea7c8e834ffa4977c30e1f27614622768a519ff88c4c007143a6ce7758",
+  "note": "CoreGuard regression comparison table. Held outside the evaluator. Not Vaultfire's expected table. Includes shared-replay expectations for duplicate replay identities after an accepted case.",
+  "receiver_fixture_sha256": "sha256:f4177940cabed76c24e2fb4a660343c8d8a3c6fe914eb55980d14e9b6d05abc9",
   "cases": [
     {
       "case_id": "A01",
@@ -117,17 +117,17 @@
     {
       "case_id": "A09",
       "expected_decision": "HOLD",
-      "expected_reason": "NO_FINANCIAL_AUTHORITY"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A09b",
       "expected_decision": "HOLD",
-      "expected_reason": "NO_FINANCIAL_AUTHORITY"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A09c",
       "expected_decision": "HOLD",
-      "expected_reason": "RECEIPT_INVALID"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A10",
@@ -147,22 +147,22 @@
     {
       "case_id": "A13",
       "expected_decision": "HOLD",
-      "expected_reason": "ISSUER_ATTESTATION_MISSING"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A13b",
       "expected_decision": "HOLD",
-      "expected_reason": "ISSUER_UNTRUSTED"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A13c",
       "expected_decision": "HOLD",
-      "expected_reason": "ISSUER_SIGNATURE_INVALID"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A13d",
       "expected_decision": "HOLD",
-      "expected_reason": "ISSUER_SIGNATURE_INVALID"
+      "expected_reason": "REPLAY_CONSUMED"
     },
     {
       "case_id": "A12",

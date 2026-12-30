@@ -17,6 +17,34 @@ const EXPECTED_FILES = [
   "verify.py",
 ];
 const MAX_SAFE = 9007199254740991n;
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+const B64_32_RE = /^[A-Za-z0-9+/]{43}=$/;
+const B64_64_RE = /^[A-Za-z0-9+/]{86}==$/;
+const SMALL_ORDER_ED25519_PUBKEYS = new Set([
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "0100000000000000000000000000000000000000000000000000000000000000",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+  "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+  "0000000000000000000000000000000000000000000000000000000000000080",
+]);
+function decodeStrictBase64(value, expectedLen, pattern) {
+  if (typeof value !== "string" || !pattern.test(value)) return null;
+  let buf;
+  try { buf = Buffer.from(value, "base64"); } catch { return null; }
+  if (buf.length !== expectedLen || buf.toString("base64") !== value) return null;
+  return buf;
+}
+function decodeEd25519RawKeyBase64(value) {
+  const raw = decodeStrictBase64(value, 32, B64_32_RE);
+  if (!raw || SMALL_ORDER_ED25519_PUBKEYS.has(raw.toString("hex"))) return null;
+  return raw;
+}
+function decodeEd25519SignatureBase64(value) {
+  return decodeStrictBase64(value, 64, B64_64_RE);
+}
 
 function sha256Hex(buf) { return "sha256:" + createHash("sha256").update(buf).digest("hex"); }
 function fail(code) { const e = new Error(code); e.code = code; throw e; }
@@ -236,15 +264,19 @@ function verifyIssuerAttestation(ev, receiver) {
   const issuer = issuers.find((i) => i && i.issuer_id === att.issuer_id && i.kid === att.kid && i.alg === "Ed25519");
   if (!issuer) return "ISSUER_UNTRUSTED";
   if (issuer.status !== "ACTIVE") return "ISSUER_UNTRUSTED";
-  if (!isNonEmptyStr(issuer.public_key_raw_base64)) return "ISSUER_TRUST_REGISTRY_INVALID";
+  const rawKey = decodeEd25519RawKeyBase64(issuer.public_key_raw_base64);
+  if (!rawKey) return "ISSUER_TRUST_REGISTRY_INVALID";
   let payload;
   try { payload = issuerPayload(ev); } catch { return "ISSUER_PAYLOAD_INVALID"; }
   let expectedDigest;
   try { expectedDigest = digestObject(payload); } catch { return "ISSUER_PAYLOAD_INVALID"; }
   if (att.payload_digest !== expectedDigest) return "ISSUER_SIGNATURE_INVALID";
+  const sig = decodeEd25519SignatureBase64(att.signature);
+  if (!sig) return "ISSUER_SIGNATURE_INVALID";
   try {
-    const pub = createPublicKey({ key: Buffer.from(issuer.public_key_raw_base64, "base64"), format: "der", type: "spki" });
-    const ok = edVerify(null, Buffer.from(canonicalize(payload), "utf8"), pub, Buffer.from(att.signature, "base64"));
+    const spki = Buffer.concat([ED25519_SPKI_PREFIX, rawKey]);
+    const pub = createPublicKey({ key: spki, format: "der", type: "spki" });
+    const ok = edVerify(null, Buffer.from(canonicalize(payload), "utf8"), pub, sig);
     return ok ? null : "ISSUER_SIGNATURE_INVALID";
   } catch {
     return "ISSUER_SIGNATURE_INVALID";
@@ -369,7 +401,8 @@ function evaluateCase(c, bundle, receiver, replayStore = null) {
   });
   const staticConsumed = Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : [];
   const storeConsumed = replayStore && replayStore.digests instanceof Set ? replayStore.digests.has(replayDigest) : false;
-  if (staticConsumed.includes(replayDigest) || storeConsumed) return hold("REPLAY_CONSUMED");
+  const storePending = replayStore && replayStore.pending instanceof Set ? replayStore.pending.has(replayDigest) : false;
+  if (staticConsumed.includes(replayDigest) || storeConsumed || storePending) return hold("REPLAY_CONSUMED");
 
   if (ev.receipt !== undefined) {
     const r = ev.receipt;
@@ -439,8 +472,8 @@ const PIN_RE = /^sha256:[0-9a-f]{64}$/;
 function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
 function hasKey(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
 function parseCli(argv) {
-  const allowed = ["--baseline-dir", "--expected-baseline-manifest-sha256", "--receiver", "--receiver-sha256", "--evidence", "--evidence-sha256", "--case-mapping", "--case-mapping-sha256", "--report"];
-  const out = { baselineDir: path.join(dir, "..", "vaultfire-model-a"), baselinePin: null, receiverPath: null, receiverPin: null, evidencePath: null, evidencePin: null, mappingPath: null, mappingPin: null, reportPath: null };
+  const allowed = ["--baseline-dir", "--expected-baseline-manifest-sha256", "--receiver", "--receiver-sha256", "--evidence", "--evidence-sha256", "--case-mapping", "--case-mapping-sha256", "--expected-revision-manifest-sha256", "--revision-manifest", "--replay-store", "--report"];
+  const out = { baselineDir: path.join(dir, "..", "vaultfire-model-a"), baselinePin: null, receiverPath: null, receiverPin: null, evidencePath: null, evidencePin: null, mappingPath: null, mappingPin: null, revisionPin: null, revisionManifestPath: path.join(dir, "manifest.json"), replayStorePath: null, reportPath: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!allowed.includes(a)) return { error: "ARGS_INVALID" };
@@ -454,6 +487,9 @@ function parseCli(argv) {
     else if (a === "--evidence-sha256") out.evidencePin = v;
     else if (a === "--case-mapping") out.mappingPath = v;
     else if (a === "--case-mapping-sha256") out.mappingPin = v;
+    else if (a === "--expected-revision-manifest-sha256") out.revisionPin = v;
+    else if (a === "--revision-manifest") out.revisionManifestPath = v;
+    else if (a === "--replay-store") out.replayStorePath = v;
     else if (a === "--report") out.reportPath = v;
   }
   return out;
@@ -485,10 +521,34 @@ function validateReceiver(r) {
   if (!Array.isArray(r.consumed_replay_digests) || r.consumed_replay_digests.some((d) => typeof d !== "string" || !PIN_RE.test(d))) return false;
   if (!Array.isArray(r.trustedIssuers)) return false;
   for (const issuer of r.trustedIssuers) {
-    if (!isObj(issuer) || !isNonEmptyStr(issuer.issuer_id) || !isNonEmptyStr(issuer.kid) || issuer.alg !== "Ed25519" || !isNonEmptyStr(issuer.public_key_raw_base64) || (issuer.status !== "ACTIVE" && issuer.status !== "REVOKED")) return false;
+    if (!isObj(issuer) || !isNonEmptyStr(issuer.issuer_id) || !isNonEmptyStr(issuer.kid) || issuer.alg !== "Ed25519" || (issuer.status !== "ACTIVE" && issuer.status !== "REVOKED")) return false;
+    if (!decodeEd25519RawKeyBase64(issuer.public_key_raw_base64)) return false;
   }
   if (typeof r.requireIssuerSignature !== "boolean") return false;
   return true;
+}
+
+function verifyRevisionManifest(expectedPin, manifestPath) {
+  if (typeof manifestPath !== "string" || !manifestPath) return { ok: false, reason: "REVISION_MANIFEST_UNREADABLE", actual: null };
+  const manifestDir = path.dirname(manifestPath);
+  let raw;
+  try { raw = fs.readFileSync(manifestPath); }
+  catch { return { ok: false, reason: "REVISION_MANIFEST_UNREADABLE", actual: null }; }
+  const actual = sha256Hex(raw);
+  if (actual !== expectedPin) return { ok: false, reason: "REVISION_MANIFEST_PIN_MISMATCH", actual };
+  let manifest;
+  try { manifest = strictParseBuffer(raw); }
+  catch { return { ok: false, reason: "REVISION_MANIFEST_INVALID", actual }; }
+  if (!isObj(manifest) || !isObj(manifest.files) || Object.keys(manifest.files).length === 0) return { ok: false, reason: "REVISION_MANIFEST_INVALID", actual };
+  for (const [name, expectedHash] of Object.entries(manifest.files)) {
+    if (typeof name !== "string" || !/^[A-Za-z0-9._/-]+$/.test(name) || name.includes("..") || path.isAbsolute(name)) return { ok: false, reason: "REVISION_MANIFEST_INVALID", actual };
+    if (typeof expectedHash !== "string" || !PIN_RE.test(expectedHash)) return { ok: false, reason: "REVISION_MANIFEST_INVALID", actual };
+    let fileBytes;
+    try { fileBytes = fs.readFileSync(path.join(manifestDir, name)); }
+    catch { return { ok: false, reason: "REVISION_MANIFEST_INTEGRITY_FAILED", actual }; }
+    if (sha256Hex(fileBytes) !== expectedHash) return { ok: false, reason: "REVISION_MANIFEST_INTEGRITY_FAILED", actual };
+  }
+  return { ok: true, actual, revision: manifest.revision };
 }
 
 function makeRejectedReport(args, inputs, code) {
@@ -498,6 +558,7 @@ function makeRejectedReport(args, inputs, code) {
     status: "EVALUATION_REVISION_V1",
     evaluation_revision: EVAL_REVISION,
     baseline_manifest_pin: typeof args.baselinePin === "string" && PIN_RE.test(args.baselinePin) ? args.baselinePin : "sha256:" + "0".repeat(64),
+    revision_manifest_pin: typeof args.revisionPin === "string" && PIN_RE.test(args.revisionPin) ? args.revisionPin : "sha256:" + "0".repeat(64),
     inputs,
     input_status: "REJECTED",
     input_error: code,
@@ -509,7 +570,7 @@ function makeRejectedReport(args, inputs, code) {
 
 function mainEval() {
   const args = parseCli(process.argv.slice(2));
-  const inputs = { baseline_manifest_sha256: null, receiver_sha256: null, evidence_sha256: null, case_mapping_sha256: null };
+  const inputs = { baseline_manifest_sha256: null, revision_manifest_sha256: null, receiver_sha256: null, evidence_sha256: null, case_mapping_sha256: null };
   let reportPath = isObj(args) ? args.reportPath : null;
   const finishRejected = (code) => {
     const report = makeRejectedReport(isObj(args) ? args : {}, inputs, code);
@@ -518,13 +579,18 @@ function mainEval() {
     process.exitCode = 2;
   };
   if (args.error) { finishRejected(args.error); return; }
-  for (const [pin, code] of [[args.baselinePin, "BASELINE_PIN_REQUIRED"], [args.receiverPin, "RECEIVER_PIN_REQUIRED"], [args.evidencePin, "EVIDENCE_PIN_REQUIRED"], [args.mappingPin, "MAPPING_PIN_REQUIRED"]]) {
+  for (const [pin, code] of [[args.baselinePin, "BASELINE_PIN_REQUIRED"], [args.receiverPin, "RECEIVER_PIN_REQUIRED"], [args.evidencePin, "EVIDENCE_PIN_REQUIRED"], [args.mappingPin, "MAPPING_PIN_REQUIRED"], [args.revisionPin, "REVISION_MANIFEST_PIN_REQUIRED"]]) {
     if (typeof pin !== "string" || !PIN_RE.test(pin)) { finishRejected(code); return; }
   }
   for (const p of [args.receiverPath, args.evidencePath, args.mappingPath]) {
     if (typeof p !== "string" || !p) { finishRejected("ARGS_INVALID"); return; }
   }
   if (typeof args.baselineDir !== "string" || !args.baselineDir) { finishRejected("ARGS_INVALID"); return; }
+
+  // 0. Evaluation revision manifest pin + listed-file integrity.
+  const revisionCheck = verifyRevisionManifest(args.revisionPin, args.revisionManifestPath);
+  inputs.revision_manifest_sha256 = revisionCheck.actual;
+  if (!revisionCheck.ok) { finishRejected(revisionCheck.reason); return; }
 
   // 1. Baseline package integrity against the supplied pin.
   let baselineManifest;
@@ -608,7 +674,12 @@ function mainEval() {
     vectorResults.push({ id: v.id, ok, digest: cdigest });
   }
 
-  // 6. Evaluate each mapped case. Expected outcomes are never read.
+  // 6. Evaluate each mapped case. Expected outcomes are never read. A single
+  // shared replay state spans all 34 cases and is committed after each
+  // accepted case before moving to the next case.
+  let replayStore;
+  try { replayStore = loadReplayStore(args.replayStorePath || null); }
+  catch { finishRejected("REPLAY_STORE_INVALID"); return; }
   const exp = receiver.expected;
   const caseRows = [];
   for (const m of mapping.cases) {
@@ -625,8 +696,13 @@ function mainEval() {
       continue;
     }
     let computed;
-    try { computed = evaluateCase({ id: m.case_id, evidence: c.evidence }, {}, receiver, null); }
+    try { computed = evaluateCase({ id: m.case_id, evidence: c.evidence }, {}, receiver, replayStore); }
     catch { computed = { decision: "HOLD", reason: "EVALUATION_ERROR" }; }
+    if (computed.decision === "REVIEW_ONLY") {
+      for (const d of replayStore.pending) { replayStore.digests.add(d); replayStore.pending.delete(d); }
+      try { persistReplayStore(replayStore); }
+      catch { finishRejected("REPLAY_STORE_WRITE_FAILED"); return; }
+    }
     caseRows.push({ case_id: m.case_id, evidence_case_id: m.evidence_case_id, execution_status: "EXECUTED", decision: computed.decision, reason_code: computed.reason, evidence_digest: evDigest });
   }
 
@@ -636,6 +712,7 @@ function mainEval() {
     status: "EVALUATION_REVISION_V1",
     evaluation_revision: EVAL_REVISION,
     baseline_manifest_pin: args.baselinePin,
+    revision_manifest_pin: args.revisionPin,
     inputs,
     input_status: "ACCEPTED",
     input_error: null,

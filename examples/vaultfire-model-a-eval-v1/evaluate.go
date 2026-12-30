@@ -10,7 +10,6 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
-	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +19,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -627,6 +627,37 @@ func issuerPayload(ev map[string]any) (map[string]any, bool) {
 	return out, true
 }
 
+var smallOrderEd25519Keys = map[string]bool{
+	"0000000000000000000000000000000000000000000000000000000000000000": true,
+	"0100000000000000000000000000000000000000000000000000000000000000": true,
+	"26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05": true,
+	"c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a": true,
+	"ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f": true,
+	"c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa": true,
+	"26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85": true,
+	"0000000000000000000000000000000000000000000000000000000000000080": true,
+}
+
+func decodeStrictBase64(s string, expectedLen int) ([]byte, bool) {
+	raw, err := base64.StdEncoding.Strict().DecodeString(s)
+	if err != nil || len(raw) != expectedLen || base64.StdEncoding.EncodeToString(raw) != s {
+		return nil, false
+	}
+	return raw, true
+}
+
+func decodeEd25519RawKeyBase64(s string) ([]byte, bool) {
+	raw, ok := decodeStrictBase64(s, 32)
+	if !ok || smallOrderEd25519Keys[hex.EncodeToString(raw)] {
+		return nil, false
+	}
+	return raw, true
+}
+
+func decodeEd25519SignatureBase64(s string) ([]byte, bool) {
+	return decodeStrictBase64(s, 64)
+}
+
 func verifyIssuerAttestation(ev, receiver map[string]any) string {
 	requireSig, _ := receiver["requireIssuerSignature"].(bool)
 	if !requireSig {
@@ -665,7 +696,8 @@ func verifyIssuerAttestation(ev, receiver map[string]any) string {
 	if getStr(issuer, "status") != "ACTIVE" {
 		return "ISSUER_UNTRUSTED"
 	}
-	if !isNonEmptyStr(issuer["public_key_raw_base64"]) {
+	rawKey, keyOK := decodeEd25519RawKeyBase64(getStr(issuer, "public_key_raw_base64"))
+	if !keyOK {
 		return "ISSUER_TRUST_REGISTRY_INVALID"
 	}
 	payload, ok := issuerPayload(ev)
@@ -683,22 +715,11 @@ func verifyIssuerAttestation(ev, receiver map[string]any) string {
 	if err != nil {
 		return "ISSUER_SIGNATURE_INVALID"
 	}
-	der, err := base64.StdEncoding.DecodeString(getStr(issuer, "public_key_raw_base64"))
-	if err != nil {
+	sig, sigOK := decodeEd25519SignatureBase64(getStr(att, "signature"))
+	if !sigOK {
 		return "ISSUER_SIGNATURE_INVALID"
 	}
-	pubAny, err := x509.ParsePKIXPublicKey(der)
-	if err != nil {
-		return "ISSUER_SIGNATURE_INVALID"
-	}
-	pub, ok := pubAny.(ed25519.PublicKey)
-	if !ok {
-		return "ISSUER_SIGNATURE_INVALID"
-	}
-	sig, err := base64.StdEncoding.DecodeString(getStr(att, "signature"))
-	if err != nil {
-		return "ISSUER_SIGNATURE_INVALID"
-	}
+	pub := ed25519.PublicKey(rawKey)
 	if !ed25519.Verify(pub, []byte(canonicalPayload), sig) {
 		return "ISSUER_SIGNATURE_INVALID"
 	}
@@ -924,7 +945,7 @@ func evaluateCase(cVal any, receiver map[string]any, store *replayStore) decisio
 			}
 		}
 	}
-	if store != nil && store.digests[replayDigest] {
+	if store != nil && (store.digests[replayDigest] || store.pending[replayDigest]) {
 		consumed = true
 	}
 	if consumed {
@@ -1008,16 +1029,19 @@ var evalLimitations = []string{
 }
 
 type evalArgs struct {
-	baselineDir  string
-	baselinePin  string
-	receiverPath string
-	receiverPin  string
-	evidencePath string
-	evidencePin  string
-	mappingPath  string
-	mappingPin   string
-	reportPath   string
-	err          bool
+	baselineDir     string
+	baselinePin     string
+	receiverPath    string
+	receiverPin     string
+	evidencePath    string
+	evidencePin     string
+	mappingPath     string
+	mappingPin      string
+	revisionPin         string
+	revisionManifestPath string
+	replayStorePath     string
+	reportPath          string
+	err             bool
 }
 
 func validPin(s string) bool {
@@ -1037,7 +1061,8 @@ func parseEvalArgs(argv []string) evalArgs {
 	allowed := map[string]bool{
 		"--baseline-dir": true, "--expected-baseline-manifest-sha256": true,
 		"--receiver": true, "--receiver-sha256": true, "--evidence": true, "--evidence-sha256": true,
-		"--case-mapping": true, "--case-mapping-sha256": true, "--report": true,
+		"--case-mapping": true, "--case-mapping-sha256": true, "--expected-revision-manifest-sha256": true,
+		"--revision-manifest": true, "--replay-store": true, "--report": true,
 	}
 	for i := 0; i < len(argv); i++ {
 		flag := argv[i]
@@ -1064,6 +1089,12 @@ func parseEvalArgs(argv []string) evalArgs {
 			a.mappingPath = v
 		case "--case-mapping-sha256":
 			a.mappingPin = v
+		case "--expected-revision-manifest-sha256":
+			a.revisionPin = v
+		case "--revision-manifest":
+			a.revisionManifestPath = v
+		case "--replay-store":
+			a.replayStorePath = v
 		case "--report":
 			a.reportPath = v
 		}
@@ -1171,11 +1202,14 @@ func validateEvalReceiver(rAny any) bool {
 	}
 	for _, iv := range issuers {
 		issuer, ok := asObj(iv)
-		if !ok || !isNonEmptyStr(issuer["issuer_id"]) || !isNonEmptyStr(issuer["kid"]) || getStr(issuer, "alg") != "Ed25519" || !isNonEmptyStr(issuer["public_key_raw_base64"]) {
+		if !ok || !isNonEmptyStr(issuer["issuer_id"]) || !isNonEmptyStr(issuer["kid"]) || getStr(issuer, "alg") != "Ed25519" {
 			return false
 		}
 		st := getStr(issuer, "status")
 		if st != "ACTIVE" && st != "REVOKED" {
+			return false
+		}
+		if _, ok := decodeEd25519RawKeyBase64(getStr(issuer, "public_key_raw_base64")); !ok {
 			return false
 		}
 	}
@@ -1183,10 +1217,67 @@ func validateEvalReceiver(rAny any) bool {
 	return ok
 }
 
+func verifyRevisionManifest(expectedPin, manifestPath string) (bool, string, any) {
+	if manifestPath == "" {
+		_, file, _, ok := runtime.Caller(0)
+		if !ok {
+			return false, "REVISION_MANIFEST_UNREADABLE", nil
+		}
+		manifestPath = filepath.Join(filepath.Dir(file), "manifest.json")
+	}
+	raw, err := os.ReadFile(manifestPath)
+	if err != nil {
+		return false, "REVISION_MANIFEST_UNREADABLE", nil
+	}
+	actual := sha256Hex(raw)
+	if actual != expectedPin {
+		return false, "REVISION_MANIFEST_PIN_MISMATCH", actual
+	}
+	mv, err := strictParse(raw)
+	if err != nil {
+		return false, "REVISION_MANIFEST_INVALID", actual
+	}
+	manifest, ok := asObj(mv)
+	if !ok {
+		return false, "REVISION_MANIFEST_INVALID", actual
+	}
+	filesMap, ok := getObj(manifest, "files")
+	if !ok || len(filesMap) == 0 {
+		return false, "REVISION_MANIFEST_INVALID", actual
+	}
+	dir := filepath.Dir(manifestPath)
+	for name, hv := range filesMap {
+		if !isNonEmptyStr(name) || filepath.IsAbs(name) || strings.Contains(name, "..") || strings.ContainsAny(name, "\\:") {
+			return false, "REVISION_MANIFEST_INVALID", actual
+		}
+		for _, r := range name {
+			if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '_' || r == '-' || r == '/') {
+				return false, "REVISION_MANIFEST_INVALID", actual
+			}
+		}
+		expectedHash, ok := asStr(hv)
+		if !ok || !validPin(expectedHash) {
+			return false, "REVISION_MANIFEST_INVALID", actual
+		}
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			return false, "REVISION_MANIFEST_INTEGRITY_FAILED", actual
+		}
+		if sha256Hex(b) != expectedHash {
+			return false, "REVISION_MANIFEST_INTEGRITY_FAILED", actual
+		}
+	}
+	return true, "OK", actual
+}
+
 func rejectedEvalReport(a evalArgs, inputs map[string]any, code string) map[string]any {
 	pin := "sha256:" + strings.Repeat("0", 64)
 	if validPin(a.baselinePin) {
 		pin = a.baselinePin
+	}
+	revPin := "sha256:" + strings.Repeat("0", 64)
+	if validPin(a.revisionPin) {
+		revPin = a.revisionPin
 	}
 	rows := make([]any, 0, len(evalCaseIds))
 	for _, id := range evalCaseIds {
@@ -1197,7 +1288,7 @@ func rejectedEvalReport(a evalArgs, inputs map[string]any, code string) map[stri
 	}
 	return map[string]any{
 		"schema": evalSchema, "synthetic": true, "status": "EVALUATION_REVISION_V1",
-		"evaluation_revision": evalRevision, "baseline_manifest_pin": pin,
+		"evaluation_revision": evalRevision, "baseline_manifest_pin": pin, "revision_manifest_pin": revPin,
 		"inputs": inputs, "input_status": "REJECTED", "input_error": code,
 		"conformance": map[string]any{"profile": "RFC 8785 (JCS) + unsafe-integer guard", "vectors": []any{}},
 		"cases":       rows, "limitations": evalLimitations,
@@ -1222,7 +1313,7 @@ func writeEvalReport(path string, report map[string]any) {
 func main() {
 	a := parseEvalArgs(os.Args[1:])
 	inputs := map[string]any{
-		"baseline_manifest_sha256": nil, "receiver_sha256": nil,
+		"baseline_manifest_sha256": nil, "revision_manifest_sha256": nil, "receiver_sha256": nil,
 		"evidence_sha256": nil, "case_mapping_sha256": nil,
 	}
 	reject := func(code string) {
@@ -1236,6 +1327,7 @@ func main() {
 	for _, p := range []struct{ pin, code string }{
 		{a.baselinePin, "BASELINE_PIN_REQUIRED"}, {a.receiverPin, "RECEIVER_PIN_REQUIRED"},
 		{a.evidencePin, "EVIDENCE_PIN_REQUIRED"}, {a.mappingPin, "MAPPING_PIN_REQUIRED"},
+		{a.revisionPin, "REVISION_MANIFEST_PIN_REQUIRED"},
 	} {
 		if !validPin(p.pin) {
 			reject(p.code)
@@ -1243,6 +1335,13 @@ func main() {
 	}
 	if a.receiverPath == "" || a.evidencePath == "" || a.mappingPath == "" || a.baselineDir == "" {
 		reject("ARGS_INVALID")
+	}
+
+	// 0. Evaluation revision manifest pin + listed-file integrity.
+	revOK, revReason, revActual := verifyRevisionManifest(a.revisionPin, a.revisionManifestPath)
+	inputs["revision_manifest_sha256"] = revActual
+	if !revOK {
+		reject(revReason)
 	}
 
 	// 1. Baseline package integrity against the supplied pin.
@@ -1459,7 +1558,13 @@ func main() {
 		vectorResults = append(vectorResults, map[string]any{"id": getStr(vec, "id"), "ok": okVec, "digest": digestVal})
 	}
 
-	// 6. Evaluate each mapped case. Expected outcomes are never read.
+	// 6. Evaluate each mapped case. Expected outcomes are never read. A single
+	// shared replay state spans all 34 cases and is committed after each
+	// accepted case before moving to the next case.
+	replayStore, rerr := loadReplayStore(a.replayStorePath)
+	if rerr != nil {
+		reject("REPLAY_STORE_INVALID")
+	}
 	exp, _ := getObj(receiver, "expected")
 	caseRows := make([]any, 0, 34)
 	reviewOnly := 0
@@ -1496,7 +1601,16 @@ func main() {
 			notEval++
 			continue
 		}
-		computed := evaluateCase(map[string]any{"id": caseID, "evidence": evObj}, receiver, nil)
+		computed := evaluateCase(map[string]any{"id": caseID, "evidence": evObj}, receiver, replayStore)
+		if computed.Decision == "REVIEW_ONLY" {
+			for k := range replayStore.pending {
+				replayStore.digests[k] = true
+				delete(replayStore.pending, k)
+			}
+			if err := persistReplayStore(replayStore); err != nil {
+				reject("REPLAY_STORE_WRITE_FAILED")
+			}
+		}
 		caseRows = append(caseRows, map[string]any{
 			"case_id": caseID, "evidence_case_id": evidenceID, "execution_status": "EXECUTED",
 			"decision": computed.Decision, "reason_code": computed.Reason, "evidence_digest": evDigest,
@@ -1510,7 +1624,7 @@ func main() {
 
 	report := map[string]any{
 		"schema": evalSchema, "synthetic": true, "status": "EVALUATION_REVISION_V1",
-		"evaluation_revision": evalRevision, "baseline_manifest_pin": a.baselinePin,
+		"evaluation_revision": evalRevision, "baseline_manifest_pin": a.baselinePin, "revision_manifest_pin": a.revisionPin,
 		"inputs": inputs, "input_status": "ACCEPTED", "input_error": nil,
 		"conformance": map[string]any{"profile": "RFC 8785 (JCS) + unsafe-integer guard", "vectors": vectorResults},
 		"cases":       caseRows, "limitations": evalLimitations,

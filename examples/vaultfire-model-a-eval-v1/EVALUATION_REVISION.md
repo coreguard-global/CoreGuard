@@ -16,15 +16,20 @@ delivery authority. `REVIEW_ONLY` is presentation-for-review only.
   `examples/vaultfire-model-a-eval-v1/` (`coreguard-vf-model-a-eval-v1`), on a
   commit after the frozen baseline. The evaluation revision is pinned by its
   commit and by the external SHA-256 pin of its `manifest.json`; neither pin
-  is read from inside the evidence being evaluated.
+  is read from inside the evidence being evaluated. The evaluator verifies
+  that pin (`--expected-revision-manifest-sha256`) and every listed file
+  digest before any input is evaluated, and records the pin and manifest
+  digest in the report.
 - **Independent trust inputs:**
   1. frozen v0.7 baseline, checked against the baseline manifest pin;
-  2. external receiver-expectations file authored by Vaultfire, checked
+  2. evaluation revision manifest, checked against its out-of-band SHA-256
+     pin (`--expected-revision-manifest-sha256`);
+  3. external receiver-expectations file authored by Vaultfire, checked
      against the receiver fixture SHA-256 Vaultfire communicates separately;
-  3. external evidence package authored/supplied for the evaluation, checked
+  4. external evidence package authored/supplied for the evaluation, checked
      against its own SHA-256 pin and bound to the receiver fixture through
      its digest and each case's `case_binding`;
-  4. pinned `case-mapping-v1.json` (one-to-one mapping of the 34 cases).
+  5. pinned `case-mapping-v1.json` (one-to-one mapping of the 34 cases).
 - **Expected outcomes stay outside.** The evaluator never reads baseline
   `bundle.json`, baseline `receiver-expectations.json`, or any
   expected-outcome table. It reports only actual per-case decision,
@@ -47,6 +52,13 @@ delivery authority. `REVIEW_ONLY` is presentation-for-review only.
 | `build-synthetic-fixture.mjs` | Builds the CoreGuard-side synthetic fixture for regression (derived from frozen baseline data; not Vaultfire's fictional invoice). |
 | `synthetic-fixture/` | CoreGuard regression fixture and its pins, clearly marked synthetic. |
 | `run.mjs` | Offline regression driver for the whole matrix. |
+| `schema-validate.mjs` | Offline JSON Schema (draft 2020-12 subset) validator used to check fixtures, the report example and every generated report against the contract schemas. |
+
+`manifest.json` lists the revision code, contracts and fixtures. Generated
+caches (`__pycache__`, `*.pyc`, `*.pyo`, `*.tmp`) are excluded. The derived
+example outputs `report-example-v1.json` and `comparison-example-v1.json` are
+also excluded to avoid a self-referential manifest pin; they are illustrative
+outputs, not evaluated inputs.
 
 ## Input contract summary
 
@@ -74,6 +86,35 @@ Full field names, types, required fields and JSON Schemas are in
   evaluator turns them into `HOLD` reasons.
 - **Case mapping:** schema `coreguard.vf-model-a.case-mapping/1`, exactly 34
   unique case IDs mapped one-to-one to unique evidence case IDs.
+- **Ed25519 key and signature format (single official format):**
+  `trustedIssuers[].public_key_raw_base64` is strict standard base64 of
+  exactly the 32 raw Ed25519 public-key bytes (`^[A-Za-z0-9+/]{43}=$`).
+  DER/SPKI, PEM, URL-safe base64, whitespace, non-canonical padding and any
+  other length are rejected in JS, Python and Go with the same code
+  (`RECEIVER_INVALID` during receiver validation, or
+  `ISSUER_TRUST_REGISTRY_INVALID` if encountered at attestation time). The
+  eight known small-order Ed25519 public-key encodings are rejected before
+  verification. `issuer_attestation.signature` is strict standard base64 of
+  exactly 64 raw Ed25519 signature bytes (`^[A-Za-z0-9+/]{86}==$`); malformed
+  or wrong-length signatures return `HOLD` / `ISSUER_SIGNATURE_INVALID` in
+  all three implementations.
+- **Replay state:** one in-memory replay state is shared across all 34 cases.
+  An accepted case commits its replay digest before the next case runs; a
+  duplicate replay digest inside the run returns `HOLD` / `REPLAY_CONSUMED`.
+  `--replay-store <path>` persists consumed digests across restarts; an
+  unreadable store fails closed with `REPLAY_STORE_INVALID`, a write failure
+  with `REPLAY_STORE_WRITE_FAILED`. Replay is checked after amount, artifact,
+  authority and binding checks, and before receipt and issuer attestation
+  checks.
+- **Revision manifest:** `--expected-revision-manifest-sha256` is required.
+  Missing/invalid pin: `REVISION_MANIFEST_PIN_REQUIRED`; pin mismatch:
+  `REVISION_MANIFEST_PIN_MISMATCH`; invalid manifest:
+  `REVISION_MANIFEST_INVALID`; listed-file mismatch:
+  `REVISION_MANIFEST_INTEGRITY_FAILED`. `--revision-manifest <path>`
+  overrides the manifest location for copied mirrors. Rejection priority is:
+  arguments, required pins (baseline, receiver, evidence, mapping, revision),
+  revision manifest integrity, baseline, receiver, evidence, mapping,
+  replay store.
 
 ## Evaluation semantics
 
@@ -90,6 +131,10 @@ Full field names, types, required fields and JSON Schemas are in
   evaluated against the wrong expectation.
 - Evaluated case: `execution_status: "EXECUTED"` with actual `decision`
   (`REVIEW_ONLY` or `HOLD`) and `reason_code`.
+- Shared replay: a later case whose replay identity matches an earlier
+  accepted case returns `HOLD` / `REPLAY_CONSUMED` (when it reaches the replay
+  gate). With `--replay-store`, a second run on the same store consumes all
+  previously accepted replay digests.
 - `NOT_EVALUATED` is preserved by the comparison tool and is never counted as
   a pass.
 
@@ -97,7 +142,8 @@ Full field names, types, required fields and JSON Schemas are in
 
 Schema: `report-schema-v1.json`. Example: `report-example-v1.json`
 (synthetic fixture; 2 `REVIEW_ONLY`, 32 `HOLD`, 0 `NOT_EVALUATED`). The report
-contains `baseline_manifest_pin`, actual input SHA-256 values,
+contains `baseline_manifest_pin`, `revision_manifest_pin`, actual input
+SHA-256 values (including `inputs.revision_manifest_sha256`),
 `input_status`, `input_error`, JCS conformance vectors, and 34 case rows with
 `case_id`, `evidence_case_id`, `execution_status`, `decision`, `reason_code`
 and `evidence_digest`. It never contains expected outcomes or `MATCH` values.
@@ -111,9 +157,12 @@ node examples/vaultfire-model-a-eval-v1/run.mjs
 ```
 
 This runs the synthetic external fixture and the regression matrix across
-JavaScript, Python and Go (Go is skipped only when not installed), checks
-byte-identical reports, and preserves mismatches and `NOT_EVALUATED` cases.
-See `REGRESSION.md` for explicit commands and the regression requirements.
+JavaScript, Python and Go, validates every report against
+`report-schema-v1.json`, checks byte-identical reports, and preserves
+mismatches and `NOT_EVALUATED` cases. Go is mandatory in the dedicated CI
+jobs (`REQUIRE_GO=1`); locally, a missing Go toolchain prints `SKIP` unless
+`REQUIRE_GO=1` is set. See `REGRESSION.md` for explicit commands and the
+regression requirements.
 
 ## Honest boundaries
 

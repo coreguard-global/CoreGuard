@@ -20,7 +20,11 @@ The frozen baseline `examples/vaultfire-model-a/` (manifest pin
 is unchanged. The evaluation revision never reads baseline `bundle.json`,
 baseline `receiver-expectations.json`, or any expected-outcome table. Missing
 or invalid receiver input fails closed; unexecuted cases stay `NOT_EVALUATED`;
-mismatches and unevaluated cases are preserved by comparison.
+mismatches and unevaluated cases are preserved by comparison. All three
+evaluators enforce the same strict Ed25519 raw-key/signature format, share one
+replay state across the 34 cases (with optional `--replay-store` persistence),
+verify the explicitly pinned evaluation revision manifest, and are validated
+against the report schema; Go is mandatory in the dedicated CI job.
 
 Status: synthetic/offline, PROPOSED, NOT JOINTLY APPROVED. No partnership,
 investment, approval, payment or publication is claimed or agreed.

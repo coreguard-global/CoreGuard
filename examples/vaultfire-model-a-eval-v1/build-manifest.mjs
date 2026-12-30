@@ -9,12 +9,21 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(HERE, "..", "vaultfire-model-a");
 const sha = (buf) => "sha256:" + createHash("sha256").update(buf).digest("hex");
 
+function isGenerated(rel) {
+  const parts = rel.split("/");
+  if (parts.some((p) => p === "__pycache__" || p === ".pytest_cache" || p === ".mypy_cache" || p === ".DS_Store")) return true;
+  return rel.endsWith(".pyc") || rel.endsWith(".pyo") || rel.endsWith(".tmp");
+}
+
+const DERIVED_EXAMPLES = new Set(["manifest.json", "report-example-v1.json", "comparison-example-v1.json"]);
+
 function walk(dir, prefix = "") {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (isGenerated(rel)) continue;
     if (entry.isDirectory()) out.push(...walk(path.join(dir, entry.name), rel));
-    else if (entry.isFile() && rel !== "manifest.json") out.push(rel);
+    else if (entry.isFile() && !DERIVED_EXAMPLES.has(rel)) out.push(rel);
   }
   return out;
 }
@@ -26,7 +35,7 @@ const manifest = {
   revision: "coreguard-vf-model-a-eval-v1",
   baseline: "examples/vaultfire-model-a (frozen Model A v0.7, untouched)",
   baseline_manifest_pin: sha(fs.readFileSync(path.join(BASELINE, "manifest.json"))),
-  note: "Pins the separate evaluation revision files. The manifest pin is supplied out of band from the pinned commit; it is never read from inside the evidence being evaluated.",
+  note: "Pins the separate evaluation revision code, contracts and fixtures. Derived example outputs (report-example-v1.json, comparison-example-v1.json) and manifest.json itself are not listed to avoid a self-referential pin. Generated caches (__pycache__, *.pyc) are excluded. The manifest pin is supplied out of band from the pinned commit.",
   files,
 };
 const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n", "utf8");

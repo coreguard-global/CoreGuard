@@ -10,7 +10,15 @@
     "file_hash": "sha256:<64 lowercase hex> = SHA-256 over the exact raw file bytes, as supplied",
     "canonical_json": "RFC 8785 (JCS) with the unsafe-integer guard of the frozen Model A profile; integers outside +/-9007199254740991 are rejected; -0 normalizes to 0; object keys sort by UTF-16 code units",
     "object_hash": "sha256: + SHA-256 of the UTF-8 bytes of the canonical JSON of the object",
-    "pins": "All four pins are supplied out of band by the reviewer: baseline manifest, receiver fixture, evidence package, case mapping. A pin computed from the same file by the evaluated implementation is not independent."
+    "pins": "All five pins are supplied out of band by the reviewer: baseline manifest, evaluation revision manifest (--expected-revision-manifest-sha256), receiver fixture, evidence package, case mapping. A pin computed from the same file by the evaluated implementation is not independent.",
+    "key_and_signature_encoding": {
+      "ed25519_public_key": "trustedIssuers[].public_key_raw_base64 is strict standard base64 (RFC 4648 with padding) of exactly the 32 raw Ed25519 public-key bytes: ^[A-Za-z0-9+/]{43}=$. DER/SPKI, PEM, URL-safe base64, whitespace, non-canonical padding and any other length are rejected with ISSUER_TRUST_REGISTRY_INVALID (receiver validation: RECEIVER_INVALID).",
+      "ed25519_signature": "issuer_attestation.signature is strict standard base64 of exactly 64 raw Ed25519 signature bytes: ^[A-Za-z0-9+/]{86}==$. Any malformed encoding, trailing data, non-canonical padding or wrong length is rejected with ISSUER_SIGNATURE_INVALID.",
+      "small_order_points": "The eight known small-order Ed25519 public-key encodings (identity and torsion points) are rejected in all three evaluators before signature verification, with the same error codes as malformed keys.",
+      "parity": "JavaScript, Python and Go use the same strict decoder, the same length checks, the same small-order blacklist and the same error codes. On identical inputs their report files are byte-identical."
+    },
+    "replay_store": "Optional --replay-store <path> persists accepted replay digests. All 34 cases share one in-memory replay state; an accepted case commits its replay digest and persists it before the next case runs. A duplicate replay digest within the run or after restart returns HOLD / REPLAY_CONSUMED. A present-but-unreadable store fails closed with REPLAY_STORE_INVALID; a write failure fails closed with REPLAY_STORE_WRITE_FAILED.",
+    "revision_manifest": "--expected-revision-manifest-sha256 pins the SHA-256 of this evaluation revision's manifest.json. Before any baseline or external input is evaluated, the evaluator verifies the manifest pin (REVISION_MANIFEST_PIN_MISMATCH or REVISION_MANIFEST_PIN_REQUIRED), parses it strictly (REVISION_MANIFEST_INVALID) and verifies every listed file digest (REVISION_MANIFEST_INTEGRITY_FAILED). --revision-manifest <path> overrides the manifest location for copied mirrors."
   },
   "required_artifacts": [
     "receiver_expectations",
@@ -154,7 +162,7 @@
                 "issuer_id": { "type": "string", "minLength": 1 },
                 "kid": { "type": "string", "minLength": 1 },
                 "alg": { "const": "Ed25519" },
-                "public_key_raw_base64": { "type": "string", "minLength": 1 },
+                "public_key_raw_base64": { "type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$", "description": "Strict standard base64 of exactly 32 raw Ed25519 public-key bytes. DER/SPKI is not accepted." },
                 "status": { "enum": ["ACTIVE", "REVOKED"] }
               }
             }
@@ -176,6 +184,8 @@
           "schema": { "const": "coreguard.vf-model-a.external-evidence/1" },
           "baseline_manifest_pin": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Must equal the supplied frozen v0.7 manifest pin." },
           "receiver_fixture_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "Must equal the supplied external receiver fixture pin." },
+          "synthetic": { "type": "boolean", "description": "Optional fixture metadata; true only for CoreGuard's synthetic regression fixture." },
+          "note": { "type": "string", "description": "Optional fixture metadata." },
           "cases": {
             "type": "array",
             "items": {
@@ -198,7 +208,7 @@
                     "currency_code": { "type": "string" },
                     "currency_exponent": { "type": "integer" },
                     "beneficiary_id": { "type": "string" },
-                    "artifact": { "type": "object" },
+                    "artifact": { "type": ["object", "null"] },
                     "artifact_digest": { "type": "string" },
                     "digest_algorithm": { "type": "string" },
                     "preparer_id": { "type": "string" },
@@ -206,14 +216,23 @@
                     "handoff_mandate_id": { "type": "string" },
                     "handoff_id": { "type": "string" },
                     "review_recipient_id": { "type": "string" },
-                    "preparation_authority": { "type": "object" },
-                    "handoff_authority": { "type": "object" },
+                    "preparation_authority": { "type": ["object", "null"] },
+                    "handoff_authority": { "type": ["object", "null"] },
                     "issued_at": { "type": "integer" },
                     "not_before": { "type": "integer" },
                     "expires_at": { "type": "integer" },
-                    "issuer_attestation": { "type": "object" },
-                    "receipt": { "type": "object" },
-                    "claimed_financial_authority": { "type": "boolean" }
+                    "issuer_attestation": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "issuer_id": { "type": "string", "minLength": 1 },
+                        "kid": { "type": "string", "minLength": 1 },
+                        "alg": { "const": "Ed25519" },
+                        "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$", "description": "Strict standard base64 of exactly 64 raw Ed25519 signature bytes." },
+                        "payload_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+                      }
+                    },
+                    "receipt": { "type": ["object", "null"] },
+                    "claimed_financial_authority": { "type": ["boolean", "string", "null"], "description": "Negative case A09 carries a non-empty string declaring payment/escrow authority; any truthy value fails closed with NO_FINANCIAL_AUTHORITY." }
                   }
                 },
                 "case_binding": {
@@ -275,6 +294,8 @@
         "properties": {
           "schema": { "const": "coreguard.vf-model-a.expected-outcomes/1" },
           "receiver_fixture_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "synthetic": { "type": "boolean", "description": "Optional; true only for CoreGuard's regression comparison table." },
+          "note": { "type": "string", "description": "Optional metadata." },
           "cases": {
             "type": "array",
             "minItems": 34,
@@ -300,6 +321,8 @@
     "Evidence case_id values must be unique and must exist in the pinned case mapping; extra unmapped cases fail closed with INPUT_REJECTED. Missing mapped cases stay NOT_EVALUATED with reason_code MISSING_EVIDENCE.",
     "Any 'expected' key in the evidence package or any evidence object fails closed with INPUT_REJECTED / EXPECTED_OUTCOME_IN_INPUT.",
     "The evaluator never reads baseline bundle.json or baseline receiver-expectations.json for evaluation; only the pinned external receiver and evidence files are evaluated.",
-    "A computed HOLD or REVIEW_ONLY is an actual result. NOT_EVALUATED is not a result and is never treated as a pass."
+    "A computed HOLD or REVIEW_ONLY is an actual result. NOT_EVALUATED is not a result and is never treated as a pass.",
+    "Replay state is shared across all 34 cases and committed after each accepted case before the next case is evaluated; --replay-store persists consumed replay digests across restarts.",
+    "The evaluation revision manifest is verified against an explicit out-of-band pin before any input is evaluated; its digest and pin are recorded in the report."
   ]
 }

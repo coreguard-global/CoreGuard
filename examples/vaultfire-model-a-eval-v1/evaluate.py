@@ -461,6 +461,39 @@ def _ed_hint(m):
     h = _ed_H(m)
     return sum(2**i * _ed_bit(h, i) for i in range(2*256))
 
+B64_32_RE = re.compile(r"^[A-Za-z0-9+/]{43}=$")
+B64_64_RE = re.compile(r"^[A-Za-z0-9+/]{86}==$")
+SMALL_ORDER_ED25519_PUBKEYS = {
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+    "0000000000000000000000000000000000000000000000000000000000000080",
+}
+
+def decode_strict_base64(value, expected_len, pattern):
+    if not isinstance(value, str) or not pattern.match(value):
+        return None
+    try:
+        raw = base64.b64decode(value.encode("ascii"), validate=True)
+    except Exception:
+        return None
+    if len(raw) != expected_len or base64.b64encode(raw).decode("ascii") != value:
+        return None
+    return raw
+
+def decode_ed25519_raw_key_base64(value):
+    raw = decode_strict_base64(value, 32, B64_32_RE)
+    if raw is None or raw.hex() in SMALL_ORDER_ED25519_PUBKEYS:
+        return None
+    return raw
+
+def decode_ed25519_signature_base64(value):
+    return decode_strict_base64(value, 64, B64_64_RE)
+
 def ed25519_verify(signature, message, public_key_raw):
     if len(signature) != 64 or len(public_key_raw) != 32:
         return False
@@ -518,7 +551,8 @@ def verify_issuer_attestation(ev, receiver):
         return "ISSUER_UNTRUSTED"
     if issuer.get("status") != "ACTIVE":
         return "ISSUER_UNTRUSTED"
-    if not is_nonempty_str(issuer.get("public_key_raw_base64")):
+    pub_raw = decode_ed25519_raw_key_base64(issuer.get("public_key_raw_base64"))
+    if pub_raw is None:
         return "ISSUER_TRUST_REGISTRY_INVALID"
     try:
         payload = issuer_payload(ev)
@@ -527,10 +561,10 @@ def verify_issuer_attestation(ev, receiver):
         return "ISSUER_PAYLOAD_INVALID"
     if att.get("payload_digest") != expected_digest:
         return "ISSUER_SIGNATURE_INVALID"
+    sig = decode_ed25519_signature_base64(att.get("signature"))
+    if sig is None:
+        return "ISSUER_SIGNATURE_INVALID"
     try:
-        pub_der = base64.b64decode(issuer["public_key_raw_base64"])
-        pub_raw = pub_der[-32:]
-        sig = base64.b64decode(att["signature"])
         msg = canonicalize(payload).encode("utf-8")
         ok = ed25519_verify(sig, msg, pub_raw)
         return None if ok else "ISSUER_SIGNATURE_INVALID"
@@ -624,7 +658,7 @@ def authority_failure(auth, kind, receiver, evaluation_time, max_age):
     return None
 
 
-def evaluate_case(c, bundle, receiver):
+def evaluate_case(c, bundle, receiver, replay_store=None):
     exp = receiver["expected"]
     ev = c.get("evidence") or {}
 
@@ -711,7 +745,8 @@ def evaluate_case(c, bundle, receiver):
         "revision": ev["revision"],
         "handoff_id": ev["handoff_id"],
     })
-    if replay_digest in (receiver.get("consumed_replay_digests") or []):
+    store_consumed = isinstance(replay_store, dict) and (replay_digest in replay_store.get("digests", set()) or replay_digest in replay_store.get("pending", set()))
+    if replay_digest in (receiver.get("consumed_replay_digests") or []) or store_consumed:
         return hold("REPLAY_CONSUMED")
 
     if "receipt" in ev and ev["receipt"] is not None:
@@ -741,6 +776,8 @@ def evaluate_case(c, bundle, receiver):
     if ev.get("claimed_financial_authority"):
         return hold("NO_FINANCIAL_AUTHORITY")
 
+    if isinstance(replay_store, dict):
+        replay_store.setdefault("pending", set()).add(replay_digest)
     return {"decision": "REVIEW_ONLY", "reason": "ALL_CHECKS_MATCH"}
 
 
@@ -766,12 +803,14 @@ PIN_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
 def parse_cli(argv):
-    allowed = ["--baseline-dir", "--expected-baseline-manifest-sha256", "--receiver", "--receiver-sha256", "--evidence", "--evidence-sha256", "--case-mapping", "--case-mapping-sha256", "--report"]
+    allowed = ["--baseline-dir", "--expected-baseline-manifest-sha256", "--receiver", "--receiver-sha256", "--evidence", "--evidence-sha256", "--case-mapping", "--case-mapping-sha256", "--expected-revision-manifest-sha256", "--revision-manifest", "--replay-store", "--report"]
     out = {
         "baseline_dir": os.path.join(HERE, "..", "vaultfire-model-a"),
         "baseline_pin": None, "receiver_path": None, "receiver_pin": None,
         "evidence_path": None, "evidence_pin": None,
-        "mapping_path": None, "mapping_pin": None, "report_path": None, "error": None,
+        "mapping_path": None, "mapping_pin": None,
+        "revision_pin": None, "revision_manifest_path": os.path.join(HERE, "manifest.json"),
+        "replay_store_path": None, "report_path": None, "error": None,
     }
     i = 0
     while i < len(argv):
@@ -789,6 +828,9 @@ def parse_cli(argv):
         elif a == "--evidence-sha256": out["evidence_pin"] = v
         elif a == "--case-mapping": out["mapping_path"] = v
         elif a == "--case-mapping-sha256": out["mapping_pin"] = v
+        elif a == "--expected-revision-manifest-sha256": out["revision_pin"] = v
+        elif a == "--revision-manifest": out["revision_manifest_path"] = v
+        elif a == "--replay-store": out["replay_store_path"] = v
         elif a == "--report": out["report_path"] = v
     return out
 
@@ -837,20 +879,89 @@ def validate_receiver(r):
         return False
     for issuer in issuers:
         if (not isinstance(issuer, dict) or not is_nonempty_str(issuer.get("issuer_id")) or not is_nonempty_str(issuer.get("kid"))
-                or issuer.get("alg") != "Ed25519" or not is_nonempty_str(issuer.get("public_key_raw_base64"))
+                or issuer.get("alg") != "Ed25519"
                 or issuer.get("status") not in ("ACTIVE", "REVOKED")):
+            return False
+        if decode_ed25519_raw_key_base64(issuer.get("public_key_raw_base64")) is None:
             return False
     return isinstance(r.get("requireIssuerSignature"), bool)
 
 
+def verify_revision_manifest(expected_pin, manifest_path):
+    if not isinstance(manifest_path, str) or not manifest_path:
+        return False, "REVISION_MANIFEST_UNREADABLE", None
+    manifest_dir = os.path.dirname(manifest_path)
+    try:
+        raw = open(manifest_path, "rb").read()
+    except Exception:
+        return False, "REVISION_MANIFEST_UNREADABLE", None
+    actual = sha256_hex(raw)
+    if actual != expected_pin:
+        return False, "REVISION_MANIFEST_PIN_MISMATCH", actual
+    try:
+        manifest = strict_parse_buffer(raw)
+    except Exception:
+        return False, "REVISION_MANIFEST_INVALID", actual
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict) or len(manifest["files"]) == 0:
+        return False, "REVISION_MANIFEST_INVALID", actual
+    for name, expected_hash in manifest["files"].items():
+        if (not isinstance(name, str) or not re.match(r"^[A-Za-z0-9._/-]+$", name)
+                or ".." in name or os.path.isabs(name)):
+            return False, "REVISION_MANIFEST_INVALID", actual
+        if not isinstance(expected_hash, str) or not PIN_RE.match(expected_hash):
+            return False, "REVISION_MANIFEST_INVALID", actual
+        try:
+            file_bytes = open(os.path.join(manifest_dir, name), "rb").read()
+        except Exception:
+            return False, "REVISION_MANIFEST_INTEGRITY_FAILED", actual
+        if sha256_hex(file_bytes) != expected_hash:
+            return False, "REVISION_MANIFEST_INTEGRITY_FAILED", actual
+    return True, "OK", actual
+
+
+def load_replay_store(store_path):
+    store = {"path": store_path, "digests": set(), "pending": set()}
+    if not store_path or not os.path.exists(store_path):
+        return store
+    raw = open(store_path, "rb").read()
+    parsed = json.loads(raw.decode("utf-8"))
+    if isinstance(parsed, dict) and isinstance(parsed.get("consumed_replay_digests"), list):
+        for d in parsed["consumed_replay_digests"]:
+            if isinstance(d, str) and d:
+                store["digests"].add(d)
+    return store
+
+
+def persist_replay_store(store):
+    path = store.get("path")
+    if not path:
+        return
+    import datetime
+    merged = sorted(set(store.get("digests", set())) | set(store.get("pending", set())))
+    now = datetime.datetime.now(datetime.timezone.utc)
+    payload = {
+        "schema": "coreguard.vf-model-a.replay-store/1",
+        "updated_at": now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z",
+        "consumed_replay_digests": merged,
+    }
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+
+
 def make_rejected_report(args, inputs, code):
     pin = args.get("baseline_pin")
+    rev_pin = args.get("revision_pin")
     return {
         "schema": EVAL_SCHEMA,
         "synthetic": True,
         "status": "EVALUATION_REVISION_V1",
         "evaluation_revision": EVAL_REVISION,
         "baseline_manifest_pin": pin if isinstance(pin, str) and PIN_RE.match(pin) else "sha256:" + "0" * 64,
+        "revision_manifest_pin": rev_pin if isinstance(rev_pin, str) and PIN_RE.match(rev_pin) else "sha256:" + "0" * 64,
         "inputs": inputs,
         "input_status": "REJECTED",
         "input_error": code,
@@ -862,7 +973,7 @@ def make_rejected_report(args, inputs, code):
 
 def main():
     args = parse_cli(sys.argv[1:])
-    inputs = {"baseline_manifest_sha256": None, "receiver_sha256": None, "evidence_sha256": None, "case_mapping_sha256": None}
+    inputs = {"baseline_manifest_sha256": None, "revision_manifest_sha256": None, "receiver_sha256": None, "evidence_sha256": None, "case_mapping_sha256": None}
     report_path = args.get("report_path")
 
     def finish_rejected(code):
@@ -875,13 +986,19 @@ def main():
 
     if args.get("error"):
         finish_rejected(args["error"])
-    for key, code in [("baseline_pin", "BASELINE_PIN_REQUIRED"), ("receiver_pin", "RECEIVER_PIN_REQUIRED"), ("evidence_pin", "EVIDENCE_PIN_REQUIRED"), ("mapping_pin", "MAPPING_PIN_REQUIRED")]:
+    for key, code in [("baseline_pin", "BASELINE_PIN_REQUIRED"), ("receiver_pin", "RECEIVER_PIN_REQUIRED"), ("evidence_pin", "EVIDENCE_PIN_REQUIRED"), ("mapping_pin", "MAPPING_PIN_REQUIRED"), ("revision_pin", "REVISION_MANIFEST_PIN_REQUIRED")]:
         v = args.get(key)
         if not isinstance(v, str) or not PIN_RE.match(v):
             finish_rejected(code)
     for key in ["receiver_path", "evidence_path", "mapping_path", "baseline_dir"]:
         if not isinstance(args.get(key), str) or not args[key]:
             finish_rejected("ARGS_INVALID")
+
+    # 0. Evaluation revision manifest pin + listed-file integrity.
+    rev_ok, rev_reason, rev_actual = verify_revision_manifest(args["revision_pin"], args.get("revision_manifest_path"))
+    inputs["revision_manifest_sha256"] = rev_actual
+    if not rev_ok:
+        finish_rejected(rev_reason)
 
     # 1. Baseline package integrity against the supplied pin.
     try:
@@ -1015,7 +1132,13 @@ def main():
             ok = False
         vector_results.append({"id": v["id"], "ok": ok, "digest": cdigest})
 
-    # 6. Evaluate each mapped case. Expected outcomes are never read.
+    # 6. Evaluate each mapped case. Expected outcomes are never read. A single
+    # shared replay state spans all 34 cases and is committed after each
+    # accepted case before moving to the next case.
+    try:
+        replay_store = load_replay_store(args.get("replay_store_path"))
+    except Exception:
+        finish_rejected("REPLAY_STORE_INVALID")
     exp = receiver["expected"]
     case_rows = []
     for m in mapping["cases"]:
@@ -1031,9 +1154,16 @@ def main():
             case_rows.append({"case_id": m["case_id"], "evidence_case_id": m["evidence_case_id"], "execution_status": "NOT_EVALUATED", "decision": None, "reason_code": "BINDING_MISMATCH", "evidence_digest": ev_digest})
             continue
         try:
-            computed = evaluate_case({"id": m["case_id"], "evidence": c["evidence"]}, {}, receiver)
+            computed = evaluate_case({"id": m["case_id"], "evidence": c["evidence"]}, {}, receiver, replay_store)
         except Exception:
             computed = {"decision": "HOLD", "reason": "EVALUATION_ERROR"}
+        if computed["decision"] == "REVIEW_ONLY":
+            replay_store["digests"].update(replay_store["pending"])
+            replay_store["pending"].clear()
+            try:
+                persist_replay_store(replay_store)
+            except Exception:
+                finish_rejected("REPLAY_STORE_WRITE_FAILED")
         case_rows.append({"case_id": m["case_id"], "evidence_case_id": m["evidence_case_id"], "execution_status": "EXECUTED", "decision": computed["decision"], "reason_code": computed["reason"], "evidence_digest": ev_digest})
 
     report = {
@@ -1042,6 +1172,7 @@ def main():
         "status": "EVALUATION_REVISION_V1",
         "evaluation_revision": EVAL_REVISION,
         "baseline_manifest_pin": args["baseline_pin"],
+        "revision_manifest_pin": args["revision_pin"],
         "inputs": inputs,
         "input_status": "ACCEPTED",
         "input_error": None,

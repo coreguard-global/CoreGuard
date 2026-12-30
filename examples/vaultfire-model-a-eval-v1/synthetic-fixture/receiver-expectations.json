@@ -54,7 +54,7 @@
       "issuer_id": "issuer-synthetic-1",
       "kid": "k1",
       "alg": "Ed25519",
-      "public_key_raw_base64": "MCowBQYDK2VwAyEAEv+hcIxF4kGyeeVaYZw+9hi5av/FtqNJK15N1blxc7Y=",
+      "public_key_raw_base64": "Ev+hcIxF4kGyeeVaYZw+9hi5av/FtqNJK15N1blxc7Y=",
       "status": "ACTIVE"
     }
   ],

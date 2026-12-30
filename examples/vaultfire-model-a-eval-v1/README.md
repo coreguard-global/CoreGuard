@@ -20,10 +20,19 @@ Start here:
   and synthetic example.
 - `REGRESSION.md` — reproducible commands and required regressions.
 
+The evaluator CLI also takes `--expected-revision-manifest-sha256 <pin>`
+(required; verifies the pinned evaluation manifest) and optional
+`--replay-store <path>` (persists accepted replay digests across runs).
+Ed25519 issuer keys use one strict format in all three implementations: base64
+of exactly 32 raw public-key bytes. Invalid keys, small-order points and
+malformed signatures are rejected with the same codes in JS, Python and Go.
+
 Run the offline regression:
 
-```bash
-node examples/vaultfire-model-a-eval-v1/run.mjs
+```text
+REQUIRE_GO=1 GO=go node examples/vaultfire-model-a-eval-v1/run.mjs
 ```
 
-Expected final line: `EVAL-V1-REGRESSION: OK (0 failure(s))`.
+Expected final line: `EVAL-V1-REGRESSION: OK (0 failure(s))`. Omit
+`REQUIRE_GO=1` only for a local run without Go; the dedicated CI jobs require
+Go and fail instead of skipping it.

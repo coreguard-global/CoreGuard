@@ -12,7 +12,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
 const DIR = path.join(ROOT, "examples", "vaultfire-model-a");
 const PY = process.platform === "win32" ? "python" : "python3";
-const HAS_GO = spawnSync("go", ["version"], { encoding: "utf8" }).status === 0;
+const GO_BIN = process.env.GO || "go";
+const HAS_GO = spawnSync(GO_BIN, ["version"], { encoding: "utf8" }).status === 0;
 
 function manifestPin(dir) {
   const raw = fs.readFileSync(path.join(dir, "manifest.json"));
@@ -25,7 +26,7 @@ function runPy(dir, args = []) {
   return spawnSync(PY, [path.join(dir, "verify.py"), ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
 }
 function runGo(dir, args = []) {
-  return spawnSync("go", ["run", path.join(dir, "verify.go"), "--dir", dir, ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
+  return spawnSync(GO_BIN, ["run", path.join(dir, "verify.go"), "--dir", dir, ...args], { cwd: dir, encoding: "utf8", timeout: 120000 });
 }
 function copyPackage() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cg-modela-"));
@@ -167,7 +168,7 @@ test("Model A (synthetic): Go report is byte-identical to JS/Python report", { s
 });
 
 test("Model A (synthetic): focused Go tests pass (pins, strict parser, tampered expectations, replay store)", { skip: !HAS_GO }, () => {
-  const r = spawnSync("go", ["test", "./internal/modelatest"], { cwd: path.join(ROOT, "packages", "verifier-go"), encoding: "utf8", timeout: 120000 });
+  const r = spawnSync(GO_BIN, ["test", "./internal/modelatest"], { cwd: path.join(ROOT, "packages", "verifier-go"), encoding: "utf8", timeout: 120000 });
   assert.equal(r.status, 0, (r.stderr || "") + "\n" + (r.stdout || ""));
   assert.match(r.stdout || "", /ok\s+github\.com\/coreguard-global\/coreguard\/packages\/verifier-go\/internal\/modelatest/);
 });
@@ -553,14 +554,25 @@ test("Model A evaluation revision v1 (synthetic): external-input contract files 
   assert.equal(reportExample.input_status, "ACCEPTED");
   assert.equal(reportExample.cases.length, 34);
   assert.equal(reportExample.cases.some((c) => "expected" in c), false);
+  assert.match(reportExample.revision_manifest_pin, /^sha256:[0-9a-f]{64}$/);
+  assert.match(reportExample.inputs.revision_manifest_sha256, /^sha256:[0-9a-f]{64}$/);
+  const manifest = JSON.parse(fs.readFileSync(path.join(evalDir, "manifest.json"), "utf8"));
+  assert.equal(Object.keys(manifest.files).some((f) => f.includes("__pycache__") || f.endsWith(".pyc")), false);
+  assert.ok(fs.existsSync(path.join(evalDir, "schema-validate.mjs")));
   const run = spawnSync(process.execPath, [path.join(evalDir, "run.mjs")], {
-    cwd: ROOT, encoding: "utf8", timeout: 180000, env: { ...process.env },
+    cwd: ROOT, encoding: "utf8", timeout: 180000, env: { ...process.env, REQUIRE_GO: HAS_GO ? "1" : "0" },
   });
   assert.equal(run.status, 0, run.stdout + "\n" + run.stderr);
   assert.match(run.stdout, /EVAL-V1-REGRESSION: OK \(0 failure\(s\)\)/);
   assert.match(run.stdout, /OK   valid synthetic external fixture: javascript\+python/);
   assert.match(run.stdout, /OK   missing receiver file fails closed \(no fallback\)/);
   assert.match(run.stdout, /OK   missing evidence case stays NOT_EVALUATED/);
+  assert.match(run.stdout, /OK   evaluation revision manifest pin mismatch fails closed/);
+  assert.match(run.stdout, /OK   invalid Ed25519 issuer key rejected \(der-spki-44-bytes\)/);
+  assert.match(run.stdout, /OK   invalid Ed25519 signature rejected \(all-zero-64-bytes\)/);
+  assert.match(run.stdout, /OK   duplicate replay identity within one run is held REPLAY_CONSUMED/);
+  assert.match(run.stdout, /OK   replay store restart:/);
+  assert.match(run.stdout, /OK   schema validation:/);
   if (HAS_GO) assert.match(run.stdout, /valid synthetic external fixture: javascript\+python\+go parity/);
   else assert.match(run.stdout, /SKIP go evaluator in this environment/);
 });

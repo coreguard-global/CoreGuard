@@ -16,10 +16,20 @@ Expected final line:
 `EVAL-V1-REGRESSION: OK (0 failure(s))`.
 
 `run.mjs` builds the evaluator binaries it can use, runs every scenario on
-JavaScript, Python and (when `go` is installed) Go, and checks that the three
-reports are byte-identical. When Go is not installed it prints an explicit
-`SKIP go evaluator` line; the CI jobs with Go installed run the parity path.
-For a local Go toolchain at a custom path, set `GO=/path/to/go`.
+JavaScript, Python and Go, validates every generated report and the example
+report against `report-schema-v1.json`, and checks that the reports are
+byte-identical. Go is mandatory in the dedicated CI jobs (`REQUIRE_GO=1`):
+a missing Go toolchain then fails the run instead of printing `SKIP`. Locally,
+Go is skipped only when `REQUIRE_GO` is not set and `go` is absent. For a
+local Go toolchain at a custom path, set `GO=/path/to/go`.
+
+```text
+REQUIRE_GO=1 GO=/path/to/go node examples/vaultfire-model-a-eval-v1/run.mjs
+```
+
+The evaluation revision manifest pin is the SHA-256 of
+`examples/vaultfire-model-a-eval-v1/manifest.json` (compute it from the pinned
+commit, for example `sha256sum examples/vaultfire-model-a-eval-v1/manifest.json`).
 
 ## Run one evaluator explicitly
 
@@ -37,8 +47,18 @@ node examples/vaultfire-model-a-eval-v1/evaluate.mjs \
   --evidence-sha256 <evidence package pin> \
   --case-mapping examples/vaultfire-model-a-eval-v1/case-mapping-v1.json \
   --case-mapping-sha256 <case mapping pin> \
+  --expected-revision-manifest-sha256 <evaluation manifest pin> \
+  [--revision-manifest <optional manifest path>] \
+  [--replay-store <optional replay store path>] \
   --report <output report path>
 ```
+
+`--expected-revision-manifest-sha256` is required. The evaluator verifies the
+manifest pin, parses the manifest strictly and verifies every listed file
+digest before evaluating any input. `--replay-store` is optional; when given,
+accepted replay digests are persisted after each accepted case and read at
+startup, so a second run on the same store returns `HOLD` /
+`REPLAY_CONSUMED` for previously accepted replay identities.
 
 Python and Go take the same flags:
 
@@ -84,6 +104,14 @@ table bound to a different receiver fixture digest.
 | Mapping with a case omitted | 34-case mapping must be complete and one-to-one | exit 2, `MAPPING_INVALID` |
 | Unmapped evidence case | Extra evidence case fails closed | exit 2, `EVIDENCE_UNMAPPED_CASE` |
 | Compare tools | Preserve `MISMATCH` and `NOT_EVALUATED`; JS and Python output identical; reject expected table bound to another receiver digest | exit 1 / 1 / 2 as applicable |
+| Revision manifest pin mismatch | Pin must match the revision manifest | exit 2, `REVISION_MANIFEST_PIN_MISMATCH` |
+| Missing revision manifest pin | Revision pin is required | exit 2, `REVISION_MANIFEST_PIN_REQUIRED` |
+| Tampered revision manifest | Listed file digest must match the manifest | exit 2, `REVISION_MANIFEST_INTEGRITY_FAILED` |
+| Invalid Ed25519 issuer keys | Reject DER/SPKI 44-byte, non-canonical or URL-safe base64, 31/33-byte keys and small-order points consistently | exit 2, `RECEIVER_INVALID` |
+| Invalid Ed25519 signatures | Reject bad base64, wrong length (63/65 bytes), all-zero signature, non-canonical padding and a valid key that does not match the signature | `HOLD` / `ISSUER_SIGNATURE_INVALID` |
+| Duplicate replay inside one run | Shared replay state across all 34 cases; accepted case commits before the next case | first case `REVIEW_ONLY`, later duplicate `HOLD` / `REPLAY_CONSUMED` |
+| Replay store restart | `--replay-store` persists accepted digests; second run on same store | 34 `HOLD`, accepted cases `REPLAY_CONSUMED`, parity |
+| Schema validation | Validate synthetic fixtures, expected table, case mapping and example report against the external/report JSON Schemas; reject DER key and malformed report constraints | pass / rejected as expected |
 | Cross-language parity | JS, Python and Go produce byte-identical reports for every scenario | byte equality |
 
 ## What is not covered here
