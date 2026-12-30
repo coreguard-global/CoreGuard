@@ -15,6 +15,15 @@ import { join } from "node:path";
 
 export const PROFILE_ID = "aer1-approval-binding/profile-1";
 
+// Thrown when the decision bridge refuses to build an AER-1 offer.
+export class DecisionBridgeError extends Error {
+  constructor(code, message) {
+    super(message || code);
+    this.name = "DecisionBridgeError";
+    this.code = code;
+  }
+}
+
 export function canonicalJson(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
@@ -266,6 +275,15 @@ export function listVectorDirs(vectorsRoot) {
  * execution result is synthetic and labelled as such.
  */
 export function buildDecisionBoundChain({ decisionBytes, decision, result, createdAt = "2026-12-29T19:00:00Z", to = "agent:bravo", jobId = "job-coreguard-decision-1" }) {
+  if (!isObject(decision) || typeof decision.id !== "string" || decision.id.length === 0) {
+    throw new DecisionBridgeError("INVALID_DECISION", "INVALID_DECISION: bridge needs a CoreGuard decision record with an id (synthetic fixture only)");
+  }
+  if (decision.verdict !== "allow") {
+    throw new DecisionBridgeError("DECISION_NOT_ALLOW", `DECISION_NOT_ALLOW: bridge refuses to build an AER-1 offer from a decision with verdict ${JSON.stringify(decision.verdict)}; only allow permits an offer (synthetic fixture policy)`);
+  }
+  if (!isObject(decision.tool_call) || typeof decision.tool_call.name !== "string" || decision.tool_call.name.length === 0 || !isObject(decision.tool_call.arguments)) {
+    throw new DecisionBridgeError("INVALID_DECISION", "INVALID_DECISION: bridge needs a tool_call with name and arguments (synthetic fixture only)");
+  }
   const decisionHash = digest(decisionBytes);
   const base = Date.parse(createdAt);
   const ts = (minutes) => new Date(base + minutes * 60_000).toISOString().replace(".000Z", "Z");
@@ -344,7 +362,7 @@ export function verifyDecisionBinding({ decisionBytes, decision, offer }) {
   });
   checks.push({
     name: "decision allows the offered tool call",
-    ok: decision.verdict === "allow" && canonicalJson(decision.tool_call) === canonicalJson(offerP.inputs?.tool_call),
+    ok: decision?.verdict === "allow" && canonicalJson(decision?.tool_call) === canonicalJson(offerP.inputs?.tool_call),
     detail: `decision verdict ${decision.verdict}, decision tool_call ${canonicalJson(decision.tool_call)}, offer tool_call ${canonicalJson(offerP.inputs?.tool_call)}`,
   });
   return { ok: checks.every((c) => c.ok), checks };

@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  DecisionBridgeError,
   buildDecisionBoundChain,
   expectedClass,
   listVectorDirs,
@@ -87,6 +88,23 @@ try {
 const bridgeOk = binding.ok && boundChainOk && boundPyOk;
 if (!bridgeOk) failed += 1;
 
+// Negative control: a CoreGuard decision with verdict deny must not produce an
+// AER-1 offer. The emitter accepts only allow/hold, so this deny record is a
+// synthetic out-of-schema fixture used only to exercise the bridge guard.
+let denyRefused = false;
+let denyDetail = "";
+try {
+  const denyDecision = { ...decision, verdict: "deny" };
+  buildDecisionBoundChain({ decisionBytes: Buffer.from(JSON.stringify(denyDecision), "utf8"), decision: denyDecision, result: RESULT });
+  denyDetail = "bridge BUILT an offer from a deny decision";
+} catch (error) {
+  denyRefused = error instanceof DecisionBridgeError && error.code === "DECISION_NOT_ALLOW";
+  denyDetail = error instanceof DecisionBridgeError ? error.code : `${error?.name ?? "Error"}: ${error?.message ?? error}`;
+}
+const denyOk = denyRefused;
+if (!denyOk) failed += 1;
+console.log(`NEGATIVE deny decision: ${denyOk ? "OK" : "FAIL"} (bridge refused to build an AER-1 offer: ${denyDetail}; synthetic out-of-schema fixture)`);
+
 for (const row of rows) {
   console.log(`${row.ok ? "OK  " : "FAIL"} ${row.name}: expected ${row.expected} | node ${row.node} | python ${row.python}`);
 }
@@ -94,6 +112,6 @@ console.log(`BRIDGE CoreGuard decision -> offer -> acceptance -> execution -> pa
 for (const c of binding.checks) console.log(`  [${c.ok ? "PASS" : "FAIL"}] ${c.name}: ${c.detail}`);
 console.log(`  chain node: ${boundChainOk ? "CHAIN VERIFIED" : "NOT VERIFIED"}; python: ${boundPy}`);
 console.log("");
-console.log(`AER1-APPROVAL-BINDING: ${failed === 0 ? "OK" : "FAIL"} (${rows.length} vectors, node${usePython ? " + python" : " only"}, decision-bound chain ${bridgeOk ? "verified" : "failed"})`);
+console.log(`AER1-APPROVAL-BINDING: ${failed === 0 ? "OK" : "FAIL"} (${rows.length} vectors, node${usePython ? " + python" : " only"}, decision-bound chain ${bridgeOk ? "verified" : "failed"}, deny decision ${denyOk ? "refused" : "NOT refused"})`);
 console.log("Boundary: synthetic fixtures only. VERIFIED != work was correct, policy was followed, or money moved.");
 process.exit(failed === 0 ? 0 : 1);

@@ -91,6 +91,13 @@ call. `run.mjs` proves the whole path:
 3. the complete offer -> acceptance -> execution -> packet chain verifies in
    Node and Python.
 
+The bridge fails closed on verdict: it builds an offer only from a decision
+with verdict `allow`. A decision with verdict `deny` (or `hold`, or any other
+value) throws `DecisionBridgeError` with code `DECISION_NOT_ALLOW` and no
+AER-1 offer is created. The CoreGuard emitter accepts only `allow` or `hold`,
+so the negative test uses a clearly labelled synthetic out-of-schema `deny`
+record; it exercises the bridge guard, not the emitter.
+
 To reuse it from another program:
 
 ```js

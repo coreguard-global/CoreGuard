@@ -53,7 +53,10 @@ The runnable example is in
   expected outcomes.
 - A Node implementation (`chain.mjs`) with the same outcome classes and exit
   codes, plus a bridge from a CoreGuard authorization decision record into
-  the offer's `inputs.decision` citation.
+  the offer's `inputs.decision` citation. The bridge accepts only verdict
+  `allow`; a `deny` decision (synthetic out-of-schema negative fixture, since
+  the emitter emits only `allow` or `hold`) makes it throw
+  `DecisionBridgeError` code `DECISION_NOT_ALLOW` and build no offer.
 - `run.mjs`, which replaces the missing `run_vectors.py`: it runs all 18
   vectors through both checkers, checks parity, and proves the synthetic
   decision-bound chain end to end.

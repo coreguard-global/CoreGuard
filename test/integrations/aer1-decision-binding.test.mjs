@@ -362,7 +362,11 @@ test("maker attribution is a separate result: bad or missing attribution does no
   assert.equal(approval.status, 0, approval.stdout + "\n" + approval.stderr);
   assert.equal((approval.stdout.match(/^OK   v/gm) || []).length, 18);
   assert.match(approval.stdout, /BRIDGE CoreGuard decision -> offer -> acceptance -> execution -> packet: OK/);
-  assert.match(approval.stdout, /AER1-APPROVAL-BINDING: OK \(18 vectors/);
+  // Negative control: a deny decision must not produce an AER-1 offer. The
+  // deny record is a synthetic out-of-schema fixture; the real emitter only
+  // emits allow or hold. The bridge guard is what this assertion covers.
+  assert.match(approval.stdout, /NEGATIVE deny decision: OK \(bridge refused to build an AER-1 offer: DECISION_NOT_ALLOW; synthetic out-of-schema fixture\)/);
+  assert.match(approval.stdout, /AER1-APPROVAL-BINDING: OK \(18 vectors.*deny decision refused\)/);
 
   // Execution Assurance: signed decision attestation, external trust anchor,
   // HOLD/expiry/replay/identity adversarial suite and deterministic rebuild.
