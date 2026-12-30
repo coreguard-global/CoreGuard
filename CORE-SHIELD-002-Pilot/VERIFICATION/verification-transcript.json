@@ -1,0 +1,146 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.verification-transcript/1",
+  "verifier": "VERIFICATION/verify-package.mjs",
+  "verifier_sha256": "28ef5164e7fccd630f455e9e0382d26b9f40cfec5abd868b4c5cc96fac4696f6",
+  "node_version": "v24.22.1",
+  "network": "NOT_USED",
+  "dependencies": "Node built-ins only",
+  "transcript_written_at_utc": "2026-12-30T21:46:29.969Z",
+  "archive_manifest": "SHA256SUMS.txt covers this transcript; this transcript does not hash SHA256SUMS.txt",
+  "ok": true,
+  "checks": [
+    {
+      "id": "required-files",
+      "ok": true,
+      "detail": "15 required files present"
+    },
+    {
+      "id": "frozen-input-digests",
+      "ok": true,
+      "detail": "frozen input SHA-256 values match run manifest"
+    },
+    {
+      "id": "scenario-count-frozen",
+      "ok": true,
+      "detail": "76 scenarios frozen"
+    },
+    {
+      "id": "pinned-revision-recorded",
+      "ok": true,
+      "detail": "commit=02c578a660d813ee59332f46b34be6085a17327c tree=275946c48b44482dd06aa82add34e7c94f7c908f node=v24.22.1"
+    },
+    {
+      "id": "pinned-commit-tree",
+      "ok": true,
+      "detail": "git tree for 02c578a660d813ee59332f46b34be6085a17327c is 275946c48b44482dd06aa82add34e7c94f7c908f"
+    },
+    {
+      "id": "control-digests-present",
+      "ok": true,
+      "detail": "5 control module digests recorded"
+    },
+    {
+      "id": "manifest-frozen-digests-consistent",
+      "ok": true,
+      "detail": "manifest frozen summary matches frozen input digests"
+    },
+    {
+      "id": "scenario-transcripts",
+      "ok": true,
+      "detail": "76 baseline and 76 coreguard transcripts checked"
+    },
+    {
+      "id": "coreguard-semantic-match",
+      "ok": true,
+      "detail": "76/76 scenarios match frozen expectations"
+    },
+    {
+      "id": "zero-coreguard-false-allow",
+      "ok": true,
+      "detail": "coreguard false-allow count = 0"
+    },
+    {
+      "id": "coreguard-false-hold",
+      "ok": true,
+      "detail": "coreguard false-hold count = 0"
+    },
+    {
+      "id": "fail-closed-100-percent",
+      "ok": true,
+      "detail": "41/41 required fail-closed scenarios held closed"
+    },
+    {
+      "id": "comparison-matrix",
+      "ok": true,
+      "detail": "76 matrix rows match 76 frozen scenarios"
+    },
+    {
+      "id": "metrics-consistency",
+      "ok": true,
+      "detail": "metrics counts agree with recomputed results; fail-closed 100%"
+    },
+    {
+      "id": "anomalies-owner-disposition",
+      "ok": true,
+      "detail": "60 anomalies, all with owner and disposition in confirmed/limitation/not run"
+    },
+    {
+      "id": "no-open-high-finding",
+      "ok": true,
+      "detail": "open high findings = 0"
+    },
+    {
+      "id": "limitations-disclosed",
+      "ok": true,
+      "detail": "4 limitations disclosed with owner and disposition"
+    },
+    {
+      "id": "challenge-results",
+      "ok": true,
+      "detail": "challenge-a/b/c results agree with transcripts"
+    },
+    {
+      "id": "pilot-assumptions",
+      "ok": true,
+      "detail": "5 assumptions gates passed"
+    },
+    {
+      "id": "reference-tests-tap",
+      "ok": true,
+      "detail": "TAP pass=50 fail=0"
+    },
+    {
+      "id": "boundaries",
+      "ok": true,
+      "detail": "synthetic-only, no production approval/certification/payment-safety, no external sending, production HOLD"
+    },
+    {
+      "id": "readme-boundaries",
+      "ok": true,
+      "detail": "README states synthetic scope, no external sending, HOLD and baseline authorship"
+    },
+    {
+      "id": "no-key-material-in-package",
+      "ok": true,
+      "detail": "no private key material found; semantic outcomes only"
+    },
+    {
+      "id": "bundled-verifier-copy",
+      "ok": true,
+      "detail": "VERIFICATION/verify-package.mjs matches this verifier"
+    },
+    {
+      "id": "archive-manifest",
+      "ok": true,
+      "detail": "manifest is written after transcript"
+    }
+  ],
+  "boundaries": {
+    "synthetic_only": true,
+    "production_approval": "NOT_CLAIMED",
+    "certification": "NOT_CLAIMED",
+    "payment_safety": "NOT_CLAIMED",
+    "external_sending_or_publication": "NOT_PERFORMED",
+    "production_status": "HOLD"
+  }
+}

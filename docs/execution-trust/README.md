@@ -44,6 +44,18 @@ $ node scripts/execution-trust-proof.mjs --out var/execution-trust-proof
 $ npm test
 ```
 
+## Comparative pilot (CORE-SHIELD-002)
+
+The offline synthetic comparative pilot at [CORE-SHIELD-002-Pilot/README.md](../../CORE-SHIELD-002-Pilot/README.md) compares a transparent synthetic BeyondGlobal-style baseline (merchant assertion + approval checklist) against the CoreGuard-augmented arm on 76 frozen scenarios across CS-008, CS-001, CS-002, CS-003/004, CS-005 and retained controls CS-006/007/009. The reference expected verdicts are CoreGuard-authored synthetic inputs; a real joint pilot requires BeyondGlobal/0XCON to author and freeze its own expected table. No package was sent or published externally, and production remains HOLD.
+
+Re-run and verify offline:
+
+```text
+$ node examples/execution-trust-comparative-pilot/run-pilot.mjs
+$ node examples/execution-trust-comparative-pilot/verify-package.mjs CORE-SHIELD-002-Pilot
+$ node --test test/integrations/execution-trust-comparative-pilot.test.mjs
+```
+
 ## Prepared pilot evidence package
 
 The checked-in package at [pilot-evidence/README.md](pilot-evidence/README.md) is the complete offline output of the prepared accounts-payable payment-assurance reference case. It contains the signed bundle, the machine-readable and human-readable reports, three independent verification transcripts and a SHA-256 manifest. All 14 acceptance criteria pass on the bundled synthetic reference case; no customer data, customer pilot, payment, network call or audit is claimed.

@@ -6,6 +6,7 @@ Offline examples for **Independent Execution Trust Infrastructure**.
 - `verify-bundle.mjs` — standalone zero-import offline verifier for a `CG-ET/1:BUNDLE` JSON file.
 - `verify-pilot-evidence.mjs` — read-only offline verifier for a complete pilot evidence package (digests, bundle, report, boundaries, transcripts and case digest).
 - `pilot-case.json` — prepared accounts-payable payment-assurance reference case used by the offline pilot runner. The generated evidence package is checked in at `docs/execution-trust/pilot-evidence/`.
+- `../execution-trust-comparative-pilot/` — CORE-SHIELD-002 synthetic comparative pilot runner, frozen inputs and independent package verifier. Generated package: `CORE-SHIELD-002-Pilot/`.
 
 ## Run
 

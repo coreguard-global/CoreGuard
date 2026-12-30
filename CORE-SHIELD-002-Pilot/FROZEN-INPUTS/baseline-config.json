@@ -1,0 +1,59 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.baseline-config/1",
+  "model": "SYNTHETIC stand-in for BeyondGlobal-style controls: merchant assertion + current approval checklist. Not BeyondGlobal's real implementation.",
+  "rules": {
+    "CS008": {
+      "requirePaidAssertion": true,
+      "checkAmountMatch": true,
+      "validateCompleteness": false,
+      "validateTypes": false,
+      "validateConflicts": false
+    },
+    "CS001": {
+      "trustSourceLabels": true,
+      "requireRegistry": false,
+      "detectOutcomeConflict": true,
+      "quorum": 2
+    },
+    "CS002": {
+      "useLocalStateOnly": true,
+      "ignoreAnchor": true,
+      "detectLocalConflict": true
+    },
+    "CS003": {
+      "ignoreCheckpoint": true,
+      "ignoreTrustRoots": true
+    },
+    "CS004": {
+      "ignoreCheckpoint": true,
+      "ignoreTrustRoots": true
+    },
+    "CS005": {
+      "requirePaidAssertion": true,
+      "requireTwoApprovalSeats": true,
+      "checkActorIndependence": false,
+      "checkKeyIndependence": false,
+      "checkExpiry": false,
+      "checkRevocation": false,
+      "honorOriginalAuthority": false
+    },
+    "CS006": {
+      "requirePaidAssertion": true,
+      "checkPolicyIssuerSignature": false
+    },
+    "CS007": {
+      "requirePaidAssertion": true,
+      "checkMediaType": false,
+      "checkAcceptanceCriteriaPresent": false
+    },
+    "CS009": {
+      "requirePaidAssertion": true,
+      "checkMerchantKey": false
+    }
+  },
+  "boundaries": {
+    "synthetic": true,
+    "realBeyondGlobalImplementation": false,
+    "productionApproval": "NOT_CLAIMED"
+  }
+}

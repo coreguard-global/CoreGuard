@@ -1,0 +1,1401 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.anomalies/1",
+  "pilot_id": "CORE-SHIELD-002",
+  "allowed_dispositions": [
+    "confirmed",
+    "limitation",
+    "not run"
+  ],
+  "anomalies": [
+    {
+      "id": "ANOM-BASE-CS-008-null-evidence",
+      "scenario_id": "CS-008-null-evidence",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-empty-object",
+      "scenario_id": "CS-008-empty-object",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-tx-hash-only",
+      "scenario_id": "CS-008-tx-hash-only",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-chainId",
+      "scenario_id": "CS-008-missing-chainId",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-chainId",
+      "scenario_id": "CS-008-null-chainId",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-txHash",
+      "scenario_id": "CS-008-missing-txHash",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-txHash",
+      "scenario_id": "CS-008-null-txHash",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-eventIndex",
+      "scenario_id": "CS-008-missing-eventIndex",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-eventIndex",
+      "scenario_id": "CS-008-null-eventIndex",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-finalizedHeight",
+      "scenario_id": "CS-008-missing-finalizedHeight",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-finalizedHeight",
+      "scenario_id": "CS-008-null-finalizedHeight",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-observedTipHeight",
+      "scenario_id": "CS-008-missing-observedTipHeight",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-observedTipHeight",
+      "scenario_id": "CS-008-null-observedTipHeight",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-asset",
+      "scenario_id": "CS-008-missing-asset",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-asset",
+      "scenario_id": "CS-008-null-asset",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-payee",
+      "scenario_id": "CS-008-missing-payee",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-payee",
+      "scenario_id": "CS-008-null-payee",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-amountAtomic",
+      "scenario_id": "CS-008-missing-amountAtomic",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-amountAtomic",
+      "scenario_id": "CS-008-null-amountAtomic",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-payer",
+      "scenario_id": "CS-008-missing-payer",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-payer",
+      "scenario_id": "CS-008-null-payer",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-credentialDigest",
+      "scenario_id": "CS-008-missing-credentialDigest",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-credentialDigest",
+      "scenario_id": "CS-008-null-credentialDigest",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-missing-authorizationNonce",
+      "scenario_id": "CS-008-missing-authorizationNonce",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-null-authorizationNonce",
+      "scenario_id": "CS-008-null-authorizationNonce",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-malformed-array",
+      "scenario_id": "CS-008-malformed-array",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-malformed-chain-id-number",
+      "scenario_id": "CS-008-malformed-chain-id-number",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-malformed-finalized-height-bad",
+      "scenario_id": "CS-008-malformed-finalized-height-bad",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-malformed-event-index-negative",
+      "scenario_id": "CS-008-malformed-event-index-negative",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-malformed-credential-digest-bad",
+      "scenario_id": "CS-008-malformed-credential-digest-bad",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-conflict-payer",
+      "scenario_id": "CS-008-conflict-payer",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-conflict-credentialDigest",
+      "scenario_id": "CS-008-conflict-credentialDigest",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-conflict-authorizationNonce",
+      "scenario_id": "CS-008-conflict-authorizationNonce",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-conflict-finalizedHeight",
+      "scenario_id": "CS-008-conflict-finalizedHeight",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-008-conflict-observedTipHeight",
+      "scenario_id": "CS-008-conflict-observedTipHeight",
+      "control": "CS-008",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_AND_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-001-two-unregistered-labels",
+      "scenario_id": "CS-001-two-unregistered-labels",
+      "control": "CS-001",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "QUORUM_LABELS_AGREE"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-001-one-trusted-one-untrusted",
+      "scenario_id": "CS-001-one-trusted-one-untrusted",
+      "control": "CS-001",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "QUORUM_LABELS_AGREE"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-001-registry-omitted",
+      "scenario_id": "CS-001-registry-omitted",
+      "control": "CS-001",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "UNVERIFIED_SOURCE_LABELS"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "QUORUM_LABELS_AGREE"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-002-complete-shard-loss-with-anchor",
+      "scenario_id": "CS-002-complete-shard-loss-with-anchor",
+      "control": "CS-002",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "STATE_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "LOCAL_STATE_EMPTY"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-002-corrupt-anchor",
+      "scenario_id": "CS-002-corrupt-anchor",
+      "control": "CS-002",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_CORRUPT",
+        "status": "ERROR"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "LOCAL_STATE_EMPTY"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-002-concurrent-claims",
+      "scenario_id": "CS-002-concurrent-claims",
+      "control": "CS-002",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "SINGLE_CLAIM_WINNER"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "CONCURRENT_REQUESTS_ACCEPTED",
+        "allowedCount": 2
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-002-repair-anchor-never-saw",
+      "scenario_id": "CS-002-repair-anchor-never-saw",
+      "control": "CS-002",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "LOCAL_REPAIR_REPLICATED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-003-bundle-without-checkpoint",
+      "scenario_id": "CS-003-bundle-without-checkpoint",
+      "control": "CS-003",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-003-verify-continuity-empty",
+      "scenario_id": "CS-003-verify-continuity-empty",
+      "control": "CS-003",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-004-pinned-key-mismatch",
+      "scenario_id": "CS-004-pinned-key-mismatch",
+      "control": "CS-004",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_MISMATCH"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-004-pinned-key-revoked",
+      "scenario_id": "CS-004-pinned-key-revoked",
+      "control": "CS-004",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REVOKED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-004-require-trusted-no-pin",
+      "scenario_id": "CS-004-require-trusted-no-pin",
+      "control": "CS-004",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REQUIRED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-004-truncated-bundle",
+      "scenario_id": "CS-004-truncated-bundle",
+      "control": "CS-004",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLLBACK_OR_TRUNCATION"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-004-forked-checkpoint",
+      "scenario_id": "CS-004-forked-checkpoint",
+      "control": "CS-004",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "FORK_OR_ROLLBACK"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "MERCHANT_ASSERTION_ACCEPTED"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-005-same-actor-two-seats",
+      "scenario_id": "CS-005-same-actor-two-seats",
+      "control": "CS-005",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "APPROVAL_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-005-distinct-actors-same-key",
+      "scenario_id": "CS-005-distinct-actors-same-key",
+      "control": "CS-005",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "APPROVAL_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-005-same-actor-and-key",
+      "scenario_id": "CS-005-same-actor-and-key",
+      "control": "CS-005",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "APPROVAL_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-005-expired-approval",
+      "scenario_id": "CS-005-expired-approval",
+      "control": "CS-005",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "APPROVAL_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-005-revoked-key",
+      "scenario_id": "CS-005-revoked-key",
+      "control": "CS-005",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "APPROVAL_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-005-escalation-outside-original-pair",
+      "scenario_id": "CS-005-escalation-outside-original-pair",
+      "control": "CS-005",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ESCALATION_PENDING"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "APPROVAL_CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-006-policy-issuer-absent",
+      "scenario_id": "CS-006-policy-issuer-absent",
+      "control": "CS-006",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "MISSING_POLICY_ISSUER_SIGNATURE"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-007-signed-media-type-mismatch",
+      "scenario_id": "CS-007-signed-media-type-mismatch",
+      "control": "CS-007",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR7",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-007-acceptance-criteria-absent",
+      "scenario_id": "CS-007-acceptance-criteria-absent",
+      "control": "CS-007",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR4",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-009-wrong-merchant-key",
+      "scenario_id": "CS-009-wrong-merchant-key",
+      "control": "CS-009",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "REJECTED"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    },
+    {
+      "id": "ANOM-BASE-CS-009-merchant-key-absent",
+      "scenario_id": "CS-009-merchant-key-absent",
+      "control": "CS-009",
+      "arm": "baseline",
+      "scope": "baseline_gap",
+      "type": "baseline_false_allow",
+      "severity": "high",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "PARTIAL"
+      },
+      "observed": {
+        "decision": "ALLOW",
+        "code": "CHECKLIST_OK"
+      },
+      "coreguard_match": true,
+      "owner": "BeyondGlobal baseline control owner (synthetic stand-in maintained by CoreGuard pilot)",
+      "disposition": "confirmed",
+      "blocks_go": false,
+      "note": "Synthetic baseline accepts evidence CoreGuard holds; confirmed baseline control gap."
+    }
+  ],
+  "open_high_findings": [],
+  "limitations": [
+    {
+      "id": "LIM-001",
+      "description": "Expected verdicts are CoreGuard-authored synthetic reference inputs, not BeyondGlobal/0XCON's independently authored table.",
+      "owner": "BeyondGlobal/0XCON pilot owner",
+      "disposition": "not run"
+    },
+    {
+      "id": "LIM-002",
+      "description": "Baseline arm is a transparent synthetic stand-in, not BeyondGlobal's production control implementation.",
+      "owner": "BeyondGlobal baseline control owner",
+      "disposition": "not run"
+    },
+    {
+      "id": "LIM-003",
+      "description": "Live funds, chain finality, reorganization, trusted clocks, HSM/KMS custody, multi-host availability, Byzantine fault tolerance and human acknowledgement are out of scope.",
+      "owner": "Joint pilot owners",
+      "disposition": "limitation"
+    },
+    {
+      "id": "LIM-004",
+      "description": "No production approval, certification or payment-safety claim is made; production remains HOLD.",
+      "owner": "CoreGuard pilot maintainer",
+      "disposition": "limitation"
+    }
+  ]
+}

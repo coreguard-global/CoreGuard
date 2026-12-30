@@ -1,0 +1,50 @@
+{
+  "run": {
+    "pilot_id": "CORE-SHIELD-002",
+    "synthetic": true,
+    "commit": "02c578a660d813ee59332f46b34be6085a17327c",
+    "tree": "275946c48b44482dd06aa82add34e7c94f7c908f",
+    "node_version": "v24.22.1",
+    "reference_revision": "3ce421384588d9cf62f3300b101e27f9e2892b19",
+    "reference_tree": "d0c210dbc5da7d420cb49071cc8389917670acc8",
+    "frozen_inputs": {
+      "scenarios.json": "a5aaaa932c993c24bba8a32418675c1853221e1b6a60e5766f6b447893f33be8",
+      "baseline-config.json": "127210ecd673f72df83ed953504806eec2424b20faaa8b5425c9538ec02c7f74",
+      "coreguard-config.json": "da2209977ce7bc152315f16fd1d39541f95e2cb3675b8ad156aa44dfdb551550"
+    },
+    "control_file_digests": {
+      "packages/execution-trust/unknown.mjs": "8da7fc8535403e2341d5778c6a5a922f57b95a17777060ee8669e2e7d1725968",
+      "packages/execution-trust/distributed-replay.mjs": "334ed2bba8b766e43a833a9dd613b1c3131dd6e9838f6d6df691cdcdc039cee7",
+      "packages/execution-trust/verifier.mjs": "db388d35cff5360a85aaca9b5925a2a0cbf2fa6c0bd5031f2aad1a20a3acac01",
+      "packages/hold-lifecycle/policy-authority.mjs": "496254605c30d562f42c64796484e33f755b99c16744fc1153be6beef0683c59",
+      "packages/x402/delivery-recovery.mjs": "63f5be30b213a10602c3c107b674189ddeafb394d1be0d4911da06a9dd76cc07"
+    },
+    "command": "node examples/execution-trust-comparative-pilot/run-pilot.mjs",
+    "network": "NOT_USED",
+    "keys": "synthetic ed25519 keys generated fresh per run; never written to the package",
+    "production_approval": "NOT_CLAIMED"
+  },
+  "scenario_id": "CS-005-same-actor-and-key",
+  "control": "CS-005",
+  "workflow": "accounts-payable-release",
+  "result": {
+    "scenario_id": "CS-005-same-actor-and-key",
+    "control": "CS-005",
+    "arm": "baseline",
+    "decision": "ALLOW",
+    "code": "APPROVAL_CHECKLIST_OK",
+    "duration_ms": 0.001
+  },
+  "baseline_facts_observed": {
+    "merchantAssertionPaid": true,
+    "approvalSeats": 2
+  },
+  "baseline_mismatch": [
+    {
+      "field": "decision",
+      "detail": "expected HOLD, got ALLOW"
+    }
+  ],
+  "baseline_false_allow": true,
+  "baseline_false_hold": false
+}

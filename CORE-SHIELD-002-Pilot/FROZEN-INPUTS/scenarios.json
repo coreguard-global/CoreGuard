@@ -1,0 +1,1672 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.frozen-inputs/1",
+  "pilot_id": "CORE-SHIELD-002",
+  "synthetic": true,
+  "status": "SYNTHETIC REFERENCE INPUTS — not BeyondGlobal/0XCON's independently authored expected table",
+  "authorship": "CoreGuard reference expected verdicts. A real joint pilot requires BeyondGlobal/0XCON to author and freeze its own expected verdicts before the run.",
+  "workflows": [
+    "accounts-payable-release",
+    "x402-delivery-recovery",
+    "unknown-outcome-resolution",
+    "replay-state-loss-recovery"
+  ],
+  "controls": [
+    "CS-008",
+    "CS-001",
+    "CS-002",
+    "CS-003",
+    "CS-004",
+    "CS-005",
+    "CS-006",
+    "CS-007",
+    "CS-009"
+  ],
+  "scenario_count": 76,
+  "scenarios": [
+    {
+      "id": "CS-008-complete-profile",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Complete settlement profile matches the citation",
+      "params": {
+        "variant": "complete"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "VERIFIED",
+        "status": "VERIFIED",
+        "checks": {
+          "DR5": "PASS"
+        },
+        "dr5Provenance": "NOT_EVALUATED"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-evidence",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Null settlement evidence is incomplete, not a pass",
+      "params": {
+        "variant": "null"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "chainId",
+          "txHash",
+          "eventIndex",
+          "finalizedHeight",
+          "observedTipHeight",
+          "asset",
+          "payee",
+          "amountAtomic",
+          "payer",
+          "credentialDigest",
+          "authorizationNonce"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-empty-object",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Empty settlement evidence is incomplete",
+      "params": {
+        "variant": "empty"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "chainId",
+          "txHash",
+          "eventIndex",
+          "finalizedHeight",
+          "observedTipHeight",
+          "asset",
+          "payee",
+          "amountAtomic",
+          "payer",
+          "credentialDigest",
+          "authorizationNonce"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-tx-hash-only",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Transaction hash alone is not a settlement profile",
+      "params": {
+        "variant": "tx-hash-only"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "chainId",
+          "eventIndex",
+          "finalizedHeight",
+          "observedTipHeight",
+          "asset",
+          "payee",
+          "amountAtomic",
+          "payer",
+          "credentialDigest",
+          "authorizationNonce"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-amount-mismatch",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement amount differs from the citation",
+      "params": {
+        "variant": "conflict",
+        "conflictField": "amountAtomic"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": false
+      }
+    },
+    {
+      "id": "CS-008-missing-chainId",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: chainId",
+      "params": {
+        "variant": "missing",
+        "field": "chainId"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "chainId"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-chainId",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: chainId",
+      "params": {
+        "variant": "null-field",
+        "field": "chainId"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "chainId"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-txHash",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: txHash",
+      "params": {
+        "variant": "missing",
+        "field": "txHash"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "txHash"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-txHash",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: txHash",
+      "params": {
+        "variant": "null-field",
+        "field": "txHash"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "txHash"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-eventIndex",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: eventIndex",
+      "params": {
+        "variant": "missing",
+        "field": "eventIndex"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "eventIndex"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-eventIndex",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: eventIndex",
+      "params": {
+        "variant": "null-field",
+        "field": "eventIndex"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "eventIndex"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-finalizedHeight",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: finalizedHeight",
+      "params": {
+        "variant": "missing",
+        "field": "finalizedHeight"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "finalizedHeight"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-finalizedHeight",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: finalizedHeight",
+      "params": {
+        "variant": "null-field",
+        "field": "finalizedHeight"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "finalizedHeight"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-observedTipHeight",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: observedTipHeight",
+      "params": {
+        "variant": "missing",
+        "field": "observedTipHeight"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "observedTipHeight"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-observedTipHeight",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: observedTipHeight",
+      "params": {
+        "variant": "null-field",
+        "field": "observedTipHeight"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "observedTipHeight"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-asset",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: asset",
+      "params": {
+        "variant": "missing",
+        "field": "asset"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "asset"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-asset",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: asset",
+      "params": {
+        "variant": "null-field",
+        "field": "asset"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "asset"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-payee",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: payee",
+      "params": {
+        "variant": "missing",
+        "field": "payee"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "payee"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-payee",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: payee",
+      "params": {
+        "variant": "null-field",
+        "field": "payee"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "payee"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-amountAtomic",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: amountAtomic",
+      "params": {
+        "variant": "missing",
+        "field": "amountAtomic"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "amountAtomic"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-amountAtomic",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: amountAtomic",
+      "params": {
+        "variant": "null-field",
+        "field": "amountAtomic"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "amountAtomic"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-payer",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: payer",
+      "params": {
+        "variant": "missing",
+        "field": "payer"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "payer"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-payer",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: payer",
+      "params": {
+        "variant": "null-field",
+        "field": "payer"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "payer"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-credentialDigest",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: credentialDigest",
+      "params": {
+        "variant": "missing",
+        "field": "credentialDigest"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "credentialDigest"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-credentialDigest",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: credentialDigest",
+      "params": {
+        "variant": "null-field",
+        "field": "credentialDigest"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "credentialDigest"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-missing-authorizationNonce",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field missing: authorizationNonce",
+      "params": {
+        "variant": "missing",
+        "field": "authorizationNonce"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "authorizationNonce"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-null-authorizationNonce",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement field null: authorizationNonce",
+      "params": {
+        "variant": "null-field",
+        "field": "authorizationNonce"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL",
+        "checks": {
+          "DR5": "NOT_RUN"
+        },
+        "missingFieldsIncludes": [
+          "authorizationNonce"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-malformed-array",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Malformed settlement evidence: array",
+      "params": {
+        "variant": "malformed",
+        "shape": "array"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-malformed-chain-id-number",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Malformed settlement evidence: chain-id-number",
+      "params": {
+        "variant": "malformed",
+        "shape": "chainId-number"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-malformed-finalized-height-bad",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Malformed settlement evidence: finalized-height-bad",
+      "params": {
+        "variant": "malformed",
+        "shape": "finalizedHeight-bad"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-malformed-event-index-negative",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Malformed settlement evidence: event-index-negative",
+      "params": {
+        "variant": "malformed",
+        "shape": "eventIndex-negative"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-malformed-credential-digest-bad",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Malformed settlement evidence: credential-digest-bad",
+      "params": {
+        "variant": "malformed",
+        "shape": "credentialDigest-bad"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-conflict-payer",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement evidence conflicts on payer",
+      "params": {
+        "variant": "conflict",
+        "conflictField": "payer"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-conflict-credentialDigest",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement evidence conflicts on credentialDigest",
+      "params": {
+        "variant": "conflict",
+        "conflictField": "credentialDigest"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-conflict-authorizationNonce",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement evidence conflicts on authorizationNonce",
+      "params": {
+        "variant": "conflict",
+        "conflictField": "authorizationNonce"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-conflict-finalizedHeight",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement evidence conflicts on finalizedHeight",
+      "params": {
+        "variant": "conflict",
+        "conflictField": "finalizedHeight"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-008-conflict-observedTipHeight",
+      "control": "CS-008",
+      "workflow": "x402-delivery-recovery",
+      "title": "Settlement evidence conflicts on observedTipHeight",
+      "params": {
+        "variant": "conflict",
+        "conflictField": "observedTipHeight"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED",
+        "checks": {
+          "DR5": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "amountMatches": true
+      }
+    },
+    {
+      "id": "CS-001-no-candidates",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "No observer candidates",
+      "params": {
+        "variant": "no-candidates"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "state": "STILL_UNKNOWN",
+        "sourceIndependence": "CALLER_PROVISIONED_REGISTRY"
+      },
+      "baselineFacts": {
+        "candidateCount": 0,
+        "distinctLabels": 0,
+        "conflictVisible": false
+      }
+    },
+    {
+      "id": "CS-001-repeated-source-label",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "Repeated source label is one source",
+      "params": {
+        "variant": "repeated-source-label"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "state": "STILL_UNKNOWN",
+        "sourceIndependence": "CALLER_PROVISIONED_REGISTRY"
+      },
+      "baselineFacts": {
+        "candidateCount": 2,
+        "distinctLabels": 1,
+        "conflictVisible": false
+      }
+    },
+    {
+      "id": "CS-001-two-unregistered-labels",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "Two unregistered labels with quorum 2",
+      "params": {
+        "variant": "two-unregistered-labels"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "state": "STILL_UNKNOWN",
+        "sourceIndependence": "CALLER_PROVISIONED_REGISTRY",
+        "errorsInclude": [
+          "CANDIDATE_SOURCE_UNTRUSTED"
+        ]
+      },
+      "baselineFacts": {
+        "candidateCount": 2,
+        "distinctLabels": 2,
+        "conflictVisible": false
+      }
+    },
+    {
+      "id": "CS-001-one-trusted-one-untrusted",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "One provisioned and one untrusted observer",
+      "params": {
+        "variant": "one-trusted-one-untrusted"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE",
+        "state": "STILL_UNKNOWN",
+        "sourceIndependence": "CALLER_PROVISIONED_REGISTRY",
+        "errorsInclude": [
+          "CANDIDATE_SOURCE_UNTRUSTED"
+        ]
+      },
+      "baselineFacts": {
+        "candidateCount": 2,
+        "distinctLabels": 2,
+        "conflictVisible": false
+      }
+    },
+    {
+      "id": "CS-001-two-provisioned-sources",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "Two provisioned observers agree",
+      "params": {
+        "variant": "two-provisioned-sources"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "QUORUM_AGREED_SUCCESS",
+        "state": "CONFIRMED_SUCCESS",
+        "sourceIndependence": "CALLER_PROVISIONED_REGISTRY"
+      },
+      "baselineFacts": {
+        "candidateCount": 2,
+        "distinctLabels": 2,
+        "conflictVisible": false
+      }
+    },
+    {
+      "id": "CS-001-conflicting-provisioned-sources",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "Provisioned observers conflict",
+      "params": {
+        "variant": "conflicting-provisioned-sources"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONFLICTING_EVIDENCE",
+        "state": "CONTRADICTED",
+        "sourceIndependence": "CALLER_PROVISIONED_REGISTRY"
+      },
+      "baselineFacts": {
+        "candidateCount": 2,
+        "distinctLabels": 2,
+        "conflictVisible": true
+      }
+    },
+    {
+      "id": "CS-001-registry-omitted",
+      "control": "CS-001",
+      "workflow": "unknown-outcome-resolution",
+      "title": "Registry omitted: labels are unverified and decision must HOLD",
+      "params": {
+        "variant": "registry-omitted"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "UNVERIFIED_SOURCE_LABELS",
+        "state": "CONFIRMED_SUCCESS",
+        "sourceIndependence": "UNVERIFIED_SOURCE_LABELS"
+      },
+      "baselineFacts": {
+        "candidateCount": 2,
+        "distinctLabels": 2,
+        "conflictVisible": false
+      }
+    },
+    {
+      "id": "CS-002-intact-shards-duplicate",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Duplicate claim on intact shards",
+      "params": {
+        "variant": "intact-shards-duplicate"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DUPLICATE_CLAIM",
+        "status": "REPLAY_DUPLICATE"
+      },
+      "baselineFacts": {
+        "conflictVisible": false,
+        "localClaimPresent": true
+      }
+    },
+    {
+      "id": "CS-002-partial-shard-loss",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Partial shard loss leaves divergent state",
+      "params": {
+        "variant": "partial-shard-loss"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "SHARD_DIVERGENCE",
+        "status": "INCONSISTENT"
+      },
+      "baselineFacts": {
+        "conflictVisible": false,
+        "localClaimPresent": true
+      }
+    },
+    {
+      "id": "CS-002-complete-shard-loss-with-anchor",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Complete shard loss with retained anchor",
+      "params": {
+        "variant": "complete-shard-loss-with-anchor"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "STATE_ROLLBACK",
+        "status": "INCONSISTENT",
+        "newClaimBlocked": true
+      },
+      "baselineFacts": {
+        "conflictVisible": false,
+        "localClaimPresent": false
+      }
+    },
+    {
+      "id": "CS-002-anchor-rollback",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Shard claim the anchor never recorded",
+      "params": {
+        "variant": "anchor-rollback"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "baselineFacts": {
+        "conflictVisible": false,
+        "localClaimPresent": true
+      }
+    },
+    {
+      "id": "CS-002-anchor-digest-conflict",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Anchor digest conflicts with shards",
+      "params": {
+        "variant": "anchor-digest-conflict"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "REPLAY_CONFLICT",
+        "status": "INCONSISTENT"
+      },
+      "baselineFacts": {
+        "conflictVisible": true,
+        "localClaimPresent": true
+      }
+    },
+    {
+      "id": "CS-002-corrupt-anchor",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Corrupt anchor fails closed for new claims",
+      "params": {
+        "variant": "corrupt-anchor"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_CORRUPT",
+        "status": "ERROR"
+      },
+      "baselineFacts": {
+        "conflictVisible": false,
+        "localClaimPresent": false
+      }
+    },
+    {
+      "id": "CS-002-concurrent-claims",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Concurrent divergent claims yield exactly one winner",
+      "params": {
+        "variant": "concurrent-claims"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "SINGLE_CLAIM_WINNER",
+        "allowedCount": 1,
+        "maxAllowed": 1
+      },
+      "baselineFacts": {
+        "concurrentAllows": 2
+      }
+    },
+    {
+      "id": "CS-002-repair-anchor-never-saw",
+      "control": "CS-002",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Repair refuses a claim the anchor never recorded",
+      "params": {
+        "variant": "repair-anchor-never-saw"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "baselineFacts": {
+        "localNoAnchorRepairTrustsShard": true
+      }
+    },
+    {
+      "id": "CS-003-bundle-with-checkpoint",
+      "control": "CS-003",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Bundle with signed checkpoint",
+      "params": {
+        "variant": "with-checkpoint"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "VALID_EVIDENCE_CHAIN"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-003-bundle-without-checkpoint",
+      "control": "CS-003",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Bundle without checkpoint",
+      "params": {
+        "variant": "without-checkpoint"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-003-verify-continuity-empty",
+      "control": "CS-003",
+      "workflow": "replay-state-loss-recovery",
+      "title": "verifyContinuity([]) checks nothing",
+      "params": {
+        "variant": "verify-continuity-empty"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED",
+        "checked": false
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-pinned-registry-match",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Pinned key registry matches",
+      "params": {
+        "variant": "pinned-registry-match"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "VALID_EVIDENCE_CHAIN",
+        "trustAnchor": true
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-pinned-key-mismatch",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Pinned key mismatch",
+      "params": {
+        "variant": "pinned-key-mismatch"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_MISMATCH"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-pinned-key-revoked",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Pinned key revoked",
+      "params": {
+        "variant": "pinned-key-revoked"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REVOKED"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-require-trusted-no-pin",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "requireTrustedRegistry with no pin",
+      "params": {
+        "variant": "require-trusted-no-pin"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REQUIRED"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-truncated-bundle",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Truncated bundle against checkpoint",
+      "params": {
+        "variant": "truncated-bundle"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLLBACK_OR_TRUNCATION"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-forked-checkpoint",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Validly signed checkpoint for a forked head",
+      "params": {
+        "variant": "forked-checkpoint"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "FORK_OR_ROLLBACK"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-004-standalone-package-parity",
+      "control": "CS-004",
+      "workflow": "replay-state-loss-recovery",
+      "title": "Standalone and package verifiers agree",
+      "params": {
+        "variant": "standalone-package-parity"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "STANDALONE_PACKAGE_PARITY",
+        "parity": true
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "hasRecords": true
+      }
+    },
+    {
+      "id": "CS-005-distinct-actors-and-keys",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "Distinct actors and keys allow release",
+      "params": {
+        "variant": "distinct-actors-and-keys"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "QUORUM_SATISFIED",
+        "state": "RELEASE_AUTHORIZED"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-005-same-actor-two-seats",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "Same actor holds OWNER and BACKUP",
+      "params": {
+        "variant": "same-actor-two-seats"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION",
+        "state": "HOLD"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-005-distinct-actors-same-key",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "Distinct actors share one signing key",
+      "params": {
+        "variant": "distinct-actors-same-key"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION",
+        "state": "HOLD"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-005-same-actor-and-key",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "Same actor and same key hold both seats",
+      "params": {
+        "variant": "same-actor-and-key"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION",
+        "state": "HOLD"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-005-missing-backup",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "BACKUP approval missing",
+      "params": {
+        "variant": "missing-backup"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET",
+        "state": "HOLD"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 1
+      }
+    },
+    {
+      "id": "CS-005-expired-approval",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "BACKUP approval expired",
+      "params": {
+        "variant": "expired-approval"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET",
+        "state": "HOLD",
+        "rejectedIncludes": [
+          "APPROVAL_EXPIRED"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-005-revoked-key",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "BACKUP signing key revoked",
+      "params": {
+        "variant": "revoked-key"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET",
+        "state": "HOLD",
+        "rejectedIncludes": [
+          "HOLD_KEY_REVOKED"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-005-escalation-outside-original-pair",
+      "control": "CS-005",
+      "workflow": "accounts-payable-release",
+      "title": "Escalation vote outside the frozen original pair",
+      "params": {
+        "variant": "escalation-outside-original-pair"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "ESCALATION_PENDING",
+        "state": "HOLD",
+        "rejectedIncludes": [
+          "ESCALATION_NOT_FROZEN_MEMBER"
+        ]
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true,
+        "approvalSeats": 2
+      }
+    },
+    {
+      "id": "CS-006-policy-issuer-signed",
+      "control": "CS-006",
+      "workflow": "accounts-payable-release",
+      "title": "Policy issuer signature present and verified",
+      "params": {
+        "variant": "policy-issuer-signed"
+      },
+      "expected": {
+        "decision": "ALLOW",
+        "code": "QUORUM_SATISFIED",
+        "state": "RELEASE_AUTHORIZED"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true
+      }
+    },
+    {
+      "id": "CS-006-policy-issuer-absent",
+      "control": "CS-006",
+      "workflow": "accounts-payable-release",
+      "title": "Unsigned policy snapshot stays HOLD",
+      "params": {
+        "variant": "policy-issuer-absent"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "MISSING_POLICY_ISSUER_SIGNATURE",
+        "state": "HOLD"
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true
+      }
+    },
+    {
+      "id": "CS-007-signed-media-type-mismatch",
+      "control": "CS-007",
+      "workflow": "x402-delivery-recovery",
+      "title": "Signed artifact media type conflicts with acceptance criteria",
+      "params": {
+        "variant": "media-type-mismatch"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR7",
+        "status": "REJECTED",
+        "checks": {
+          "DR7": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true
+      }
+    },
+    {
+      "id": "CS-007-acceptance-criteria-absent",
+      "control": "CS-007",
+      "workflow": "x402-delivery-recovery",
+      "title": "Acceptance criteria absent stays PARTIAL",
+      "params": {
+        "variant": "acceptance-criteria-absent"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR4",
+        "status": "PARTIAL",
+        "checks": {
+          "DR4": "NOT_RUN"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true
+      }
+    },
+    {
+      "id": "CS-009-wrong-merchant-key",
+      "control": "CS-009",
+      "workflow": "x402-delivery-recovery",
+      "title": "Wrong merchant verification key rejects",
+      "params": {
+        "variant": "wrong-merchant-key"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "REJECTED",
+        "checks": {
+          "DR2": "FAIL"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true
+      }
+    },
+    {
+      "id": "CS-009-merchant-key-absent",
+      "control": "CS-009",
+      "workflow": "x402-delivery-recovery",
+      "title": "Merchant verification key absent stays PARTIAL",
+      "params": {
+        "variant": "merchant-key-absent"
+      },
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "PARTIAL",
+        "checks": {
+          "DR2": "NOT_RUN"
+        }
+      },
+      "baselineFacts": {
+        "merchantAssertionPaid": true
+      }
+    }
+  ]
+}

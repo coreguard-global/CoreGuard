@@ -320,7 +320,7 @@ export async function runPilotAssumptionsCheck() {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1].endsWith("pilot-assumptions-check.mjs")) {
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("pilot-assumptions-check.mjs")) {
   const result = await runPilotAssumptionsCheck();
   console.log(JSON.stringify(result, null, 2));
   process.exitCode = result.ok ? 0 : 1;

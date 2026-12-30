@@ -353,15 +353,22 @@ function valueAtPath(value, path) {
  * never established here and is reported separately by the caller.
  */
 function settlementCheck(record, evidence) {
-  if (evidence === null || evidence === undefined) {
-    return { result: "NOT_RUN", detail: "no settlement evidence supplied" };
-  }
-  if (!isObject(evidence)) {
-    return { result: "FAIL", bindingField: "settlementReference", detail: "settlement evidence must be an object" };
-  }
   const required = [...DR_SETTLEMENT_EVIDENCE_FIELDS];
   if (record.settlement.authorizationNonce !== undefined && record.settlement.authorizationNonce !== null) {
     required.push("authorizationNonce");
+  }
+  if (evidence === null || evidence === undefined) {
+    // CS-008: null/absent evidence names the entire missing profile; it is
+    // never an empty detail that could be mistaken for a checked citation.
+    return {
+      result: "NOT_RUN",
+      bindingField: "settlementReference",
+      missingFields: Object.freeze([...required]),
+      detail: `no settlement evidence supplied; missing ${required.join(", ")}`,
+    };
+  }
+  if (!isObject(evidence)) {
+    return { result: "FAIL", bindingField: "settlementReference", detail: "settlement evidence must be an object" };
   }
   const missing = [];
   const present = (field) => {

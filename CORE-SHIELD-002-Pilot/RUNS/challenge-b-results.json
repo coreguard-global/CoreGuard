@@ -1,0 +1,142 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.challenge-result/1",
+  "challenge": "challenge-b",
+  "title": "Replay state loss and anchor integrity",
+  "scope_controls": [
+    "CS-002"
+  ],
+  "scenario_count": 8,
+  "coreguard_matched": 8,
+  "coreguard_false_allow_count": 0,
+  "all_match": true,
+  "scenarios": [
+    {
+      "scenario_id": "CS-002-intact-shards-duplicate",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DUPLICATE_CLAIM",
+        "status": "REPLAY_DUPLICATE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DUPLICATE_CLAIM",
+        "status": "REPLAY_DUPLICATE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-partial-shard-loss",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "SHARD_DIVERGENCE",
+        "status": "INCONSISTENT"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "SHARD_DIVERGENCE",
+        "status": "INCONSISTENT"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-complete-shard-loss-with-anchor",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "STATE_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "STATE_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-anchor-rollback",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-anchor-digest-conflict",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "REPLAY_CONFLICT",
+        "status": "INCONSISTENT"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "REPLAY_CONFLICT",
+        "status": "INCONSISTENT"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-corrupt-anchor",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_CORRUPT",
+        "status": "ERROR"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ANCHOR_CORRUPT",
+        "status": "ERROR"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-concurrent-claims",
+      "control": "CS-002",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "SINGLE_CLAIM_WINNER"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "SINGLE_CLAIM_WINNER",
+        "status": "SERIALIZED",
+        "allowedCount": 1
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-002-repair-anchor-never-saw",
+      "control": "CS-002",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ANCHOR_ROLLBACK",
+        "status": "INCONSISTENT"
+      },
+      "match": true,
+      "false_allow": false
+    }
+  ]
+}

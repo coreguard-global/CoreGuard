@@ -119,9 +119,21 @@ export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2, tru
     }
   }
 
+  // CS-001: labels without a caller-provisioned registry are unverified. A
+  // confirmed state may be reported for audit, but the decision stays HOLD
+  // until the caller supplies the trusted observer registry.
+  const sourceIndependence = trusted ? "CALLER_PROVISIONED_REGISTRY" : "UNVERIFIED_SOURCE_LABELS";
+  const decision = sourceIndependence !== "CALLER_PROVISIONED_REGISTRY"
+    ? "HOLD"
+    : state === "CONFIRMED_SUCCESS" ? "ALLOW" : "HOLD";
+  const decisionReason = sourceIndependence !== "CALLER_PROVISIONED_REGISTRY"
+    ? "UNVERIFIED_SOURCE_LABELS"
+    : state === "CONFIRMED_SUCCESS" ? reason : (state === "STILL_UNKNOWN" ? reason : `${state}_NO_RELEASE`);
   return {
     state,
     reason,
+    decision,
+    decisionReason,
     quorum,
     evidenceCount: decisiveEvidence,
     distinctSources: sources,
@@ -130,7 +142,7 @@ export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2, tru
     conflictingSources: conflictingSources.length,
     errors,
     distinctReceipts: receiptIds.size,
-    sourceIndependence: trusted ? "CALLER_PROVISIONED_REGISTRY" : "UNVERIFIED_SOURCE_LABELS",
+    sourceIndependence,
     unknownDigest: recordDigest(unknownRecord),
     intentId: unknownRecord.intentId,
     requestId: unknownRecord.requestId,

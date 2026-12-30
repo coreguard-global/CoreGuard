@@ -1,0 +1,913 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.challenge-result/1",
+  "challenge": "challenge-c",
+  "title": "Settlement evidence, observers, role authority and retained controls",
+  "scope_controls": [
+    "CS-001",
+    "CS-005",
+    "CS-006",
+    "CS-007",
+    "CS-008",
+    "CS-009"
+  ],
+  "scenario_count": 58,
+  "coreguard_matched": 58,
+  "coreguard_false_allow_count": 0,
+  "all_match": true,
+  "scenarios": [
+    {
+      "scenario_id": "CS-008-complete-profile",
+      "control": "CS-008",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "VERIFIED",
+        "status": "VERIFIED"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "VERIFIED",
+        "status": "VERIFIED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-evidence",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-empty-object",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-tx-hash-only",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-amount-mismatch",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-chainId",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-chainId",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-txHash",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-txHash",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-eventIndex",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-eventIndex",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-finalizedHeight",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-finalizedHeight",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-observedTipHeight",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-observedTipHeight",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-asset",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-asset",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-payee",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-payee",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-amountAtomic",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-amountAtomic",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-payer",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-payer",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-credentialDigest",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-credentialDigest",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-missing-authorizationNonce",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-null-authorizationNonce",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-malformed-array",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-malformed-chain-id-number",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-malformed-finalized-height-bad",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-malformed-event-index-negative",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-malformed-credential-digest-bad",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-conflict-payer",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-conflict-credentialDigest",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-conflict-authorizationNonce",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-conflict-finalizedHeight",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-008-conflict-observedTipHeight",
+      "control": "CS-008",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR5",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-no-candidates",
+      "control": "CS-001",
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-repeated-source-label",
+      "control": "CS-001",
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-two-unregistered-labels",
+      "control": "CS-001",
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-one-trusted-one-untrusted",
+      "control": "CS-001",
+      "expected": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "INSUFFICIENT_EVIDENCE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-two-provisioned-sources",
+      "control": "CS-001",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "QUORUM_AGREED_SUCCESS"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "QUORUM_AGREED_SUCCESS"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-conflicting-provisioned-sources",
+      "control": "CS-001",
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONFLICTING_EVIDENCE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "CONFLICTING_EVIDENCE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-001-registry-omitted",
+      "control": "CS-001",
+      "expected": {
+        "decision": "HOLD",
+        "code": "UNVERIFIED_SOURCE_LABELS"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "UNVERIFIED_SOURCE_LABELS"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-distinct-actors-and-keys",
+      "control": "CS-005",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "QUORUM_SATISFIED"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "QUORUM_SATISFIED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-same-actor-two-seats",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-distinct-actors-same-key",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-same-actor-and-key",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ROLE_INDEPENDENCE_VIOLATION"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-missing-backup",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-expired-approval",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-revoked-key",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "QUORUM_NOT_MET"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-005-escalation-outside-original-pair",
+      "control": "CS-005",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ESCALATION_PENDING"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ESCALATION_PENDING"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-006-policy-issuer-signed",
+      "control": "CS-006",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "QUORUM_SATISFIED"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "QUORUM_SATISFIED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-006-policy-issuer-absent",
+      "control": "CS-006",
+      "expected": {
+        "decision": "HOLD",
+        "code": "MISSING_POLICY_ISSUER_SIGNATURE"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "MISSING_POLICY_ISSUER_SIGNATURE"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-007-signed-media-type-mismatch",
+      "control": "CS-007",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR7",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR7",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-007-acceptance-criteria-absent",
+      "control": "CS-007",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR4",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR4",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-009-wrong-merchant-key",
+      "control": "CS-009",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "REJECTED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "REJECTED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-009-merchant-key-absent",
+      "control": "CS-009",
+      "expected": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "PARTIAL"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "DR2",
+        "status": "PARTIAL"
+      },
+      "match": true,
+      "false_allow": false
+    }
+  ]
+}

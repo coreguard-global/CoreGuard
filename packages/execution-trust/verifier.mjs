@@ -196,7 +196,7 @@ export function verifyBundle(bundle, { trustedKeyRegistry = null, requireTrusted
   // a pinned key by id and public key material.
   if (trustedKeyRegistry !== null || requireTrustedRegistry) {
     if (trustedKeyRegistry === null) {
-      errors.push({ code: "TRUSTED_REGISTRY_REQUIRED", message: "a caller-pinned key registry is required for this verification" });
+      errors.push({ code: "TRUSTED_KEY_REQUIRED", message: "a caller-pinned key registry is required for this verification" });
     } else {
       let pinned;
       try {

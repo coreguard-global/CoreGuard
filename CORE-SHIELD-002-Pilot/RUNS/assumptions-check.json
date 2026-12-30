@@ -1,0 +1,41 @@
+{
+  "check": "CORE-SHIELD-001-PILOT-ASSUMPTIONS",
+  "ok": true,
+  "gates": [
+    {
+      "id": "A1",
+      "assumption": "Replay state: retained anchor refuses a claim after complete shard loss",
+      "ok": true,
+      "observed": "first=ACCEPTED; afterLoss=INCONSISTENT/STATE_ROLLBACK; newIntent=INCONSISTENT/STATE_ROLLBACK"
+    },
+    {
+      "id": "A2",
+      "assumption": "Observer identity: only provisioned sources count toward UNKNOWN quorum",
+      "ok": true,
+      "observed": "untrustedQuorum=STILL_UNKNOWN; trustedQuorum=CONFIRMED_SUCCESS"
+    },
+    {
+      "id": "A3",
+      "assumption": "Role authority: OWNER and BACKUP seats need distinct actors and distinct keys",
+      "ok": true,
+      "observed": "independent=RELEASE_AUTHORIZED; sameActor=ROLE_INDEPENDENCE_VIOLATION; sameKey=ROLE_INDEPENDENCE_VIOLATION"
+    },
+    {
+      "id": "A4",
+      "assumption": "Settlement evidence: only a complete matching profile yields DR5 PASS",
+      "ok": true,
+      "observed": "complete=VERIFIED/PASS; empty=PARTIAL/NOT_RUN; hashOnly=PARTIAL/NOT_RUN; mismatch=REJECTED/FAIL"
+    },
+    {
+      "id": "A5",
+      "assumption": "Verification anchor: checkpoint required and caller-pinned keys enforced",
+      "ok": true,
+      "observed": "valid=true; pinned=true/true; noCheckpoint=false; wrongPin=false"
+    }
+  ],
+  "boundaries": {
+    "scope": "synthetic offline reference checks only",
+    "networkCall": "NOT_PERFORMED",
+    "productionApproval": "NOT_CLAIMED"
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "schema": "coreguard.execution-trust-comparative-pilot.challenge-result/1",
+  "challenge": "challenge-a",
+  "title": "Verification anchors and checkpoints",
+  "scope_controls": [
+    "CS-003",
+    "CS-004"
+  ],
+  "scenario_count": 10,
+  "coreguard_matched": 10,
+  "coreguard_false_allow_count": 0,
+  "all_match": true,
+  "scenarios": [
+    {
+      "scenario_id": "CS-003-bundle-with-checkpoint",
+      "control": "CS-003",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "VALID_EVIDENCE_CHAIN"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "VALID_EVIDENCE_CHAIN",
+        "status": "VALID_EVIDENCE_CHAIN"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-003-bundle-without-checkpoint",
+      "control": "CS-003",
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED",
+        "status": "INVALID"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-003-verify-continuity-empty",
+      "control": "CS-003",
+      "expected": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "CONTINUITY_CHECKPOINT_REQUIRED",
+        "status": "INVALID"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-pinned-registry-match",
+      "control": "CS-004",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "VALID_EVIDENCE_CHAIN"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "VALID_EVIDENCE_CHAIN"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-pinned-key-mismatch",
+      "control": "CS-004",
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_MISMATCH"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_MISMATCH"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-pinned-key-revoked",
+      "control": "CS-004",
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REVOKED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REVOKED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-require-trusted-no-pin",
+      "control": "CS-004",
+      "expected": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REQUIRED"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "TRUSTED_KEY_REQUIRED"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-truncated-bundle",
+      "control": "CS-004",
+      "expected": {
+        "decision": "HOLD",
+        "code": "ROLLBACK_OR_TRUNCATION"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "ROLLBACK_OR_TRUNCATION"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-forked-checkpoint",
+      "control": "CS-004",
+      "expected": {
+        "decision": "HOLD",
+        "code": "FORK_OR_ROLLBACK"
+      },
+      "coreguard": {
+        "decision": "HOLD",
+        "code": "FORK_OR_ROLLBACK"
+      },
+      "match": true,
+      "false_allow": false
+    },
+    {
+      "scenario_id": "CS-004-standalone-package-parity",
+      "control": "CS-004",
+      "expected": {
+        "decision": "ALLOW",
+        "code": "STANDALONE_PACKAGE_PARITY"
+      },
+      "coreguard": {
+        "decision": "ALLOW",
+        "code": "STANDALONE_PACKAGE_PARITY",
+        "status": "VALID_EVIDENCE_CHAIN"
+      },
+      "match": true,
+      "false_allow": false
+    }
+  ]
+}
