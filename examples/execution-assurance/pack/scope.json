@@ -1,0 +1,14 @@
+{
+  "schema": "coreguard.execution-assurance.bundle/1",
+  "fixture": "SYNTHETIC — not a production receipt, decision or payment",
+  "decision_id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+  "decision_hash": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
+  "nonce": "nonce-ea-synthetic-0001",
+  "evaluation_time_hint": "2026-12-29T00:30:00Z",
+  "boundaries": [
+    "Synthetic fixture records and keys; no customer data and no payment.",
+    "A verified bundle proves records match pinned keys and one chain; it does not prove the work was correct or that policy was fair.",
+    "Evaluation time is supplied by the verifier; there is no trusted clock in this package.",
+    "Replay checking is a verifier-side consumed-decision set, not a distributed consensus store."
+  ]
+}

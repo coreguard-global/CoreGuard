@@ -363,4 +363,14 @@ test("maker attribution is a separate result: bad or missing attribution does no
   assert.equal((approval.stdout.match(/^OK   v/gm) || []).length, 18);
   assert.match(approval.stdout, /BRIDGE CoreGuard decision -> offer -> acceptance -> execution -> packet: OK/);
   assert.match(approval.stdout, /AER1-APPROVAL-BINDING: OK \(18 vectors/);
+
+  // Execution Assurance: signed decision attestation, external trust anchor,
+  // HOLD/expiry/replay/identity adversarial suite and deterministic rebuild.
+  const assurance = spawnSync(process.execPath, [path.join(ROOT, "examples", "execution-assurance", "run.mjs")], {
+    cwd: ROOT, encoding: "utf8",
+  });
+  assert.equal(assurance.status, 0, assurance.stdout + "\n" + assurance.stderr);
+  assert.match(assurance.stdout, /OK   committed fixture: EXECUTION ASSURANCE VERIFIED \(exit 0/);
+  assert.match(assurance.stdout, /OK   deterministic rebuild matches committed bytes/);
+  assert.match(assurance.stdout, /EXECUTION-ASSURANCE: OK \(fixture verified, deterministic rebuild, 28\/28 adversarial cases\)/);
 });

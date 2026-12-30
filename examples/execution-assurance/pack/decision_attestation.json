@@ -1,0 +1,21 @@
+{
+  "schema": "coreguard.execution-assurance.decision-attestation/1",
+  "decision_id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+  "decision_hash": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
+  "issued_at": "2026-12-29T00:00:00Z",
+  "expires_at": "2026-12-29T01:00:00Z",
+  "verdict": "allow",
+  "tool_call": {
+    "name": "live_price",
+    "arguments": {
+      "symbol": "BTC"
+    }
+  },
+  "nonce": "nonce-ea-synthetic-0001",
+  "signing_key_id": "cg-issuer-1",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "cg-issuer-1",
+    "value": "vEJJfMXJhnLHc61Y-8RrrPsLqm02KK7Lah0Ka4q6UWmvTPoC9JQwUueGoT0b0ABgUOJBktxPfltL49VWcjMpCg"
+  }
+}

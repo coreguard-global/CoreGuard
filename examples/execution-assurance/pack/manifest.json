@@ -1,0 +1,36 @@
+{
+  "schema": "coreguard.execution-assurance.manifest/1",
+  "profile": "CoreGuard Execution Assurance reference v1 (synthetic fixtures)",
+  "canonicalization": "SHA-256 over raw file bytes; canonical JSON is sorted-key compact UTF-8",
+  "trust_anchor": "supplied out of band: --trust-anchor <path> --trust-anchor-pin <sha256:...>; the anchor is never read from this pack",
+  "files": {
+    "acceptance.json": {
+      "sha256": "sha256:7ff1d7fe64ed70fbe2a0b1c3ea6c56702e677b1418f55807736e04048362a377",
+      "bytes": 1561
+    },
+    "decision.json": {
+      "sha256": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
+      "bytes": 420
+    },
+    "decision_attestation.json": {
+      "sha256": "sha256:f31ac45befe01f58cc8a26774a5d1b5bb80a254c601b123b5e7bdef0d0cbbcd9",
+      "bytes": 666
+    },
+    "execution.json": {
+      "sha256": "sha256:c55b7fcdd018c8860c25a679d4b333a9601ee538241cf422d105bed99e76006c",
+      "bytes": 1789
+    },
+    "offer.json": {
+      "sha256": "sha256:5a0bebc4efade52c5f07504df82d691352c158ae3fb15a0fa350a6ce6fa92ffb",
+      "bytes": 1655
+    },
+    "packet.json": {
+      "sha256": "sha256:39902df8159f0b47a631b719fc9c00e2ec6260419693bf96e12284f331cb19d5",
+      "bytes": 2065
+    },
+    "scope.json": {
+      "sha256": "sha256:c7bf0ded724fe7cb63750bea054b2a7f619c22616477f45c5121da14cb02ad74",
+      "bytes": 802
+    }
+  }
+}

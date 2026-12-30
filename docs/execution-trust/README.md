@@ -82,6 +82,7 @@ $ forge test --match-path "test/contract/*"
 - [INDEPENDENT-VERIFICATION-KIT.md](INDEPENDENT-VERIFICATION-KIT.md) — how a third party verifies offline.
 - [COMMERCIAL-PILOT-PACKAGE.md](COMMERCIAL-PILOT-PACKAGE.md) — bounded paid pilot shape and acceptance criteria.
 - [PILOT-ASSUMPTIONS.md](PILOT-ASSUMPTIONS.md) — replay, observer, authority, settlement-evidence and trust-anchor assumptions for the CORE-SHIELD-001 conditional pilot, with an offline check.
+- [../EXECUTION-ASSURANCE.md](../EXECUTION-ASSURANCE.md) — signed decision-to-execution reference bundle with external trust anchor, HOLD/expiry/replay adversarial suite, and gap map.
 - [pilot-evidence/README.md](pilot-evidence/README.md) — prepared pilot evidence package with bundle, reports and manifest.
 - [INVESTOR-EVIDENCE-ROOM.md](INVESTOR-EVIDENCE-ROOM.md) — IP, architecture, progress, economics, roadmap and risks.
 - [SECURITY-REVIEW.md](SECURITY-REVIEW.md) — internal threat model and open security work.

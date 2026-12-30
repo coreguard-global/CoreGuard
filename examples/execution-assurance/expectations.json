@@ -1,0 +1,15 @@
+{
+  "schema": "coreguard.execution-assurance.expectations/1",
+  "statement": "Reviewer sheet: pins are taken from the pinned revision, the trust anchor lives outside the pack, and evaluation time is explicit. Synthetic fixture only.",
+  "evaluation_time": "2026-12-29T00:30:00Z",
+  "trust_anchor_file": "anchor/trust-anchor.json",
+  "pack_dir": "pack",
+  "trust_anchor_pin": "sha256:ce832a49abc1cb292eee6d4639f818938f421837af72e09994d792573a54f3dd",
+  "manifest_pin": "sha256:82d50932b3f8ce269bb689db90c359becfa3b493f80e6bebee25f2a6ae8965e0",
+  "expected_outcome": "EXECUTION ASSURANCE VERIFIED",
+  "expected_exit_code": 0,
+  "decision_id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+  "decision_hash": "sha256:1b20387527f1e152c82d1f7312129d8927bf099b08b6cc1a51a9d9bed228d5ec",
+  "nonce": "nonce-ea-synthetic-0001",
+  "synthetic": true
+}
