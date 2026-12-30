@@ -3,6 +3,6 @@
 c3428a5a934985d87c2dd9e2e0126e6cf0598d85c8a87b7e3f7b7e5089338475  expected-results.json
 ec48a46ad10724d5cc79b9a68ffa29ab682f0ed7ec3e9a6d8cfef28d63a6a49b  verify.mjs
 1a596984325463c75f2f20fd70786607239e0d38e89207ddabe0ef0e0518f1c1  ../../packages/x402/receiver-expectation.mjs
-00527a8d6c0985bda23f565db9841562fb687097dbc7fc1ade7c9c49cb3bc339  ../../packages/x402/delivery-recovery.mjs
+480104e64fff975a0e1362418c85328608c0b44b6f7845314293e3808d5f8504  ../../packages/x402/delivery-recovery.mjs
 f248b19f6e803e24eb1046e76c3e719782062812d993444062910c01729db1ae  ../../spec/x402-receiver-bound-expectation-v0.1.md
 42e6047904809d7e44a09b7dc34e25d11afbec70edcce016b0d84a5f2ff2cbab  ../../spec/x402-delivery-recovery-v0.1.md
