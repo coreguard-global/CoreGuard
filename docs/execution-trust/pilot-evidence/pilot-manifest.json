@@ -6,9 +6,9 @@
   "files": {
     "README.md": "sha256:e814a52d56b4ab9c76c1172d20ba22a13ae930d826fb695293ef1946ae68b832",
     "bundle.json": "sha256:3b8e3e2cd748ac701eda2b4a66f15a293fc87cbebf4ed40f93a07cf3fbb24216",
-    "report.json": "sha256:41292b6264d2a7a3a7ec5d328eee0600b7f1626ee409e8b7b68f13b68bb473cb",
+    "report.json": "sha256:0017b35ef75694dd0bdf86fb823d839f7948f52b1e991b1dc2db8a24ae540b88",
     "report.md": "sha256:9620312246667d78f4d4848f82ba8d2ba0f79e752277e03ca78e63917532995a",
-    "verification-package.json": "sha256:fc643b7042afd91adeeb40530dd4cc6d583a86ba98a42ad102797ccfb383e032",
+    "verification-package.json": "sha256:2563cf4cc9d2b20dee53fad0c345a4ffa5aa8febb2b8ea5b5a50667d7a4a67ed",
     "verification-standalone.json": "sha256:1d588dbc0d79e89554dbd4c02bafb993963112516db13f8616da3cdb6e931dbd"
   },
   "verification": {

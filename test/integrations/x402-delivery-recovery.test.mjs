@@ -258,6 +258,54 @@ test("settlement evidence mismatch is named, not smoothed over", () => {
   const report = verify(record, { settlementEvidence: { ...evidence, txHash: "0x" + "f".repeat(64) } });
   assert.equal(report.status, "REJECTED");
   assert.equal(report.bindingField, "settlementReference");
+
+  // CORE-SHIELD-001 CS-008: incomplete settlement evidence is never VERIFIED.
+  const completeRecord = signRecoveryRecord({ record: deliveredRecord(), privateKeyPem });
+  const complete = verify(completeRecord);
+  assert.equal(complete.status, "VERIFIED");
+  assert.equal(complete.checks.find((c) => c.id === "DR5").provenance, "NOT_EVALUATED");
+
+  const empty = verify(completeRecord, { settlementEvidence: {} });
+  assert.equal(empty.status, "PARTIAL");
+  const emptyDr5 = empty.checks.find((c) => c.id === "DR5");
+  assert.equal(emptyDr5.result, "NOT_RUN");
+  assert.ok(emptyDr5.missingFields.includes("chainId"));
+  assert.ok(emptyDr5.missingFields.includes("payer"));
+
+  const hashOnly = verify(completeRecord, { settlementEvidence: { txHash: evidence.txHash } });
+  assert.equal(hashOnly.status, "PARTIAL");
+  assert.equal(hashOnly.checks.find((c) => c.id === "DR5").result, "NOT_RUN");
+  assert.notEqual(hashOnly.status, "VERIFIED");
+
+  for (const field of Object.keys(evidence)) {
+    const withoutField = { ...evidence };
+    delete withoutField[field];
+    const missing = verify(completeRecord, { settlementEvidence: withoutField });
+    assert.equal(missing.status, "PARTIAL", `missing ${field}`);
+    assert.equal(missing.checks.find((c) => c.id === "DR5").result, "NOT_RUN", `missing ${field}`);
+    const nulled = verify(completeRecord, { settlementEvidence: { ...evidence, [field]: null } });
+    assert.equal(nulled.status, "PARTIAL", `null ${field}`);
+    assert.equal(nulled.checks.find((c) => c.id === "DR5").result, "NOT_RUN", `null ${field}`);
+  }
+
+  for (const bad of [
+    { ...evidence, eventIndex: "1" },
+    { ...evidence, finalizedHeight: "01" },
+    { ...evidence, credentialDigest: "not-a-digest" },
+    { ...evidence, payer: "0x" + "9".repeat(40) },
+    { ...evidence, credentialDigest: "sha256:" + "e".repeat(64) },
+    { ...evidence, finalizedHeight: "1" },
+    { ...evidence, observedTipHeight: "1" },
+    { ...evidence, authorizationNonce: "0x" + "f".repeat(64) },
+  ]) {
+    const malformed = verify(completeRecord, { settlementEvidence: bad });
+    assert.equal(malformed.status, "REJECTED", JSON.stringify(bad));
+    assert.equal(malformed.checks.find((c) => c.id === "DR5").result, "FAIL", JSON.stringify(bad));
+  }
+
+  const nonObject = verify(completeRecord, { settlementEvidence: "0x" + "b".repeat(64) });
+  assert.equal(nonObject.status, "REJECTED");
+  assert.equal(nonObject.checks.find((c) => c.id === "DR5").result, "FAIL");
 });
 
 test("availability is separate from delivered: missing bytes do not rewrite the outcome", () => {

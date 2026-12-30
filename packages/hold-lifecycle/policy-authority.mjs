@@ -18,6 +18,10 @@ export function canonicalJson(value) {
 export function sha256Hex(input) { return createHash("sha256").update(input).digest("hex"); }
 export function digestObject(obj) { return "sha256:" + sha256Hex(canonicalJson(obj)); }
 export function actionHash(action) { return digestObject(action ?? null); }
+export function keyFingerprint(publicKeyPem) {
+  const pub = createPublicKey(publicKeyPem);
+  return "sha256:" + sha256Hex(pub.export({ type: "spki", format: "der" }));
+}
 
 function normalizeRole(role) {
   if (role === "OWNER" || role === "BACKUP" || role === "ESCALATION") return role;
@@ -202,6 +206,10 @@ export function createPolicySnapshot({
       expiresAt: policyExpiresAt,
       originalAuthority,
       escalationQuorum,
+      // CS-005: when true, OWNER and BACKUP seats must use distinct actors
+      // and distinct public keys. Off by default for compatibility; policy
+      // authors that intend independent principals set it at creation.
+      requireIndependentRoles: policy.requireIndependentRoles === true,
     },
   };
   const snapshotDigest = digestObject(normalized);
@@ -490,7 +498,7 @@ function evaluateConflictEscalation({
   };
 }
 
-export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, now, policyIssuerKeyRegistry = null, requirePolicyIssuerSignature = false }) {
+export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, now, policyIssuerKeyRegistry = null, requirePolicyIssuerSignature = false, requireIndependentRoles = false }) {
   if (!isObj(policySnapshot) || !isStr(policySnapshot.snapshotDigest)) return { ok:false, code:"INVALID_POLICY_SNAPSHOT" };
   if (!Array.isArray(decisions)) return { ok:false, code:"INVALID_DECISIONS" };
   if (!isObj(keyRegistry)) return { ok:false, code:"INVALID_KEY_REGISTRY" };
@@ -629,6 +637,47 @@ export function evaluateHoldDecisions({ policySnapshot, decisions, keyRegistry, 
     // one actor cannot satisfy a multi-seat threshold.
     const voters = new Set(releases.filter((d) => d.role === req.role).map((d) => d.actorId));
     if (voters.size < (req.count || 1)) quorumMet = false;
+  }
+
+  // CS-005: optional cross-role independence of original principals. One
+  // actor cannot hold two seats and one public key cannot serve two seats.
+  const independentRequired = requireIndependentRoles === true || policySnapshot.policy.requireIndependentRoles === true;
+  if (independentRequired && originalAccepted.length > 0) {
+    const actorRole = new Map();
+    const keyOwner = new Map();
+    const violations = [];
+    for (const d of originalAccepted) {
+      const seenRole = actorRole.get(d.actorId);
+      if (seenRole !== undefined && seenRole !== d.role) {
+        violations.push({ code: "ROLE_ACTOR_REUSED", actorId: d.actorId, roles: [seenRole, d.role] });
+      } else if (seenRole === undefined) {
+        actorRole.set(d.actorId, d.role);
+      }
+      const regKey = keyRegistry[`${d.role}:${d.actorId}:${d.keyId}`];
+      let fp = null;
+      try { fp = keyFingerprint(regKey.publicKeyPem); } catch { fp = null; }
+      if (fp !== null) {
+        const owner = keyOwner.get(fp);
+        if (owner && (owner.actorId !== d.actorId || owner.role !== d.role)) {
+          violations.push({ code: "ROLE_KEY_REUSED", actorId: d.actorId, role: d.role, firstActorId: owner.actorId, firstRole: owner.role, fingerprint: fp });
+        } else if (!owner) {
+          keyOwner.set(fp, { actorId: d.actorId, role: d.role });
+        }
+      }
+    }
+    if (violations.length > 0) {
+      return {
+        ok: true,
+        state: "HOLD",
+        decision: "HOLD",
+        code: "ROLE_INDEPENDENCE_VIOLATION",
+        releaseAuthorized: false,
+        acceptedCount: accepted.length,
+        rejected,
+        events,
+        evidence: { releases, blocks, escalations, violations },
+      };
+    }
   }
 
   if (releases.length > 0 && quorumMet && blocks.length === 0) {

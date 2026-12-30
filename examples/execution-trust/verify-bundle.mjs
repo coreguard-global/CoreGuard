@@ -204,7 +204,9 @@ function verifyBundleStandalone(bundle) {
 
   const checkpoint = bundle.checkpoint ?? null;
   if (!checkpoint) {
-    checks.continuity = true;
+    // CS-003: without a signed checkpoint continuity is unchecked, not verified.
+    push({ code: "CONTINUITY_CHECKPOINT_REQUIRED" });
+    checks.continuity = false;
   } else {
     let cpOk = true;
     if (checkpoint.kind !== "CONTINUITY_CHECKPOINT" || checkpoint.schema !== CHECKPOINT_SCHEMA) {

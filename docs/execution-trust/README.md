@@ -85,3 +85,106 @@ $ forge test --match-path "test/contract/*"
 - [INVESTOR-EVIDENCE-ROOM.md](INVESTOR-EVIDENCE-ROOM.md) — IP, architecture, progress, economics, roadmap and risks.
 - [SECURITY-REVIEW.md](SECURITY-REVIEW.md) — internal threat model and open security work.
 - [EXECUTIVE-BRIEF.md](EXECUTIVE-BRIEF.md) and [EXECUTIVE-BRIEF-ar.md](EXECUTIVE-BRIEF-ar.md) — one-page brief in English and Arabic.
+# CORE-SHIELD-001 remediation
+
+This note maps each finding in the BeyondGlobal / 0XCON CORE-SHIELD-001
+assessment (baseline `8bd98d739f909d014850eeaf3b564c1f01188d18`) to the
+code change that addresses it. It does not claim a new independent
+assessment. Findings stay open until an assessor re-tests a new pinned
+revision.
+
+## CS-008 — settlement evidence completeness (defect, release-blocking)
+
+File: `packages/x402/delivery-recovery.mjs`
+
+- Added the mandatory evidence profile `DR_SETTLEMENT_EVIDENCE_FIELDS`:
+  `chainId`, `txHash`, `eventIndex`, `finalizedHeight`, `observedTipHeight`,
+  `asset`, `payee`, `amountAtomic`, `payer`, `credentialDigest`.
+  `authorizationNonce` is also required when the record commits one.
+- `settlementCheck` (DR5) now classifies every required field:
+  - absent, `null`, or empty string -> `NOT_RUN`, with `missingFields` named
+    on the check, so the overall status becomes `PARTIAL`, never `VERIFIED`;
+  - malformed type or shape -> `FAIL`, overall `REJECTED`;
+  - present but different -> `FAIL`, overall `REJECTED`;
+  - only a complete, matching profile reaches `PASS`.
+- DR5 reports `provenance: "NOT_EVALUATED"`. Cold-check provenance is not
+  established by this module and is not implied by `VERIFIED`.
+
+Observed outcomes after the fix (synthetic CS-008A..E inputs):
+
+| Case | Before | After |
+| --- | --- | --- |
+| A complete matching evidence | VERIFIED, DR5 PASS | VERIFIED, DR5 PASS |
+| B no evidence (`null`) | PARTIAL, DR5 NOT_RUN | PARTIAL, DR5 NOT_RUN |
+| C empty object | VERIFIED, DR5 PASS | PARTIAL, DR5 NOT_RUN |
+| D transaction hash only | VERIFIED, DR5 PASS | PARTIAL, DR5 NOT_RUN |
+| E conflicting amount | REJECTED, DR5 FAIL | REJECTED, DR5 FAIL |
+
+## CS-001 — source labels are not independent attestations
+
+File: `packages/execution-trust/unknown.mjs`
+
+- `resolveUnknown` accepts `trustedSources` (provisioned observer names).
+  Candidates outside the registry are ignored with
+  `CANDIDATE_SOURCE_UNTRUSTED` and cannot count toward quorum.
+- Result adds `sourceIndependence` (`CALLER_PROVISIONED_REGISTRY` or
+  `UNVERIFIED_SOURCE_LABELS`) and `distinctReceipts`. Callers that require
+  independent observers should HOLD when the field is unverified.
+
+## CS-002 — replay protection depends on surviving state
+
+File: `packages/execution-trust/distributed-replay.mjs`
+
+- `new DistributedReplayFence(shards, { anchorPath })` keeps a separately
+  stored, monotonic copy of every accepted claim.
+- With an anchor, complete shard loss or rollback returns `INCONSISTENT`
+  (`STATE_ROLLBACK`), shard claims unknown to the anchor return
+  `INCONSISTENT` (`ANCHOR_ROLLBACK`), and `repair` refuses to replicate a
+  claim the anchor never recorded. Execution stays disallowed until the
+  state is reconciled out of band.
+- Without `anchorPath` the previous behaviour is unchanged. Production
+  integrations must set it on storage that does not fail with the shards.
+
+## CS-003 / CS-004 — continuity and supplied trust roots
+
+Files: `packages/execution-trust/verifier.mjs`,
+`examples/execution-trust/verify-bundle.mjs`
+
+- `verifyContinuity` without a checkpoint now returns `ok: false` and
+  `CONTINUITY_CHECKPOINT_REQUIRED`; it reports `checked: false` and never
+  verified continuity.
+- `verifyBundle(bundle, { trustedKeyRegistry, requireTrustedRegistry })`
+  accepts caller-pinned trust roots. Every bundle key must match a pinned
+  key id and public key; missing or revoked pins fail with
+  `TRUSTED_KEY_MISMATCH` / `TRUSTED_KEY_REVOKED`. The checks add
+  `trustAnchor`.
+
+## CS-005 — cross-role independence
+
+File: `packages/hold-lifecycle/policy-authority.mjs`
+
+- Policy snapshots accept `requireIndependentRoles: true`.
+  `evaluateHoldDecisions(..., { requireIndependentRoles })` can force it
+  for existing snapshots.
+- When required, one actor cannot hold OWNER and BACKUP seats
+  (`ROLE_ACTOR_REUSED`) and one public key fingerprint cannot serve two
+  seats, even under different actor or key ids (`ROLE_KEY_REUSED`). The
+  result is HOLD with `ROLE_INDEPENDENCE_VIOLATION`.
+- The flag is off by default so existing policies keep their behaviour;
+  policies that intend independent principals must set it.
+
+## Tests
+
+Assertions for every fix were added to the existing reference tests
+(`test/execution-trust/core.test.mjs`,
+`test/integrations/hold-policy-authority.test.mjs`,
+`test/integrations/x402-delivery-recovery.test.mjs`) without changing the
+pinned test count. Pilot evidence in `docs/execution-trust/pilot-evidence`
+was regenerated to include the new `trustAnchor` check.
+
+## Still open by design
+
+- Chain provenance, finality witnesses, HSM/KMS custody, multi-host
+  durability, and a comparative baseline pilot are outside this change.
+- No claim of production approval, certification, or payment safety is
+  made or implied.

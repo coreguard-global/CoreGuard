@@ -25,6 +25,8 @@
  *     property is observable only across a pair plus ledger evidence;
  *   - no claim that an intact artifact is an acceptable artifact. Acceptance
  *     criteria are checked only when the buyer supplies them;
+ *   - DR5 requires the complete settlement evidence profile. An absent or
+ *     partial citation is NOT_RUN, never PASS (CORE-SHIELD-001 CS-008);
  *   - VERIFIED != SAFE and PASS != SAFE.
  */
 import { createHash, createPublicKey, sign, verify } from "node:crypto";
@@ -38,6 +40,21 @@ export const DR_BOUNDARY =
 
 export const DR_STATES = Object.freeze(["delivered", "refunded"]);
 export const DR_AVAILABILITY = Object.freeze(["available", "missing"]);
+// Mandatory cold-check settlement evidence profile (CORE-SHIELD-001 CS-008).
+// A settlement citation is not complete unless every field below is supplied.
+// authorizationNonce is additionally required when the record commits one.
+export const DR_SETTLEMENT_EVIDENCE_FIELDS = Object.freeze([
+  "chainId",
+  "txHash",
+  "eventIndex",
+  "finalizedHeight",
+  "observedTipHeight",
+  "asset",
+  "payee",
+  "amountAtomic",
+  "payer",
+  "credentialDigest",
+]);
 export const DR_BINDING_FIELDS = Object.freeze([
   "paymentIdentifier",
   "credentialDigest",
@@ -324,8 +341,59 @@ function valueAtPath(value, path) {
   return { found: true, value: current };
 }
 
+/**
+ * Cold-check settlement evidence against the record's citation.
+ *
+ * CS-008: an object that merely omits contradictory fields must never PASS.
+ * Every field of the mandatory profile is required:
+ *   - absent / null / empty string  -> NOT_RUN (the citation was not checked)
+ *   - malformed (wrong type or shape) -> FAIL
+ *   - present but different          -> FAIL
+ * Provenance of the evidence (who observed it, against which chain tip) is
+ * never established here and is reported separately by the caller.
+ */
 function settlementCheck(record, evidence) {
-  if (!isObject(evidence)) return { result: "NOT_RUN", detail: "no settlement evidence supplied" };
+  if (evidence === null || evidence === undefined) {
+    return { result: "NOT_RUN", detail: "no settlement evidence supplied" };
+  }
+  if (!isObject(evidence)) {
+    return { result: "FAIL", bindingField: "settlementReference", detail: "settlement evidence must be an object" };
+  }
+  const required = [...DR_SETTLEMENT_EVIDENCE_FIELDS];
+  if (record.settlement.authorizationNonce !== undefined && record.settlement.authorizationNonce !== null) {
+    required.push("authorizationNonce");
+  }
+  const missing = [];
+  const present = (field) => {
+    const value = evidence[field];
+    if (value === undefined || value === null) return false;
+    if (typeof value === "string" && value.trim().length === 0) return false;
+    return true;
+  };
+  for (const field of required) {
+    if (!present(field)) missing.push(field);
+  }
+
+  const stringFields = ["chainId", "txHash", "asset", "payee", "amountAtomic", "payer", "credentialDigest", "authorizationNonce"];
+  for (const field of stringFields) {
+    if (!present(field)) continue;
+    if (typeof evidence[field] !== "string") {
+      return { result: "FAIL", bindingField: "settlementReference", detail: `settlement evidence ${field} must be a string` };
+    }
+  }
+  for (const field of ["finalizedHeight", "observedTipHeight"]) {
+    if (!present(field)) continue;
+    if (!isCanonicalUint(evidence[field])) {
+      return { result: "FAIL", bindingField: "settlementReference", detail: `settlement evidence ${field} must be a canonical decimal string` };
+    }
+  }
+  if (present("eventIndex") && (!Number.isInteger(evidence.eventIndex) || evidence.eventIndex < 0)) {
+    return { result: "FAIL", bindingField: "settlementReference", detail: "settlement evidence eventIndex must be an integer >= 0" };
+  }
+  if (present("credentialDigest") && !DIGEST_RE.test(evidence.credentialDigest)) {
+    return { result: "FAIL", bindingField: "credentialDigest", detail: "settlement evidence credentialDigest is malformed" };
+  }
+
   const pairs = [
     ["chainId", record.settlement.chainId, evidence.chainId],
     ["txHash", record.settlement.txHash, evidence.txHash],
@@ -334,7 +402,7 @@ function settlementCheck(record, evidence) {
     ["payee", record.settlement.payee, evidence.payee],
     ["amountAtomic", record.settlement.amountAtomic, evidence.amountAtomic],
   ];
-  const mismatch = pairs.find(([, a, b]) => b !== undefined && String(a) !== String(b));
+  const mismatch = pairs.find(([field, a, b]) => present(field) && String(a) !== String(b));
   if (mismatch) {
     return {
       result: "FAIL",
@@ -342,23 +410,31 @@ function settlementCheck(record, evidence) {
       detail: `settlement.${mismatch[0]} ${JSON.stringify(mismatch[1])} != evidence ${JSON.stringify(mismatch[2])}`,
     };
   }
-  if (evidence.payer !== undefined && evidence.payer !== record.binding.credential.payer) {
+  if (present("payer") && evidence.payer !== record.binding.credential.payer) {
     return { result: "FAIL", bindingField: "credentialDigest", detail: "settlement evidence payer differs from the bound credential payer" };
   }
-  if (evidence.credentialDigest !== undefined && normalizeDigest(evidence.credentialDigest) !== normalizeDigest(record.binding.credential.credentialDigest)) {
+  if (present("credentialDigest") && normalizeDigest(evidence.credentialDigest) !== normalizeDigest(record.binding.credential.credentialDigest)) {
     return { result: "FAIL", bindingField: "credentialDigest", detail: "settlement evidence credential digest differs from the bound credential digest" };
   }
-  if (record.settlement.authorizationNonce && evidence.authorizationNonce !== undefined &&
+  if (record.settlement.authorizationNonce && present("authorizationNonce") &&
       evidence.authorizationNonce !== record.settlement.authorizationNonce) {
     return { result: "FAIL", bindingField: "credentialDigest", detail: "authorization nonce differs from the bound credential" };
   }
-  if (evidence.finalizedHeight !== undefined && String(evidence.finalizedHeight) !== record.settlement.finalizedHeight) {
+  if (present("finalizedHeight") && evidence.finalizedHeight !== record.settlement.finalizedHeight) {
     return { result: "FAIL", bindingField: "settlementReference", detail: "finalized height differs from the citation" };
   }
-  if (evidence.observedTipHeight !== undefined && String(evidence.observedTipHeight) !== record.settlement.observedTipHeight) {
+  if (present("observedTipHeight") && evidence.observedTipHeight !== record.settlement.observedTipHeight) {
     return { result: "FAIL", bindingField: "settlementReference", detail: "observed tip height differs from the citation" };
   }
-  return { result: "PASS", detail: "settlement citation matches the supplied cold-check evidence" };
+  if (missing.length > 0) {
+    return {
+      result: "NOT_RUN",
+      bindingField: "settlementReference",
+      missingFields: Object.freeze(missing),
+      detail: `settlement evidence is incomplete; missing ${missing.join(", ")}`,
+    };
+  }
+  return { result: "PASS", detail: "complete settlement profile matches the supplied cold-check evidence" };
 }
 
 /**
@@ -440,6 +516,8 @@ export function verifyRecoveryEvidence({
   add("DR5", "SETTLEMENT_CITATION", settlement.result, {
     bindingField: settlement.bindingField ?? null,
     detail: settlement.detail,
+    ...(settlement.missingFields ? { missingFields: settlement.missingFields } : {}),
+    provenance: "NOT_EVALUATED",
   });
 
   if (record.outcome.state === "delivered") {

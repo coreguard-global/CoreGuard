@@ -55,6 +55,33 @@ test("quorum satisfied with no conflict => RELEASE_AUTHORIZED", () => {
   assert.equal(out.state, "RELEASE_AUTHORIZED");
   assert.equal(out.releaseAuthorized, true);
   assert.ok(out.events.some(e => e.type === "QUORUM_SATISFIED"));
+
+  // CORE-SHIELD-001 CS-005: cross-role independence when the policy requires it.
+  const backup = kp();
+  const indepSnap = createPolicySnapshot({ holdId:"hold-3i", action:{x:2}, createdAt:now, policy:{ quorum:{type:"ROLE_THRESHOLD",required:[{role:"OWNER",count:1},{role:"BACKUP",count:1}]}, disagreementRule:"HOLD_ON_CONFLICT", allowRoles:["OWNER","BACKUP"], requireIndependentRoles:true } });
+  const vote = (snapshot, role, actorId, keyId, key) => signHoldDecision({ holdId:snapshot.holdId, actionHash:snapshot.actionHash, policySnapshotDigest:snapshot.snapshotDigest, actorId, role, keyId, privateKeyPem:key.privateKeyPem, decision:"RELEASE", reason:"ok", issuedAt:now, expiresAt:later });
+  const runIndep = (backupId, backupKey) => evaluateHoldDecisions({
+    policySnapshot: indepSnap,
+    decisions: [vote(indepSnap,"OWNER","owner-1","k-owner",owner), vote(indepSnap,"BACKUP",backupId,"k-backup",backupKey)],
+    now,
+    keyRegistry: { "OWNER:owner-1:k-owner":{publicKeyPem:owner.publicKeyPem,status:"ACTIVE"}, [`BACKUP:${backupId}:k-backup`]:{publicKeyPem:backupKey.publicKeyPem,status:"ACTIVE"} },
+  });
+  assert.equal(runIndep("backup-1", backup).state, "RELEASE_AUTHORIZED");
+  for (const [backupId, backupKey] of [["owner-1", backup], ["backup-1", owner], ["owner-1", owner]]) {
+    const blocked = runIndep(backupId, backupKey);
+    assert.equal(blocked.state, "HOLD");
+    assert.equal(blocked.code, "ROLE_INDEPENDENCE_VIOLATION");
+    assert.equal(blocked.releaseAuthorized, false);
+  }
+  // The legacy snapshot without the flag still allows shared principals unless the caller opts in.
+  const legacy = evaluateHoldDecisions({
+    policySnapshot: snap,
+    decisions: [vote(snap,"OWNER","owner-1","k-owner",owner)],
+    now,
+    keyRegistry: { "OWNER:owner-1:k-owner":{publicKeyPem:owner.publicKeyPem,status:"ACTIVE"} },
+    requireIndependentRoles: true,
+  });
+  assert.equal(legacy.state, "RELEASE_AUTHORIZED");
 });
 
 test("action hash mismatch is rejected (approval not reusable on different action)", () => {

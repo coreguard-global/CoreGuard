@@ -54,7 +54,11 @@ export function verifyContinuity(entries, { checkpoint = null, keyRegistry = nul
   });
   errors.push(...chain.errors);
   if (!checkpoint) {
-    return { ok: errors.length === 0, errors, checked: false, truncated: false, head: chain.head };
+    // CS-003: continuity is unchecked without a checkpoint and must not be
+    // reported as verified. Callers that need history freshness retain a
+    // signed checkpoint outside the bundle.
+    errors.push({ code: "CONTINUITY_CHECKPOINT_REQUIRED", message: "no continuity checkpoint supplied; history freshness was not checked" });
+    return { ok: false, errors, checked: false, truncated: false, head: chain.head };
   }
   if (checkpoint.kind !== "CONTINUITY_CHECKPOINT" || checkpoint.schema !== CHECKPOINT_SCHEMA) {
     errors.push({ code: "CHECKPOINT_INVALID", message: "not a continuity checkpoint" });
@@ -156,7 +160,7 @@ function checkRecordShape(record, index, errors) {
  * Verify a complete evidence bundle independently.
  * Returns { ok, verdict, errors, checks, recordCount, head, boundaries }.
  */
-export function verifyBundle(bundle) {
+export function verifyBundle(bundle, { trustedKeyRegistry = null, requireTrustedRegistry = false } = {}) {
   const errors = [];
   const checks = {
     bundleShape: false,
@@ -166,6 +170,7 @@ export function verifyBundle(bundle) {
     proofCarrying: false,
     replayResistance: false,
     unknownSemantics: false,
+    trustAnchor: false,
   };
   if (!bundle || typeof bundle !== "object") {
     return { ok: false, verdict: "INVALID", errors: [{ code: "BUNDLE_REQUIRED", message: "bundle object required" }], checks, recordCount: 0, head: GENESIS_HASH, boundaries: boundaries() };
@@ -184,6 +189,37 @@ export function verifyBundle(bundle) {
   } catch (error) {
     errors.push({ code: "KEY_REGISTRY_INVALID", message: error instanceof Error ? error.message : String(error) });
     return { ok: false, verdict: "INVALID", errors, checks, recordCount: bundle.records.length, head: GENESIS_HASH, boundaries: boundaries() };
+  }
+
+  // CS-004: a bundle-supplied key registry is self-asserted. A relying party
+  // that pins trust roots passes its own registry; every bundle key must match
+  // a pinned key by id and public key material.
+  if (trustedKeyRegistry !== null || requireTrustedRegistry) {
+    if (trustedKeyRegistry === null) {
+      errors.push({ code: "TRUSTED_REGISTRY_REQUIRED", message: "a caller-pinned key registry is required for this verification" });
+    } else {
+      let pinned;
+      try {
+        pinned = KeyRegistry.fromJSON(trustedKeyRegistry);
+      } catch (error) {
+        errors.push({ code: "TRUSTED_REGISTRY_INVALID", message: error instanceof Error ? error.message : String(error) });
+        pinned = null;
+      }
+      if (pinned) {
+        let matched = true;
+        for (const entry of registry.entries.values()) {
+          const anchor = pinned.get(entry.keyId);
+          if (!anchor || anchor.publicKey !== entry.publicKey) {
+            matched = false;
+            errors.push({ code: "TRUSTED_KEY_MISMATCH", keyId: entry.keyId, message: `bundle key ${entry.keyId} is not the pinned trust anchor` });
+          } else if (anchor.status === "REVOKED") {
+            matched = false;
+            errors.push({ code: "TRUSTED_KEY_REVOKED", keyId: entry.keyId, message: `pinned key ${entry.keyId} is revoked` });
+          }
+        }
+        checks.trustAnchor = matched;
+      }
+    }
   }
 
   const chain = verifyEvidenceChain(bundle.records, { keyRegistry: registry, requireSignatures: true });

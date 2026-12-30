@@ -11,6 +11,12 @@
  *
  * The shard files are independent; this is a local reference implementation
  * of the consistency boundary, not a deployed consensus network.
+ *
+ * CS-002 hardening: pass `{ anchorPath }` as the second constructor argument
+ * to keep an independently retained, monotonic copy of every accepted claim.
+ * With an anchor, complete shard loss or shard rollback returns INCONSISTENT
+ * (STATE_ROLLBACK) instead of silently accepting the claim again. The anchor
+ * should live on storage that is not lost or rolled back with the shards.
  */
 
 import { randomBytes } from "node:crypto";
@@ -20,6 +26,7 @@ import { ExecutionTrustError } from "./crypto.mjs";
 import { acquireFileLock } from "./lock.mjs";
 
 export const REPLAY_SHARD_PROTOCOL = "CG-ET/1:REPLAY-SHARD";
+export const REPLAY_ANCHOR_PROTOCOL = "CG-ET/1:REPLAY-ANCHOR";
 
 function readShard(filePath) {
   if (!existsSync(filePath)) return { protocol: REPLAY_SHARD_PROTOCOL, version: 1, claims: [] };
@@ -35,7 +42,21 @@ function readShard(filePath) {
   return parsed;
 }
 
-function writeShardAtomic(filePath, state) {
+function readAnchor(filePath) {
+  if (!existsSync(filePath)) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(filePath, "utf8"));
+  } catch (error) {
+    throw new ExecutionTrustError("ANCHOR_CORRUPT", `cannot parse replay anchor ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!parsed || parsed.protocol !== REPLAY_ANCHOR_PROTOCOL || !Array.isArray(parsed.claims) || parsed.initialized !== true) {
+    throw new ExecutionTrustError("ANCHOR_CORRUPT", `invalid replay anchor: ${filePath}`);
+  }
+  return parsed;
+}
+
+function writeJsonAtomic(filePath, state) {
   const dir = dirname(filePath);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const tmp = join(dir, `.${basename(filePath)}.tmp.${process.pid}.${randomBytes(6).toString("hex")}`);
@@ -54,8 +75,16 @@ function writeShardAtomic(filePath, state) {
   }
 }
 
+function writeShardAtomic(filePath, state) {
+  writeJsonAtomic(filePath, state);
+}
+
+function sameClaim(a, b) {
+  return a.intentId === b.intentId && a.digest === b.digest;
+}
+
 export class DistributedReplayFence {
-  constructor(shardPaths) {
+  constructor(shardPaths, { anchorPath = null } = {}) {
     if (!Array.isArray(shardPaths) || shardPaths.length === 0) {
       throw new ExecutionTrustError("SHARDS_REQUIRED", "at least one shard path is required");
     }
@@ -66,11 +95,20 @@ export class DistributedReplayFence {
     if (new Set(normalized).size !== normalized.length) {
       throw new ExecutionTrustError("SHARDS_DUPLICATE", "shard paths must be distinct after normalization");
     }
+    if (anchorPath !== null && (typeof anchorPath !== "string" || anchorPath.length === 0)) {
+      throw new ExecutionTrustError("ANCHOR_PATH_INVALID", "anchorPath must be a non-empty string or null");
+    }
     this.shardPaths = [...normalized].sort();
+    this.anchorPath = anchorPath === null ? null : resolve(anchorPath);
+    if (this.anchorPath && this.shardPaths.includes(this.anchorPath)) {
+      throw new ExecutionTrustError("ANCHOR_PATH_INVALID", "anchorPath must not equal a shard path");
+    }
   }
 
   _lockPaths() {
-    return this.shardPaths.map((shard) => `${shard}.lock`);
+    const paths = this.shardPaths.map((shard) => `${shard}.lock`);
+    if (this.anchorPath) paths.push(`${this.anchorPath}.lock`);
+    return paths;
   }
 
   async _withAllShardLocks(fn) {
@@ -87,6 +125,44 @@ export class DistributedReplayFence {
     }
   }
 
+  /**
+   * Compare the retained anchor with the shards. Any claim the anchor knows
+   * but the shards no longer agree on is a rollback or state loss: fail closed.
+   */
+  _reconcileAnchor(anchor, states) {
+    if (!anchor) return null;
+    const shardClaims = states.flatMap(({ state }) => state.claims);
+    for (const anchored of anchor.claims) {
+      const matching = shardClaims.filter((claim) => claim.intentId === anchored.intentId);
+      if (!matching.some((claim) => claim.digest === anchored.digest)) {
+        const code = matching.length > 0 ? "REPLAY_CONFLICT" : "STATE_ROLLBACK";
+        return {
+          status: "INCONSISTENT",
+          code,
+          executionAllowed: false,
+          anchoredOn: anchor.claims.length,
+          shardCount: states.length,
+          message: code === "STATE_ROLLBACK"
+            ? "replay anchor retains a claim that no shard has; state loss or rollback detected"
+            : "replay anchor digest conflicts with a shard claim",
+        };
+      }
+    }
+    for (const shardClaim of shardClaims) {
+      if (!anchor.claims.some((claim) => sameClaim(claim, shardClaim))) {
+        return {
+          status: "INCONSISTENT",
+          code: "ANCHOR_ROLLBACK",
+          executionAllowed: false,
+          anchoredOn: anchor.claims.length,
+          shardCount: states.length,
+          message: "a shard holds a claim the replay anchor never recorded; anchor rollback detected",
+        };
+      }
+    }
+    return null;
+  }
+
   async claim({ intentId, digest, now = 0 } = {}) {
     if (typeof intentId !== "string" || intentId.length === 0) {
       throw new ExecutionTrustError("INTENT_ID_REQUIRED", "intentId required");
@@ -96,6 +172,10 @@ export class DistributedReplayFence {
     }
     return this._withAllShardLocks(async () => {
       const states = this.shardPaths.map((shard) => ({ shard, state: readShard(shard) }));
+      const anchor = this.anchorPath ? readAnchor(this.anchorPath) : null;
+      const rollback = this._reconcileAnchor(anchor, states);
+      if (rollback) return rollback;
+
       const existing = states.map(({ state }) => state.claims.filter((claim) => claim.intentId === intentId));
       const foundOn = existing.filter((claims) => claims.length > 0).length;
       if (foundOn > 0) {
@@ -130,13 +210,35 @@ export class DistributedReplayFence {
           message: error instanceof Error ? error.message : String(error),
         };
       }
-      return { status: "ACCEPTED", executionAllowed: true, written, shardCount: states.length, claim };
+      if (this.anchorPath) {
+        try {
+          const nextAnchor = {
+            protocol: REPLAY_ANCHOR_PROTOCOL,
+            version: 1,
+            initialized: true,
+            claims: [...(anchor?.claims ?? []), claim],
+          };
+          writeJsonAtomic(this.anchorPath, nextAnchor);
+        } catch (error) {
+          return {
+            status: "PARTIAL_FAILURE",
+            code: "ANCHOR_WRITE_FAILED",
+            executionAllowed: false,
+            written,
+            shardCount: states.length,
+            message: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }
+      return { status: "ACCEPTED", executionAllowed: true, written, shardCount: states.length, claim, anchored: Boolean(this.anchorPath) };
     });
   }
 
   /**
    * Repair a divergence only when every existing shard agrees on one digest;
-   * otherwise stay INCONSISTENT. Never changes an accepted digest.
+   * otherwise stay INCONSISTENT. Never changes an accepted digest. With an
+   * anchor, a claim that the anchor never saw is not repaired: it is reported
+   * as ANCHOR_ROLLBACK so an injected claim cannot be replicated.
    */
   async repair({ intentId } = {}) {
     if (typeof intentId !== "string" || intentId.length === 0) {
@@ -144,6 +246,7 @@ export class DistributedReplayFence {
     }
     return this._withAllShardLocks(async () => {
       const states = this.shardPaths.map((shard) => ({ shard, state: readShard(shard) }));
+      const anchor = this.anchorPath ? readAnchor(this.anchorPath) : null;
       const claimsPerShard = states.map(({ state }) => state.claims.filter((claim) => claim.intentId === intentId));
       const allClaims = claimsPerShard.flat();
       if (allClaims.length === 0) {
@@ -154,6 +257,9 @@ export class DistributedReplayFence {
         return { status: "INCONSISTENT", code: "REPLAY_CONFLICT", executionAllowed: false };
       }
       const digest = [...digests][0];
+      if (anchor && !anchor.claims.some((claim) => claim.intentId === intentId && claim.digest === digest)) {
+        return { status: "INCONSISTENT", code: "ANCHOR_ROLLBACK", executionAllowed: false };
+      }
       const claim = { intentId, digest, claimedAt: 0 };
       for (let i = 0; i < states.length; i++) {
         if (claimsPerShard[i].length === 0) {

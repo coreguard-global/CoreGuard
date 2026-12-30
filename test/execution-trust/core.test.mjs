@@ -18,6 +18,7 @@ import {
   createResolution,
   resolveUnknown,
   verifyBundle,
+  verifyContinuity,
   verifyEvidenceChain,
   recoverAtomicLog,
   computeEntryHash,
@@ -270,6 +271,26 @@ test("UNKNOWN resolution never defaults to success and requires distinct quorum 
     quorum: 2,
   });
   assert.equal(failure.state, "CONFIRMED_FAILURE");
+
+  // CORE-SHIELD-001 CS-001: provisioned observer identities filter quorum.
+  const untrusted = resolveUnknown({
+    unknownRecord: unknown,
+    candidates: [
+      { source: "rpc-a", outcome: "SUCCESS", receiptId: "r1" },
+      { source: "rogue", outcome: "SUCCESS", receiptId: "r2" },
+    ],
+    quorum: 2,
+    trustedSources: ["rpc-a", "rpc-b"],
+  });
+  assert.equal(untrusted.state, "STILL_UNKNOWN");
+  assert.equal(untrusted.successSources, 1);
+  assert.equal(untrusted.sourceIndependence, "CALLER_PROVISIONED_REGISTRY");
+  assert.ok(untrusted.errors.some((e) => e.code === "CANDIDATE_SOURCE_UNTRUSTED"));
+  assert.equal(none.sourceIndependence, "UNVERIFIED_SOURCE_LABELS");
+  assert.throws(
+    () => resolveUnknown({ unknownRecord: unknown, candidates: [], quorum: 2, trustedSources: "rpc-a" }),
+    (error) => error.code === "TRUSTED_SOURCES_INVALID"
+  );
 });
 
 test("crash recovery removes orphan temp files, returns intact chain, and fails closed on corrupt log", async () => {
@@ -345,6 +366,20 @@ test("bundle verification accepts a valid trajectory and rejects tamper, rollbac
     assert.equal(valid.checks.continuity, true);
     assert.equal(valid.checks.unknownSemantics, true);
     assert.equal(valid.boundaries.networkCall, "NOT_PERFORMED");
+
+    // CORE-SHIELD-001 CS-003 / CS-004: fail closed without a checkpoint and pin trust roots.
+    const noCheckpoint = verifyContinuity([]);
+    assert.equal(noCheckpoint.ok, false);
+    assert.equal(noCheckpoint.checked, false);
+    assert.ok(noCheckpoint.errors.some((e) => e.code === "CONTINUITY_CHECKPOINT_REQUIRED"));
+    const pinned = verifyBundle(bundle, { trustedKeyRegistry: bundle.keyRegistry });
+    assert.equal(pinned.ok, true);
+    assert.equal(pinned.checks.trustAnchor, true);
+    assert.equal(verifyBundle(bundle, { requireTrustedRegistry: true }).ok, false);
+    const otherPinned = { protocol: "CG-ET/1:KEY-REGISTRY", version: 1, keys: [{ ...bundle.keyRegistry.keys[0], publicKey: "-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n" }] };
+    const mismatchBundle = verifyBundle(bundle, { trustedKeyRegistry: otherPinned });
+    assert.equal(mismatchBundle.ok, false);
+    assert.ok(mismatchBundle.errors.some((e) => e.code === "TRUSTED_KEY_MISMATCH"));
 
     const tampered = JSON.parse(JSON.stringify(bundle));
     tampered.records[0].record.payee = "attacker";
@@ -440,5 +475,19 @@ test("distributed replay fence fails closed on divergence and rejects duplicate/
       concurrent.claim({ intentId: "intent-concurrent", digest: "sha256:two", now: 2 }),
     ]);
     assert.deepEqual(results.map((r) => r.status).sort(), ["ACCEPTED", "CONFLICT"]);
+
+    // CORE-SHIELD-001 CS-002: a retained anchor turns total state loss into a fail-closed result.
+    const anchorPath = join(dir, "replay-anchor.json");
+    const anchoredShards = [join(dir, "an-a.json"), join(dir, "an-b.json")];
+    const anchored = new DistributedReplayFence(anchoredShards, { anchorPath });
+    assert.equal((await anchored.claim({ intentId: "intent-anchor", digest: "sha256:anchor", now: 1 })).status, "ACCEPTED");
+    for (const shard of anchoredShards) rmSync(shard, { force: true });
+    const lossFence = new DistributedReplayFence(anchoredShards, { anchorPath });
+    const lost = await lossFence.claim({ intentId: "intent-anchor", digest: "sha256:anchor", now: 2 });
+    assert.equal(lost.status, "INCONSISTENT");
+    assert.equal(lost.code, "STATE_ROLLBACK");
+    assert.equal(lost.executionAllowed, false);
+    const newAfterLoss = await lossFence.claim({ intentId: "intent-new", digest: "sha256:new", now: 3 });
+    assert.equal(newAfterLoss.executionAllowed, false);
   });
 });

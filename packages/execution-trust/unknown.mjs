@@ -39,8 +39,15 @@ function normalizeCandidate(candidate) {
 /**
  * Resolve an UNKNOWN record from explicit candidate observations.
  * Pure and deterministic; never mutates the input.
+ *
+ * CS-001: source labels alone are not independent attestations. A caller
+ * that has provisioned observer identities supplies `trustedSources`; any
+ * candidate outside that registry is ignored and cannot count toward quorum.
+ * When `trustedSources` is omitted, the result stays usable but reports
+ * `sourceIndependence: "UNVERIFIED_SOURCE_LABELS"` so the caller can refuse or
+ * HOLD when independence is required.
  */
-export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2 } = {}) {
+export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2, trustedSources = null } = {}) {
   if (!isUnknownRecord(unknownRecord)) {
     throw new ExecutionTrustError("UNKNOWN_RECORD_REQUIRED", "resolveUnknown needs an UNKNOWN record");
   }
@@ -50,9 +57,18 @@ export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2 } = 
   if (!Array.isArray(candidates)) {
     throw new ExecutionTrustError("CANDIDATES_INVALID", "candidates must be an array");
   }
+  let trusted = null;
+  if (trustedSources !== null && trustedSources !== undefined) {
+    const list = trustedSources instanceof Set ? [...trustedSources] : trustedSources;
+    if (!Array.isArray(list) || list.some((source) => typeof source !== "string" || source.length === 0)) {
+      throw new ExecutionTrustError("TRUSTED_SOURCES_INVALID", "trustedSources must be an array of non-empty source names");
+    }
+    trusted = new Set(list);
+  }
 
   const errors = [];
   const bySource = new Map();
+  const receiptIds = new Set();
   let decisiveEvidence = 0;
   for (const raw of candidates) {
     const candidate = normalizeCandidate(raw);
@@ -60,7 +76,12 @@ export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2 } = 
       if (!candidate.ignored) errors.push({ code: candidate.code });
       continue;
     }
+    if (trusted && !trusted.has(candidate.source)) {
+      errors.push({ code: "CANDIDATE_SOURCE_UNTRUSTED", source: candidate.source });
+      continue;
+    }
     decisiveEvidence += 1;
+    receiptIds.add(candidate.receiptId);
     const prior = bySource.get(candidate.source);
     if (prior && prior.outcome !== candidate.outcome) {
       bySource.set(candidate.source, { outcome: "CONFLICT", receiptIds: [...prior.receiptIds, candidate.receiptId] });
@@ -108,6 +129,8 @@ export function resolveUnknown({ unknownRecord, candidates = [], quorum = 2 } = 
     failureSources: failureSources.length,
     conflictingSources: conflictingSources.length,
     errors,
+    distinctReceipts: receiptIds.size,
+    sourceIndependence: trusted ? "CALLER_PROVISIONED_REGISTRY" : "UNVERIFIED_SOURCE_LABELS",
     unknownDigest: recordDigest(unknownRecord),
     intentId: unknownRecord.intentId,
     requestId: unknownRecord.requestId,
