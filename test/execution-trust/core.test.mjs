@@ -25,6 +25,7 @@ import {
   DistributedReplayFence,
 } from "../../packages/execution-trust/index.mjs";
 import { verifyBundleStandalone } from "../../examples/execution-trust/verify-bundle.mjs";
+import { runPilotAssumptionsCheck } from "../../examples/execution-trust/pilot-assumptions-check.mjs";
 
 const NOW = 1_700_000_000;
 
@@ -406,6 +407,12 @@ test("bundle verification accepts a valid trajectory and rejects tamper, rollbac
 
     const empty = { ...bundle, records: [] };
     assert.equal(verifyBundle(empty).ok, false);
+
+    // CORE-SHIELD-001 conditional pilot assumptions (replay, identity, authority,
+    // settlement evidence and trust anchors) hold together on the current code.
+    const pilot = await runPilotAssumptionsCheck();
+    assert.equal(pilot.ok, true, JSON.stringify(pilot.gates.filter((gate) => !gate.ok)));
+    assert.deepEqual(pilot.gates.map((gate) => gate.id), ["A1", "A2", "A3", "A4", "A5"]);
   });
 });
 
