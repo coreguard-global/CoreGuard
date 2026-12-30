@@ -4,8 +4,13 @@
  * or a directory of test vectors.
  *
  * Usage:
- *   node scripts/aer1-approval-binding.mjs <vectorDir> [--json]
+ *   node scripts/aer1-approval-binding.mjs <vectorDir> [--decision <decision.json>] [--json]
  *   node scripts/aer1-approval-binding.mjs --vectors <root> [--json]
+ *
+ * --decision binds a CoreGuard authorization decision record to the chain root:
+ * the decision must be a canonical, non-fixture, verdict-allow CoreGuard record
+ * that authorizes exactly the offer's committed tool call for the party the
+ * offer names, issued at or before the offer. A mismatch fails the chain.
  *
  * Exit for a single chain:
  *   0 CHAIN VERIFIED
@@ -80,7 +85,7 @@ function failInput(message) {
 const args = process.argv.slice(2);
 if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
   console.log([
-    "node scripts/aer1-approval-binding.mjs <vectorDir> [--json]",
+    "node scripts/aer1-approval-binding.mjs <vectorDir> [--decision <decision.json>] [--json]",
     "node scripts/aer1-approval-binding.mjs --vectors <root> [--json]",
     "",
     "Exit: 0 CHAIN VERIFIED · 1 CHAIN VERIFICATION FAILED · 2 REJECTED or input error",
@@ -90,14 +95,28 @@ if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
 
 let vectorsRoot = null;
 let vectorDir = null;
+let decisionPath = null;
 let asJson = false;
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
   if (arg === "--vectors") vectorsRoot = args[++i] ?? null;
+  else if (arg === "--decision") decisionPath = args[++i] ?? null;
   else if (arg === "--json") asJson = true;
   else if (arg.startsWith("--")) failInput(`unknown argument ${JSON.stringify(arg)}`);
   else if (vectorDir === null) vectorDir = arg;
   else failInput(`one vector directory at a time (got ${JSON.stringify(arg)})`);
+}
+
+if (vectorsRoot !== null && decisionPath !== null) {
+  failInput("--decision applies to one chain; it cannot be combined with --vectors");
+}
+let decisionBytes;
+if (decisionPath !== null) {
+  try {
+    decisionBytes = readFileSync(resolve(decisionPath));
+  } catch (error) {
+    failInput(`cannot read decision record ${resolve(decisionPath)}: ${error.message}`);
+  }
 }
 
 if (vectorsRoot !== null) {
@@ -143,11 +162,6 @@ if (vectorsRoot !== null) {
 if (vectorDir === null) failInput("a vector directory or --vectors <root> is required");
 const loaded = loadVector(resolve(vectorDir));
 if (loaded.loadErrors?.length) failInput(`invalid JSON: ${loaded.loadErrors.join("; ")}`);
-if (!loaded.records.offer || !loaded.records.acceptance) {
-  const report = verifyApprovalChain(loaded.records);
-  printReport(report, { json: asJson });
-  process.exit(report.exitCode);
-}
-const report = verifyApprovalChain(loaded.records);
+const report = verifyApprovalChain(loaded.records, decisionBytes === undefined ? {} : { decisionBytes });
 printReport(report, { json: asJson });
 process.exit(report.exitCode);

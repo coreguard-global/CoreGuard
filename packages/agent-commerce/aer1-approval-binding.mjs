@@ -23,6 +23,7 @@ import { createHash } from "node:crypto";
 
 export const AER1_APPROVAL_BINDING_PROFILE = "aer1-approval-binding";
 export const AER1_APPROVAL_BINDING_VERSION = "profile-1";
+export const COREGUARD_DECISION_SCHEMA = "coreguard.authorization-decision/1";
 
 const RECORD_ORDER = Object.freeze(["offer", "acceptance", "execution", "packet"]);
 const RFC3339_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/;
@@ -190,6 +191,81 @@ function nonEmptyString(value) {
 }
 
 /**
+ * Bind a CoreGuard authorization decision record to the root of an approval
+ * chain. The decision is the authority; the offer must be the exact tool call
+ * the decision allowed, for the exact party the decision authorized, issued at
+ * or after the decision. Fails closed on a labelled fixture or a `hold` verdict.
+ *
+ * `decisionInput` is the raw decision.json bytes (string, Buffer, Uint8Array).
+ * The decision file bytes must be canonical JSON; its SHA-256 is the value an
+ * AER-1 record cites as output_hash when it references this decision.
+ */
+export function verifyDecisionCoversOffer(decisionInput, offerRecord) {
+  const done = (ok, detail, extra = {}) => Object.freeze({ ok, detail, ...extra });
+  let bytes;
+  if (typeof decisionInput === "string") bytes = Buffer.from(decisionInput, "utf8");
+  else if (decisionInput instanceof Uint8Array) bytes = Buffer.from(decisionInput);
+  else return done(false, "decision record bytes must be a string, Buffer, or Uint8Array");
+  if (bytes.length === 0) return done(false, "decision record is empty");
+  let decision;
+  try {
+    decision = JSON.parse(bytes.toString("utf8"));
+  } catch (error) {
+    return done(false, `decision record is not JSON: ${error.message}`);
+  }
+  if (!isObject(decision)) return done(false, "decision record is not a JSON object");
+  try {
+    if (!canonicalBytes(decision).equals(bytes)) return done(false, "decision record bytes are not canonical JSON");
+  } catch (error) {
+    return done(false, `decision record is not canonicalizable: ${error.message}`);
+  }
+  if (decision.schema !== COREGUARD_DECISION_SCHEMA) {
+    return done(false, `decision schema is ${JSON.stringify(decision.schema)}, expected ${COREGUARD_DECISION_SCHEMA}`);
+  }
+  if (decision.kind !== "authorization_decision") {
+    return done(false, `decision kind is ${JSON.stringify(decision.kind)}, expected authorization_decision`);
+  }
+  if (!nonEmptyString(decision.id)) return done(false, "decision id must be a non-empty string");
+  if (!nonEmptyString(decision.issuer)) return done(false, "decision issuer must be a non-empty string");
+  const decisionInstant = parseTimestamp(decision.created_at);
+  if (decisionInstant === null) return done(false, "decision created_at is not a valid RFC 3339 timestamp");
+  if (!nonEmptyString(decision.subject)) return done(false, "decision subject must be a non-empty string");
+  if (decision.fixture === true) {
+    return done(false, "decision record is labelled fixture:true; a fixture standing in for a decision is not an authority");
+  }
+  if (decision.verdict !== "allow") {
+    return done(false, `decision verdict is ${JSON.stringify(decision.verdict)}, not allow`);
+  }
+  if (!validToolCall(decision.tool_call)) {
+    return done(false, "decision tool_call must have a non-empty name and an arguments object");
+  }
+  if (!isObject(offerRecord)) return done(false, "offer record is missing");
+  const offer = verifyRecord("offer", offerRecord);
+  if (!offer.ok) return done(false, `offer record does not verify on its own bytes: ${offer.detail}`);
+  const offerInputs = offer.payload.inputs;
+  const offerInstant = parseTimestamp(offerRecord.created_at);
+  if (offerInstant === null) return done(false, "offer created_at is not a valid RFC 3339 timestamp");
+  if (decisionInstant > offerInstant) {
+    return done(false, `decision created_at ${decision.created_at} is after offer created_at ${offerRecord.created_at}; authority must precede the offer`);
+  }
+  if (!validToolCall(offerInputs.tool_call)) {
+    return done(false, "offer carries no valid committed tool_call (name and arguments object)");
+  }
+  if (!sameJson(decision.tool_call, offerInputs.tool_call)) {
+    return done(false, `decision authorizes ${JSON.stringify(decision.tool_call)}, offer proposes ${JSON.stringify(offerInputs.tool_call)}`);
+  }
+  if (decision.subject !== offerInputs.to) {
+    return done(false, `decision subject is ${JSON.stringify(decision.subject)}, offer counterparty is ${JSON.stringify(offerInputs.to)}; the decision must authorize the party the offer covers`);
+  }
+  const decisionOutputHash = digest(bytes);
+  return done(
+    true,
+    `decision ${decision.id} (verdict allow) authorizes ${JSON.stringify(decision.tool_call)} for ${decision.subject}; decision output_hash ${decisionOutputHash}`,
+    { decisionId: decision.id, decisionOutputHash },
+  );
+}
+
+/**
  * Verify one approval-binding chain.
  *
  * `records` has optional members offer, acceptance, execution, packet, each an
@@ -197,7 +273,7 @@ function nonEmptyString(value) {
  * where the profile allows them (refusal terminates at offer + acceptance; a
  * packet is never accepted without the execution it cites).
  */
-export function verifyApprovalChain(records = {}) {
+export function verifyApprovalChain(records = {}, options = {}) {
   const checks = [];
   const failures = [];
   const rejections = [];
@@ -262,6 +338,17 @@ export function verifyApprovalChain(records = {}) {
     }
   }
   if (failures.length > 0) return finish();
+
+  // Optional CoreGuard decision authority: when decision bytes are supplied,
+  // the decision must authorize exactly the offer's tool call and party.
+  if (isObject(options) && options.decisionBytes !== undefined) {
+    const binding = verifyDecisionCoversOffer(options.decisionBytes, present.offer);
+    addCheck("CoreGuard decision authorizes this offer", binding.ok, binding.detail);
+    if (!binding.ok) {
+      failures.push(`CoreGuard decision does not authorize this offer: ${binding.detail}`);
+      return finish();
+    }
+  }
 
   const offer = present.offer;
   const acceptance = present.acceptance;

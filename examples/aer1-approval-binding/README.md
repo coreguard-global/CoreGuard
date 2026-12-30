@@ -13,7 +13,19 @@ The profile rides ordinary AER-1 `0.4` records and committed
 ```text
 node scripts/aer1-approval-binding.mjs --vectors examples/aer1-approval-binding/vectors
 node scripts/aer1-approval-binding.mjs examples/aer1-approval-binding/vectors/v1-happy-chain
+node scripts/aer1-approval-binding.mjs <chain_dir> --decision examples/aer1-decision-binding/decision.json
+python3 examples/aer1-approval-binding/run_vectors.py
+python3 examples/aer1-approval-binding/run_vectors.py <vector_dir>
 ```
+
+`run_vectors.py` is the cold Python version of the profile's section 8 command.
+The supplied profile ZIP named `run_vectors.py` but did not include it; this
+file closes that gap and applies the same stricter checks as the Node checker.
+
+`--decision` binds a CoreGuard authorization decision record to the offer root:
+canonical non-fixture `allow` decision, the exact committed `tool_call`, the
+authorized party (`subject` equals the offer's `to`), and a decision time at or
+before the offer. A mismatch fails the chain (exit 1).
 
 Outcomes, matching the profile:
 
