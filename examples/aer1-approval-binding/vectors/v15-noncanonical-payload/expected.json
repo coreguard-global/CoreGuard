@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "The acceptance hashes recompute, but its payload bytes are not canonical JSON."
+}

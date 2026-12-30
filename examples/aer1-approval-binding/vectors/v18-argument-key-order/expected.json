@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFIED",
+  "note": "The execution arguments have a different key order and are the same canonical object."
+}

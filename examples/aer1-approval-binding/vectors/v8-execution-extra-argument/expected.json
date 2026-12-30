@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "The execution adds an argument the offer never proposed. Partial coverage is not coverage."
+}

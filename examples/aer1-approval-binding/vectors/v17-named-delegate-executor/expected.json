@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFIED",
+  "note": "The acceptance names agent:delegate as executor and the execution runs as that delegate."
+}

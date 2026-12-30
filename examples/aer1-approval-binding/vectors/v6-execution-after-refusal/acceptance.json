@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 482,
+  "canonical_bytes": "eyJpbnB1dHMiOnsib2ZmZXIiOnsiaWQiOiI2MDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1Njo0NWIzNjlmZmUxNmExZWFjNjZkOGIyODQwNzlhZGU5ODIzMjdkY2UyYTkwM2MzMjRjNWVjM2NkYWYwNmY4MzllIn0sInJlc3BvbmRlciI6ImFnZW50OmJyYXZvIn0sIm91dHB1dHMiOnsiam9iX2lkIjoiam9iLXByb2ZpbGUtdjYiLCJvZmZlciI6eyJpZCI6IjYwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsIm91dHB1dF9oYXNoIjoic2hhMjU2OjQ1YjM2OWZmZTE2YTFlYWM2NmQ4YjI4NDA3OWFkZTk4MjMyN2RjZTJhOTAzYzMyNGM1ZWMzY2RhZjA2ZjgzOWUifSwicmVhc29uIjoiY291bnRlcnBhcnR5IHBvbGljeSBkb2VzIG5vdCBjb3ZlciBsaXZlX3ByaWNlIGZvciB0aGlzIHJlcXVlc3RlciIsInZlcmRpY3QiOiJyZWZ1c2VkIn0sInRvb2wiOiJyZXNwb25kX2hhbmRvdmVyIn0=",
+  "created_at": "2026-12-29T18:51:00Z",
+  "hash_algorithm": "sha256",
+  "id": "60000000-0000-4000-8000-000000000002",
+  "input_hash": "sha256:dde1fafda4c86356a1b263fd135f272eaa3017c26f2418e915777996d4d14f0c",
+  "metadata_hash": "sha256:2386da9b1a8c3c035f9d69291418365904ecf7754917b6201d3b95e9087dd7ac",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:dc7b1382d41ce431503febe3f84975b183e8258217aa0c7425b9e6cb73aa2682",
+  "provenance_class": "EXECUTED BY BRAVO",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "respond_handover",
+    "scope": "handover",
+    "version": "profile-1"
+  },
+  "vector_note": "Profile test vector. Synthetic fixture record, built locally for the AER-1 approval-binding profile. Not a production receipt.",
+  "verification_status": "not_verified"
+}

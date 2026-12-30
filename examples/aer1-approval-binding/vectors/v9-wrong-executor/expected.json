@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "The acceptance covers agent:bravo; the execution was run by agent:charlie."
+}

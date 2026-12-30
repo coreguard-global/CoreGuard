@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "The execution names a different job_id than the offer and acceptance."
+}

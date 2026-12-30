@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "The offer was accepted but the chain has no execution receipt and no handover packet."
+}

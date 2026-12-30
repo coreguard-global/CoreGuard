@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "The execution cites an acceptance hash that does not recompute from the acceptance record."
+}

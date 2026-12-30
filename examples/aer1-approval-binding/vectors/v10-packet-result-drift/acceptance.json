@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 403,
+  "canonical_bytes": "eyJpbnB1dHMiOnsib2ZmZXIiOnsiaWQiOiIwMDAwMDAxMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1NjphYTIzOWVlNWY0NmQ5ZWQ2ZWJkOTg1MDFjZTJjNTY1ZThmYmQ4NjM1MjYzOTNiODk1YmQwODYyNTNkNmM4OWUyIn0sInJlc3BvbmRlciI6ImFnZW50OmJyYXZvIn0sIm91dHB1dHMiOnsiam9iX2lkIjoiam9iLWNnLXYxMCIsIm9mZmVyIjp7ImlkIjoiMDAwMDAwMTAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwib3V0cHV0X2hhc2giOiJzaGEyNTY6YWEyMzllZTVmNDZkOWVkNmViZDk4NTAxY2UyYzU2NWU4ZmJkODYzNTI2MzkzYjg5NWJkMDg2MjUzZDZjODllMiJ9LCJ2ZXJkaWN0IjoiYWNjZXB0ZWQifSwidG9vbCI6InJlc3BvbmRfaGFuZG92ZXIifQ==",
+  "created_at": "2026-12-29T19:11:00Z",
+  "hash_algorithm": "sha256",
+  "id": "00000010-0000-4000-8000-000000000002",
+  "input_hash": "sha256:0eaedb48651b59742fb20ce7282b874ef2ef907dee0025ec2842ae1608c2bed5",
+  "metadata_hash": "sha256:611d4c5dd11633e008d89eed8bfe88100cf0ffa4647f6fcb5c42efcba0600c1d",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:cf2fda49038b8e1cfcb0e1f9f2693233dbdf306e9f477b59e91a04aa2f0bd414",
+  "provenance_class": "EXECUTED BY BRAVO",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "respond_handover",
+    "scope": "handover",
+    "version": "profile-1"
+  },
+  "vector_note": "CoreGuard hardening vector for the AER-1 approval-binding profile. Synthetic fixture record, not a production receipt.",
+  "verification_status": "not_verified"
+}

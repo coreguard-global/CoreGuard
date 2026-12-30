@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "The packet cites an execution receipt that is not in the pack; the citation cannot be checked."
+}

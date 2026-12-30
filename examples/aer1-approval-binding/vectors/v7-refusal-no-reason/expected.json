@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "A refusal record carries no reason. The profile requires every refusal to state its reason."
+}

@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "All records verify on their own bytes. The execution is for a job the acceptance never covered, so the chain is rejected, not verified. Lev case 2 as a structural property."
+}

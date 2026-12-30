@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "The handover packet delivers a result that differs from the execution record's committed result."
+}

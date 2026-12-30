@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "REJECTED",
+  "note": "An execution citing a refused acceptance is not covered. The chain is rejected: the acceptance on record is a refusal."
+}

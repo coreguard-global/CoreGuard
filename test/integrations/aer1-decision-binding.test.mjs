@@ -352,4 +352,15 @@ test("maker attribution is a separate result: bad or missing attribution does no
   assert.equal(noAttRun.status, 0, noAttRun.stdout + "\n" + noAttRun.stderr);
   assert.match(noAttRun.stdout, /\[NOT CHECKED\] maker attribution: no attribution member/);
   assert.match(noAttRun.stdout, /OVERALL: PAIR VERIFIED/);
+
+  // Approval-binding bridge: the committed decision record binds into an
+  // AER-1 approval-binding chain (offer -> acceptance -> execution -> packet)
+  // and all 18 vectors match their expected outcome class in Node and Python.
+  const approval = spawnSync(process.execPath, [path.join(ROOT, "examples", "aer1-approval-binding", "run.mjs")], {
+    cwd: ROOT, encoding: "utf8",
+  });
+  assert.equal(approval.status, 0, approval.stdout + "\n" + approval.stderr);
+  assert.equal((approval.stdout.match(/^OK   v/gm) || []).length, 18);
+  assert.match(approval.stdout, /BRIDGE CoreGuard decision -> offer -> acceptance -> execution -> packet: OK/);
+  assert.match(approval.stdout, /AER1-APPROVAL-BINDING: OK \(18 vectors/);
 });

@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 238,
+  "canonical_bytes": "eyJpbnB1dHMiOnsiam9iX2lkIjoiam9iLWNnLXY3IiwidGVybXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMTItMzBUMTg6MDA6MDBaIn0sInRvIjoiYWdlbnQ6YnJhdm8iLCJ0b29sX2NhbGwiOnsiYXJndW1lbnRzIjp7InN5bWJvbCI6IkJUQyJ9LCJuYW1lIjoibGl2ZV9wcmljZSJ9fSwib3V0cHV0cyI6eyJqb2JfaWQiOiJqb2ItY2ctdjciLCJzdGF0ZSI6Im9mZmVyZWQifSwidG9vbCI6InByb3Bvc2VfaGFuZG92ZXIifQ==",
+  "created_at": "2026-12-29T19:00:00Z",
+  "hash_algorithm": "sha256",
+  "id": "00000007-0000-4000-8000-000000000001",
+  "input_hash": "sha256:bf0baea688530c45beb16ecd6ea3b7cc46569fdfd150d97368418bed36cc0142",
+  "metadata_hash": "sha256:63d7870ec942656de56f7375254bd898b4c59492d2aea93903e37a49c3ba109a",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:fafb4873d744bb7301a2d4cdb4ea0a3847a574efa477abd4eab90ef599e12016",
+  "provenance_class": "EXECUTED BY ALPHA",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "propose_handover",
+    "scope": "handover",
+    "version": "profile-1"
+  },
+  "vector_note": "CoreGuard hardening vector for the AER-1 approval-binding profile. Synthetic fixture record, not a production receipt.",
+  "verification_status": "not_verified"
+}

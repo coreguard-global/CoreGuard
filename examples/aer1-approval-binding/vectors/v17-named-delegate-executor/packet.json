@@ -1,0 +1,21 @@
+{
+  "canonical_byte_length": 628,
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjAwMDAwMDE3LTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OjVkZmNhMzE0ZjlmN2I2OTZlZDM3NzQxMjJkNmQ2ZjYyYjkyMmE1YzRkN2UzOGJjOGJlZGQxZWFiZDk4MGM2NDkifSwiZXhlY3V0aW9uX3JlY2VpcHQiOnsiaWQiOiIwMDAwMDAxNy0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDMiLCJvdXRwdXRfaGFzaCI6InNoYTI1NjpiY2UxN2ViNmY3MjdjNTdmYTQ0NTE5OThkMWUyN2E1ZTNjYWFhM2Y3MTVmMjU5N2RlZjA5MmQyZTZkZTZlYjg1In0sImpvYl9pZCI6ImpvYi1jZy12MTciLCJvZmZlciI6eyJpZCI6IjAwMDAwMDE3LTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsIm91dHB1dF9oYXNoIjoic2hhMjU2OmM4MDE4OWNhZDMyODE1MDBkYWViZjk5OWNjNjNmM2NmY2Q5MGI5MWUwNmM5ODEwYTFkMzg5NjY5OGI2ZDUyYjAifX0sIm91dHB1dHMiOnsiY2hhaW4iOiJjb21wbGV0ZSIsImRlbGl2ZXJlZCI6eyJqb2JfaWQiOiJqb2ItY2ctdjE3IiwicmVzdWx0Ijp7ImN1cnJlbmN5IjoiVVNEIiwicHJpY2VfdXNkIjoiNDgyMjkuNjUiLCJzeW1ib2wiOiJCVEMifX19LCJ0b29sIjoiaGFuZG92ZXIifQ==",
+  "created_at": "2026-12-29T19:13:00Z",
+  "hash_algorithm": "sha256",
+  "id": "00000017-0000-4000-8000-000000000004",
+  "input_hash": "sha256:505785ae44b89b33bb5e3fd7ada68a5d40a9c6f540f5e950fb2d9312e230f8f4",
+  "metadata_hash": "sha256:3c2c9f35215afb85adac8433c3819b5d7416a68d9c9f567cca2ab2b56abeeb0e",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "output_hash": "sha256:020d2109880ccf603f31d82541f5b08de07c8a216375b7c41771bf6cc9a5a1e8",
+  "provenance_class": "EXECUTED BY BRAVO",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "handover",
+    "scope": "handover",
+    "version": "profile-1"
+  },
+  "vector_note": "CoreGuard hardening vector for the AER-1 approval-binding profile. Synthetic fixture record, not a production receipt.",
+  "verification_status": "not_verified"
+}

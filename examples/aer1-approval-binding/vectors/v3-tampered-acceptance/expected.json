@@ -1,0 +1,4 @@
+{
+  "expected_outcome": "CHAIN VERIFICATION FAILED",
+  "note": "The acceptance payload was edited after issuance (refused flipped to accepted) without recomputing output_hash. The record fails verification on its own bytes, so the chain fails."
+}
