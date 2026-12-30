@@ -203,6 +203,14 @@ Every hash above is re-derivable offline from `docs/evidence/`. Full detail is i
 
 ---
 
+## Public references (synthetic / merged)
+
+Public, third-party repository records (context only; **not** an endorsement, partnership, funding, certification, or production integration):
+
+- [AIGovDev/aigov-integrations#18 (merged)](https://github.com/AIGovDev/aigov-integrations/pull/18) ? small synthetic reference contribution showing a fail-closed execution gate + receipt/readback separation (synthetic/local only; no production or runtime-authority claim).
+- [AIGovDev/aigov-core#744 (merged)](https://github.com/AIGovDev/aigov-core/pull/744) ? documentation note for a reproducible local run (verified outcomes reported separately from steps not run; not an endorsement).
+
+---
 ## 💠 SCF #46 — $150,000, released only against evidence
 
 <table>
