@@ -1,7 +1,7 @@
 # CoreGuard Global — Twitter/X Content
 
 ## Account: @CoreGuardGlobal
-## Bio: "Verifiable Execution Truth Layer for Bitcoin DeFi. 3424 tests. 0 false accepts. Core DAO + Stellar + Pi Network."
+## Bio: "Verifiable Execution Truth Layer for Bitcoin DeFi. 3428 tests. 0 false accepts. Core DAO + Stellar + Pi Network."
 
 ---
 
@@ -11,7 +11,7 @@
 We don't tell you if a transaction looks safe.
 We produce independently verifiable evidence of whether execution conformed to what was authorized.
 
-3424 tests. 0 false accepts. 0 false rejects.
+3428 tests. 0 false accepts. 0 false rejects.
 https://github.com/coreguard-global/CoreGuard
 
 #CoreDAO #DeFi #Security
@@ -99,8 +99,8 @@ https://github.com/coreguard-global/CoreGuard
 ## Tweet 7: Open Source
 CoreGuard is open source. Every claim is machine-verified.
 
-3424 tests passing.
-3105 files scanned.
+3428 tests passing.
+3107 files scanned.
 0 boundary violations.
 18/18 release gate legs.
 

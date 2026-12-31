@@ -568,7 +568,11 @@ async function main() {
   if (args.baseline) {
     const raw = fs.readFileSync(args.baseline, "utf8");
     const parsed = JSON.parse(raw);
+    if (parsed.template === true) {
+      throw new Error("baseline template is not a frozen external baseline; copy it, have the external author fill and freeze it, and set template to false");
+    }
     if (!Array.isArray(parsed.cases)) throw new Error("baseline file must include a cases array");
+    if (parsed.cases.length === 0) throw new Error("baseline file must include at least one externally authored case");
     const baselineResults = [];
     for (const item of parsed.cases) {
       const itemInput = baseInput({

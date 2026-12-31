@@ -26,6 +26,9 @@ For a Contract Snapshot payment-to-fulfillment workflow, can we establish that a
 - `run.mjs` — synthetic scenario harness across payment evidence, authorization, fulfillment integrity, uncertain recovery, and adversarial boundary cases. Optional `--baseline <file>` compares externally authored expected outcomes against observed results without substituting expected for observed.
 - `verify.mjs` — independent verifier that reads only a result JSON and uses `node:crypto`; it imports no CoreGuard module.
 - `fixtures/independent-baseline.sample.json` — format sample for an externally authored baseline. **It is a placeholder placed by CoreGuard, not BeyondGlobal's baseline and not an independent contribution.**
+- `fixtures/beyondglobal-baseline.template.json` — empty, clearly marked template for BeyondGlobal to author, fill, and freeze. The harness rejects it until `template` is set to `false` and at least one externally authored case exists.
+
+Crash recovery is covered in `test/integrations/contract-snapshot-assurance.test.mjs`: an `IN_PROGRESS` claim left by a crash returns `UNKNOWN_RECONCILIATION_REQUIRED` with zero executor calls, reconciliation closes it as fulfilled or not fulfilled, a corrupt store fails closed, and a stale crash lock is reclaimed safely. Key custody limits are described in `docs/payment-assurance/ALLIANCE-002-KMS-BOUNDARY.md`: the reference uses synthetic Ed25519 keys, not a KMS/HSM.
 
 Commands (run manually; output path is yours):
 
