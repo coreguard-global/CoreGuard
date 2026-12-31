@@ -25,8 +25,8 @@ CoreGuard is a fail-closed execution-truth layer for agent-to-agent jobs. Money 
 
 | Item / العنصر | Value / القيمة | Source / المصدر |
 |---|---|---|
-| **Test suite / مجموعة الاختبارات** | **3317 / 3317 PASS (measured)** | [`npm test`](../package.json) · [`state-snapshot.json`](state-snapshot.json) |
-| **Boundary audit / تدقيق الحدود** | **3025 files · 0 violations** | [`npm run boundary:audit`](../package.json) |
+| **Test suite / مجموعة الاختبارات** | **3314 / 3314 PASS (measured)** | [`npm test`](../package.json) · [`state-snapshot.json`](state-snapshot.json) |
+| **Boundary audit / تدقيق الحدود** | **3031 files · 0 violations** | [`npm run boundary:audit`](../package.json) |
 | **Claims audit / تدقيق الادعاءات** | **28 claims · VERIFIED 16 · 0 violations** | [`npm run claims:audit`](../package.json) · [`claims-registry.json`](claims-registry.json) |
 | **Docs-node contract / عقود التوثيق القابلة للتنفيذ** | **165 executed · 92 skip-listed · 55 docs covered** | [`../test/ci/docs-node-contract.test.js`](../test/ci/docs-node-contract.test.js) |
 | **Release gate / بوابة الإصدار** | **18/18 legs · GATE_PASS · independence PASS** | [`npm run release:gate:independence`](../package.json) · [`release-gate.json`](release-gate.json) |
@@ -66,7 +66,7 @@ node examples/job-economy-demo.mjs
 ```
 
 **Expected / المتوقع:**
-- `npm test` → **3317 / 3317 pass, fail 0**
+- `npm test` → **3314 / 3314 pass, fail 0**
 - `node examples/job-economy-demo.mjs` → shows **`UNKNOWN → HELD`**
 - `npm run claims:audit` → **CLAIM-AUDIT: PASS**
 - `npm run release:gate:independence` → **GATE_PASS**
