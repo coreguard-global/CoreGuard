@@ -568,7 +568,11 @@ async function main() {
   if (args.baseline) {
     const raw = fs.readFileSync(args.baseline, "utf8");
     const parsed = JSON.parse(raw);
+    if (parsed.template === true) {
+      throw new Error("baseline template is not a frozen external baseline; copy it, have the external author fill and freeze it, and set template to false");
+    }
     if (!Array.isArray(parsed.cases)) throw new Error("baseline file must include a cases array");
+    if (parsed.cases.length === 0) throw new Error("baseline file must include at least one externally authored case");
     const baselineResults = [];
     for (const item of parsed.cases) {
       const itemInput = baseInput({
@@ -680,6 +684,11 @@ async function main() {
   for (const entry of Object.entries(byStatus)) console.log(`  ${entry[0]}: ${entry[1]}`);
   console.log(`  external baseline: ${externalBaseline ? `${externalBaseline.source} (${externalBaseline.matched}/${externalBaseline.cases} matched)` : "not supplied"}`);
   console.log(`  result written: ${args.out}`);
+  if (output.summary.mismatched > 0) {
+    for (const r of mismatched) {
+      console.log(`  MISMATCH ${r.id}: expected=${JSON.stringify(r.expected)} observed=${JSON.stringify(r.observed)}`);
+    }
+  }
   if (output.summary.mismatched > 0 || output.summary.invariantViolations.length > 0) process.exitCode = 1;
 }
 

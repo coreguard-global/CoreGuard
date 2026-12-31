@@ -10,6 +10,7 @@ import {
   EVIDENCE_KIND,
   ROLE,
   STATUS,
+  STORE_VERSION,
   assessEvidence,
   createRegistry,
   digestObject,
@@ -395,6 +396,138 @@ test("CG-CS/1 harness and independent verifier pass, and the verifier rejects ta
   const badVerify = spawnSync(process.execPath, [path.join(EXAMPLE, "verify.mjs"), tamperedPath], { encoding: "utf8", timeout: 30000 });
   assert.notEqual(badVerify.status, 0);
   assert.match(badVerify.stdout, /INDEPENDENT VERIFICATION: FAIL/);
+});
+
+test("CG-CS/1 BeyondGlobal baseline template is clearly marked and rejected until externally authored", () => {
+  const templatePath = path.join(EXAMPLE, "fixtures", "beyondglobal-baseline.template.json");
+  const template = JSON.parse(fs.readFileSync(templatePath, "utf8"));
+  assert.equal(template.template, true);
+  assert.equal(template.authorship, "PENDING_BEYONDGLOBAL_AUTHORSHIP");
+  assert.deepEqual(template.cases, []);
+  assert.match(template.ownershipNotice, /TEMPLATE ONLY/);
+  assert.match(template.ownershipNotice, /not written any case/);
+
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cg-cs-template-")), "result.json");
+  const proc = spawnSync(process.execPath, [path.join(EXAMPLE, "run.mjs"), "--out", out, "--baseline", templatePath], { encoding: "utf8", timeout: 30000 });
+  assert.notEqual(proc.status, 0);
+  assert.match(proc.stderr, /baseline template is not a frozen external baseline/);
+  assert.equal(fs.existsSync(out), false);
+});
+
+test("CG-CS/1 crash recovery: IN_PROGRESS claim stays UNKNOWN and needs reconciliation before any retry executes", async () => {
+  const ctx = setup();
+  const operationDigest = digestObject({ ...CONTRACT });
+  const idempotencyKey = "idem_crash_in_progress";
+  const storePath = path.join(ctx.tmp, "crash-in-progress.json");
+  fs.writeFileSync(storePath, JSON.stringify({
+    version: STORE_VERSION,
+    records: {
+      [operationDigest]: {
+        status: "IN_PROGRESS",
+        operationDigest,
+        idempotencyKeyHash: digestObject({ idempotencyKey }),
+        authorizationId: "auth_test",
+        contract: { ...CONTRACT },
+        claimedAt: NOW - 10,
+        attempts: 1,
+      },
+    },
+    idempotency: { [digestObject({ idempotencyKey })]: operationDigest },
+  }, null, 2));
+
+  const retry = await run(ctx, { idempotencyKey }, { storePath });
+  assert.equal(retry.result.status, STATUS.UNKNOWN);
+  assert.equal(retry.result.code, CODE.UNKNOWN_RECONCILIATION_REQUIRED);
+  assert.equal(retry.result.reconciliationRequired, true);
+  assert.equal(retry.result.executorCalls, 0);
+  assert.equal(retry.calls.length, 0);
+
+  const envelope = signEnvelope(EVIDENCE_KIND.RECONCILIATION_EVIDENCE, {
+    ...CONTRACT, outcome: "FULFILLED", evidenceRef: "recon_crash_fulfilled",
+  }, { keyId: ctx.keys.reconciliation.keyId, privateKeyPem: ctx.keys.reconciliation.privateKeyPem, observedAt: NOW });
+  const reconciled = reconcileCase({
+    storePath, contract: { ...CONTRACT }, envelope, registry: ctx.registry, now: NOW, receiptSigner: ctx.receiptSigner,
+  });
+  assert.equal(reconciled.status, STATUS.RECONCILED_FULFILLED);
+  assert.equal(reconciled.executed, true);
+  assert.equal(reconciled.executorCalls, 0);
+  assert.equal(reconciled.reconciliationRequired, false);
+
+  const afterReconcile = await run(ctx, { idempotencyKey: "idem_crash_after_fulfilled" }, { storePath });
+  assert.equal(afterReconcile.result.status, STATUS.DENY);
+  assert.equal(afterReconcile.result.code, CODE.DENY_DUPLICATE_FULFILLMENT);
+  assert.equal(afterReconcile.calls.length, 0);
+});
+
+test("CG-CS/1 crash recovery: a NOT_FULFILLED reconciliation closes the key and allows only a fresh key to execute once", async () => {
+  const ctx = setup();
+  const operationDigest = digestObject({ ...CONTRACT });
+  const idempotencyKey = "idem_crash_not_fulfilled";
+  const storePath = path.join(ctx.tmp, "crash-not-fulfilled.json");
+  fs.writeFileSync(storePath, JSON.stringify({
+    version: STORE_VERSION,
+    records: {
+      [operationDigest]: {
+        status: "IN_PROGRESS",
+        operationDigest,
+        idempotencyKeyHash: digestObject({ idempotencyKey }),
+        authorizationId: "auth_test",
+        contract: { ...CONTRACT },
+        claimedAt: NOW - 10,
+        attempts: 1,
+      },
+    },
+    idempotency: { [digestObject({ idempotencyKey })]: operationDigest },
+  }, null, 2));
+
+  const envelope = signEnvelope(EVIDENCE_KIND.RECONCILIATION_EVIDENCE, {
+    ...CONTRACT, outcome: "NOT_FULFILLED", evidenceRef: "recon_crash_not_fulfilled",
+  }, { keyId: ctx.keys.reconciliation.keyId, privateKeyPem: ctx.keys.reconciliation.privateKeyPem, observedAt: NOW });
+  const reconciled = reconcileCase({
+    storePath, contract: { ...CONTRACT }, envelope, registry: ctx.registry, now: NOW, receiptSigner: ctx.receiptSigner,
+  });
+  assert.equal(reconciled.status, STATUS.RECONCILED_NOT_FULFILLED);
+  assert.equal(reconciled.executed, false);
+  assert.equal(reconciled.executorCalls, 0);
+
+  const sameKey = await run(ctx, { idempotencyKey }, { storePath });
+  assert.equal(sameKey.result.status, STATUS.HOLD);
+  assert.equal(sameKey.result.code, CODE.HOLD_IDEMPOTENCY_CONFLICT);
+  assert.equal(sameKey.calls.length, 0);
+
+  const fresh = await run(ctx, {
+    idempotencyKey: "idem_crash_fresh_retry",
+    authorization: authorizationEnvelope(ctx.keys, { authorizationId: "auth_fresh_after_crash", issuedAt: NOW, expiresAt: NOW + 300 }),
+  }, { storePath });
+  assert.equal(fresh.result.status, STATUS.ALLOW);
+  assert.equal(fresh.result.executed, true);
+  assert.equal(fresh.result.executorCalls, 1);
+  assert.equal(fresh.calls.length, 1);
+});
+
+test("CG-CS/1 crash recovery: corrupt store fails closed and a stale crash lock is reclaimed safely", async () => {
+  const ctx = setup();
+  const corruptPath = path.join(ctx.tmp, "corrupt-store.json");
+  fs.writeFileSync(corruptPath, "{not-valid-json");
+  const corrupt = await run(ctx, { idempotencyKey: "idem_corrupt_store" }, { storePath: corruptPath });
+  assert.equal(corrupt.result.status, STATUS.HOLD);
+  assert.equal(corrupt.result.code, CODE.HOLD_STORE_UNREADABLE);
+  assert.equal(corrupt.result.executorCalls, 0);
+  assert.equal(corrupt.calls.length, 0);
+
+  const lockStore = path.join(ctx.tmp, "stale-lock-store.json");
+  const operationDigest = digestObject({ ...CONTRACT });
+  const lockDir = `${lockStore}.lock.${operationDigest.slice(7, 27)}`;
+  fs.mkdirSync(lockDir, { recursive: true });
+  fs.writeFileSync(path.join(lockDir, "owner"), `${process.pid}:${Date.now() - 120000}\n`);
+  const stale = new Date(Date.now() - 120000);
+  fs.utimesSync(lockDir, stale, stale);
+  const recovered = await run(ctx, { idempotencyKey: "idem_stale_lock" }, { storePath: lockStore });
+  assert.equal(recovered.result.status, STATUS.ALLOW);
+  assert.equal(recovered.result.executed, true);
+  assert.equal(recovered.result.executorCalls, 1);
+  assert.equal(recovered.calls.length, 1);
+  assert.equal(fs.existsSync(lockDir), false);
 });
 
 test("CG-CS/1 result is deterministic in decisions but receipts are signed and verifiable", async () => {
