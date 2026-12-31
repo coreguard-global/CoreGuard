@@ -1,4 +1,4 @@
-# CG-TIME-001 — Execution-Time Authorization Validity (Proposed)
+# CG-TIME-001 — Temporal Authorization & Execution Enforcement (Proposed)
 
 Status: PROPOSED. Not implemented. No code or tests added yet.
 
@@ -11,6 +11,21 @@ Three layers, evaluated independently:
 2. Temporal validity — it was still valid at execution time, not only at approval time.
 3. Operational enforcement — the system actually held when it should.
 
+## Independent temporal record (proposed fields)
+
+These are proposed specification fields, not confirmed existing fields.
+
+| Field | Meaning | What must be proven |
+|---|---|---|
+| claimedIssuedAt | Claimed issue time | Source of the claim and its binding to the decision |
+| localReceivedAt | Local receive time | Clock source and its trust limits |
+| trustedWitnessAt | Independent witness time | Witness identity and verification of its evidence |
+| decisionExpiresAt | Expiry boundary | Policy that set the authorization expiry |
+| executionAttemptAt | Execution attempt time | Time evidence at the execution point |
+| enforcementOutcome | Enforcement result | Whether execution was allowed, held, or rejected |
+
+Note: presence of trustedWitnessAt is not enough. Witness identity, signature, trust limits, and coverage of the event must all be verified. Local receive time alone does not prove when the event happened.
+
 ## Adversarial acceptance scenarios
 
 1. Delayed recording — distinguish event time from recording time.
@@ -18,7 +33,20 @@ Three layers, evaluated independently:
 3. Missing checkpoint — unavailable or unverifiable time evidence means HOLD.
 4. Replay after expiry — an old, correctly signed approval must not become valid again.
 5. Restart recovery — revalidate against current state; do not resume a stale approval.
-6. Execution boundary race — no context or expiry change between verification and execution may pass unnoticed; enforcement must happen at the execution boundary.
+6. Execution boundary race — no context or expiry change between check and execution may pass unnoticed; enforcement must happen at the execution boundary.
+
+## Additional priority tests
+
+- Clock returns NaN or an invalid value.
+- Time source throws an exception.
+- System clock rolls back after expiry.
+- Decision accepted, then service restarted.
+- Independent witness unavailable at execution time.
+- Signature valid but authorization expired.
+- Owner approval after escalation.
+- Escalation approval after expiry.
+- Reuse of an approval for another operation.
+- Validity changes between check and execution.
 
 ## Acceptance matrix
 
@@ -39,7 +67,7 @@ Three layers, evaluated independently:
 
 ## Implementation order
 
-1. Freeze this spec and the six scenarios with pass/fail criteria.
+1. Freeze this spec and the scenarios with pass/fail criteria.
 2. Review current HOLD path: authorityDenial(), releaseHold(), and the time source; define release policy after escalation.
 3. Add adversarial tests for clock rollback, expiry, restart, missing checkpoint, and replay.
 4. Prove no gap between authorization check and execution.
@@ -51,3 +79,4 @@ Three layers, evaluated independently:
 - Current HOLD implementation remains reference/in-process. These are verification targets, not production guarantees.
 - No production approval, certification, or payment-safety claim.
 - Synthetic/offline only where applicable.
+- Temporal record fields above are proposed, not confirmed existing fields.
