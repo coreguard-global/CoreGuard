@@ -6,12 +6,12 @@
 |---|---|---|---|
 | 1 | **CoreGuard Verify** | SPEC (`PROTOTYPE`) | [`spec/VER-1.md`](../spec/VER-1.md) — Verifiable Execution Receipt v1 |
 | 2 | **CoreGuard Agent** | `PROTOTYPE` | [`detectors/agent-pay/index.js`](./agent-pay/index.js) — per-tx, daily, session limits, allowlist, fail-closed |
-| 3 | **CoreGuard CrossBorder** | `PLANNED` | [`detectors/crossborder/SPEC.md`](./crossborder/SPEC.md) — instruction-to-settlement integrity |
-| 4 | **CoreGuard RWA** | `PLANNED` | [`detectors/rwa/SPEC.md`](./rwa/SPEC.md) — mint/redeem & reserve-data invariants |
-| 5 | **CoreGuard Lending** | `PROTOTYPE` + `PLANNED` | [`detectors/oracle/index.js`](./oracle/index.js) (oracle freshness/quorum/deviation) & [`detectors/lending/SPEC.md`](./lending/SPEC.md) |
+| 3 | **CoreGuard CrossBorder** | `PROTOTYPE` | [`detectors/crossborder/index.js`](./crossborder/index.js) — instruction-to-settlement integrity (spec: [`SPEC.md`](./crossborder/SPEC.md)) |
+| 4 | **CoreGuard RWA** | `PROTOTYPE` | [`detectors/rwa/index.js`](./rwa/index.js) — mint/redeem & reserve-data invariants (spec: [`SPEC.md`](./rwa/SPEC.md)) |
+| 5 | **CoreGuard Lending** | `PROTOTYPE` | [`detectors/oracle/index.js`](./oracle/index.js) (oracle freshness/quorum/deviation) & [`detectors/lending/index.js`](./lending/index.js) (decision/disbursement, repayment, collateral) (spec: [`SPEC.md`](./lending/SPEC.md)) |
 | 6 | **CoreGuard Quantum & Identity** | `PROTOTYPE` | [`detectors/pqc-readiness/index.js`](./pqc-readiness/index.js) — lexical crypto inventory (Ed25519, ECDSA, secp256k1, RSA, ML-DSA/Dilithium) |
-| 7 | **CoreGuard Chain** | `PLANNED` | [`detectors/chain/SPEC.md`](./chain/SPEC.md) — multi-chain upgrade & replay guards |
-| 8 | **CoreGuard Intelligence** | `PLANNED` | [`detectors/intelligence/SPEC.md`](./intelligence/SPEC.md) — claim-vs-proof & anti-scam checks |
+| 7 | **CoreGuard Chain** | `PROTOTYPE` | [`detectors/chain/index.js`](./chain/index.js) — multi-chain adapter, replay & upgrade-timelock guards (spec: [`SPEC.md`](./chain/SPEC.md)) |
+| 8 | **CoreGuard Intelligence** | `PROTOTYPE` | [`detectors/intelligence/index.js`](./intelligence/index.js) — claim-vs-proof source-host & primary-reference checks (spec: [`SPEC.md`](./intelligence/SPEC.md)) |
 
 ## Signal vs Noise
 
