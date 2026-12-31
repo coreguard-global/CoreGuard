@@ -2,8 +2,8 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2026-12-31T19:06:32Z",
-  "measuredOnCommit": "f1f0e9d027e16063861e62e27dac5784d5a3c9ce",
+  "measuredAtUtc": "2026-12-31T19:13:58Z",
+  "measuredOnCommit": "9e0bde48c31b75fa79c8c09dc9e56f7ee08ffedb",
   "metrics": [
     {
       "id": "tests",
@@ -16,7 +16,7 @@
     {
       "id": "boundary-files",
       "label": "Boundary audit — files scanned",
-      "value": 3105,
+      "value": 3106,
       "unit": "files",
       "source": "docs/state-snapshot.json#boundaryAudit.filesScanned",
       "note": "Tracked files from `git ls-files` (ignored trees such as var/ are not counted)."
@@ -40,7 +40,7 @@
     {
       "id": "docs-skip-listed",
       "label": "Docs contract — skip-listed",
-      "value": 92,
+      "value": 93,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.skipListed",
       "note": "Each skip has a named, still-true reason; unclassified commands fail the contract."
