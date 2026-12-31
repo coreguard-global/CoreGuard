@@ -72,7 +72,7 @@ export const healthOf = () => ({
   privacyModes: [...PRIVACY_MODE_IDS],
   proofSystems: [...PROOF_SYSTEM_IDS],
   limits: [
-    "No circuit, prover or verifier exists; every verdict is NOT_PROVEN.",
+    "The envelope gate consumes no proof backend; every verdict is NOT_PROVEN. A scoped range backend (SIGMA_RANGE_MODP14) exists separately and is not exposed by this stub.",
     "Sealing binds a claim; it does not prove one.",
     "This stub holds no keys and reaches no network.",
   ],

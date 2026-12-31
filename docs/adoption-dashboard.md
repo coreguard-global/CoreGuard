@@ -52,8 +52,8 @@ default.
 
 | Metric | Value |
 |---|---|
-| Test suite | 3258 |
-| Boundary audit | 3004 files / 0 violations |
+| Test suite | 3312 |
+| Boundary audit | 3025 files / 0 violations |
 | Docs-node contract | 164 executed · 92 skip-listed · 54 covered |
 | Live-submission harness | PEOPLES_COURT_HARNESS_READY |
 

@@ -117,6 +117,12 @@
 **Decision**: no partnership, integration, pilot, audit or funding outcome may be stated for CG-ZK/1 until a counterparty exists and is named with consent.
 **Ground**: this repository's claims registry has an `UNKNOWN` status for exactly this reason.
 
+### DEC-ZK-032 — A scoped range backend ships before a general SNARK
+**Status**: ACCEPTED · 2026-12-30
+**Decision**: ship `SIGMA_RANGE_MODP14` — a transparent-setup Fiat-Shamir OR-proof over RFC 3526 MODP-14 — for ONE statement (`PRIVATE_SPENDING_LIMITS` / `spend <= limit` over 64-bit range) with its own circuit, prover, verifier and pinned verification key. Keep `GROTH16`, `PLONK_HALO2` and `STARK` `NOT_BUILT`; keep the envelope gate binding-only; keep protocol status `RESEARCH` and L4 not claimable. Publish the measured row even though it is judged `REJECT` (201074-byte proof, ~2.2 s prover and verifier p50 on the benchmark host, against pre-registered 4096 bytes and 100 ms).
+**Ground**: a real, small, reproducible proof with named negative controls is worth more to a reviewer than three unbuilt names, and pre-registering thresholds means a REJECT result becomes the evidence for choosing a succinct system next instead of folklore.
+**Not decided**: on-chain verification, recursive aggregation, the other two families, and any claim above RESEARCH — all still need an external cryptographic review.
+
 ---
 
 ## Open review requests

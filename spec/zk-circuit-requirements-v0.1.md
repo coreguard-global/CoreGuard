@@ -1,9 +1,9 @@
 # CG-ZK/1 — Circuit Requirements v0.1
 
-**Status**: SPECIFIED (no circuit exists) · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
+**Status**: SPECIFIED — one partial circuit exists (`SIGMA_RANGE_MODP14`: 64-bit range for `PRIVATE_SPENDING_LIMITS` only, self-reviewed; no independent review, no claim above RESEARCH) · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
 **Inputs**: [`spec/zk-public-private-inputs-v0.1.md`](zk-public-private-inputs-v0.1.md) · **Threats**: [`spec/zk-threat-model-v0.1.md`](zk-threat-model-v0.1.md)
 
-A circuit is the only component that can turn CG-ZK/1 from a binding protocol into a privacy protocol. This document states the requirements a circuit must satisfy **before** any claim above RESEARCH is allowed. None of them is satisfied today.
+A circuit is the only component that can turn CG-ZK/1 from a binding protocol into a privacy protocol. This document states the requirements a circuit must satisfy **before** any claim above RESEARCH is allowed. The checklist below is not fully satisfied by any circuit today: the scoped range backend meets the structural and negative-control tests it ships with, but its independent review is still open and the other two families have no circuit.
 
 ---
 

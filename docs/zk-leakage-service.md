@@ -1,6 +1,6 @@
 # ZK Leakage Service (CG-ZK/1 boundary service)
 
-**Status:** reference service for checklist surfaces. **`VERIFIED != SAFE`.** No ZK prover/verifier backend exists; `zkClaim=NONE`, `proofBackend=NOT_BUILT`, `l4Claimable=false`. Timing remains `NOT_MEASURED` (no fabricated measurement).
+**Status:** reference service for checklist surfaces. **`VERIFIED != SAFE`.** The service exposes the binding-only envelope gate: `zkClaim=NONE`, `proofBackend=NOT_BUILT`, `l4Claimable=false`. A separate scoped range backend exists (`packages/zk-privacy/sigma-range.mjs`, `PRIVATE_SPENDING_LIMITS` only, self-reviewed) and is not consumed by this service; protocol status stays `RESEARCH`. Timing remains `NOT_MEASURED` here (no fabricated measurement).
 
 ## What it does
 - Exposes CG-ZK/1 seal/verify over HTTP with fail-closed codes.

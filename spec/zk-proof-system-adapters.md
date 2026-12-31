@@ -1,7 +1,7 @@
 # CG-ZK/1 — Proof-System Adapters and Network Adapters
 
 **Status**: SPECIFIED · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
-**Registry**: [`packages/zk-privacy/proof-systems.mjs`](../packages/zk-privacy/proof-systems.mjs) (all entries `NOT_BUILT`)
+**Registry**: [`packages/zk-privacy/proof-systems.mjs`](../packages/zk-privacy/proof-systems.mjs) — `GROTH16`, `PLONK_HALO2`, `STARK` are `NOT_BUILT`; `SIGMA_RANGE_MODP14` is BUILT for one statement only (self-reviewed, protocol status RESEARCH)
 
 Two different adapters are needed, and conflating them is how a protocol gets welded to one chain and one library. They are separate seams:
 
@@ -35,8 +35,9 @@ Why `verify()` must return a code: a bare `false` cannot distinguish "invalid pr
 | `GROTH16` | SNARK | per-circuit trusted setup | `NOT_BUILT` | `null` |
 | `PLONK_HALO2` | SNARK | universal/updatable setup | `NOT_BUILT` | `null` |
 | `STARK` | STARK | transparent setup | `NOT_BUILT` | `null` |
+| `SIGMA_RANGE_MODP14` | SIGMA_NIZK | transparent setup | `BUILT` (scoped: `PRIVATE_SPENDING_LIMITS` / `spend <= limit`, self-reviewed) | `research/zk/sigma-range-measurements.json` (judged `REJECT` on proof size / verifier time) |
 
-`conforms: false` for all three, with the missing contract fields named. A future adapter flips that by implementing the fields — not by adding a flag.
+`conforms: false` for the three research names, with the missing contract fields named. A future adapter flips that by implementing the fields — not by adding a flag. `SIGMA_RANGE_MODP14` implements all contract fields and conforms; it raises no protocol claim above RESEARCH and covers no other family or chain.
 
 ### Rules
 

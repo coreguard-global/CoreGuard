@@ -52,7 +52,7 @@ delivery authority. `REVIEW_ONLY` is presentation-for-review only.
 | `build-synthetic-fixture.mjs` | Builds the CoreGuard-side synthetic fixture for regression (derived from frozen baseline data; not Vaultfire's fictional invoice). |
 | `synthetic-fixture/` | CoreGuard regression fixture and its pins, clearly marked synthetic. |
 | `run.mjs` | Offline regression driver for the whole matrix. |
-| `schema-validate.mjs` | Offline JSON Schema (draft 2020-12 subset) validator used to check fixtures, the report example and every generated report against the contract schemas. |
+| `schema-validate.mjs` | Offline JSON Schema (draft 2020-12 subset) validator used to check fixtures, the report example and every generated report against the contract schemas. It fails closed on unknown or malformed schema keywords (including `$ref`, `$defs`, `prefixItems` and typos) so an unsupported keyword can never be silently ignored. |
 
 `manifest.json` lists the revision code, contracts and fixtures. Generated
 caches (`__pycache__`, `*.pyc`, `*.pyo`, `*.tmp`) are excluded. The derived
@@ -147,6 +147,10 @@ SHA-256 values (including `inputs.revision_manifest_sha256`),
 `input_status`, `input_error`, JCS conformance vectors, and 34 case rows with
 `case_id`, `evidence_case_id`, `execution_status`, `decision`, `reason_code`
 and `evidence_digest`. It never contains expected outcomes or `MATCH` values.
+The report schema requires exactly 34 unique pinned case IDs, consistent
+`input_status` / `input_error` (and non-null input digests plus 12 conformance
+vectors when ACCEPTED; `INPUT_REJECTED` rows and empty vectors when REJECTED),
+non-empty reason codes, and non-null evidence fields on EXECUTED rows.
 
 ## Run the revision offline
 
