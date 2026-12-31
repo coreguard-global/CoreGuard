@@ -64,5 +64,5 @@ Also store: `git rev-parse HEAD`, `git status --short`, `node -v`, `npm -v`, com
 ## Actual run status (this session)
 - Baseline SHA: `80f47bd7bcd8fce82d345f8894058b73bcf950df`
 - G-092 candidate: `g092/trust-core-hardening` (added `test/integrations/control-plane-multiprocess-adversarial.test.mjs`; no product code changes)
-- Prior completed evidence on same base SHA (G-090 local full suite): **3353 tests / 3005 pass / 0 fail / 67 skipped**; PR #302 CI green.
+- Prior completed evidence on same base SHA (G-090 local full suite): **3368 tests / 3005 pass / 0 fail / 67 skipped**; PR #302 CI green.
 - This session: full regression command started in isolated clean worktree (`npm ci` completed) but completion was not captured before report finalization. **Status: NOT_VERIFIED (run incomplete in-session).**

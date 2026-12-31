@@ -1,0 +1,392 @@
+#!/usr/bin/env node
+/**
+ * Offline verifier for the x402 agent-payment dispute scope fixture packet.
+ *
+ * Usage:
+ *   node examples/x402-dispute-evidence/verify.mjs
+ *
+ * The verifier checks the pinned manifest first, then replays every fixture
+ * case against the reference evaluator and compares the full report with
+ * expected-results.json. No network, no wallet, no chain access, no payment.
+ */
+import { createHash } from "node:crypto";
+import { readFileSync, existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+
+import {
+  DE_SPEC,
+  DE_PROFILE,
+  DE_BOUNDARY,
+  DE_STATUSES,
+  DE_DIFFERENCE_REASONS,
+  DE_AMOUNT_GRADES,
+  evaluateDisputeEvidence,
+} from "../../packages/x402/dispute-evidence.mjs";
+
+const BUNDLE_DIR = dirname(fileURLToPath(import.meta.url));
+const MANIFEST_PATH = resolve(BUNDLE_DIR, "MANIFEST.sha256");
+const REQUIRED_MANIFEST_ENTRIES = Object.freeze([
+  "README.md",
+  "fixtures/cases.json",
+  "expected-results.json",
+  "verify.mjs",
+  "../../packages/x402/dispute-evidence.mjs",
+  "../../packages/x402/delivery-recovery.mjs",
+  "../../spec/x402-dispute-evidence-v0.1.md",
+  "../../spec/x402-delivery-recovery-v0.1.md",
+]);
+
+const failures = [];
+const fail = (message) => failures.push(message);
+
+function sha256File(path) {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+function verifyManifest() {
+  if (!existsSync(MANIFEST_PATH)) {
+    fail("MANIFEST.sha256 is missing");
+    return 0;
+  }
+  const seen = new Set();
+  const lines = readFileSync(MANIFEST_PATH, "utf8").split(/\r?\n/).filter(Boolean);
+  for (const line of lines) {
+    const match = /^([0-9a-f]{64})  (.+)$/.exec(line);
+    if (!match) {
+      fail(`malformed manifest line: ${JSON.stringify(line)}`);
+      continue;
+    }
+    const [, expected, rel] = match;
+    if (seen.has(rel)) fail(`duplicate manifest entry: ${rel}`);
+    seen.add(rel);
+    const abs = resolve(BUNDLE_DIR, rel);
+    if (!existsSync(abs)) {
+      fail(`manifest entry missing on disk: ${rel}`);
+      continue;
+    }
+    const actual = sha256File(abs);
+    if (actual !== expected) {
+      fail(`manifest hash mismatch for ${rel}: expected ${expected}, actual ${actual}`);
+    }
+  }
+  for (const rel of REQUIRED_MANIFEST_ENTRIES) {
+    if (!seen.has(rel)) fail(`required manifest entry missing: ${rel}`);
+  }
+  return seen.size;
+}
+
+function evaluateAll(cases) {
+  const results = {};
+  for (const fixture of cases) {
+    results[fixture.caseId] = evaluateDisputeEvidence(fixture);
+  }
+  return results;
+}
+
+function assertInvariants(cases, results) {
+  if (cases.length !== 26) fail(`expected 26 fixture cases, found ${cases.length}`);
+  const expect = (condition, message) => {
+    if (!condition) fail(message);
+  };
+  const get = (id) => {
+    const r = results[id];
+    if (!r) fail(`missing result for ${id}`);
+    return r;
+  };
+
+  for (const fixture of cases) {
+    const r = results[fixture.caseId];
+    if (!r) {
+      fail(`missing result for ${fixture.caseId}`);
+      continue;
+    }
+    expect(r.spec === DE_SPEC, `${fixture.caseId}: wrong spec`);
+    expect(r.profile === DE_PROFILE, `${fixture.caseId}: wrong profile`);
+    expect(DE_STATUSES.includes(r.status), `${fixture.caseId}: status outside three-state vocabulary`);
+    expect(r.status_three_valued === true, `${fixture.caseId}: status must be explicitly three-valued`);
+    expect(r.difference?.computed_by === "resolver", `${fixture.caseId}: delta must be computed by resolver`);
+    expect(r.difference?.claimed_delta_used === false, `${fixture.caseId}: claimed delta must never be used`);
+    expect(Array.isArray(r.difference?.entries), `${fixture.caseId}: computed entries missing`);
+    for (const entry of r.difference.entries) {
+      expect(DE_DIFFERENCE_REASONS.includes(entry.reason),
+        `${fixture.caseId}: unknown difference reason ${entry.reason}`);
+    }
+    if (r.status === "difference_confirmed") {
+      expect(r.difference.entries.length > 0, `${fixture.caseId}: difference_confirmed needs a computed entry`);
+    } else {
+      expect(r.difference.entries.length === 0, `${fixture.caseId}: non-difference status has computed entries`);
+    }
+    if (r.status === "could_not_be_checked") {
+      expect(r.codes.length > 0, `${fixture.caseId}: could_not_be_checked needs a named code`);
+    }
+    expect(r.out_of_scope?.delivery === "NOT_CHECKED_OUT_OF_SCOPE", `${fixture.caseId}: delivery scope drift`);
+    expect(r.out_of_scope?.liability === "NOT_DETERMINED_OUT_OF_SCOPE", `${fixture.caseId}: liability scope drift`);
+    expect(r.out_of_scope?.recovery === "NOT_DETERMINED_OUT_OF_SCOPE", `${fixture.caseId}: recovery scope drift`);
+    expect(r.out_of_scope?.chain_independence === "CALLER_SUPPLIED_SOURCES_ONLY",
+      `${fixture.caseId}: sources must stay caller-supplied`);
+    expect(r.totals?.net_total === null, `${fixture.caseId}: net_total must stay null`);
+    expect(r.totals?.netting_applied === false, `${fixture.caseId}: netting must stay off`);
+    expect(r.guard?.proves_within_total === false, `${fixture.caseId}: guard must never prove the total`);
+    expect(r.signing?.time === "open", `${fixture.caseId}: signing time must stay open`);
+    expect(DE_STATUSES.includes(r.status), `${fixture.caseId}: bad status`);
+    if (r.unattributed_debits.length > 0) {
+      expect(r.codes.includes("NON_MANDATE_DEBITS_OPEN"),
+        `${fixture.caseId}: unattributed debit must be named open`);
+    }
+    for (const debit of r.debits) {
+      if (debit.attribution.purchase_matched) {
+        expect(debit.results.purchase_matched === true, `${fixture.caseId}: purchase_matched mismatch`);
+        expect(["matched", "mismatch", "not_stated"].includes(debit.results.payee_matched),
+          `${fixture.caseId}: bad payee_matched value`);
+        expect(DE_AMOUNT_GRADES.includes(debit.results.amount_grade),
+          `${fixture.caseId}: bad amount grade`);
+        if (debit.results.amount_grade !== "not_stated" && debit.results.amount_grade !== "not_checked") {
+          const actual = BigInt(debit.amount);
+          const authorized = BigInt(debit.results.amount_authorized);
+          if (actual === authorized) {
+            expect(debit.results.amount_grade.startsWith("equal_"),
+              `${fixture.caseId}: equal amount must use an equal grade, got ${debit.results.amount_grade}`);
+          } else if (actual < authorized) {
+            expect(debit.results.amount_grade.startsWith("under_"),
+              `${fixture.caseId}: lower amount must use an under grade`);
+          } else {
+            expect(debit.results.amount_grade.startsWith("over_"),
+              `${fixture.caseId}: higher amount must use an over grade`);
+          }
+        }
+        if (debit.results.payee_matched === "not_stated") {
+          expect(debit.results.payee_rule_source === "not_stated",
+            `${fixture.caseId}: payee not_stated must never be presented as a matched rule`);
+        }
+      } else {
+        expect(debit.attribution.purchase_matched === false, `${fixture.caseId}: unattributed purchase flag drift`);
+      }
+    }
+  }
+
+  const under = get("under-cap-payee-not-stated");
+  expect(under.status === "no_difference_found", "under-cap-payee-not-stated must be no_difference_found");
+  expect(under.debits[0].results.payee_matched === "not_stated",
+    "under-cap-payee-not-stated must report payee not_stated");
+  expect(under.debits[0].results.amount_grade === "under_per_action_cap",
+    "under-cap-payee-not-stated must grade the amount under");
+  expect(under.signing.order === "not_bound" && under.signing.time === "open",
+    "v1 signing order and time must stay open");
+  expect(under.coverage.final === true, "read after expiry must be final");
+  expect(under.also.length === 0, "clean under-cap case must have no also codes");
+
+  const equal = get("equal-per-action-cap");
+  expect(equal.status === "no_difference_found", "equal-per-action-cap must be no_difference_found");
+  expect(equal.debits[0].results.amount_grade === "equal_per_action_cap",
+    "equal amount at cap must be printed equal, not under");
+
+  const overOne = get("per-payment-over-cap");
+  expect(overOne.status === "difference_confirmed", "per-payment-over-cap must be difference_confirmed");
+  expect(overOne.difference_reasons.includes("per_payment_cap_exceeded"),
+    "per-payment-over-cap must name per_payment_cap_exceeded");
+  expect(overOne.debits[0].within_debit_constraints === false,
+    "over-cap debit must not be within debit constraints");
+
+  const overTotal = get("over-total-cap");
+  expect(overTotal.status === "difference_confirmed" && overTotal.totals.attributed_shown_total === "11",
+    "over-total-cap must confirm the 11 > 10 total");
+  expect(overTotal.difference_reasons.includes("budget_exceeded"), "over-total-cap must name budget_exceeded");
+
+  const missingOver = get("over-total-with-missing-payment");
+  expect(missingOver.status === "difference_confirmed",
+    "shown spend over cap stays a confirmed difference with a missing payment");
+  expect(missingOver.also.includes("PAYMENTS_NOT_SHOWN"),
+    "missing payment must be carried beside the confirmed difference");
+  expect(missingOver.coverage.payments_not_shown.length === 1,
+    "missing payment must be listed, not summed");
+  expect(missingOver.totals.attributed_shown_total === "11",
+    "confirmed total must use only shown payments in the fixture");
+
+  const missingUnder = get("missing-payment-under-cap");
+  expect(missingUnder.status === "could_not_be_checked",
+    "shown spend under cap with a missing payment must be could_not_be_checked");
+  expect(missingUnder.codes.includes("PAYMENTS_NOT_SHOWN"),
+    "missing payment under cap must name PAYMENTS_NOT_SHOWN");
+  expect(missingUnder.totals.attributed_shown_total === "7",
+    "missing payment must not be folded into the shown total");
+
+  const nodesOver = get("nodes-disagree-agreed-over-cap");
+  expect(nodesOver.status === "difference_confirmed",
+    "intersection over cap must confirm a difference even when nodes disagree");
+  expect(nodesOver.also.includes("THE_NODES_DISAGREE"), "node disagreement must be carried beside the difference");
+  expect(nodesOver.coverage.agreed_debits === 2 && nodesOver.coverage.disputed_debits.length === 1,
+    "node disagreement must count only the agreed intersection");
+  expect(nodesOver.totals.attributed_shown_total === "11", "node intersection total must be 11");
+
+  const nodesOnly = get("nodes-disagree-only-disputed-breaches");
+  expect(nodesOnly.status === "could_not_be_checked",
+    "disagreement where only the disputed debit breaches must stay could_not_be_checked");
+  expect(nodesOnly.codes.includes("THE_NODES_DISAGREE"), "disagreement must be named");
+  expect(nodesOnly.difference.entries.length === 0, "disagreement must not be converted into a difference");
+
+  const blockUnder = get("missing-block-under-cap");
+  expect(blockUnder.status === "could_not_be_checked", "missing block under cap must give no answer");
+  expect(blockUnder.codes.includes("MISSING_BLOCK_MAY_HOLD_PAYMENT"), "missing block must be named");
+  expect(blockUnder.coverage.final === false, "missing block must not be final");
+
+  const blockOver = get("missing-block-shown-over-cap");
+  expect(blockOver.status === "difference_confirmed",
+    "shown spend over cap stays confirmed with a missing block");
+  expect(blockOver.also.includes("MISSING_BLOCK_MAY_HOLD_PAYMENT"),
+    "missing block must be carried beside the confirmed difference");
+
+  const payeePrice = get("payee-mismatch-equal-price");
+  expect(payeePrice.status === "difference_confirmed" && payeePrice.difference_reasons.includes("payee_mismatch"),
+    "wrong payee must confirm payee_mismatch");
+  expect(payeePrice.debits[0].results.payee_matched === "mismatch", "wrong payee must be a mismatch");
+  expect(payeePrice.debits[0].results.amount_grade === "equal_price", "exact price must be equal_price");
+  expect(payeePrice.debits[0].attribution.purchase_matched === true,
+    "a wrong-payee debit still matches the mandate purchase nonce and stays in the total");
+
+  const payeeAllowed = get("payee-mismatch-allowed-destinations");
+  expect(payeeAllowed.status === "difference_confirmed", "allowedDestinations mismatch must be confirmed");
+  expect(payeeAllowed.debits[0].results.payee_rule_source === "allowed_destinations",
+    "allowedDestinations must be reported as the payee rule source");
+
+  const priceOver = get("purchase-price-over");
+  expect(priceOver.status === "difference_confirmed" && priceOver.difference_reasons.includes("purchase_price_exceeded"),
+    "amount over purchase price must confirm purchase_price_exceeded");
+  expect(priceOver.debits[0].results.amount_grade === "over_price", "over price must be graded over_price");
+
+  const openDebit = get("non-mandate-debit-open");
+  expect(openDebit.status === "could_not_be_checked" && openDebit.codes.includes("NON_MANDATE_DEBITS_OPEN"),
+    "unattributed debit must keep status out of respected");
+  expect(openDebit.unattributed_debits.length === 1, "unattributed debit must be listed open");
+  expect(openDebit.totals.attributed_shown_total === "4", "unattributed debit must not enter mandate total");
+
+  const openPlusOver = get("over-cap-plus-non-mandate-debit");
+  expect(openPlusOver.status === "difference_confirmed" && openPlusOver.also.includes("NON_MANDATE_DEBITS_OPEN"),
+    "unattributed debit must be carried beside a confirmed difference");
+
+  const refund = get("refund-not-netted");
+  expect(refund.status === "difference_confirmed" && refund.difference_reasons.includes("budget_exceeded"),
+    "gross spend over cap must stay confirmed after a refund");
+  expect(refund.totals.gross_total === "11", "refund case must print gross total 11");
+  expect(refund.totals.received.length === 1, "refund credit must be listed");
+  expect(refund.totals.net_total === null && refund.totals.netting_applied === false,
+    "refund must never be netted");
+  expect(refund.also.includes("RECEIVED_AMOUNTS_NOT_NETTED"), "received amounts must be marked not netted");
+
+  const unitMissing = get("budget-unit-ambiguous");
+  expect(unitMissing.status === "could_not_be_checked" && unitMissing.codes.includes("BUDGET_UNIT_AMBIGUOUS"),
+    "missing budget unit must be could_not_be_checked");
+  expect(unitMissing.totals.within_total === null, "missing unit must not yield a total verdict");
+  expect(unitMissing.debits[0].results.amount_grade === "not_checked",
+    "missing unit must not grade the amount");
+  expect(unitMissing.debits[0].within_debit_constraints === null,
+    "missing unit must leave debit constraint unset");
+
+  const unitResolver = get("budget-unit-from-resolver");
+  expect(unitResolver.status === "no_difference_found", "resolver-stated unit must allow the check");
+  expect(unitResolver.mandate.budget_unit_source === "resolver_context",
+    "resolver-stated unit must name its source");
+
+  const badSig = get("mandate-signature-invalid");
+  expect(badSig.status === "could_not_be_checked", "tampered mandate must stay could_not_be_checked");
+  expect(badSig.mandate.signature === "FAIL", "tampered mandate signature must fail verification");
+  expect(badSig.codes.includes("MANDATE_SIGNATURE_INVALID"), "tampered mandate must be named");
+  expect(badSig.difference.entries.length === 0, "tampered mandate must not confirm a difference");
+  expect(badSig.totals.within_total === null, "tampered mandate must not claim within_total");
+
+  const claim = get("claimed-delta-ignored");
+  expect(claim.status === "no_difference_found", "false payer delta must not create a difference");
+  expect(claim.difference.claimed_delta_present === true, "claimed delta presence must be recorded");
+  expect(claim.difference.claimed_delta_used === false, "claimed delta must never be used");
+  expect(claim.difference.claimed_delta_matches_computed === false,
+    "false claimed delta must be marked as not matching the computed delta");
+
+  const guard = get("guard-allowed-over-cap");
+  expect(guard.status === "difference_confirmed" && guard.difference_reasons.includes("budget_exceeded"),
+    "guard yes must not hide the confirmed total breach");
+  expect(guard.guard.allowed === true && guard.guard.proves_within_total === false,
+    "guard yes must never prove within total");
+  expect(guard.also.includes("GUARD_ALLOWED_NOT_WITHIN_TOTAL"), "guard yes limitation must be named");
+
+  const v1 = get("signing-order-v1-open");
+  expect(v1.signing.order === "not_bound" && v1.signing.time === "open" && v1.signing.order_proven_for_matched_debits === false,
+    "v1 must report signing order not bound and time open");
+
+  const v2 = get("signing-order-v2-bound");
+  expect(v2.status === "no_difference_found", "signature-bound case must verify its nonce");
+  expect(v2.signing.order === "signature_precedes_payment" && v2.signing.time === "open"
+    && v2.signing.order_proven_for_matched_debits === true,
+    "v2 must bind order, never signing time");
+
+  const atExpiry = get("read-ends-at-expiry-not-final");
+  expect(atExpiry.status === "no_difference_found", "read ending at expiry must not be refused");
+  expect(atExpiry.coverage.final === false && atExpiry.also.includes("READ_NOT_FINAL"),
+    "read ending at expiry must report final false and READ_NOT_FINAL");
+
+  const beforeExpiry = get("read-ends-before-expiry");
+  expect(beforeExpiry.status === "could_not_be_checked" && beforeExpiry.codes.includes("PAYMENTS_NOT_SHOWN"),
+    "read ending before expiry must leave the total unchecked");
+
+  const attested = get("attested-claims-stay-separate");
+  expect(attested.status === "no_difference_found",
+    "tier 2 claims must not rewrite the mechanical result");
+  expect(attested.attested_claims.length === 3, "all tier 2 claims must be listed");
+  expect(attested.attested_claims[0].status === "admitted", "trusted full-window claim must be admitted");
+  expect(attested.attested_claims[1].status === "could_not_be_checked_insufficient_window",
+    "short observation window must be could_not_be_checked");
+  expect(attested.attested_claims[2].status === "not_admitted_attestor_untrusted",
+    "untrusted attestor must not be admitted");
+  expect(attested.attested_claims.filter((c) => c.admitted).length === 1,
+    "only the trusted, full-window, fresh claim may be admitted");
+}
+
+function main() {
+  const manifestEntries = verifyManifest();
+  const casesPath = resolve(BUNDLE_DIR, "fixtures/cases.json");
+  const expectedPath = resolve(BUNDLE_DIR, "expected-results.json");
+  if (!existsSync(casesPath) || !existsSync(expectedPath)) {
+    fail("fixture cases or expected results are missing");
+  } else {
+    const casesPacket = JSON.parse(readFileSync(casesPath, "utf8"));
+    const expectedPacket = JSON.parse(readFileSync(expectedPath, "utf8"));
+    if (casesPacket.spec !== DE_SPEC) fail(`unexpected cases spec: ${casesPacket.spec}`);
+    if (expectedPacket.spec !== DE_SPEC) fail(`unexpected expected spec: ${expectedPacket.spec}`);
+    if (casesPacket.cases.length !== Object.keys(expectedPacket.results).length) {
+      fail("fixture case count and expected result count differ");
+    }
+    const actualResults = evaluateAll(casesPacket.cases);
+    let exact = 0;
+    for (const fixture of casesPacket.cases) {
+      const id = fixture.caseId;
+      if (isDeepStrictEqual(JSON.parse(JSON.stringify(actualResults[id])), expectedPacket.results[id])) {
+        exact += 1;
+      } else {
+        fail(`result drift for ${id}`);
+      }
+    }
+    assertInvariants(casesPacket.cases, actualResults);
+    console.log("packet: x402-dispute-evidence-v0.1");
+    console.log("spec: " + DE_SPEC);
+    console.log("cases:");
+    for (const fixture of casesPacket.cases) {
+      const r = actualResults[fixture.caseId];
+      console.log(`  ${fixture.caseId}: ${r.status}${r.also.length > 0 ? ` (also: ${r.also.join(", ")})` : ""}`);
+    }
+    console.log("fixture results: " + (failures.length === 0
+      ? `${exact}/${casesPacket.cases.length} exact`
+      : "FAILED"));
+  }
+  console.log("manifest entries verified: " + manifestEntries);
+  console.log("boundary: " + DE_BOUNDARY);
+  if (failures.length > 0) {
+    console.error("FAILURES:");
+    for (const message of failures) console.error("  - " + message);
+    process.exitCode = 1;
+  } else {
+    console.log("RESULT: PASS");
+    process.exitCode = 0;
+  }
+}
+
+main();

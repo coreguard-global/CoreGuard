@@ -43,7 +43,7 @@ CoreGuard is Core-native by design:
 ## Why us
 
 - **We already built it.** Not a pitch deck — a deterministic, tested,
-  adversarially benchmarked engine. **3353 / 3353 tests,
+  adversarially benchmarked engine. **3368 / 3368 tests,
   73/73 adversarial benchmarks, anchor integrity VERIFIED live on Core
   Mainnet** (authoritative numbers: [`docs/STATUS.md`](STATUS.md)), and a
   staged Testnet2 hardening campaign (controlled validation)
