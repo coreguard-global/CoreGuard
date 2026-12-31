@@ -6,7 +6,6 @@ import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { sign as cryptoSign } from "node:crypto";
 import { generateEd25519Keypair, issueDecisionReceipt, signReceiptEd25519, verifyReceiptEd25519, digestObject, canonicalJson, verifyEvidenceAuthenticity } from "../../packages/payment-assurance/index.mjs";
-
 const PYTHON = process.platform === "win32" ? "python" : "python3";
 
 function tmp(){ return fs.mkdtempSync(path.join(os.tmpdir(), "pa7-")); }
