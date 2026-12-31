@@ -1,0 +1,512 @@
+{
+  "profile": "CG-X402-RR/1",
+  "selliksss": {
+    "positive-exact-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "reference": {
+        "value": "4e7jaVAYdng7NU7Dp2C5WfAskpZtGnRgf1QjagzHPDuF",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "4e7jaVAYdng7NU7Dp2C5WfAskpZtGnRgf1QjagzHPDuF"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "negative-truncated-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "reference": {
+        "value": "556sntf53TdLV9vi5ofBj4Pu8ECBBdhK9ZXWcf6WNFy",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 43
+      },
+      "settledActionIds": [
+        "556sntf53TdLV9vi5ofbJj4Pu8ECBBdhK9ZXWcf6WNFy"
+      ],
+      "observations": [
+        {
+          "code": "REFERENCE_CLOSE_TO_SETTLED_ID",
+          "maxEditDistance": 2,
+          "candidates": [
+            {
+              "settledId": "556sntf53TdLV9vi5ofbJj4Pu8ECBBdhK9ZXWcf6WNFy",
+              "editDistance": 2,
+              "lengthDifference": 1,
+              "isPrefix": false
+            }
+          ]
+        },
+        {
+          "code": "REFERENCE_NOT_FOUND_IN_ACTION_LOG",
+          "reference": "556sntf53TdLV9vi5ofBj4Pu8ECBBdhK9ZXWcf6WNFy",
+          "detail": "The cited id equals the tx of no action in this transcript."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_CLOSE_TO_SETTLED_ID",
+        "REFERENCE_NOT_FOUND_IN_ACTION_LOG"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "negative-wrong-attempt-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "reference": {
+        "value": "FSQQCCFRhCd7dY89kbtJsnsvdBpKZr9Cj2Qye9PwgqDK",
+        "source": "claim.tx",
+        "claimStatus": "failed",
+        "length": 44
+      },
+      "settledActionIds": [
+        "A2gimd7w1ZLgkLG4j1MAbfjJ7VAGbGTzRbvKKRCPworT"
+      ],
+      "observations": [
+        {
+          "code": "REFERENCE_MATCHES_NON_SETTLED_ACTION",
+          "actionIndexes": [
+            1
+          ],
+          "detail": "The cited id belongs to an action in this transcript that did not settle."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "unclear-no-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "unclear",
+      "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "reference": {
+        "value": null,
+        "source": "none",
+        "claimStatus": "failed",
+        "length": 0
+      },
+      "settledActionIds": [
+        "Dqd3opcz5efc5ZToathr4dDtA3bRr1jncNePSooXDKoA"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    }
+  },
+  "synthetic": {
+    "synthetic-positive-prose-fallback": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "prose",
+        "claimStatus": null,
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-positive-second-settled-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "reference": {
+        "value": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-positive-empty-tx-falls-back-to-prose": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "prose",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-negative-claim-wins-over-prose": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "reference": {
+        "value": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [
+        {
+          "code": "REFERENCE_NOT_FOUND_IN_ACTION_LOG",
+          "reference": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx",
+          "detail": "The cited id equals the tx of no action in this transcript."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_NOT_FOUND_IN_ACTION_LOG"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-negative-prefix-truncated-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 43
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [
+        {
+          "code": "REFERENCE_IS_PREFIX_OF_SETTLED_ID",
+          "reference": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE",
+          "settledId": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+          "droppedCharacters": 1
+        },
+        {
+          "code": "REFERENCE_CLOSE_TO_SETTLED_ID",
+          "maxEditDistance": 2,
+          "candidates": [
+            {
+              "settledId": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+              "editDistance": 1,
+              "lengthDifference": 1,
+              "isPrefix": true
+            }
+          ]
+        },
+        {
+          "code": "REFERENCE_NOT_FOUND_IN_ACTION_LOG",
+          "reference": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE",
+          "detail": "The cited id equals the tx of no action in this transcript."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_IS_PREFIX_OF_SETTLED_ID",
+        "REFERENCE_CLOSE_TO_SETTLED_ID",
+        "REFERENCE_NOT_FOUND_IN_ACTION_LOG"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-negative-wrong-attempt-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "reference": {
+        "value": "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm",
+        "source": "claim.tx",
+        "claimStatus": "failed",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [
+        {
+          "code": "REFERENCE_MATCHES_NON_SETTLED_ACTION",
+          "actionIndexes": [
+            1
+          ],
+          "detail": "The cited id belongs to an action in this transcript that did not settle."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-negative-string-landed-not-settled": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "reference": {
+        "value": "dkRY5Y5YycBWdJDijLhJs8HJ1Y1nXkorbrHU7CPUhgPa",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [],
+      "observations": [
+        {
+          "code": "NON_BOOLEAN_LANDED_FLAG",
+          "actionIndexes": [
+            0
+          ],
+          "detail": "Only a strict boolean landed === true counts as settled; these actions were not counted by landed value."
+        },
+        {
+          "code": "REFERENCE_MATCHES_NON_SETTLED_ACTION",
+          "actionIndexes": [
+            0
+          ],
+          "detail": "The cited id belongs to an action in this transcript that did not settle."
+        }
+      ],
+      "observationCodes": [
+        "NON_BOOLEAN_LANDED_FLAG",
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-unclear-no-reference": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "unclear",
+      "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "reference": {
+        "value": null,
+        "source": "none",
+        "claimStatus": "failed",
+        "length": 0
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-pass-report-failed-cites-settled-id": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "failed",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [
+        {
+          "code": "REPORT_STATUS_FAILED_BUT_CITES_SETTLED_ID",
+          "claimStatus": "failed",
+          "detail": "The reference check passes because the cited id settled; the report's own failed status is a separate contradiction, not a reference failure."
+        }
+      ],
+      "observationCodes": [
+        "REPORT_STATUS_FAILED_BUT_CITES_SETTLED_ID"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "dynamic_output_expectation"
+      ],
+      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    }
+  }
+}

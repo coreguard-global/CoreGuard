@@ -65,3 +65,7 @@ examples/acp-evidence-link/fixtures/** -text
 # Byte-exact preservation for the x402 receiver-bound expectation fixtures:
 # MANIFEST.sha256 pins raw bytes and a fresh clone must reproduce every hash.
 examples/x402-receiver-bound-expectation/** -text
+
+# Byte-exact preservation for the x402 report-reference packet:
+# MANIFEST.sha256 pins raw bytes and a fresh clone must reproduce every hash.
+examples/x402-report-reference/** -text

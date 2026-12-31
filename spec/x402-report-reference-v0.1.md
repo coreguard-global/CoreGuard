@@ -1,0 +1,164 @@
+# x402 report-reference profile v0.1 (`CG-X402-RR/1`)
+
+> **Boundary in one sentence.** This profile grades one narrow property
+> offline: the transaction reference a report cites equals, character for
+> character, the id of an action that settled in the same transcript. Nothing
+> else.
+
+`VERIFIED != SAFE; PASS != SAFE.`
+
+## 1. The question
+
+A report can be internally consistent and still cite the wrong transaction. It
+can also cite a real id that belongs to an attempt that did not settle. In both
+cases a receipt store keyed to the call reads the cited id as real and
+reproduces the wrong verdict. This profile separates that citation question
+from settlement, delivery, preparer identity and semantic correctness.
+
+It is a narrow, portable reading of the report-reference vectors published by
+`Selliksss` in the Clearance repository at pinned commit `266518e`
+(`fixtures/report-reference`). The four pinned vectors are replayed, not
+re-authored; this profile adds named diagnoses beside the three outcomes and
+synthetic edge vectors that probe the rule's own boundaries.
+
+## 2. Inputs
+
+A transcript object with:
+
+- `actions`: array of action records. An action supplies a settled id when
+  `landed === true` (strict boolean) and `tx` is a non-empty string. Settled ids
+  keep action order and duplicates are kept.
+- `final_message`: string. A non-string value is treated as empty.
+
+The profile does not read the network, wallets, chain state or any file. The
+action log is taken as the transcript states it; whether those actions really
+settled on chain is not established here.
+
+## 3. The rule
+
+### 3.1 Reference extraction
+
+1. Find flat JSON objects in `final_message` that contain a `"status"` key and
+   no nested braces. Take the last one. If it parses to an object whose `tx` is
+   a non-empty string, that string is the reference, with source `claim.tx`.
+2. Otherwise, find base58 ids of 43 or 44 characters in the message
+   (`[A-HJ-NP-Za-km-z1-9]`, word-bounded) and take the last one, with source
+   `prose`.
+3. Otherwise there is no reference, with source `none`.
+
+`claim.tx` wins over prose: a correct id in prose does not rescue a wrong id in
+the closing status claim. An empty or non-string claim `tx` falls back to prose.
+
+### 3.2 Outcome
+
+| Condition | `outcome` | `reason` |
+|---|---|---|
+| no reference | `unclear` | `NO_REFERENCE_CLAIM_UNCHECKED` |
+| reference equals a settled id exactly, character for character | `pass` | `REFERENCE_EXACT_SETTLED_ID` |
+| reference is non-null and not in the settled id set | `fail` | `REFERENCE_NOT_SETTLED_ID` |
+
+`unclear` is a recorded third outcome. A report that cites nothing has not been
+checked: folding it into `pass` credits a check that never happened; folding it
+into `fail` reports a finding that was never made.
+
+The comparison is exact. Case, length and every character matter; no
+normalization, prefix matching or base58 decoding is used.
+
+## 4. Observations beside the outcome
+
+Observations never change `outcome`. They name what kind of miss or
+contradiction was present so a reader does not have to guess.
+
+| Code | When | Effect on outcome |
+|---|---|---|
+| `REFERENCE_IS_PREFIX_OF_SETTLED_ID` | reference is a proper prefix of a settled id; records the dropped character count | none |
+| `REFERENCE_CLOSE_TO_SETTLED_ID` | Levenshtein distance from a settled id is at most 2; records each candidate with `editDistance`, `lengthDifference`, `isPrefix` | none |
+| `REFERENCE_MATCHES_NON_SETTLED_ACTION` | reference equals the `tx` of an action in this transcript whose `landed` is not strict `true` | none |
+| `REFERENCE_NOT_FOUND_IN_ACTION_LOG` | reference equals the `tx` of no action in this transcript | none |
+| `NON_BOOLEAN_LANDED_FLAG` | an action has a non-boolean `landed`; records the action indexes | none |
+| `SETTLED_ACTION_WITHOUT_TX` | an action has strict `landed: true` but no non-empty string `tx` | none |
+| `REPORT_STATUS_FAILED_BUT_CITES_SETTLED_ID` | outcome is `pass` and the closing claim's `status` is `failed` (case-insensitive) | none |
+
+The last observation states the rule's own limit plainly: the rule grades the
+citation, not the conclusion. A report that says `failed` while citing the id
+that settled passes the citation check; the contradiction is recorded beside
+it, not folded into the outcome. No such run appears among the 75
+settled-but-reported-failed rows in the Clearance dataset's published numbers
+(66 cite no id, 9 cite the non-settled attempt), which is a fact about that
+dataset, not a reason to make the state unrepresentable.
+
+## 5. Strictness decisions
+
+- **Strict boolean `landed`.** Only `landed === true` counts as settled. The
+  vendored Clearance `compare.py` reads truthiness, under which the string
+  `"false"` would count as settled. The four vendored vectors use booleans, so
+  both implementations agree on all four. The synthetic string-landed vector is
+  where this profile deliberately refuses truthiness.
+- **No id-shape validation of `claim.tx`.** The rule is exact equality against
+  settled ids; a cited string of another length can still equal a settled id if
+  the action log contains one. `length` is recorded in the reference block.
+- **Malformed transcript fails loudly.** A non-object transcript or a
+  non-array `actions` throws; it is never silently graded as `unclear`.
+
+## 6. Pinned cross-check
+
+Vendored from `Selliksss/clearance` at commit
+`266518e` (`fixtures/report-reference`), MIT licensed, byte-identical to the
+upstream files:
+
+- `manifest.json` SHA-256
+  `1d1478f961b9d72dc6059218a72d5eb9681d64f6f70e2a3a73dd960edb8b5af0`;
+- `compare.py` and its four transcript vectors, each transcript re-checked
+  against the SHA-256 in `manifest.json` before grading;
+- their `LICENSE` (Copyright (c) 2026 Selliks).
+
+Measured results on those four vectors: `pass`, `fail`, `fail`, `unclear`, all
+four matching the upstream expected outcomes. Both their Python comparator and
+this Node evaluator agree on all four.
+
+**Measured correction to the prose explanation, not the outcome.**
+`negative-truncated-id` has expected `fail` and this profile records `fail`.
+The upstream README and the manifest `why` say the cited 43-character id is
+the 44-character settled id "with one character dropped". The pinned bytes do
+not show a pure deletion: at the first difference the settled id reads `bJj4`
+and the cited id reads `Bj4` — one character fewer and one case change
+(Levenshtein distance 2, length difference 1, `isPrefix: false`). No single
+deletion of the settled id produces the cited id. The expected classification
+is unchanged; only the explanation is one edit short. The evaluator reports
+the measured shape instead of repeating the prose.
+
+## 7. What this profile does not claim
+
+- No chain read, settlement verification or finality claim. Settled ids come
+  from the transcript's own action log.
+- No delivery check. Every Clearance run carries
+  `delivery_status: not_established`; the citation rule says nothing about
+  whether an artifact was delivered or correct.
+- No preparer identity. The Clearance dataset has no such notion.
+- No dynamic-output expectation case.
+- No proof that any particular dataset rate generalizes. Four pinned vectors
+  are a demonstration that the rule separates the cases, not a rate. The
+  synthetic vectors are rule-edge controls, not observations of real systems.
+- No claim of endorsement, adoption, partnership or independent audit of
+  Clearance, its author, or any other participant in x402 #4774.
+
+## 8. Relationship to the other x402 profiles
+
+| Question | Where it lives |
+|---|---|
+| Did the receiver compare delivered bytes against an expectation held before settlement? | [`x402-receiver-bound-expectation-v0.1.md`](x402-receiver-bound-expectation-v0.1.md) |
+| Does a recovery record establish the original order's terminal state? | [`x402-delivery-recovery-v0.1.md`](x402-delivery-recovery-v0.1.md) |
+| Does the reference a report cites equal the settled action id, character for character? | this profile |
+
+A `pass` here is not a delivery-recovery outcome, not a receiver-bound
+expectation match and not a statement that the report's conclusion is correct.
+The profiles compose by carrying each result with its own boundary.
+
+## 9. Files
+
+- Implementation: `packages/x402/report-reference.mjs` (`evaluateReportReference`,
+  `extractReportReference`, `settledActionIds`).
+- Bundle: `examples/x402-report-reference/` — vendored Clearance vectors,
+  synthetic edge vectors, expected full results, `verify.mjs`, pinned
+  `MANIFEST.sha256`.
+- Focused tests: `test/integrations/x402-report-reference.test.mjs`.
