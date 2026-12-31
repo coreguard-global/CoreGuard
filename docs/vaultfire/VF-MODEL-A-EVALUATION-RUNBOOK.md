@@ -1,4 +1,4 @@
-﻿# Vaultfire Model A - Ready-to-Run Evaluation Runbook (CoreGuard side)
+# Vaultfire Model A - Ready-to-Run Evaluation Runbook (CoreGuard side)
 
 Status: OPERATIONAL RUNBOOK (offline/synthetic). This runbook describes the CoreGuard-side evaluation path only. It does not claim a completed external evaluation, joint approval, production integration, funding, partnership, or commercial outcome.
 
