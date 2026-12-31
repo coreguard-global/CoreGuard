@@ -288,6 +288,7 @@ function buildSandbox(tmp) {
 "examples/vaultfire-vf-cg-03",
 "examples/x402-payment-assurance",
 "examples/x402-receiver-bound-expectation",
+"examples/x402-prepayment-boundary",
 "examples/x402-dispute-evidence",
 "examples/x402-0xcon-compat-demo",
 "examples/x402-0xcon-contract-snapshot",

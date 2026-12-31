@@ -52,9 +52,9 @@ default.
 
 | Metric | Value |
 |---|---|
-| Test suite | 3312 |
-| Boundary audit | 3025 files / 0 violations |
-| Docs-node contract | 164 executed · 92 skip-listed · 54 covered |
+| Test suite | 3329 |
+| Boundary audit | 3033 files / 0 violations |
+| Docs-node contract | 166 executed · 92 skip-listed · 56 covered |
 | Live-submission harness | PEOPLES_COURT_HARNESS_READY |
 
 ## Adoption surface (from the integration registry)

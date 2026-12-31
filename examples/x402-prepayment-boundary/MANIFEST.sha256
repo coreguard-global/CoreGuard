@@ -1,0 +1,8 @@
+e7ff42da41713265027849bcc0b0aedc4c09f79bc4c27b0edfa6c9176d5e00cd  README.md
+b0b7e29a9e6c12297707e72988419975306b3e7132eccadb5b8caf8a004765df  fixtures/cases.json
+08efecb3a5df052b5d95f78d4eb079af4f26cbf16bf507afef4cd55633d0c16d  expected-results.json
+9258e80be84d25f656dc9b43731a44fcf8fd6f21180230508cca4d37c9b9d684  verify.mjs
+e112838028782fa96f91d27dae745b83f3fdf8e8305beb3fdf89629ec3c7477d  ../../packages/x402/prepayment-boundary.mjs
+63f5be30b213a10602c3c107b674189ddeafb394d1be0d4911da06a9dd76cc07  ../../packages/x402/delivery-recovery.mjs
+7816c12113337374ff973faf3df8a2fa435bc9e3856b11662faef30c81c04967  ../../spec/x402-prepayment-boundary-v0.1.md
+65cf3bb9bf7a22cbb576fc56195125c1ac04fcf70417cb2f37d40766d385ee79  ../../spec/x402-delivery-recovery-v0.1.md

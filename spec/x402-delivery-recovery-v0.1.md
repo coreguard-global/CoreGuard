@@ -159,7 +159,20 @@ digest supplied only by a recovery response all fail closed. A seller
 signature or a `delivered` state never substitutes for a receiver-held
 expectation.
 
-### 2.9 Dispute scope evidence is a separate question
+### 2.9 Pre-payment verification is an optional layer
+
+This profile also does not decide whether any condition was checked before
+payment. That question belongs to
+[`x402-prepayment-boundary-v0.1.md`](x402-prepayment-boundary-v0.1.md): an
+optional capability advertised with `required: false`, a buyer-owned trust
+policy (`internal_policy` or `external_receipt` with an RFC 7638
+`acceptedKeys` allowlist), and a receipt that attests only conditions
+verified before payment. It names no provider, refuses receipt claims about
+later fulfilment, and keeps the payment observation, agent self-report and
+fulfilment evidence separate from the receipt. A valid pre-payment receipt
+does not establish settlement or delivery in this profile.
+
+### 2.10 Dispute scope evidence is a separate question
 
 This profile also does not decide whether observed account debits stayed
 inside a signed principal mandate. That question, the three separate per-debit
