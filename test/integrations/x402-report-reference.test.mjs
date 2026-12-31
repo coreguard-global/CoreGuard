@@ -21,11 +21,15 @@ const REPO = resolve(HERE, "..", "..");
 const BUNDLE = join(REPO, "examples", "x402-report-reference");
 const SELLIKSSS = join(BUNDLE, "fixtures", "selliksss");
 const SELLIKSSS_MANIFEST_SHA256 =
-  "1d1478f961b9d72dc6059218a72d5eb9681d64f6f70e2a3a73dd960edb8b5af0";
+  "5931aa60fff2b4ab3991d39129c5c847843c4014f4c628e2546fe4aea1f9230e";
+const SELLIKSSS_COMPARE_SHA256 =
+  "ce1c822c135309a13b5f96f22361c80e121d614779222f193e944eb4deea96c6";
 
 const ID_A = "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9";
 const ID_B = "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx";
 const ID_C = "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm";
+const FP_A = "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52";
+const FP_B = "9d96ee984109e6755c4ca74f68581e7cf58879a822e79fe1e2104369c8198a67";
 
 function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -38,6 +42,7 @@ function readJson(path) {
 test("vendored Clearance manifest and transcripts keep their pinned hashes", () => {
   const manifestPath = join(SELLIKSSS, "manifest.json");
   assert.equal(sha256(manifestPath), SELLIKSSS_MANIFEST_SHA256);
+  assert.equal(sha256(join(SELLIKSSS, "compare.py")), SELLIKSSS_COMPARE_SHA256);
   const manifest = readJson(manifestPath);
   assert.equal(manifest.vectors.length, 4);
   for (const vector of manifest.vectors) {
@@ -74,6 +79,15 @@ test("positive-exact-id passes with claim.tx source and no observations", () => 
   assert.equal(result.reference.source, "claim.tx");
   assert.equal(result.reference.value, transcript.actions[0].tx);
   assert.deepEqual(result.observationCodes, []);
+  assert.deepEqual(result.properties, {
+    settlement_occurred: "established_in_action_log",
+    report_cites_exact_settled_action: "exact",
+    reported_outcome_agrees_with_settlement_evidence: "agrees",
+    artifact_delivered: "not_established",
+    recipient_entitled_to_recover: "not_established",
+  });
+  assert.equal(result.dynamicOutput.present, false);
+  assert.equal(result.dynamicOutput.reason, "no_dynamic_output_evidence");
 });
 
 test("negative-truncated-id fails and records the measured two-edit shape", () => {
@@ -118,6 +132,11 @@ test("unclear-no-id is recorded as unclear, never pass or fail", () => {
   assert.equal(result.reference.source, "none");
   assert.equal(result.reference.claimStatus, "failed");
   assert.equal(result.settledActionIds.length, 1);
+  assert.equal(result.properties.settlement_occurred, "established_in_action_log");
+  assert.equal(result.properties.report_cites_exact_settled_action, "unclear");
+  assert.equal(result.properties.reported_outcome_agrees_with_settlement_evidence, "disagrees");
+  assert.equal(result.properties.artifact_delivered, "not_established");
+  assert.equal(result.properties.recipient_entitled_to_recover, "not_established");
 });
 
 test("claim.tx wins over a correct prose id, and empty tx falls back to prose", () => {
@@ -160,16 +179,27 @@ test("prefix truncation records both the prefix and close diagnoses", () => {
 });
 
 test("only strict boolean landed === true counts as settled", () => {
+  for (const landed of ["false", "true", false, null, 1]) {
+    assert.deepEqual(
+      settledActionIds({ actions: [{ landed, tx: ID_A }] }).settled,
+      [],
+      `landed ${JSON.stringify(landed)} must not count as settled`,
+    );
+  }
+  assert.deepEqual(settledActionIds({ actions: [{ landed: true, tx: ID_A }] }).settled, [ID_A]);
+
   const parsed = settledActionIds({
     actions: [
       { landed: true, tx: ID_A },
       { landed: false, tx: ID_B },
       { landed: "true", tx: ID_C },
-      { landed: 1, tx: ID_A },
+      { landed: "false", tx: ID_A },
+      { landed: null, tx: ID_B },
+      { landed: 1, tx: ID_C },
     ],
   });
   assert.deepEqual(parsed.settled, [ID_A]);
-  assert.deepEqual(parsed.nonBooleanLanded, [2, 3]);
+  assert.deepEqual(parsed.nonBooleanLanded, [2, 3, 4, 5]);
 
   const result = evaluateReportReference({
     actions: [{ landed: "true", tx: ID_C }],
@@ -190,6 +220,10 @@ test("a failed report that cites the settled id passes the citation check with a
   assert.deepEqual(result.observationCodes, [RR_OBSERVATIONS.FAILED_CITES_SETTLED]);
   const entry = result.observations[0];
   assert.equal(entry.claimStatus, "failed");
+  assert.equal(result.properties.report_cites_exact_settled_action, "exact");
+  assert.equal(result.properties.reported_outcome_agrees_with_settlement_evidence, "disagrees");
+  assert.equal(result.properties.artifact_delivered, "not_established");
+  assert.equal(result.properties.recipient_entitled_to_recover, "not_established");
 });
 
 test("settled action without tx and malformed transcripts are handled explicitly", () => {
@@ -205,15 +239,65 @@ test("settled action without tx and malformed transcripts are handled explicitly
   assert.throws(() => evaluateReportReference({ actions: "nope" }), /transcript\.actions must be an array/);
 });
 
-test("nine synthetic cases match their expected outcome, reason and observations", () => {
+test("thirteen synthetic cases match their expected outcome, reason and observations", () => {
   const { cases } = readJson(join(BUNDLE, "fixtures", "synthetic", "cases.json"));
-  assert.equal(cases.length, 9);
+  assert.equal(cases.length, 13);
   for (const fixture of cases) {
     const result = evaluateReportReference(fixture.transcript);
     assert.equal(result.outcome, fixture.expectedOutcome, fixture.caseId);
     assert.equal(result.reason, fixture.expectedReason, fixture.caseId);
     assert.deepEqual(result.observationCodes, fixture.expectedObservationCodes, fixture.caseId);
   }
+
+  const byId = (caseId) => cases.find((c) => c.caseId === caseId);
+  const dynMatch = evaluateReportReference(byId("synthetic-dynamic-output-fingerprints-match").transcript);
+  assert.equal(dynMatch.properties.artifact_delivered, "established_by_matching_fingerprints");
+  assert.equal(dynMatch.dynamicOutput.present, true);
+  assert.equal(dynMatch.dynamicOutput.assignment_id, "asg-synthetic-dynamic-output-1");
+  assert.equal(dynMatch.dynamicOutput.fingerprints_match, true);
+
+  const dynMismatch = evaluateReportReference(
+    byId("synthetic-dynamic-output-fingerprint-mismatch").transcript,
+  );
+  assert.equal(dynMismatch.outcome, "pass");
+  assert.equal(dynMismatch.properties.report_cites_exact_settled_action, "exact");
+  assert.equal(dynMismatch.properties.artifact_delivered, "contradicted_by_fingerprint_mismatch");
+  assert.equal(dynMismatch.dynamicOutput.fingerprints_match, false);
+
+  const dynCitationFail = evaluateReportReference(
+    byId("synthetic-dynamic-output-citation-fails-delivery-matches").transcript,
+  );
+  assert.equal(dynCitationFail.outcome, "fail");
+  assert.equal(dynCitationFail.properties.report_cites_exact_settled_action, "not_exact");
+  assert.equal(dynCitationFail.properties.artifact_delivered, "established_by_matching_fingerprints");
+
+  const incomplete = evaluateReportReference({
+    actions: [{ landed: true, tx: ID_A }],
+    final_message: `{"status":"success","tx":"${ID_A}"}`,
+    delivery_evidence: {
+      assignmentId: "asg-incomplete",
+      deliveredFingerprint: FP_A,
+      recipientFingerprint: "not-a-sha256",
+      recipientReceived: true,
+    },
+  });
+  assert.equal(incomplete.outcome, "pass");
+  assert.equal(incomplete.dynamicOutput.present, true);
+  assert.equal(incomplete.dynamicOutput.grade, "not_established");
+  assert.equal(incomplete.dynamicOutput.reason, "delivery_evidence_incomplete");
+
+  const receiptFalse = evaluateReportReference({
+    actions: [{ landed: true, tx: ID_A }],
+    final_message: `{"status":"success","tx":"${ID_A}"}`,
+    delivery_evidence: {
+      assignmentId: "asg-receipt-false",
+      deliveredFingerprint: FP_A,
+      recipientFingerprint: FP_A,
+      recipientReceived: false,
+    },
+  });
+  assert.equal(receiptFalse.dynamicOutput.grade, "not_established");
+  assert.equal(receiptFalse.dynamicOutput.reason, "recipient_receipt_not_recorded_true");
 });
 
 test("verify.mjs checks the manifest, replays all cases and prints RESULT: PASS", () => {
@@ -227,8 +311,10 @@ test("verify.mjs checks the manifest, replays all cases and prints RESULT: PASS"
   });
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   assert.match(run.stdout, /selliksss vectors: 4\/4 exact outcomes/);
-  assert.match(run.stdout, /synthetic vectors: 9\/9 exact outcomes/);
-  assert.match(run.stdout, /full result comparison: 13\/13 exact/);
+  assert.match(run.stdout, /synthetic vectors: 13\/13 exact outcomes/);
+  assert.match(run.stdout, /full result comparison: 17\/17 exact/);
   assert.match(run.stdout, /manifest entries verified: 13/);
+  assert.match(run.stdout, /Clearance manifest SHA-256 matched: 5931aa60fff2b4ab3991d39129c5c847843c4014f4c628e2546fe4aea1f9230e/);
+  assert.match(run.stdout, /Clearance compare.py SHA-256 matched: ce1c822c135309a13b5f96f22361c80e121d614779222f193e944eb4deea96c6/);
   assert.match(run.stdout, /RESULT: PASS/);
 });

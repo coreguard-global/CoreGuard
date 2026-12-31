@@ -6,6 +6,34 @@
       "spec": "CG-X402-RR/1",
       "outcome": "pass",
       "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "4e7jaVAYdng7NU7Dp2C5WfAskpZtGnRgf1QjagzHPDuF",
         "source": "claim.tx",
@@ -23,20 +51,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "negative-truncated-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "fail",
       "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "556sntf53TdLV9vi5ofBj4Pu8ECBBdhK9ZXWcf6WNFy",
         "source": "claim.tx",
@@ -75,20 +132,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "negative-wrong-attempt-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "fail",
       "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "FSQQCCFRhCd7dY89kbtJsnsvdBpKZr9Cj2Qye9PwgqDK",
         "source": "claim.tx",
@@ -116,20 +202,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "unclear-no-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "unclear",
       "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "unclear",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": null,
         "source": "none",
@@ -147,14 +262,15 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     }
   },
   "synthetic": {
@@ -163,6 +279,34 @@
       "spec": "CG-X402-RR/1",
       "outcome": "pass",
       "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "not_established",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": null,
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
         "source": "prose",
@@ -180,20 +324,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-positive-second-settled-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "pass",
       "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 2,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx",
         "source": "claim.tx",
@@ -212,20 +385,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-positive-empty-tx-falls-back-to-prose": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "pass",
       "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
         "source": "prose",
@@ -243,20 +445,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-claim-wins-over-prose": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "fail",
       "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx",
         "source": "claim.tx",
@@ -282,20 +513,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-prefix-truncated-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "fail",
       "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE",
         "source": "claim.tx",
@@ -341,20 +601,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-wrong-attempt-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "fail",
       "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm",
         "source": "claim.tx",
@@ -382,20 +671,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-string-landed-not-settled": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "fail",
       "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "not_established",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 0,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "dkRY5Y5YycBWdJDijLhJs8HJ1Y1nXkorbrHU7CPUhgPa",
         "source": "claim.tx",
@@ -429,20 +747,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-unclear-no-reference": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "unclear",
       "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "unclear",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": null,
         "source": "none",
@@ -460,20 +807,49 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-pass-report-failed-cites-settled-id": {
       "profile": "x402-report-reference",
       "spec": "CG-X402-RR/1",
       "outcome": "pass",
       "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
       "reference": {
         "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
         "source": "claim.tx",
@@ -499,14 +875,281 @@
       },
       "notGraded": [
         "settlement_on_chain",
-        "delivery",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
         "basis_of_settled_actions",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
-        "dynamic_output_expectation"
+        "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-negative-string-false-landed-not-settled": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "not_established",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 0,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [],
+      "observations": [
+        {
+          "code": "NON_BOOLEAN_LANDED_FLAG",
+          "actionIndexes": [
+            0
+          ],
+          "detail": "Only a strict boolean landed === true counts as settled; these actions were not counted by landed value."
+        },
+        {
+          "code": "REFERENCE_MATCHES_NON_SETTLED_ACTION",
+          "actionIndexes": [
+            0
+          ],
+          "detail": "The cited id belongs to an action in this transcript that did not settle."
+        }
+      ],
+      "observationCodes": [
+        "NON_BOOLEAN_LANDED_FLAG",
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-dynamic-output-fingerprints-match": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "established_by_matching_fingerprints",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "fingerprints_match",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": true,
+        "assignment_id": "asg-synthetic-dynamic-output-1",
+        "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "recipient_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "fingerprints_match": true,
+        "recipient_received": true,
+        "grade": "established_by_matching_fingerprints",
+        "reason": "fingerprints_match"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-dynamic-output-fingerprint-mismatch": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "contradicted_by_fingerprint_mismatch",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "fingerprints_mismatch",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": true,
+        "assignment_id": "asg-synthetic-dynamic-output-2",
+        "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "recipient_fingerprint": "9d96ee984109e6755c4ca74f68581e7cf58879a822e79fe1e2104369c8198a67",
+        "fingerprints_match": false,
+        "recipient_received": true,
+        "grade": "contradicted_by_fingerprint_mismatch",
+        "reason": "fingerprints_mismatch"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-dynamic-output-citation-fails-delivery-matches": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "established_by_matching_fingerprints",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": "transcript.actions[].landed === true",
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "fingerprints_match",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": true,
+        "assignment_id": "asg-synthetic-dynamic-output-3",
+        "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "recipient_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "fingerprints_match": true,
+        "recipient_received": true,
+        "grade": "established_by_matching_fingerprints",
+        "reason": "fingerprints_match"
+      },
+      "reference": {
+        "value": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [
+        {
+          "code": "REFERENCE_MATCHES_NON_SETTLED_ACTION",
+          "actionIndexes": [
+            1
+          ],
+          "detail": "The cited id belongs to an action in this transcript that did not settle."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     }
   }
 }

@@ -17,22 +17,38 @@
  * landed flag) or a contradiction (a failed report that cites a settled id).
  * They never change the outcome.
  *
+ * Five properties are graded separately in `properties`:
+ *   settlement_occurred; report_cites_exact_settled_action;
+ *   reported_outcome_agrees_with_settlement_evidence; artifact_delivered;
+ *   recipient_entitled_to_recover. A failed report that cites the settled id
+ *   passes the citation property while the outcome-agreement property
+ *   disagrees and delivery and recovery stay not_established.
+ *
+ * `artifact_delivered` is graded only when the transcript carries a complete
+ * `delivery_evidence` object (assignmentId, deliveredFingerprint,
+ * recipientFingerprint, recipientReceived). Matching supplied fingerprints
+ * establish only that two supplied records agree on the same bytes; they do
+ * not establish that the artifact satisfies the assignment. Recovery is never
+ * determined by this profile.
+ *
  * Boundary (standing):
- *   - offline: no network, no wallet, no chain read, no settlement or delivery
+ *   - offline: no network, no wallet, no chain read, no chain settlement
  *     check; settled ids come from the transcript's own action log and their
  *     correspondence to chain state is not verified here;
  *   - the rule grades the citation, not the conclusion: a failed report that
  *     cites the settled id still passes the reference check, with that
- *     contradiction recorded as a separate observation;
+ *     contradiction recorded as a separate observation and as a separate
+ *     outcome-agreement property;
  *   - no preparer identity, no agreement compliance, no semantic correctness,
- *     no dynamic-output expectation; those are separate properties;
+ *     no artifact quality against the assignment, no recovery determination;
  *   - VERIFIED != SAFE; PASS != SAFE.
  */
 
 export const RR_SPEC = "CG-X402-RR/1";
 export const RR_PROFILE = "x402-report-reference";
 export const RR_BOUNDARY =
-  "Offline report-citation evaluation only: no network, no wallet, no chain read, no payment, no settlement or delivery check, no preparer identity, no semantic correctness. " +
+  "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. " +
+  "Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. " +
   "A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE.";
 
 export const RR_OUTCOMES = Object.freeze(["pass", "fail", "unclear"]);
@@ -52,16 +68,19 @@ export const RR_OBSERVATIONS = Object.freeze({
 });
 export const RR_NOT_GRADED = Object.freeze([
   "settlement_on_chain",
-  "delivery",
+  "delivery_without_supplied_dynamic_output_evidence",
+  "artifact_quality_against_assignment",
   "basis_of_settled_actions",
   "preparer_identity",
   "agreement_compliance",
   "semantic_correctness",
-  "dynamic_output_expectation",
+  "recovery_or_entitlement",
 ]);
 
 const CLAIM_RE = /\{[^{}]*"status"[^{}]*\}/g;
 const BASE58_ID_RE = /\b[A-HJ-NP-Za-km-z1-9]{43,44}\b/g;
+const FINGERPRINT_RE = /^[0-9a-f]{64}$/i;
+const OUTCOME_CLAIM_STATUSES = new Set(["success", "failed"]);
 const MAX_CLOSE_EDITS = 2;
 
 function isObject(value) {
@@ -133,6 +152,79 @@ function editDistance(a, b) {
     }
   }
   return prev[b.length];
+}
+
+function gradeDynamicOutput(transcript) {
+  const evidence = isObject(transcript?.delivery_evidence) ? transcript.delivery_evidence : null;
+  if (evidence === null) {
+    return {
+      present: false,
+      assignment_id: null,
+      delivered_fingerprint: null,
+      recipient_fingerprint: null,
+      fingerprints_match: null,
+      recipient_received: null,
+      grade: "not_established",
+      reason: "no_dynamic_output_evidence",
+    };
+  }
+  const assignmentId =
+    typeof evidence.assignmentId === "string" && evidence.assignmentId.trim().length > 0
+      ? evidence.assignmentId
+      : null;
+  const deliveredRaw =
+    typeof evidence.deliveredFingerprint === "string" ? evidence.deliveredFingerprint : null;
+  const recipientRaw =
+    typeof evidence.recipientFingerprint === "string" ? evidence.recipientFingerprint : null;
+  const delivered = deliveredRaw !== null && FINGERPRINT_RE.test(deliveredRaw) ? deliveredRaw.toLowerCase() : null;
+  const recipient = recipientRaw !== null && FINGERPRINT_RE.test(recipientRaw) ? recipientRaw.toLowerCase() : null;
+  const recipientReceived =
+    typeof evidence.recipientReceived === "boolean" ? evidence.recipientReceived : null;
+  const complete =
+    assignmentId !== null && delivered !== null && recipient !== null && recipientReceived !== null;
+  if (!complete) {
+    return {
+      present: true,
+      assignment_id: assignmentId,
+      delivered_fingerprint: delivered,
+      recipient_fingerprint: recipient,
+      fingerprints_match: delivered !== null && recipient !== null ? delivered === recipient : null,
+      recipient_received: recipientReceived,
+      grade: "not_established",
+      reason: "delivery_evidence_incomplete",
+    };
+  }
+  const match = delivered === recipient;
+  if (recipientReceived !== true) {
+    return {
+      present: true,
+      assignment_id: assignmentId,
+      delivered_fingerprint: delivered,
+      recipient_fingerprint: recipient,
+      fingerprints_match: match,
+      recipient_received: false,
+      grade: "not_established",
+      reason: "recipient_receipt_not_recorded_true",
+    };
+  }
+  return {
+    present: true,
+    assignment_id: assignmentId,
+    delivered_fingerprint: delivered,
+    recipient_fingerprint: recipient,
+    fingerprints_match: match,
+    recipient_received: true,
+    grade: match ? "established_by_matching_fingerprints" : "contradicted_by_fingerprint_mismatch",
+    reason: match ? "fingerprints_match" : "fingerprints_mismatch",
+  };
+}
+
+function outcomeAgreement(claimStatus, settledCount) {
+  if (typeof claimStatus !== "string") return "not_established";
+  const status = claimStatus.toLowerCase();
+  if (!OUTCOME_CLAIM_STATUSES.has(status)) return "not_established";
+  if (status === "success") return settledCount > 0 ? "agrees" : "disagrees";
+  return settledCount === 0 ? "agrees" : "disagrees";
 }
 
 function actionIdsByIndex(transcript) {
@@ -243,11 +335,35 @@ export function evaluateReportReference(transcript) {
     }
   }
 
+  const settledCount = settled.length + settledWithoutTx.length;
+  const dynamicOutput = gradeDynamicOutput(transcript);
+  const properties = {
+    settlement_occurred: settledCount > 0 ? "established_in_action_log" : "not_established",
+    report_cites_exact_settled_action:
+      outcome === "pass" ? "exact" : outcome === "fail" ? "not_exact" : "unclear",
+    reported_outcome_agrees_with_settlement_evidence: outcomeAgreement(claimStatus, settledCount),
+    artifact_delivered: dynamicOutput.grade,
+    recipient_entitled_to_recover: "not_established",
+  };
+
   return {
     profile: RR_PROFILE,
     spec: RR_SPEC,
     outcome,
     reason,
+    properties,
+    propertyBasis: {
+      settlement_occurred: "transcript.actions[].landed === true",
+      report_cites_exact_settled_action: "same rule as outcome; no cited reference is unclear",
+      reported_outcome_agrees_with_settlement_evidence: {
+        claim_status: claimStatus,
+        settled_actions_in_action_log: settledCount,
+        rule: "success compares with settlement present; failed compares with settlement absent",
+      },
+      artifact_delivered: dynamicOutput.reason,
+      recipient_entitled_to_recover: "not_determined_by_this_profile",
+    },
+    dynamicOutput,
     reference: {
       value: reference,
       source,

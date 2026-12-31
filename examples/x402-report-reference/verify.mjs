@@ -7,10 +7,10 @@
  *   node examples/x402-report-reference/verify.mjs --write   # regenerate expected-results.json
  *
  * Checks the pinned manifest first, re-checks the vendored Clearance vector
- * manifest and transcript SHA-256 values, replays all vectors against the
- * CG-X402-RR/1 evaluator, compares every full result with
- * expected-results.json, and asserts the boundary invariants. No network, no
- * wallet, no chain access.
+ * manifest, comparator and transcript SHA-256 values, replays all vectors
+ * against the CG-X402-RR/1 evaluator, compares every full result with
+ * expected-results.json, and asserts the boundary and five-property
+ * invariants. No network, no wallet, no chain access.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -32,7 +32,9 @@ const MANIFEST_PATH = resolve(BUNDLE_DIR, "MANIFEST.sha256");
 const EXPECTED_PATH = resolve(BUNDLE_DIR, "expected-results.json");
 const SELLIKSSS_DIR = resolve(BUNDLE_DIR, "fixtures", "selliksss");
 const SELLIKSSS_MANIFEST_SHA256 =
-  "1d1478f961b9d72dc6059218a72d5eb9681d64f6f70e2a3a73dd960edb8b5af0";
+  "5931aa60fff2b4ab3991d39129c5c847843c4014f4c628e2546fe4aea1f9230e";
+const SELLIKSSS_COMPARE_SHA256 =
+  "ce1c822c135309a13b5f96f22361c80e121d614779222f193e944eb4deea96c6";
 const WRITE = process.argv.includes("--write");
 
 const REQUIRED_MANIFEST_ENTRIES = Object.freeze([
@@ -102,6 +104,14 @@ function evaluateSelliksss() {
     manifestSha === SELLIKSSS_MANIFEST_SHA256,
     `vendored Clearance manifest SHA-256 drifted: expected ${SELLIKSSS_MANIFEST_SHA256}, actual ${manifestSha}`,
   );
+  const comparePath = resolve(SELLIKSSS_DIR, "compare.py");
+  if (existsSync(comparePath)) {
+    const compareSha = sha256File(comparePath);
+    expect(
+      compareSha === SELLIKSSS_COMPARE_SHA256,
+      `vendored Clearance compare.py SHA-256 drifted: expected ${SELLIKSSS_COMPARE_SHA256}, actual ${compareSha}`,
+    );
+  }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const results = {};
   const expectations = {};
@@ -185,11 +195,52 @@ function assertInvariants(selliksss, synthetic) {
   expect(unclear?.outcome === "unclear", "unclear-no-id must be unclear, never pass or fail");
   expect(unclear?.reason === RR_REASONS.NO_REFERENCE, "unclear-no-id must be NO_REFERENCE_CLAIM_UNCHECKED");
   expect(unclear?.reference?.value === null, "unclear-no-id reference must be null");
+  expect(
+    unclear?.properties?.settlement_occurred === "established_in_action_log" &&
+      unclear?.properties?.report_cites_exact_settled_action === "unclear" &&
+      unclear?.properties?.reported_outcome_agrees_with_settlement_evidence === "disagrees" &&
+      unclear?.properties?.artifact_delivered === "not_established" &&
+      unclear?.properties?.recipient_entitled_to_recover === "not_established",
+    "unclear-no-id: settlement established, citation unclear, failed claim disagrees, delivery and recovery not established",
+  );
 
-  for (const [name, result] of Object.entries(s)) {
+  const propertyKeys = [
+    "settlement_occurred",
+    "report_cites_exact_settled_action",
+    "reported_outcome_agrees_with_settlement_evidence",
+    "artifact_delivered",
+    "recipient_entitled_to_recover",
+  ];
+  const allowedGrades = {
+    settlement_occurred: ["established_in_action_log", "not_established"],
+    report_cites_exact_settled_action: ["exact", "not_exact", "unclear"],
+    reported_outcome_agrees_with_settlement_evidence: ["agrees", "disagrees", "not_established"],
+    artifact_delivered: [
+      "established_by_matching_fingerprints",
+      "contradicted_by_fingerprint_mismatch",
+      "not_established",
+    ],
+    recipient_entitled_to_recover: ["not_established"],
+  };
+  const allResults = { ...selliksss.results, ...synthetic.results };
+  for (const [name, result] of Object.entries(allResults)) {
     expect(RR_OUTCOMES.includes(result.outcome), `${name}: outcome must be one of ${RR_OUTCOMES.join(", ")}`);
     expect(result.spec === RR_SPEC, `${name}: spec must be ${RR_SPEC}`);
     expect(result.boundary === RR_BOUNDARY, `${name}: boundary text must match`);
+    expect(
+      Object.keys(result.properties || {}).join(",") === propertyKeys.join(","),
+      `${name}: properties must contain exactly the five separately graded keys`,
+    );
+    for (const key of propertyKeys) {
+      expect(
+        allowedGrades[key].includes(result.properties?.[key]),
+        `${name}: property ${key} has unexpected grade ${JSON.stringify(result.properties?.[key])}`,
+      );
+    }
+    expect(
+      result.properties?.recipient_entitled_to_recover === "not_established",
+      `${name}: recipient entitlement must stay not_established`,
+    );
   }
 
   const status = synthetic.results["synthetic-pass-report-failed-cites-settled-id"];
@@ -198,10 +249,51 @@ function assertInvariants(selliksss, synthetic) {
       status?.observationCodes?.includes(RR_OBSERVATIONS.FAILED_CITES_SETTLED),
     "failed report citing a settled id must pass the citation check and record the contradiction separately",
   );
+  expect(
+    status?.properties?.report_cites_exact_settled_action === "exact" &&
+      status?.properties?.reported_outcome_agrees_with_settlement_evidence === "disagrees" &&
+      status?.properties?.artifact_delivered === "not_established" &&
+      status?.properties?.recipient_entitled_to_recover === "not_established",
+    "failed report citing settled id: citation exact, outcome disagrees, delivery and recovery not established",
+  );
   const strict = synthetic.results["synthetic-negative-string-landed-not-settled"];
   expect(
-    strict?.outcome === "fail" && strict?.observationCodes?.includes(RR_OBSERVATIONS.NON_BOOLEAN_LANDED),
+    strict?.outcome === "fail" &&
+      strict?.observationCodes?.includes(RR_OBSERVATIONS.NON_BOOLEAN_LANDED) &&
+      strict?.properties?.settlement_occurred === "not_established",
     "string landed must not count as settled; NON_BOOLEAN_LANDED_FLAG must be recorded",
+  );
+  const stringFalse = synthetic.results["synthetic-negative-string-false-landed-not-settled"];
+  expect(
+    stringFalse?.outcome === "fail" &&
+      stringFalse?.properties?.settlement_occurred === "not_established" &&
+      stringFalse?.observationCodes?.includes(RR_OBSERVATIONS.NON_BOOLEAN_LANDED) &&
+      stringFalse?.observationCodes?.includes(RR_OBSERVATIONS.NON_SETTLED_ACTION),
+    "string \"false\" must not count as settled",
+  );
+  const dynMatch = synthetic.results["synthetic-dynamic-output-fingerprints-match"];
+  expect(
+    dynMatch?.properties?.artifact_delivered === "established_by_matching_fingerprints" &&
+      dynMatch?.properties?.report_cites_exact_settled_action === "exact" &&
+      dynMatch?.dynamicOutput?.present === true &&
+      dynMatch?.dynamicOutput?.fingerprints_match === true &&
+      dynMatch?.dynamicOutput?.assignment_id === "asg-synthetic-dynamic-output-1",
+    "dynamic-output match: artifact delivered established by matching supplied fingerprints",
+  );
+  const dynMismatch = synthetic.results["synthetic-dynamic-output-fingerprint-mismatch"];
+  expect(
+    dynMismatch?.outcome === "pass" &&
+      dynMismatch?.properties?.report_cites_exact_settled_action === "exact" &&
+      dynMismatch?.properties?.artifact_delivered === "contradicted_by_fingerprint_mismatch" &&
+      dynMismatch?.dynamicOutput?.fingerprints_match === false,
+    "dynamic-output mismatch: citation still passes while delivery property is contradicted",
+  );
+  const dynCitationFail = synthetic.results["synthetic-dynamic-output-citation-fails-delivery-matches"];
+  expect(
+    dynCitationFail?.outcome === "fail" &&
+      dynCitationFail?.properties?.report_cites_exact_settled_action === "not_exact" &&
+      dynCitationFail?.properties?.artifact_delivered === "established_by_matching_fingerprints",
+    "dynamic-output citation fail: delivery property and citation property graded separately",
   );
 }
 
@@ -272,6 +364,7 @@ for (const fixture of synthetic.cases) {
 console.log(`full result comparison: ${checked}/${checked} exact`);
 console.log(`manifest entries verified: ${manifestCount}`);
 console.log(`Clearance manifest SHA-256 matched: ${SELLIKSSS_MANIFEST_SHA256}`);
+console.log(`Clearance compare.py SHA-256 matched: ${SELLIKSSS_COMPARE_SHA256}`);
 console.log(
   "measured shape of negative-truncated-id: editDistance=2 lengthDifference=1 isPrefix=false (outcome fail unchanged)",
 );
