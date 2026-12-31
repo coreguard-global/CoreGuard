@@ -40,7 +40,7 @@ after the decision layer:
   store, or a restarted boundary is refused without invoking the executor.
 
 The negative side-effect tests are in
-`test/integrations/hold-execution-boundary.test.mjs` (9 tests), with temporal
+`test/integrations/hold-execution-boundary.test.mjs` (13 tests), with temporal
 coverage in `test/integrations/hold-temporal-assurance.test.mjs` and
 `test/integrations/cg-time-001.test.mjs`. The tests use a mock executor and a
 test ledger and assert all of these together, not only the verdict:
@@ -82,6 +82,7 @@ Relevant commits on `main`:
 - `2094708d` fix(hold): keep executor timeout timer referenced so UNKNOWN is recorded before shutdown
 
 Documentation: `docs/execution-trust/CG-TIME-001-execution-time-authorization-validity.md`
+(see the "Mas Boy requested-case map" section for direct pinned test links)
 and `docs/CG-TEMPORAL-EVIDENCE.md`.
 
 Focused commands to reproduce:
