@@ -13,18 +13,18 @@ Measure whether CoreGuard's evidence layer adds measurable assurance to a Beyond
 | Baseline | Synthetic stand-in for BeyondGlobal-style controls: merchant assertion + current approval checklist (`baseline-config.json`). Not BeyondGlobal's real code or policy. |
 | CoreGuard-augmented | Real reference modules in `packages/execution-trust`, `packages/hold-lifecycle/policy-authority.mjs`, and `packages/x402/delivery-recovery.mjs`, plus the standalone verifier. |
 
-Frozen inputs are authored by CoreGuard as a **synthetic reference table**. A real joint pilot requires BeyondGlobal/0XCON to author and freeze its own expected verdicts before any run; the replacement procedure is: replace `FROZEN-INPUTS/scenarios.json` expected fields and `baseline-config.json`, re-freeze hashes, then re-run on a new pinned revision.
+Frozen inputs are authored by CoreGuard as a **synthetic reference table**. A real joint pilot requires BeyondGlobal/0XCON to author and freeze its own expected verdicts before any run. Replacement procedure: `docs/execution-trust/BEYONDGLOBAL-0XCON-REPLACEMENT-PROCEDURE.md` (replace `FROZEN-INPUTS/scenarios.json` expected fields and `baseline-config.json`, flip authorship, re-freeze hashes, re-run, verify).
 
 ## Pinned revision and runtime
 
-- Run commit: `02c578a660d813ee59332f46b34be6085a17327c`
-- Run tree: `275946c48b44482dd06aa82add34e7c94f7c908f`
-- Plan reference revision: `3ce421384588d9cf62f3300b101e27f9e2892b19` (tree `d0c210dbc5da7d420cb49071cc8389917670acc8`)
+- Run commit: `81a018f24be61df67ad38b3f082f067c9a5c2952`
+- Run tree: `cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397`
+- Plan reference revision: `81a018f24be61df67ad38b3f082f067c9a5c2952` (tree `cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397`)
 - Node version: `v24.22.1`
 - Frozen input SHA-256:
   - `scenarios.json`: `a5aaaa932c993c24bba8a32418675c1853221e1b6a60e5766f6b447893f33be8`
   - `baseline-config.json`: `127210ecd673f72df83ed953504806eec2424b20faaa8b5425c9538ec02c7f74`
-  - `coreguard-config.json`: `da2209977ce7bc152315f16fd1d39541f95e2cb3675b8ad156aa44dfdb551550`
+  - `coreguard-config.json`: `61e7a5c7d2d0ddb3c3b61ecb61f24b5228e8bb90a3a4633c0d8eb8b5755edcfe`
 - Control file digests are recorded in `RUNS/run-manifest.json` and in every run transcript.
 
 ## Workflows
@@ -40,7 +40,7 @@ Frozen inputs are authored by CoreGuard as a **synthetic reference table**. A re
 - CoreGuard matched expected: **76/76**; false-allow: **0**; false-hold: **0**
 - Baseline matched expected decision: **16/76**; false-allow: **60**; false-hold: **0** (baseline uses its own checklist codes)
 - Fail-closed required scenarios: **41/41** (**100%**)
-- Timing (environment-dependent, not compared for reproducibility): CoreGuard mean **43.663 ms**, baseline mean **0.006 ms**
+- Timing (environment-dependent, not compared for reproducibility): CoreGuard mean **45.977 ms**, baseline mean **0.005 ms**
 - Pilot assumptions check: **PASS**
 - Reference tests TAP exit status: **0**
 

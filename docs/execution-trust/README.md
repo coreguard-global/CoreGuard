@@ -56,6 +56,8 @@ $ node examples/execution-trust-comparative-pilot/verify-package.mjs CORE-SHIELD
 $ node --test test/integrations/execution-trust-comparative-pilot.test.mjs
 ```
 
+Replacing the synthetic expected verdicts with a client-owned frozen table (BeyondGlobal/0XCON): see [BEYONDGLOBAL-0XCON-REPLACEMENT-PROCEDURE.md](BEYONDGLOBAL-0XCON-REPLACEMENT-PROCEDURE.md).
+
 ## Prepared pilot evidence package
 
 The checked-in package at [pilot-evidence/README.md](pilot-evidence/README.md) is the complete offline output of the prepared accounts-payable payment-assurance reference case. It contains the signed bundle, the machine-readable and human-readable reports, three independent verification transcripts and a SHA-256 manifest. All 14 acceptance criteria pass on the bundled synthetic reference case; no customer data, customer pilot, payment, network call or audit is claimed.

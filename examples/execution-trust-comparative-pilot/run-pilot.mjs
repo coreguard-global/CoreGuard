@@ -525,7 +525,7 @@ Measure whether CoreGuard's evidence layer adds measurable assurance to a Beyond
 | Baseline | Synthetic stand-in for BeyondGlobal-style controls: merchant assertion + current approval checklist (\`baseline-config.json\`). Not BeyondGlobal's real code or policy. |
 | CoreGuard-augmented | Real reference modules in \`packages/execution-trust\`, \`packages/hold-lifecycle/policy-authority.mjs\`, and \`packages/x402/delivery-recovery.mjs\`, plus the standalone verifier. |
 
-Frozen inputs are authored by CoreGuard as a **synthetic reference table**. A real joint pilot requires BeyondGlobal/0XCON to author and freeze its own expected verdicts before any run; the replacement procedure is: replace \`FROZEN-INPUTS/scenarios.json\` expected fields and \`baseline-config.json\`, re-freeze hashes, then re-run on a new pinned revision.
+Frozen inputs are authored by CoreGuard as a **synthetic reference table**. A real joint pilot requires BeyondGlobal/0XCON to author and freeze its own expected verdicts before any run. Replacement procedure: \`docs/execution-trust/BEYONDGLOBAL-0XCON-REPLACEMENT-PROCEDURE.md\` (replace \`FROZEN-INPUTS/scenarios.json\` expected fields and \`baseline-config.json\`, flip authorship, re-freeze hashes, re-run, verify).
 
 ## Pinned revision and runtime
 

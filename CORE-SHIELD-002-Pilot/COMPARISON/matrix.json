@@ -21,8 +21,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.009,
-      "duration_coreguard_ms": 8.08
+      "duration_baseline_ms": 0.013,
+      "duration_coreguard_ms": 9.846
     },
     {
       "scenario_id": "CS-008-null-evidence",
@@ -42,8 +42,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.005,
-      "duration_coreguard_ms": 1.586
+      "duration_baseline_ms": 0.007,
+      "duration_coreguard_ms": 1.848
     },
     {
       "scenario_id": "CS-008-empty-object",
@@ -63,8 +63,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.01,
-      "duration_coreguard_ms": 1.911
+      "duration_baseline_ms": 0.011,
+      "duration_coreguard_ms": 1.8
     },
     {
       "scenario_id": "CS-008-tx-hash-only",
@@ -84,8 +84,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.005,
-      "duration_coreguard_ms": 1.721
+      "duration_baseline_ms": 0.007,
+      "duration_coreguard_ms": 1.842
     },
     {
       "scenario_id": "CS-008-amount-mismatch",
@@ -105,8 +105,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.005,
-      "duration_coreguard_ms": 2.002
+      "duration_baseline_ms": 0.006,
+      "duration_coreguard_ms": 1.922
     },
     {
       "scenario_id": "CS-008-missing-chainId",
@@ -127,7 +127,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.005,
-      "duration_coreguard_ms": 1.611
+      "duration_coreguard_ms": 1.599
     },
     {
       "scenario_id": "CS-008-null-chainId",
@@ -147,8 +147,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 6.857
+      "duration_baseline_ms": 0.005,
+      "duration_coreguard_ms": 6.088
     },
     {
       "scenario_id": "CS-008-missing-txHash",
@@ -168,8 +168,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.007,
-      "duration_coreguard_ms": 1.964
+      "duration_baseline_ms": 0.006,
+      "duration_coreguard_ms": 1.577
     },
     {
       "scenario_id": "CS-008-null-txHash",
@@ -190,7 +190,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.005,
-      "duration_coreguard_ms": 1.667
+      "duration_coreguard_ms": 1.564
     },
     {
       "scenario_id": "CS-008-missing-eventIndex",
@@ -210,8 +210,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.007,
-      "duration_coreguard_ms": 1.808
+      "duration_baseline_ms": 0.009,
+      "duration_coreguard_ms": 1.809
     },
     {
       "scenario_id": "CS-008-null-eventIndex",
@@ -231,8 +231,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.003,
-      "duration_coreguard_ms": 1.204
+      "duration_baseline_ms": 0.005,
+      "duration_coreguard_ms": 1.386
     },
     {
       "scenario_id": "CS-008-missing-finalizedHeight",
@@ -253,7 +253,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.387
+      "duration_coreguard_ms": 1.535
     },
     {
       "scenario_id": "CS-008-null-finalizedHeight",
@@ -273,8 +273,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.338
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 1.168
     },
     {
       "scenario_id": "CS-008-missing-observedTipHeight",
@@ -294,8 +294,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.371
+      "duration_baseline_ms": 0.002,
+      "duration_coreguard_ms": 1.741
     },
     {
       "scenario_id": "CS-008-null-observedTipHeight",
@@ -316,7 +316,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.161
+      "duration_coreguard_ms": 1.108
     },
     {
       "scenario_id": "CS-008-missing-asset",
@@ -337,7 +337,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.751
+      "duration_coreguard_ms": 1.439
     },
     {
       "scenario_id": "CS-008-null-asset",
@@ -357,8 +357,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.003,
-      "duration_coreguard_ms": 1.477
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 1.613
     },
     {
       "scenario_id": "CS-008-missing-payee",
@@ -379,7 +379,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.5
+      "duration_coreguard_ms": 1.684
     },
     {
       "scenario_id": "CS-008-null-payee",
@@ -400,7 +400,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.286
+      "duration_coreguard_ms": 1.636
     },
     {
       "scenario_id": "CS-008-missing-amountAtomic",
@@ -420,8 +420,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.235
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 1.124
     },
     {
       "scenario_id": "CS-008-null-amountAtomic",
@@ -442,7 +442,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.301
+      "duration_coreguard_ms": 1.056
     },
     {
       "scenario_id": "CS-008-missing-payer",
@@ -463,7 +463,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.148
+      "duration_coreguard_ms": 1.182
     },
     {
       "scenario_id": "CS-008-null-payer",
@@ -483,8 +483,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.491
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 1.186
     },
     {
       "scenario_id": "CS-008-missing-credentialDigest",
@@ -505,7 +505,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.421
+      "duration_coreguard_ms": 1.15
     },
     {
       "scenario_id": "CS-008-null-credentialDigest",
@@ -526,7 +526,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.692
+      "duration_coreguard_ms": 1.313
     },
     {
       "scenario_id": "CS-008-missing-authorizationNonce",
@@ -547,7 +547,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.516
+      "duration_coreguard_ms": 1.287
     },
     {
       "scenario_id": "CS-008-null-authorizationNonce",
@@ -568,7 +568,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.622
+      "duration_coreguard_ms": 1.168
     },
     {
       "scenario_id": "CS-008-malformed-array",
@@ -589,7 +589,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.789
+      "duration_coreguard_ms": 1.585
     },
     {
       "scenario_id": "CS-008-malformed-chain-id-number",
@@ -609,8 +609,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.795
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 1.763
     },
     {
       "scenario_id": "CS-008-malformed-finalized-height-bad",
@@ -631,7 +631,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.543
+      "duration_coreguard_ms": 1.408
     },
     {
       "scenario_id": "CS-008-malformed-event-index-negative",
@@ -652,7 +652,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.411
+      "duration_coreguard_ms": 1.498
     },
     {
       "scenario_id": "CS-008-malformed-credential-digest-bad",
@@ -672,8 +672,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.557
+      "duration_baseline_ms": 0.002,
+      "duration_coreguard_ms": 1.599
     },
     {
       "scenario_id": "CS-008-conflict-payer",
@@ -694,7 +694,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.147
+      "duration_coreguard_ms": 2.007
     },
     {
       "scenario_id": "CS-008-conflict-credentialDigest",
@@ -715,7 +715,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.266
+      "duration_coreguard_ms": 2.234
     },
     {
       "scenario_id": "CS-008-conflict-authorizationNonce",
@@ -736,7 +736,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.281
+      "duration_coreguard_ms": 1.362
     },
     {
       "scenario_id": "CS-008-conflict-finalizedHeight",
@@ -757,7 +757,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.263
+      "duration_coreguard_ms": 1.461
     },
     {
       "scenario_id": "CS-008-conflict-observedTipHeight",
@@ -777,8 +777,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.186
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 1.517
     },
     {
       "scenario_id": "CS-001-no-candidates",
@@ -798,8 +798,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 2.275
+      "duration_baseline_ms": 0.011,
+      "duration_coreguard_ms": 2.488
     },
     {
       "scenario_id": "CS-001-repeated-source-label",
@@ -819,8 +819,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 0.805
+      "duration_baseline_ms": 0.008,
+      "duration_coreguard_ms": 1.2
     },
     {
       "scenario_id": "CS-001-two-unregistered-labels",
@@ -840,8 +840,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.003,
-      "duration_coreguard_ms": 0.682
+      "duration_baseline_ms": 0.004,
+      "duration_coreguard_ms": 0.779
     },
     {
       "scenario_id": "CS-001-one-trusted-one-untrusted",
@@ -861,8 +861,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 0.817
+      "duration_baseline_ms": 0.005,
+      "duration_coreguard_ms": 0.787
     },
     {
       "scenario_id": "CS-001-two-provisioned-sources",
@@ -882,8 +882,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.173
+      "duration_baseline_ms": 0.001,
+      "duration_coreguard_ms": 0.934
     },
     {
       "scenario_id": "CS-001-conflicting-provisioned-sources",
@@ -903,8 +903,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.003,
-      "duration_coreguard_ms": 0.861
+      "duration_baseline_ms": 0.004,
+      "duration_coreguard_ms": 0.943
     },
     {
       "scenario_id": "CS-001-registry-omitted",
@@ -925,7 +925,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.207
+      "duration_coreguard_ms": 1.089
     },
     {
       "scenario_id": "CS-002-intact-shards-duplicate",
@@ -945,8 +945,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.018,
-      "duration_coreguard_ms": 156.084
+      "duration_baseline_ms": 0.01,
+      "duration_coreguard_ms": 157.932
     },
     {
       "scenario_id": "CS-002-partial-shard-loss",
@@ -966,8 +966,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.005,
-      "duration_coreguard_ms": 149.41
+      "duration_baseline_ms": 0.018,
+      "duration_coreguard_ms": 158.459
     },
     {
       "scenario_id": "CS-002-complete-shard-loss-with-anchor",
@@ -988,7 +988,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.004,
-      "duration_coreguard_ms": 343.661
+      "duration_coreguard_ms": 361.613
     },
     {
       "scenario_id": "CS-002-anchor-rollback",
@@ -1009,7 +1009,7 @@
       "baseline_false_allow": false,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 222.596
+      "duration_coreguard_ms": 243.862
     },
     {
       "scenario_id": "CS-002-anchor-digest-conflict",
@@ -1030,7 +1030,7 @@
       "baseline_false_allow": false,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.004,
-      "duration_coreguard_ms": 113.613
+      "duration_coreguard_ms": 114.081
     },
     {
       "scenario_id": "CS-002-corrupt-anchor",
@@ -1050,8 +1050,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.019,
-      "duration_coreguard_ms": 220.101
+      "duration_baseline_ms": 0.007,
+      "duration_coreguard_ms": 221.091
     },
     {
       "scenario_id": "CS-002-concurrent-claims",
@@ -1071,8 +1071,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.02,
-      "duration_coreguard_ms": 193.42
+      "duration_baseline_ms": 0.015,
+      "duration_coreguard_ms": 191.394
     },
     {
       "scenario_id": "CS-002-repair-anchor-never-saw",
@@ -1092,8 +1092,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.079,
-      "duration_coreguard_ms": 107.517
+      "duration_baseline_ms": 0.044,
+      "duration_coreguard_ms": 123.222
     },
     {
       "scenario_id": "CS-003-bundle-with-checkpoint",
@@ -1113,8 +1113,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.012,
-      "duration_coreguard_ms": 156.192
+      "duration_baseline_ms": 0.013,
+      "duration_coreguard_ms": 180.135
     },
     {
       "scenario_id": "CS-003-bundle-without-checkpoint",
@@ -1134,8 +1134,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 166.032
+      "duration_baseline_ms": 0.008,
+      "duration_coreguard_ms": 178.467
     },
     {
       "scenario_id": "CS-003-verify-continuity-empty",
@@ -1155,8 +1155,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.004,
-      "duration_coreguard_ms": 177.747
+      "duration_baseline_ms": 0.01,
+      "duration_coreguard_ms": 159.331
     },
     {
       "scenario_id": "CS-004-pinned-registry-match",
@@ -1176,8 +1176,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.017,
-      "duration_coreguard_ms": 152.456
+      "duration_baseline_ms": 0.01,
+      "duration_coreguard_ms": 166.386
     },
     {
       "scenario_id": "CS-004-pinned-key-mismatch",
@@ -1197,8 +1197,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.011,
-      "duration_coreguard_ms": 194.371
+      "duration_baseline_ms": 0.006,
+      "duration_coreguard_ms": 200.815
     },
     {
       "scenario_id": "CS-004-pinned-key-revoked",
@@ -1218,8 +1218,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.011,
-      "duration_coreguard_ms": 181.978
+      "duration_baseline_ms": 0.006,
+      "duration_coreguard_ms": 164.094
     },
     {
       "scenario_id": "CS-004-require-trusted-no-pin",
@@ -1239,8 +1239,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.013,
-      "duration_coreguard_ms": 154.913
+      "duration_baseline_ms": 0.008,
+      "duration_coreguard_ms": 212.032
     },
     {
       "scenario_id": "CS-004-truncated-bundle",
@@ -1260,8 +1260,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.012,
-      "duration_coreguard_ms": 194.856
+      "duration_baseline_ms": 0.005,
+      "duration_coreguard_ms": 192.422
     },
     {
       "scenario_id": "CS-004-forked-checkpoint",
@@ -1281,8 +1281,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.01,
-      "duration_coreguard_ms": 181.688
+      "duration_baseline_ms": 0.005,
+      "duration_coreguard_ms": 190.848
     },
     {
       "scenario_id": "CS-004-standalone-package-parity",
@@ -1302,8 +1302,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.004,
-      "duration_coreguard_ms": 152.894
+      "duration_baseline_ms": 0.006,
+      "duration_coreguard_ms": 173.408
     },
     {
       "scenario_id": "CS-005-distinct-actors-and-keys",
@@ -1324,7 +1324,7 @@
       "baseline_false_allow": false,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.011,
-      "duration_coreguard_ms": 5.113
+      "duration_coreguard_ms": 5.858
     },
     {
       "scenario_id": "CS-005-same-actor-two-seats",
@@ -1344,8 +1344,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 1.936
+      "duration_baseline_ms": 0.007,
+      "duration_coreguard_ms": 2.144
     },
     {
       "scenario_id": "CS-005-distinct-actors-same-key",
@@ -1366,7 +1366,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 1.762
+      "duration_coreguard_ms": 1.745
     },
     {
       "scenario_id": "CS-005-same-actor-and-key",
@@ -1387,7 +1387,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.572
+      "duration_coreguard_ms": 1.599
     },
     {
       "scenario_id": "CS-005-missing-backup",
@@ -1407,8 +1407,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.003,
-      "duration_coreguard_ms": 1.193
+      "duration_baseline_ms": 0.004,
+      "duration_coreguard_ms": 1.982
     },
     {
       "scenario_id": "CS-005-expired-approval",
@@ -1428,8 +1428,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.481
+      "duration_baseline_ms": 0.002,
+      "duration_coreguard_ms": 2.019
     },
     {
       "scenario_id": "CS-005-revoked-key",
@@ -1450,7 +1450,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 1.341
+      "duration_coreguard_ms": 1.429
     },
     {
       "scenario_id": "CS-005-escalation-outside-original-pair",
@@ -1471,7 +1471,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.001,
-      "duration_coreguard_ms": 2.671
+      "duration_coreguard_ms": 2.711
     },
     {
       "scenario_id": "CS-006-policy-issuer-signed",
@@ -1491,8 +1491,8 @@
       "false_hold": false,
       "baseline_false_allow": false,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.014,
-      "duration_coreguard_ms": 1.873
+      "duration_baseline_ms": 0.015,
+      "duration_coreguard_ms": 2.285
     },
     {
       "scenario_id": "CS-006-policy-issuer-absent",
@@ -1512,8 +1512,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.006,
-      "duration_coreguard_ms": 0.745
+      "duration_baseline_ms": 0.008,
+      "duration_coreguard_ms": 0.889
     },
     {
       "scenario_id": "CS-007-signed-media-type-mismatch",
@@ -1533,8 +1533,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.007,
-      "duration_coreguard_ms": 1.17
+      "duration_baseline_ms": 0.006,
+      "duration_coreguard_ms": 1.697
     },
     {
       "scenario_id": "CS-007-acceptance-criteria-absent",
@@ -1554,8 +1554,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.003,
-      "duration_coreguard_ms": 1.216
+      "duration_baseline_ms": 0.004,
+      "duration_coreguard_ms": 1.284
     },
     {
       "scenario_id": "CS-009-wrong-merchant-key",
@@ -1575,8 +1575,8 @@
       "false_hold": false,
       "baseline_false_allow": true,
       "baseline_false_hold": false,
-      "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 0.83
+      "duration_baseline_ms": 0.003,
+      "duration_coreguard_ms": 0.867
     },
     {
       "scenario_id": "CS-009-merchant-key-absent",
@@ -1597,7 +1597,7 @@
       "baseline_false_allow": true,
       "baseline_false_hold": false,
       "duration_baseline_ms": 0.002,
-      "duration_coreguard_ms": 0.812
+      "duration_coreguard_ms": 0.839
     }
   ]
 }

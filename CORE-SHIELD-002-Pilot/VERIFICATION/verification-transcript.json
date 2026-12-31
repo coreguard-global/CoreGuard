@@ -5,7 +5,7 @@
   "node_version": "v24.22.1",
   "network": "NOT_USED",
   "dependencies": "Node built-ins only",
-  "transcript_written_at_utc": "2026-12-30T21:46:29.969Z",
+  "transcript_written_at_utc": "2026-12-31T00:11:00.108Z",
   "archive_manifest": "SHA256SUMS.txt covers this transcript; this transcript does not hash SHA256SUMS.txt",
   "ok": true,
   "checks": [
@@ -27,12 +27,12 @@
     {
       "id": "pinned-revision-recorded",
       "ok": true,
-      "detail": "commit=02c578a660d813ee59332f46b34be6085a17327c tree=275946c48b44482dd06aa82add34e7c94f7c908f node=v24.22.1"
+      "detail": "commit=81a018f24be61df67ad38b3f082f067c9a5c2952 tree=cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397 node=v24.22.1"
     },
     {
       "id": "pinned-commit-tree",
       "ok": true,
-      "detail": "git tree for 02c578a660d813ee59332f46b34be6085a17327c is 275946c48b44482dd06aa82add34e7c94f7c908f"
+      "detail": "git tree for 81a018f24be61df67ad38b3f082f067c9a5c2952 is cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397"
     },
     {
       "id": "control-digests-present",

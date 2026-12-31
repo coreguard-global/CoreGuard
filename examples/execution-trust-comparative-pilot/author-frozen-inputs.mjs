@@ -245,8 +245,8 @@ const baselineConfig = {
 
 const coreguardConfig = {
   schema: "coreguard.execution-trust-comparative-pilot.coreguard-config/1",
-  reference_revision: "3ce421384588d9cf62f3300b101e27f9e2892b19",
-  reference_tree: "d0c210dbc5da7d420cb49071cc8389917670acc8",
+  reference_revision: "81a018f24be61df67ad38b3f082f067c9a5c2952",
+  reference_tree: "cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397",
   note: "Reference revision selected by the pilot plan (remediation + pilot assumptions). The pilot harness verifies the current control modules and records their file digests at run time.",
   anchor_policy: "retained monotonic anchor outside shards; fail closed on rollback, corruption or divergence",
   observer_policy: "quorum counts only caller-provisioned sources; missing registry reports UNVERIFIED_SOURCE_LABELS and decision HOLD",

@@ -2,301 +2,301 @@ TAP version 13
 # Subtest: atomic log validates and appends, ignores duplicate, rejects conflicting signed replay
 ok 1 - atomic log validates and appends, ignores duplicate, rejects conflicting signed replay
   ---
-  duration_ms: 336.974766
+  duration_ms: 358.408611
   type: 'test'
   ...
 # Subtest: unsigned or tampered record is refused before append when a key registry is configured
 ok 2 - unsigned or tampered record is refused before append when a key registry is configured
   ---
-  duration_ms: 104.042086
+  duration_ms: 100.131389
   type: 'test'
   ...
 # Subtest: key rotation keeps old records valid before retirement and refuses after, revocation always refuses
 ok 3 - key rotation keeps old records valid before retirement and refuses after, revocation always refuses
   ---
-  duration_ms: 1.568351
+  duration_ms: 3.904278
   type: 'test'
   ...
 # Subtest: proof-carrying bindings reject stale authorization, tampered fields and missing receipt
 ok 4 - proof-carrying bindings reject stale authorization, tampered fields and missing receipt
   ---
-  duration_ms: 1.582658
+  duration_ms: 4.029455
   type: 'test'
   ...
 # Subtest: UNKNOWN resolution never defaults to success and requires distinct quorum evidence
 ok 5 - UNKNOWN resolution never defaults to success and requires distinct quorum evidence
   ---
-  duration_ms: 2.524565
+  duration_ms: 5.053789
   type: 'test'
   ...
 # Subtest: crash recovery removes orphan temp files, returns intact chain, and fails closed on corrupt log
 ok 6 - crash recovery removes orphan temp files, returns intact chain, and fails closed on corrupt log
   ---
-  duration_ms: 182.660705
+  duration_ms: 211.656513
   type: 'test'
   ...
 # Subtest: evidence chain verification detects gaps, hash tamper and duplicate keys
 ok 7 - evidence chain verification detects gaps, hash tamper and duplicate keys
   ---
-  duration_ms: 151.20505
+  duration_ms: 194.607876
   type: 'test'
   ...
 # Subtest: bundle verification accepts a valid trajectory and rejects tamper, rollback, revocation and reference breaks
 ok 8 - bundle verification accepts a valid trajectory and rejects tamper, rollback, revocation and reference breaks
   ---
-  duration_ms: 611.695588
+  duration_ms: 729.913067
   type: 'test'
   ...
 # Subtest: standalone verifier agrees with package verifier and CLI exits by verdict
 ok 9 - standalone verifier agrees with package verifier and CLI exits by verdict
   ---
-  duration_ms: 388.655056
+  duration_ms: 410.285339
   type: 'test'
   ...
 # Subtest: distributed replay fence fails closed on divergence and rejects duplicate/conflict
 ok 10 - distributed replay fence fails closed on divergence and rejects duplicate/conflict
   ---
-  duration_ms: 1140.937203
+  duration_ms: 1437.255576
   type: 'test'
   ...
 # Subtest: policy-bound hold: owner RELEASE vs backup HOLD => HOLD + DISAGREEMENT_RECORDED (policy wins, not title)
 ok 11 - policy-bound hold: owner RELEASE vs backup HOLD => HOLD + DISAGREEMENT_RECORDED (policy wins, not title)
   ---
-  duration_ms: 12.231037
+  duration_ms: 9.312156
   type: 'test'
   ...
 # Subtest: policy-bound hold: backup RELEASE vs owner HOLD => HOLD (no title wins)
 ok 12 - policy-bound hold: backup RELEASE vs owner HOLD => HOLD (no title wins)
   ---
-  duration_ms: 1.976882
+  duration_ms: 1.900156
   type: 'test'
   ...
 # Subtest: quorum satisfied with no conflict => RELEASE_AUTHORIZED
 ok 13 - quorum satisfied with no conflict => RELEASE_AUTHORIZED
   ---
-  duration_ms: 8.924726
+  duration_ms: 7.192365
   type: 'test'
   ...
 # Subtest: action hash mismatch is rejected (approval not reusable on different action)
 ok 14 - action hash mismatch is rejected (approval not reusable on different action)
   ---
-  duration_ms: 1.621772
+  duration_ms: 0.717254
   type: 'test'
   ...
 # Subtest: policy snapshot mismatch / tamper is rejected
 ok 15 - policy snapshot mismatch / tamper is rejected
   ---
-  duration_ms: 1.062575
+  duration_ms: 0.764793
   type: 'test'
   ...
 # Subtest: expired or bad signature / revoked key rejected
 ok 16 - expired or bad signature / revoked key rejected
   ---
-  duration_ms: 1.313309
+  duration_ms: 1.034002
   type: 'test'
   ...
 # Subtest: holdId mismatch rejected (no replay across holds)
 ok 17 - holdId mismatch rejected (no replay across holds)
   ---
-  duration_ms: 0.824877
+  duration_ms: 0.730609
   type: 'test'
   ...
 # Subtest: escalation quorum: frozen at snapshot creation, independent of owner/backup, and strictly higher
 ok 18 - escalation quorum: frozen at snapshot creation, independent of owner/backup, and strictly higher
   ---
-  duration_ms: 3.357457
+  duration_ms: 2.434816
   type: 'test'
   ...
 # Subtest: escalation quorum: release over objection binds to hold/action/snapshot and preserves the original disagreement
 ok 19 - escalation quorum: release over objection binds to hold/action/snapshot and preserves the original disagreement
   ---
-  duration_ms: 5.889587
+  duration_ms: 4.699641
   type: 'test'
   ...
 # Subtest: escalation quorum: disputants, non-members, duplicate signers, and wrong frozen keys cannot satisfy it
 ok 20 - escalation quorum: disputants, non-members, duplicate signers, and wrong frozen keys cannot satisfy it
   ---
-  duration_ms: 4.804529
+  duration_ms: 3.93146
   type: 'test'
   ...
 # Subtest: escalation quorum: time-box expiry fails closed as EXPIRED and late approval cannot revive it
 ok 21 - escalation quorum: time-box expiry fails closed as EXPIRED and late approval cannot revive it
   ---
-  duration_ms: 34.705528
+  duration_ms: 3.204499
   type: 'test'
   ...
 # Subtest: escalation quorum: unresolved at the deadline expires as not-released even with zero votes
 ok 22 - escalation quorum: unresolved at the deadline expires as not-released even with zero votes
   ---
-  duration_ms: 3.753164
+  duration_ms: 2.010144
   type: 'test'
   ...
 # Subtest: adversarial replay: escalation approval on hold A fails on hold B with same actionHash but different policySnapshotDigest
 ok 23 - adversarial replay: escalation approval on hold A fails on hold B with same actionHash but different policySnapshotDigest
   ---
-  duration_ms: 5.754321
+  duration_ms: 5.972031
   type: 'test'
   ...
 # Subtest: escalation snapshot: tampering or adding escalation authority after creation is rejected
 ok 24 - escalation snapshot: tampering or adding escalation authority after creation is rejected
   ---
-  duration_ms: 3.052171
+  duration_ms: 1.530508
   type: 'test'
   ...
 # Subtest: escalation quorum: activation requires a real original disagreement; escalation votes alone cannot release
 ok 25 - escalation quorum: activation requires a real original disagreement; escalation votes alone cannot release
   ---
-  duration_ms: 3.050267
+  duration_ms: 1.982922
   type: 'test'
   ...
 # Subtest: escalation quorum: votes cast before expiry but evaluated after expiry must NOT release (fail closed)
 ok 26 - escalation quorum: votes cast before expiry but evaluated after expiry must NOT release (fail closed)
   ---
-  duration_ms: 3.942242
+  duration_ms: 3.605104
   type: 'test'
   ...
 # Subtest: escalation quorum: approval signed before expiry but recorded after expiry holds (recording time decides)
 ok 27 - escalation quorum: approval signed before expiry but recorded after expiry holds (recording time decides)
   ---
-  duration_ms: 3.617448
+  duration_ms: 3.194399
   type: 'test'
   ...
 # Subtest: escalation quorum: modified action is a new hold/snapshot; original approvals cannot amend it
 ok 28 - escalation quorum: modified action is a new hold/snapshot; original approvals cannot amend it
   ---
-  duration_ms: 4.20135
+  duration_ms: 4.188876
   type: 'test'
   ...
 # Subtest: escalation snapshot: duplicate escalation signing keys rejected even when snapshot digest is recomputed
 ok 29 - escalation snapshot: duplicate escalation signing keys rejected even when snapshot digest is recomputed
   ---
-  duration_ms: 2.392225
+  duration_ms: 1.832989
   type: 'test'
   ...
 # Subtest: policy snapshot issuer signature: signed snapshot verifies; tamper/missing/wrong-key fails
 ok 30 - policy snapshot issuer signature: signed snapshot verifies; tamper/missing/wrong-key fails
   ---
-  duration_ms: 2.066049
+  duration_ms: 1.696993
   type: 'test'
   ...
 # Subtest: evaluateHoldDecisions: requirePolicyIssuerSignature enforces independent issuer signature
 ok 31 - evaluateHoldDecisions: requirePolicyIssuerSignature enforces independent issuer signature
   ---
-  duration_ms: 2.50601
+  duration_ms: 2.469171
   type: 'test'
   ...
 # Subtest: quorum counts distinct actors: duplicate/replayed owner releases cannot fill two seats
 ok 32 - quorum counts distinct actors: duplicate/replayed owner releases cannot fill two seats
   ---
-  duration_ms: 2.136412
+  duration_ms: 1.397388
   type: 'test'
   ...
 # Subtest: policy snapshot expiry is enforced and decisions issued after expiry are rejected
 ok 33 - policy snapshot expiry is enforced and decisions issued after expiry are rejected
   ---
-  duration_ms: 1.203061
+  duration_ms: 0.968869
   type: 'test'
   ...
 # Subtest: policy decisions require role-bound key registry entries (no actor-only fallback)
 ok 34 - policy decisions require role-bound key registry entries (no actor-only fallback)
   ---
-  duration_ms: 0.892825
+  duration_ms: 0.624298
   type: 'test'
   ...
 # Subtest: CG-X402-DR/1 declares the evidence boundary and no network/chain primitives
 ok 35 - CG-X402-DR/1 declares the evidence boundary and no network/chain primitives
   ---
-  duration_ms: 1.885098
+  duration_ms: 2.340277
   type: 'test'
   ...
 # Subtest: JCS is byte-stable across key order and fails closed on non-I-JSON
 ok 36 - JCS is byte-stable across key order and fails closed on non-I-JSON
   ---
-  duration_ms: 1.185608
+  duration_ms: 1.194023
   type: 'test'
   ...
 # Subtest: paymentIdentifier is binding context, not the credential identity
 ok 37 - paymentIdentifier is binding context, not the credential identity
   ---
-  duration_ms: 0.811401
+  duration_ms: 1.023211
   type: 'test'
   ...
 # Subtest: a signed delivered record verifies, but still does not prove one settlement
 ok 38 - a signed delivered record verifies, but still does not prove one settlement
   ---
-  duration_ms: 5.834273
+  duration_ms: 6.397816
   type: 'test'
   ...
 # Subtest: a reordered request still verifies; a changed term is a 409-shaped binding failure
 ok 39 - a reordered request still verifies; a changed term is a 409-shaped binding failure
   ---
-  duration_ms: 2.347331
+  duration_ms: 2.412193
   type: 'test'
   ...
 # Subtest: a different credential cannot return the first buyer's outcome
 ok 40 - a different credential cannot return the first buyer's outcome
   ---
-  duration_ms: 1.57353
+  duration_ms: 1.567628
   type: 'test'
   ...
 # Subtest: artifact tampering and length drift are rejected by readback
 ok 41 - artifact tampering and length drift are rejected by readback
   ---
-  duration_ms: 1.65307
+  duration_ms: 2.093251
   type: 'test'
   ...
 # Subtest: an intact artifact that misses a pre-committed field is delivered but not conforming
 ok 42 - an intact artifact that misses a pre-committed field is delivered but not conforming
   ---
-  duration_ms: 1.985979
+  duration_ms: 1.778367
   type: 'test'
   ...
 # Subtest: delivered and refunded cannot both be terminal
 ok 43 - delivered and refunded cannot both be terminal
   ---
-  duration_ms: 0.47657
+  duration_ms: 0.438598
   type: 'test'
   ...
 # Subtest: a finalized height above the observed tip is not a citation
 ok 44 - a finalized height above the observed tip is not a citation
   ---
-  duration_ms: 0.574805
+  duration_ms: 0.474907
   type: 'test'
   ...
 # Subtest: a signed refund record verifies only with the deterministic persisted key
 ok 45 - a signed refund record verifies only with the deterministic persisted key
   ---
-  duration_ms: 2.407975
+  duration_ms: 2.462317
   type: 'test'
   ...
 # Subtest: unsigned evidence is partial, never verified; a wrong key is rejected
 ok 46 - unsigned evidence is partial, never verified; a wrong key is rejected
   ---
-  duration_ms: 1.332635
+  duration_ms: 2.16736
   type: 'test'
   ...
 # Subtest: settlement evidence mismatch is named, not smoothed over
 ok 47 - settlement evidence mismatch is named, not smoothed over
   ---
-  duration_ms: 26.016388
+  duration_ms: 23.092936
   type: 'test'
   ...
 # Subtest: availability is separate from delivered: missing bytes do not rewrite the outcome
 ok 48 - availability is separate from delivered: missing bytes do not rewrite the outcome
   ---
-  duration_ms: 1.462341
+  duration_ms: 1.151944
   type: 'test'
   ...
 # Subtest: portable JSON packet reproduces every vector
 ok 49 - portable JSON packet reproduces every vector
   ---
-  duration_ms: 1.728062
+  duration_ms: 1.354497
   type: 'test'
   ...
 # Subtest: outcome partition is a set identity, not a sum
 ok 50 - outcome partition is a set identity, not a sum
   ---
-  duration_ms: 0.401628
+  duration_ms: 0.451161
   type: 'test'
   ...
 1..50
@@ -307,4 +307,4 @@ ok 50 - outcome partition is a set identity, not a sum
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 3617.259057
+# duration_ms 4070.737248

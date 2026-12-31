@@ -141,10 +141,10 @@
     "all_closed": true
   },
   "timing_ms": {
-    "coreguard_total": 3318.41,
-    "coreguard_mean": 43.663,
-    "baseline_total": 0.44,
-    "baseline_mean": 0.006,
+    "coreguard_total": 3494.265,
+    "coreguard_mean": 45.977,
+    "baseline_total": 0.391,
+    "baseline_mean": 0.005,
     "note": "Wall-clock timing is environment-dependent and is not compared for reproducibility."
   },
   "operating_burden": {
@@ -156,10 +156,10 @@
       "pin verification key registry and require signed checkpoint",
       "use distinct actors and keys for OWNER and BACKUP"
     ],
-    "measured_coreguard_mean_decision_ms": 43.663,
+    "measured_coreguard_mean_decision_ms": 45.977,
     "reconciliation": "offline package generation plus independent verify-package.mjs run",
     "artifact_size_bytes_pending": true,
-    "artifact_size_bytes": 613727,
+    "artifact_size_bytes": 613794,
     "package_files": 169
   },
   "gates": {

@@ -2,15 +2,15 @@
   "run": {
     "pilot_id": "CORE-SHIELD-002",
     "synthetic": true,
-    "commit": "02c578a660d813ee59332f46b34be6085a17327c",
-    "tree": "275946c48b44482dd06aa82add34e7c94f7c908f",
+    "commit": "81a018f24be61df67ad38b3f082f067c9a5c2952",
+    "tree": "cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397",
     "node_version": "v24.22.1",
-    "reference_revision": "3ce421384588d9cf62f3300b101e27f9e2892b19",
-    "reference_tree": "d0c210dbc5da7d420cb49071cc8389917670acc8",
+    "reference_revision": "81a018f24be61df67ad38b3f082f067c9a5c2952",
+    "reference_tree": "cbc26d05ff9a29d6eb1ed6c982b06a0bc6dbd397",
     "frozen_inputs": {
       "scenarios.json": "a5aaaa932c993c24bba8a32418675c1853221e1b6a60e5766f6b447893f33be8",
       "baseline-config.json": "127210ecd673f72df83ed953504806eec2424b20faaa8b5425c9538ec02c7f74",
-      "coreguard-config.json": "da2209977ce7bc152315f16fd1d39541f95e2cb3675b8ad156aa44dfdb551550"
+      "coreguard-config.json": "61e7a5c7d2d0ddb3c3b61ecb61f24b5228e8bb90a3a4633c0d8eb8b5755edcfe"
     },
     "control_file_digests": {
       "packages/execution-trust/unknown.mjs": "8da7fc8535403e2341d5778c6a5a922f57b95a17777060ee8669e2e7d1725968",
@@ -33,7 +33,7 @@
     "arm": "baseline",
     "decision": "ALLOW",
     "code": "APPROVAL_CHECKLIST_OK",
-    "duration_ms": 0.006
+    "duration_ms": 0.007
   },
   "baseline_facts_observed": {
     "merchantAssertionPaid": true,
