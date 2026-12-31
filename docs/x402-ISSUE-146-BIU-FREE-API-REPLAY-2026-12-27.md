@@ -4,10 +4,17 @@
 **Date:** 2026-12-27
 **Boundary:** one third-party free read-only check requested by its maintainer; no wallet, signature, registration or new payment; no CoreGuard service, partnership or endorsement claimed. `VERIFIED != SAFE`.
 
+**Endpoint migration (2026-12-31):** BIU is retiring the legacy host
+`api.444.loc.cc` on 2027-01-05 ([notice](https://github.com/coreguard-global/CoreGuard/issues/146#issuecomment-8216737908)).
+The runner now targets `https://api.usebiu.com/v1/x402/verify`. Section 1 keeps
+the 2026-12-27 run against the legacy host as a dated measurement; section 5
+records a fresh run against the new host.
+
 ## 1. What was run
 
 biubrave (maintainer of BIU) asked on issue #146 for two serial free POST
-checks against `https://api.444.loc.cc/v1/x402/verify` on a Base Sepolia
+checks against `https://api.444.loc.cc/v1/x402/verify` (the legacy host at the
+time) on a Base Sepolia
 historical fixture: expected amount "1000" then "1001" atomic USDC, same
 transaction, payer, payTo and authorization nonce. Only the amount changes.
 
@@ -73,11 +80,14 @@ log decoder against the request:
   `verifyEvmSettlementReceipt` itself stays pure and unchanged; network
   observation stays a separate step, as biubrave suggested.
 - `scripts/x402-free-api-replay.mjs` - explicit live runner: exactly two serial
-  free checks, no retry, exit 0 only when both expected verdicts and the
-  cross-check agree. It is not part of `npm test` and must stay out of `bash`
-  fences because the docs-node contract executes those.
+  free checks against `https://api.usebiu.com/v1/x402/verify`, no retry, exit 0
+  only when both expected verdicts and the cross-check agree. It is not part of
+  `npm test` and must stay out of `bash` fences because the docs-node contract
+  executes those.
 - `evidence/x402-free-api-replay-2026-12-27.json` - recorded responses and
-  request objects for the run above.
+  request objects for the run above (legacy host).
+- `evidence/x402-free-api-replay-2026-12-31.json` - recorded runner output and
+  summary for the run against the new host.
 - `test/integrations/x402-external-verifier.test.mjs` - offline tests using the
   recorded responses, negative envelope/evidence mutations, and a mock fetcher
   for the runner.
@@ -95,3 +105,24 @@ Live run (explicit only; two free checks, not executed by CI):
 ```text
 node scripts/x402-free-api-replay.mjs
 ```
+
+## 5. Host migration re-check (2026-12-31)
+
+After BIU's retirement notice, the committed runner was pointed at
+`https://api.usebiu.com/v1/x402/verify` and run once on 2026-12-31 at
+22:42:54Z. It made exactly two serial free POST checks, no retry, and exited 0
+with both cases `matched:true`:
+
+| Case | Expected | HTTP | Verdict | Bound by | Server checkedAt (UTC) | cf-ray |
+|---|---|---|---|---|---|---|
+| exact amount `1000` | settled | 200 | `settled` | `authorization` | `2026-12-31T22:42:54.905Z` | `a72cccd32af32696-SEA` |
+| amount plus one `1001` | rejected | 200 | `rejected` | (not present) | `2026-12-31T22:42:55.215Z` | `a72cccd56c812696-SEA` |
+
+Offline cross-check on the returned payloads: `AGREES_SETTLED` for `1000`
+(evidence `finalizedHeight` `79169603`, block `76304540`, same token and
+transfer log as the 2026-12-27 run) and `AGREES_REJECTED` for `1001` (no
+evidence block, `rederived:false`). `licensesFreshPayment` is `false` for both.
+The runner output lines and their SHA-256
+(`1f116c478586cca7a9f83cea33d96a125389daf98b2df6ea2618c50bdec30461`) are
+saved in `evidence/x402-free-api-replay-2026-12-31.json`. Same boundary as
+above: third-party endpoint, no wallet, no payment, consistency check only.

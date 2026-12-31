@@ -21,6 +21,8 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RECORD = JSON.parse(readFileSync(join(HERE, "..", "..", "evidence", "x402-free-api-replay-2026-12-27.json"), "utf8"));
+const MIGRATION_RECORD = JSON.parse(readFileSync(join(HERE, "..", "..", "evidence", "x402-free-api-replay-2026-12-31.json"), "utf8"));
+const LEGACY_ENDPOINT = "https://api.444.loc.cc/v1/x402/verify";
 const POS_REQUEST = RECORD.requests.exactAmount;
 const NEG_REQUEST = RECORD.requests.amountPlusOne;
 const POS_RESPONSE = RECORD.observations[0].response;
@@ -36,7 +38,8 @@ const mockResponse = (body, { status = 200, headers = {}, rawBody } = {}) => ({
 
 test("recorded BIU replay evidence is pinned to the raw response bytes", () => {
   assert.equal(RECORD.schema, "CG-X402-FREE-API-REPLAY/1");
-  assert.equal(RECORD.endpoint, FREE_ENDPOINT);
+  assert.equal(RECORD.endpoint, LEGACY_ENDPOINT);
+  assert.equal(FREE_ENDPOINT, "https://api.usebiu.com/v1/x402/verify");
   assert.equal(RECORD.observations.length, 2);
   assert.equal(RECORD.observations[0].httpStatus, 200);
   assert.equal(RECORD.observations[1].httpStatus, 200);
@@ -68,6 +71,23 @@ test("recorded BIU replay evidence is pinned to the raw response bytes", () => {
   for (const s of RECORD.runnerRun.summary) {
     assert.equal(s.httpStatus, 200);
     assert.equal(s.serverCheckedAtUtc.startsWith("2026-12-27T12:22:34."), true);
+    assert.equal(s.licensesFreshPayment, false);
+  }
+
+  // Host migration 2026-12-31: same fixture, new host, pinned runner output.
+  assert.equal(MIGRATION_RECORD.endpoint, FREE_ENDPOINT);
+  assert.equal(MIGRATION_RECORD.supersedesLegacyEndpoint, LEGACY_ENDPOINT);
+  assert.equal(MIGRATION_RECORD.runnerRun.command, "node scripts/x402-free-api-replay.mjs");
+  assert.equal(MIGRATION_RECORD.runnerRun.exitCode, 0);
+  assert.equal(MIGRATION_RECORD.runnerRun.rawOutputLines.length, 2);
+  const migrationDigest = createHash("sha256").update(`${MIGRATION_RECORD.runnerRun.rawOutputLines.join("\n")}\n`).digest("hex");
+  assert.equal(MIGRATION_RECORD.runnerRun.rawOutputSha256, migrationDigest);
+  assert.deepEqual(MIGRATION_RECORD.runnerRun.summary.map((s) => [s.case, s.matched, s.verdict, s.boundBy, s.httpStatus, s.crossVerdict]), [
+    ["exact-amount", true, "settled", "authorization", 200, "AGREES_SETTLED"],
+    ["amount-plus-one", true, "rejected", null, 200, "AGREES_REJECTED"],
+  ]);
+  for (const s of MIGRATION_RECORD.runnerRun.summary) {
+    assert.equal(s.endpoint, FREE_ENDPOINT);
     assert.equal(s.licensesFreshPayment, false);
   }
 });
