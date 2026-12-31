@@ -15,13 +15,17 @@
  * Post-freeze tightenings from minia2auk's review (rows in
  * spec/x402-settlement-reference-v0.3-hardening.json; the frozen 62-row v0.3
  * packet still passes with an identical report):
- *   - A CAIP-2 network in a family this grader knows (eip155, solana, hedera)
- *     must carry a non-empty reference: no bare prefix, no whitespace and no
- *     second colon. "solana:" used to reach the family branch and grade
- *     typed; it holds malformed now, for every reference type.
+ *   - A network must be a valid CAIP-2 identifier (namespace:reference,
+ *     namespace 3-8 lowercase alphanumeric/hyphen characters, reference 1-32
+ *     alphanumeric/hyphen characters). The gate runs on every SettleResponse
+ *     that carries a network, before any reference is typed and whether or
+ *     not reference is present. Invalid identifiers hold malformed as
+ *     network_reference_invalid; a valid identifier in a recognized family
+ *     with no canonical form for reference.type still grades unknown.
  *   - §9 envelope MUSTs are in scope: a settlement_pending SettleResponse
  *     must carry a non-empty transaction. Pending beside an empty or
- *     whitespace-only transaction holds malformed instead of grading pending.
+ *     whitespace-only transaction holds malformed instead of grading pending,
+ *     even when a valid reference is present.
  *   - Blank (empty or whitespace-only) transaction is classified as no
  *     carried transaction for the pending MUST and the omitted-reference
  *     diagnostic, but only the exact empty string satisfies rule 4's
@@ -60,7 +64,7 @@ import { fileURLToPath } from "node:url";
 export const SPEC = "CG-X402-SETTLEMENT-REFERENCE/1";
 export const PACKET_ID = "x402-settlement-reference-v0.3";
 export const CLAIM_BOUNDARY =
-  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A CAIP-2 network in a known family whose reference is empty, contains whitespace or contains a second colon holds malformed, never typed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty or whitespace-only transaction holds malformed. A blank transaction (empty or whitespace-only) is classified as no carried transaction for the pending MUST and the omitted-reference diagnostic; only the exact empty string satisfies the none empty-transaction condition, and a whitespace-only value beside none or commitment holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
+  "Offline reference grader and observation record only. No network, no chain client, no signer, no settlement and no finality claim. A reference names what to look up; outcome comes from success + errorReason first. Hedera tx_hash canonical form is the mirror node transaction id (payer-seconds-nanos); the SDK @/. spelling holds malformed. Solana tx_hash is the 64-byte transaction signature encoded in base58 (decoded byte length exactly 64, no character-length bound). A recognized binding or network with no defined canonical form grades unknown, not malformed. A network that is not a valid CAIP-2 identifier (namespace of 3-8 lowercase alphanumeric or hyphen characters, colon, reference of 1-32 alphanumeric or hyphen characters) holds malformed before any reference is typed, on every SettleResponse that carries a network, whether or not reference is present. A valid CAIP-2 identifier in a recognized family whose network defines no canonical form for the reference type grades unknown, not malformed. Section 9 envelope MUSTs are in scope: a settlement_pending response must carry a non-empty transaction, so pending beside an empty or whitespace-only transaction holds malformed, even when a valid reference is present. A blank transaction (empty or whitespace-only) is classified as no carried transaction for the pending MUST and the omitted-reference diagnostic; only the exact empty string satisfies the none empty-transaction condition, and a whitespace-only value beside none or commitment holds malformed. Only VERIFIED is actionable. VERIFIED != SAFE; PASS != SAFE.";
 
 export const REFERENCE_TYPES = Object.freeze([
   "tx_hash",
@@ -86,11 +90,13 @@ const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]+$/;
 const HEDERA_TX_ID_RE = /^[0-9]+\.[0-9]+\.[0-9]+-[0-9]{1,19}-[0-9]{1,9}$/;
 const SHA256_DIGEST_RE = /^0x[0-9a-f]{64}$/;
 const NO_WHITESPACE_RE = /^\S+$/;
-// CAIP-2 in a family this grader knows: "<family>:<reference>", reference
-// non-empty, no whitespace, no second colon. A bare "solana:" is not a
-// network, and it used to reach the family branch and grade typed.
-const CAIP2_FAMILY_RE = /^(eip155|solana|hedera):/;
-const CAIP2_RE = /^(eip155|solana|hedera):[^\s:]+$/;
+// CAIP-2 identifier: namespace:reference. Namespace is 3-8 lowercase
+// alphanumeric/hyphen characters; reference is 1-32 alphanumeric/hyphen
+// characters. Validation applies to every network on a SettleResponse, not
+// only the three families with canonical forms below. A bare "solana:", an
+// underscore, whitespace, a second colon or a 33-character reference is not a
+// network and holds malformed before any reference is typed.
+const CAIP2_RE = /^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$/;
 
 function isObject(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -202,9 +208,10 @@ export function gradeSettleResponse(input) {
       hold: true,
     });
   }
-  // A known family with an empty, padded or over-segmented CAIP-2 reference is
-  // not a network: it must not reach a canonical-form branch and type.
-  if (CAIP2_FAMILY_RE.test(response.network) && !CAIP2_RE.test(response.network)) {
+  // A network that is not a valid CAIP-2 identifier is not a network: it
+  // holds malformed on every response that carries one, whether or not a
+  // reference is present, before the pending MUST and before reference typing.
+  if (!CAIP2_RE.test(response.network)) {
     return emptySummary({
       ...base,
       referenceGrade: "malformed",
