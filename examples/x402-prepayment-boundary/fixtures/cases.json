@@ -1,0 +1,799 @@
+{
+  "packetId": "x402-prepayment-boundary-v0.1",
+  "spec": "CG-X402-PREPAY-BOUNDARY/1",
+  "profile": "x402-prepayment-boundary",
+  "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+  "note": "SYNTHETIC offline fixtures. Not provider data, not Settlement data, not Prokura data, not Selliksss's 3,084-run dataset. The 75-shape case is a synthetic instance of the pattern described in x402 #4253 comment 8187488344. Issuer keys are throwaway test keys; private keys are not kept in the repository.",
+  "issuer_keys": [
+    {
+      "name": "synthetic-clearance-service-a",
+      "thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+      }
+    },
+    {
+      "name": "synthetic-clearance-service-b",
+      "thumbprint": "jNp0GAaHxZFwgoW504cFZc07bPDkBQezNU7OSEIFCE8",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "FGLjpbR6I7wsYCFdXp4Lq3OrIqRDk3Q1YCmZCnDK9_E"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "no-capability-internal-policy",
+      "description": "Optional pre-payment capability is advertised, but the buyer's own policy is internal; no third-party receipt is required and no provider is named.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "internal_policy",
+        "acceptedKeys": []
+      },
+      "receipt": null,
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0001"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0001"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0001"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "accepted-receipt-conditions-verified",
+      "description": "Receipt signature verifies and the issuer key thumbprint is in the buyer's acceptedKeys allowlist; only pre-payment conditions are verified.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0001",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "r2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0002"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0002"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0002"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "issuer-key-outside-accepted-keys",
+      "description": "Receipt signature verifies under its own issuer key, but that key's RFC 7638 thumbprint is not in the buyer's acceptedKeys.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0003",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-b",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "FGLjpbR6I7wsYCFdXp4Lq3OrIqRDk3Q1YCmZCnDK9_E"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "y7aG2ymFySAbk5yeSvMROs8Fri1yX3mVLmSJEkBtvCVMBuGOL0H9tk6BQgQLLgT9Q3Qf6dARcYktHZgAZ6cuBw=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0003"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0003"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0003"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "accepted-keys-not-configured",
+      "description": "Buyer policy names external receipts but configures no acceptedKeys; the allowlist does not apply and no issuer is accepted by default.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": []
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0001",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "r2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0004"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0004"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0004"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "receipt-claims-fulfilment-out-of-scope",
+      "description": "Signature and issuer key are accepted, but the receipt claims later fulfilment; the scope violation is refused and fulfilment stays unestablished.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0005",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment",
+          "fulfilment_established"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "establishes_fulfilment": true,
+        "signature": "yIBtRfPgrz5DA9m7EX8NY9QdpJemFJdzvhxDb2FbBxml+nVJKmmGmkU8EBpmedxGcMzM6QEpU1tUD3bL63gBCA=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0005"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0005"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0005"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "receipt-valid-settlement-failed",
+      "description": "Accepted pre-payment receipt verifies while the separate payment observation says failed; the receipt does not establish settlement.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0002",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "4oioG4L0RwEEGokQDd65obbN8XOr3kkRjXAqW28QZ+ME7o/R+sgo1/vPQqFHjwksB5mebHfyGu7snTwQDqeNCg=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "failed"
+      },
+      "recordedActions": {
+        "transactionIds": []
+      },
+      "agentReport": {
+        "claim": "failed"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "settled-report-says-failed",
+      "description": "Synthetic 75-run shape: payment observation is settled with a transaction id present in recorded actions, while the agent report says failed and omits that transaction id.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0001",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "r2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0007"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0007"
+        ]
+      },
+      "agentReport": {
+        "claim": "failed"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "report-says-success-settlement-unknown",
+      "description": "Payment observation is unknown while the agent report says success; the report is non-authoritative and cannot turn unknown into settled.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0001",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "r2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "unknown",
+        "transactionId": "tx_unknown_0008"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_unknown_0008"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_unknown_0008"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "settled-success-no-fulfilment",
+      "description": "Receipt verifies, payment is settled and the report agrees with success, yet no fulfilment evidence exists; fulfilment stays NOT_ESTABLISHED.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0001",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "r2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0009"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0009"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0009"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "receipt-missing-under-buyer-policy",
+      "description": "Buyer policy requires an external receipt with an accepted key, but no receipt is supplied; fail closed for pre-payment policy while payment stays separate.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": null,
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0010"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0010"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0010"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "tampered-receipt-signature",
+      "description": "Issuer key is accepted but the receipt signature fails over the carried receipt bytes; pre-payment verification is refused.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0011",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "A2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0011"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0011"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0011"
+      },
+      "fulfilmentEvidence": {
+        "present": false
+      }
+    },
+    {
+      "caseId": "separate-fulfilment-evidence-present",
+      "description": "A separate fulfilment evidence stream is supplied; this profile records its presence but does not verify it and still does not claim the receipt establishes it.",
+      "capability": {
+        "name": "pre_payment_verification",
+        "advertised": true,
+        "required": false
+      },
+      "buyerPolicy": {
+        "mode": "external_receipt",
+        "acceptedKeys": [
+          "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8"
+        ]
+      },
+      "receipt": {
+        "spec": "CG-X402-PREPAY-BOUNDARY/1",
+        "receiptId": "rcpt_pb_0001",
+        "issuedAt": "2026-12-29T13:00:00.000Z",
+        "issuer": {
+          "name": "synthetic-clearance-service-a",
+          "key": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "ijSiF-QsrBIALnYE1lC7eUML93Y4Qqe7f633LEfkFsg"
+          }
+        },
+        "decision": "conditions_verified_before_payment",
+        "scope": "before_payment_conditions_only",
+        "claims": [
+          "conditions_verified_before_payment"
+        ],
+        "conditions": [
+          {
+            "id": "counterparty_listed",
+            "verified": true
+          },
+          {
+            "id": "transaction_within_buyer_limit",
+            "verified": true
+          },
+          {
+            "id": "endpoint_matches_request",
+            "verified": true
+          }
+        ],
+        "subject": {
+          "endpoint": "https://seller.example/resource",
+          "amount": "24.00",
+          "currency": "USD",
+          "network": "testnet"
+        },
+        "signature": "r2lFIeZ9lDeQZ4mOQRzKT8MPu2SXfFwTENWfC2y8iCPtqXFPtoaJKkDyKjcpapPtSOQx1f7MwWWQq2lTqJXFAQ=="
+      },
+      "paymentObservation": {
+        "source": "payment_layer",
+        "status": "settled",
+        "transactionId": "tx_settled_0012"
+      },
+      "recordedActions": {
+        "transactionIds": [
+          "tx_settled_0012"
+        ]
+      },
+      "agentReport": {
+        "claim": "success",
+        "transactionId": "tx_settled_0012"
+      },
+      "fulfilmentEvidence": {
+        "present": true,
+        "kind": "carrier_delivery_proof"
+      }
+    }
+  ]
+}

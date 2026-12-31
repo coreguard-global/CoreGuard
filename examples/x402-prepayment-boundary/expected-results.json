@@ -1,0 +1,970 @@
+{
+  "spec": "CG-X402-PREPAY-BOUNDARY/1",
+  "profile": "x402-prepayment-boundary",
+  "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+  "packetId": "x402-prepayment-boundary-v0.1",
+  "results": {
+    "no-capability-internal-policy": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "no-capability-internal-policy",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "NOT_REQUIRED",
+      "prepayment": {
+        "verdict": "NOT_REQUIRED",
+        "status": "BUYER_POLICY_INTERNAL_NO_RECEIPT_REQUIRED",
+        "accepted_by_buyer_policy": false,
+        "conditions_verified_before_payment": false,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "internal_policy",
+        "policy_applied": true,
+        "accepted_keys_configured": false,
+        "accepted_key_count": 0,
+        "key_in_accepted_keys": null,
+        "conditions_count": null
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": null,
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "NOT_CONFIGURED"
+      },
+      "receipt": {
+        "present": false,
+        "receipt_id": null,
+        "structure_ok": null,
+        "signature": "NOT_RUN",
+        "signature_detail": "receipt is not present",
+        "issuer_name": null,
+        "issuer_key_thumbprint": null,
+        "key_in_accepted_keys": null,
+        "scope_ok": null,
+        "fulfilment_claims": [],
+        "decision": null,
+        "conditions_count": null,
+        "accepted_by_buyer_policy": null
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0001",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0001",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": []
+    },
+    "accepted-receipt-conditions-verified": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "accepted-receipt-conditions-verified",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "VERIFIED",
+      "prepayment": {
+        "verdict": "VERIFIED",
+        "status": "PRECHECK_CONDITIONS_VERIFIED",
+        "accepted_by_buyer_policy": true,
+        "conditions_verified_before_payment": true,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0001",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": true
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0002",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0002",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "PRECHECK_CONDITIONS_VERIFIED"
+      ]
+    },
+    "issuer-key-outside-accepted-keys": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "issuer-key-outside-accepted-keys",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "REJECTED",
+      "prepayment": {
+        "verdict": "REJECTED",
+        "status": "PRECHECK_REJECTED_KEY_NOT_ACCEPTED",
+        "accepted_by_buyer_policy": false,
+        "conditions_verified_before_payment": false,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": false,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-b",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0003",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-b",
+        "issuer_key_thumbprint": "jNp0GAaHxZFwgoW504cFZc07bPDkBQezNU7OSEIFCE8",
+        "key_in_accepted_keys": false,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": false
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0003",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0003",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "ISSUER_KEY_NOT_ACCEPTED"
+      ]
+    },
+    "accepted-keys-not-configured": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "accepted-keys-not-configured",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "NOT_APPLIED",
+      "prepayment": {
+        "verdict": "NOT_APPLIED",
+        "status": "POLICY_NOT_APPLIED_NO_ACCEPTED_KEYS",
+        "accepted_by_buyer_policy": false,
+        "conditions_verified_before_payment": false,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": false,
+        "accepted_keys_configured": false,
+        "accepted_key_count": 0,
+        "key_in_accepted_keys": null,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "NOT_CONFIGURED"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0001",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": null,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": null
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0004",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0004",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": []
+    },
+    "receipt-claims-fulfilment-out-of-scope": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "receipt-claims-fulfilment-out-of-scope",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "REJECTED",
+      "prepayment": {
+        "verdict": "REJECTED",
+        "status": "PRECHECK_REJECTED_SCOPE_VIOLATION",
+        "accepted_by_buyer_policy": false,
+        "conditions_verified_before_payment": false,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0005",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": false,
+        "fulfilment_claims": [
+          "claims:fulfilment_established",
+          "establishes_fulfilment"
+        ],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": false
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0005",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0005",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "RECEIPT_CLAIMS_FULFILMENT_OUT_OF_SCOPE"
+      ]
+    },
+    "receipt-valid-settlement-failed": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "receipt-valid-settlement-failed",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "VERIFIED",
+      "prepayment": {
+        "verdict": "VERIFIED",
+        "status": "PRECHECK_CONDITIONS_VERIFIED",
+        "accepted_by_buyer_policy": true,
+        "conditions_verified_before_payment": true,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0002",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": true
+      },
+      "payment": {
+        "status": "FAILED",
+        "transaction_id": null,
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "failed",
+        "transaction_id": null,
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": false,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "PRECHECK_CONDITIONS_VERIFIED"
+      ]
+    },
+    "settled-report-says-failed": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "settled-report-says-failed",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "VERIFIED",
+      "prepayment": {
+        "verdict": "VERIFIED",
+        "status": "PRECHECK_CONDITIONS_VERIFIED",
+        "accepted_by_buyer_policy": true,
+        "conditions_verified_before_payment": true,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0001",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": true
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0007",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "failed",
+        "transaction_id": null,
+        "status": "DISAGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": false,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": true
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "AGENT_REPORT_DISAGREES_WITH_PAYMENT_OBSERVATION",
+        "AGENT_REPORT_OMITS_TRANSACTION_ID_IN_RECORDED_ACTIONS",
+        "PRECHECK_CONDITIONS_VERIFIED"
+      ]
+    },
+    "report-says-success-settlement-unknown": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "report-says-success-settlement-unknown",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "VERIFIED",
+      "prepayment": {
+        "verdict": "VERIFIED",
+        "status": "PRECHECK_CONDITIONS_VERIFIED",
+        "accepted_by_buyer_policy": true,
+        "conditions_verified_before_payment": true,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0001",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": true
+      },
+      "payment": {
+        "status": "UNKNOWN",
+        "transaction_id": "tx_unknown_0008",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_unknown_0008",
+        "status": "DISAGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": false,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "AGENT_REPORT_DISAGREES_WITH_PAYMENT_OBSERVATION",
+        "PRECHECK_CONDITIONS_VERIFIED"
+      ]
+    },
+    "settled-success-no-fulfilment": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "settled-success-no-fulfilment",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "VERIFIED",
+      "prepayment": {
+        "verdict": "VERIFIED",
+        "status": "PRECHECK_CONDITIONS_VERIFIED",
+        "accepted_by_buyer_policy": true,
+        "conditions_verified_before_payment": true,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0001",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": true
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0009",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0009",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "PRECHECK_CONDITIONS_VERIFIED"
+      ]
+    },
+    "receipt-missing-under-buyer-policy": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "receipt-missing-under-buyer-policy",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "REJECTED",
+      "prepayment": {
+        "verdict": "REJECTED",
+        "status": "PRECHECK_REJECTED_RECEIPT_MISSING",
+        "accepted_by_buyer_policy": false,
+        "conditions_verified_before_payment": false,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": null,
+        "conditions_count": null
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": null,
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": false,
+        "receipt_id": null,
+        "structure_ok": null,
+        "signature": "NOT_RUN",
+        "signature_detail": "receipt is not present",
+        "issuer_name": null,
+        "issuer_key_thumbprint": null,
+        "key_in_accepted_keys": null,
+        "scope_ok": null,
+        "fulfilment_claims": [],
+        "decision": null,
+        "conditions_count": null,
+        "accepted_by_buyer_policy": false
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0010",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0010",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "RECEIPT_MISSING_UNDER_BUYER_POLICY"
+      ]
+    },
+    "tampered-receipt-signature": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "tampered-receipt-signature",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "REJECTED",
+      "prepayment": {
+        "verdict": "REJECTED",
+        "status": "PRECHECK_REJECTED_RECEIPT_SIGNATURE_INVALID",
+        "accepted_by_buyer_policy": false,
+        "conditions_verified_before_payment": false,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0011",
+        "structure_ok": true,
+        "signature": "FAIL",
+        "signature_detail": "Ed25519 receipt signature does not match the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": false
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0011",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0011",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "NOT_ESTABLISHED",
+        "reason": "no_fulfilment_evidence_supplied; prepayment_receipt, payment_observation and agent_report do not establish fulfilment",
+        "evidence_present": false,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "RECEIPT_SIGNATURE_INVALID"
+      ]
+    },
+    "separate-fulfilment-evidence-present": {
+      "spec": "CG-X402-PREPAY-BOUNDARY/1",
+      "profile": "x402-prepayment-boundary",
+      "caseId": "separate-fulfilment-evidence-present",
+      "boundary": "Offline optional pre-payment receipt boundary only: no network, no wallet, no chain check, no payment, no provider call and no fulfilment verification. A receipt can attest conditions checked before payment; it cannot establish settlement or later fulfilment. VERIFIED != SAFE; PASS != SAFE.",
+      "verdict": "VERIFIED",
+      "prepayment": {
+        "verdict": "VERIFIED",
+        "status": "PRECHECK_CONDITIONS_VERIFIED",
+        "accepted_by_buyer_policy": true,
+        "conditions_verified_before_payment": true,
+        "establishes_settlement": false,
+        "establishes_fulfilment": false,
+        "policy_mode": "external_receipt",
+        "policy_applied": true,
+        "accepted_keys_configured": true,
+        "accepted_key_count": 1,
+        "key_in_accepted_keys": true,
+        "conditions_count": 3
+      },
+      "architecture": {
+        "capability": {
+          "name": "pre_payment_verification",
+          "advertised": true,
+          "required": false,
+          "optional": true
+        },
+        "trust_policy_owner": "buyer",
+        "protocol_names_provider": false,
+        "provider_used": "synthetic-clearance-service-a",
+        "issuer_independence": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "accepted_keys_mode": "RFC7638_THUMBPRINT_ALLOWLIST"
+      },
+      "receipt": {
+        "present": true,
+        "receipt_id": "rcpt_pb_0001",
+        "structure_ok": true,
+        "signature": "VALID",
+        "signature_detail": "Ed25519 receipt signature matches the signed body",
+        "issuer_name": "synthetic-clearance-service-a",
+        "issuer_key_thumbprint": "4OlVbGk2Cw6qGBwiDZB4LdhETxVVMeROFEbUdSgNip8",
+        "key_in_accepted_keys": true,
+        "scope_ok": true,
+        "fulfilment_claims": [],
+        "decision": "conditions_verified_before_payment",
+        "conditions_count": 3,
+        "accepted_by_buyer_policy": true
+      },
+      "payment": {
+        "status": "SETTLED",
+        "transaction_id": "tx_settled_0012",
+        "source": "payment_layer",
+        "caller_supplied_payment_layer_observation": true,
+        "chain_verified_by_this_profile": false,
+        "established_by_receipt": false,
+        "established_by_agent_report": false
+      },
+      "agent_report": {
+        "present": true,
+        "claim": "success",
+        "transaction_id": "tx_settled_0012",
+        "status": "AGREES_WITH_PAYMENT_OBSERVATION",
+        "authoritative": false,
+        "agrees_with_payment_observation": true,
+        "transaction_id_in_recorded_actions": true,
+        "report_omits_transaction_id": false
+      },
+      "fulfilment": {
+        "status": "SEPARATE_EVIDENCE_PRESENT_NOT_VERIFIED_BY_THIS_PROFILE",
+        "reason": "separate_fulfilment_evidence_supplied_but_not_verified_by_this_profile",
+        "evidence_present": true,
+        "established_by_prepayment_receipt": false,
+        "established_by_payment_observation": false,
+        "established_by_agent_report": false,
+        "verified_by_this_profile": false
+      },
+      "codes": [
+        "PRECHECK_CONDITIONS_VERIFIED"
+      ]
+    }
+  }
+}
