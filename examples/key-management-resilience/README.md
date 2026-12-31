@@ -15,6 +15,7 @@ It answers that question with local code, local keys and simulated failure. It d
 |---|---|---|---|
 | Provider interface | `provider-interface.mjs` | Shared method contract, `KeyProvider`, `assertKeyProvider`, explicit error codes | Interface only; no vendor adapter |
 | Local key provider | `local-provider.mjs` | `createKey`, `getKey`, `getPublicKey`, `listKeys`, `rotateKey`, `revokeKey`, `sign`, `verify`, `wrapKey`, `unwrapKey`; AES-256-GCM encrypted local keystore | Software keys in a local file; master key comes from the caller; not an HSM |
+| SoftHSM2 / PKCS#11-shaped adapter | `softhsm-pkcs11-provider.mjs` | Same provider contract methods; PKCS#11-shaped backend port; in-process simulation backend; passes lifecycle tests | **SIMULATION only.** Not a physical HSM. No native PKCS#11 binding is bundled. A real SoftHSM2 token has not been executed here |
 | Envelope encryption | `envelope-encryption.mjs` | Per-message AES-256-GCM data key wrapped by the provider; context binding; tamper detection | Local reference; no key custody hardware |
 | Signing service | `signing-service.mjs` | Canonical JSON, SHA-256 payload digest, Ed25519 receipts with `keyId`, `keyVersion`, algorithm and verification metadata; strict verifier; fail-closed clock and audit | Local signed-receipt shape; not AIGov runtime integration |
 | Resilience | `resilience.mjs` | Region node, two-region gateway, replay fence over durable shards + anchor, stale-region detection, independent readback check | Simulated regions in local files; not consensus, not HA |
@@ -86,7 +87,7 @@ If one region is stale (its state was wiped) and would accept a duplicate while 
 | Control | Implemented here | Not implemented / not proven |
 |---|---|---|
 | Key non-exportability | No private export API; private material stays inside the provider object and encrypted keystore | Software keys still exist in process memory while in use; not hardware-protected |
-| HSM / PKCS#11 | Interface is adapter-shaped | No SoftHSM2 driver in this package; no physical HSM |
+| HSM / PKCS#11 | PKCS#11-shaped adapter with an in-process simulation backend; passes the provider lifecycle tests | **No physical HSM. No real SoftHSM2 token was run.** SoftHSM2 is software simulation, not hardware; a native PKCS#11 binding is not bundled |
 | Cloud KMS / OpenBao | Provider contract can be implemented by an adapter | No OpenBao or cloud adapter shipped here |
 | Key rotation | Versioned rotate with historical verification | No automated rotation schedule or cross-region propagation |
 | Key revocation | Fail-closed local revoke | No distributed revocation propagation or incident workflow |
@@ -138,6 +139,7 @@ Run the focused tests:
 
 ```text
 $ node --test test/integrations/key-management-resilience.test.mjs
+$ node --test test/integrations/key-management-softhsm-adapter.test.mjs
 ```
 
 ## Re-run and verify
@@ -157,7 +159,7 @@ The demo prints 12 checks and ends with `Production approval: NOT_CLAIMED. Produ
 |---|---|---|
 | Production KMS/HSM | Not production-ready | Real HSM or cloud KMS/OpenBao adapter, key ceremony, access controls, audit integration and independent review |
 | Production multi-region HA | Not proven | Two independently operated regions, replication/consensus, failover drills, monitoring and SLA |
-| SoftHSM2 PKCS#11 adapter | Not built | A separate adapter that passes the provider contract + PKCS#11 tests; SoftHSM2 is simulation, not a physical HSM |
+| SoftHSM2 PKCS#11 adapter | Simulation adapter built and tested; real SoftHSM2 not executed | Run the adapter against a real SoftHSM2 token with a native PKCS#11 binding, then document token initialization, PIN handling, object attributes and non-exportability. SoftHSM2 is still software simulation, not a physical HSM |
 | OpenBao Transit adapter | Not built | Self-hosted OpenBao evaluation with policy, seal/unseal and backup tests; not an HSM guarantee |
 | Independent security audit | Not performed | Third-party review of code, key custody and operational controls |
 | Commercial traction | Not established | A paid pilot with agreed scope and acceptance criteria; this package is engineering evidence, not a customer or funding commitment |

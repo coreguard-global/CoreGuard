@@ -27,5 +27,5 @@ node --test test/integrations/replay-ledger-service.test.mjs test/integrations/s
 
 ## Free "real-ish" options (when ready)
 - Hosting: local machine / free-tier VM (single node only) — still NOT HA.
-- KMS alternative (free/local): this repo's encrypted keystore + sign-only service; for stronger free option evaluate SoftHSM/PKCS#11 (integration NOT_BUILT here).
+- KMS alternative (free/local): this repo's encrypted keystore + sign-only service; a SoftHSM/PKCS#11-shaped simulation adapter exists in `examples/key-management-resilience/softhsm-pkcs11-provider.mjs` (simulation only; not a physical HSM; real SoftHSM2 not executed).
 - HA/consensus: needs real multi-node deployment; can be simulated locally only (this repo). Real managed multi-region costs infra money.
