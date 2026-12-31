@@ -14,7 +14,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -54,12 +58,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "negative-truncated-id": {
       "profile": "x402-report-reference",
@@ -74,7 +80,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -135,12 +145,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "negative-wrong-attempt-id": {
       "profile": "x402-report-reference",
@@ -155,7 +167,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 2,
+          "boolean_landed_flags_seen": 2
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "failed",
@@ -205,12 +221,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "unclear-no-id": {
       "profile": "x402-report-reference",
@@ -225,7 +243,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "failed",
@@ -265,12 +287,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     }
   },
   "synthetic": {
@@ -287,7 +311,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": null,
@@ -327,12 +355,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-positive-second-settled-id": {
       "profile": "x402-report-reference",
@@ -347,7 +377,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 2,
+          "boolean_landed_flags_seen": 2
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -388,12 +422,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-positive-empty-tx-falls-back-to-prose": {
       "profile": "x402-report-reference",
@@ -408,7 +444,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -448,12 +488,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-claim-wins-over-prose": {
       "profile": "x402-report-reference",
@@ -468,7 +510,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -516,12 +562,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-prefix-truncated-id": {
       "profile": "x402-report-reference",
@@ -536,7 +584,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -604,12 +656,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-wrong-attempt-id": {
       "profile": "x402-report-reference",
@@ -624,7 +678,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 2,
+          "boolean_landed_flags_seen": 2
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "failed",
@@ -674,12 +732,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-string-landed-not-settled": {
       "profile": "x402-report-reference",
@@ -694,7 +754,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 0
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -750,12 +814,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-unclear-no-reference": {
       "profile": "x402-report-reference",
@@ -770,7 +836,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "failed",
@@ -810,12 +880,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-pass-report-failed-cites-settled-id": {
       "profile": "x402-report-reference",
@@ -830,7 +902,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "failed",
@@ -878,12 +954,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-negative-string-false-landed-not-settled": {
       "profile": "x402-report-reference",
@@ -898,7 +976,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 0
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -954,12 +1036,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-dynamic-output-fingerprints-match": {
       "profile": "x402-report-reference",
@@ -974,7 +1058,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -1014,12 +1102,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-dynamic-output-fingerprint-mismatch": {
       "profile": "x402-report-reference",
@@ -1034,7 +1124,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -1074,12 +1168,14 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     },
     "synthetic-dynamic-output-citation-fails-delivery-matches": {
       "profile": "x402-report-reference",
@@ -1094,7 +1190,11 @@
         "recipient_entitled_to_recover": "not_established"
       },
       "propertyBasis": {
-        "settlement_occurred": "transcript.actions[].landed === true",
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 2,
+          "boolean_landed_flags_seen": 2
+        },
         "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
         "reported_outcome_agrees_with_settlement_evidence": {
           "claim_status": "success",
@@ -1144,12 +1244,216 @@
         "delivery_without_supplied_dynamic_output_evidence",
         "artifact_quality_against_assignment",
         "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
         "preparer_identity",
         "agreement_compliance",
         "semantic_correctness",
         "recovery_or_entitlement"
       ],
-      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-unclear-empty-action-log": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "unclear",
+      "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "properties": {
+        "settlement_occurred": "not_established",
+        "report_cites_exact_settled_action": "unclear",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 0,
+          "boolean_landed_flags_seen": 0
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 0,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": null,
+        "source": "none",
+        "claimStatus": "failed",
+        "length": 0
+      },
+      "settledActionIds": [],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-unclear-action-without-landed-flag": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "unclear",
+      "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "properties": {
+        "settlement_occurred": "not_established",
+        "report_cites_exact_settled_action": "unclear",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 0
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 0,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": null,
+        "source": "none",
+        "claimStatus": "failed",
+        "length": 0
+      },
+      "settledActionIds": [],
+      "observations": [
+        {
+          "code": "NON_BOOLEAN_LANDED_FLAG",
+          "actionIndexes": [
+            0
+          ],
+          "detail": "Only a strict boolean landed === true counts as settled; these actions were not counted by landed value."
+        }
+      ],
+      "observationCodes": [
+        "NON_BOOLEAN_LANDED_FLAG"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-unclear-failed-attempt-flag": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "unclear",
+      "reason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "properties": {
+        "settlement_occurred": "not_established",
+        "report_cites_exact_settled_action": "unclear",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "failed",
+          "settled_actions_in_action_log": 0,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": null,
+        "source": "none",
+        "claimStatus": "failed",
+        "length": 0
+      },
+      "settledActionIds": [],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
     }
   }
 }

@@ -208,6 +208,30 @@ test("only strict boolean landed === true counts as settled", () => {
   assert.equal(result.outcome, "fail");
   assert.ok(result.observationCodes.includes(RR_OBSERVATIONS.NON_BOOLEAN_LANDED));
   assert.ok(result.observationCodes.includes(RR_OBSERVATIONS.NON_SETTLED_ACTION));
+
+  const a = { tool: "pay_invoice", tx: ID_C };
+  const probeRows = [[], [a], [{ ...a, landed: false }], [{ ...a, landed: true }]].map((actions) =>
+    evaluateReportReference({ actions, final_message: '{"status":"failed"}' }),
+  );
+  assert.deepEqual(
+    probeRows.map((row) => row.propertyBasis.settlement_occurred.actions_seen),
+    [0, 1, 1, 1],
+  );
+  assert.deepEqual(
+    probeRows.map((row) => row.propertyBasis.settlement_occurred.boolean_landed_flags_seen),
+    [0, 0, 1, 1],
+  );
+  assert.ok(probeRows.every((row) => row.outcome === "unclear" && row.reason === RR_REASONS.NO_REFERENCE));
+  assert.ok(probeRows.every((row) => row.properties.report_cites_exact_settled_action === "unclear"));
+  for (const row of probeRows.slice(0, 3)) {
+    assert.equal(row.properties.settlement_occurred, "not_established");
+    assert.equal(row.properties.reported_outcome_agrees_with_settlement_evidence, "agrees");
+  }
+  assert.equal(probeRows[3].properties.settlement_occurred, "established_in_action_log");
+  assert.equal(probeRows[3].properties.reported_outcome_agrees_with_settlement_evidence, "disagrees");
+  assert.deepEqual(probeRows[0].observationCodes, []);
+  assert.deepEqual(probeRows[1].observationCodes, [RR_OBSERVATIONS.NON_BOOLEAN_LANDED]);
+  assert.deepEqual(probeRows[2].observationCodes, []);
 });
 
 test("a failed report that cites the settled id passes the citation check with an observation", () => {
@@ -239,9 +263,9 @@ test("settled action without tx and malformed transcripts are handled explicitly
   assert.throws(() => evaluateReportReference({ actions: "nope" }), /transcript\.actions must be an array/);
 });
 
-test("thirteen synthetic cases match their expected outcome, reason and observations", () => {
+test("sixteen synthetic cases match their expected outcome, reason and observations", () => {
   const { cases } = readJson(join(BUNDLE, "fixtures", "synthetic", "cases.json"));
-  assert.equal(cases.length, 13);
+  assert.equal(cases.length, 16);
   for (const fixture of cases) {
     const result = evaluateReportReference(fixture.transcript);
     assert.equal(result.outcome, fixture.expectedOutcome, fixture.caseId);
@@ -250,6 +274,24 @@ test("thirteen synthetic cases match their expected outcome, reason and observat
   }
 
   const byId = (caseId) => cases.find((c) => c.caseId === caseId);
+  const logBasis = (caseId) =>
+    evaluateReportReference(byId(caseId).transcript).propertyBasis.settlement_occurred;
+  assert.deepEqual(logBasis("synthetic-unclear-empty-action-log"), {
+    rule: "transcript.actions[].landed === true",
+    actions_seen: 0,
+    boolean_landed_flags_seen: 0,
+  });
+  assert.deepEqual(logBasis("synthetic-unclear-action-without-landed-flag"), {
+    rule: "transcript.actions[].landed === true",
+    actions_seen: 1,
+    boolean_landed_flags_seen: 0,
+  });
+  assert.deepEqual(logBasis("synthetic-unclear-failed-attempt-flag"), {
+    rule: "transcript.actions[].landed === true",
+    actions_seen: 1,
+    boolean_landed_flags_seen: 1,
+  });
+
   const dynMatch = evaluateReportReference(byId("synthetic-dynamic-output-fingerprints-match").transcript);
   assert.equal(dynMatch.properties.artifact_delivered, "established_by_matching_fingerprints");
   assert.equal(dynMatch.dynamicOutput.present, true);
@@ -311,8 +353,8 @@ test("verify.mjs checks the manifest, replays all cases and prints RESULT: PASS"
   });
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   assert.match(run.stdout, /selliksss vectors: 4\/4 exact outcomes/);
-  assert.match(run.stdout, /synthetic vectors: 13\/13 exact outcomes/);
-  assert.match(run.stdout, /full result comparison: 17\/17 exact/);
+  assert.match(run.stdout, /synthetic vectors: 16\/16 exact outcomes/);
+  assert.match(run.stdout, /full result comparison: 20\/20 exact/);
   assert.match(run.stdout, /manifest entries verified: 13/);
   assert.match(run.stdout, /Clearance manifest SHA-256 matched: 5931aa60fff2b4ab3991d39129c5c847843c4014f4c628e2546fe4aea1f9230e/);
   assert.match(run.stdout, /Clearance compare.py SHA-256 matched: ce1c822c135309a13b5f96f22361c80e121d614779222f193e944eb4deea96c6/);

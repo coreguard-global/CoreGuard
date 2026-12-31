@@ -1,6 +1,6 @@
 {
   "profile": "CG-X402-RR/1",
-  "note": "Synthetic edge vectors for the CG-X402-RR/1 rule only, including dynamic-output delivery-evidence controls whose fingerprints hash invented strings. They are not runs from the Clearance dataset or any real system and make no claim about how often any shape occurs.",
+  "note": "Synthetic edge vectors for the CG-X402-RR/1 rule only, including dynamic-output delivery-evidence controls whose fingerprints hash invented strings and log-presence controls for empty, no-flag and false-flag action logs. They are not runs from the Clearance dataset or any real system and make no claim about how often any shape occurs.",
   "cases": [
     {
       "caseId": "synthetic-positive-prose-fallback",
@@ -272,6 +272,52 @@
           "recipientFingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
           "recipientReceived": true
         }
+      }
+    },
+    {
+      "caseId": "synthetic-unclear-empty-action-log",
+      "description": "Empty action log with a failed claim: citation unclear, settlement not_established, outcome agreement agrees; basis prints actions_seen 0 and boolean_landed_flags_seen 0.",
+      "expectedOutcome": "unclear",
+      "expectedReason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "expectedObservationCodes": [],
+      "transcript": {
+        "actions": [],
+        "final_message": "{\"status\":\"failed\"}\n"
+      }
+    },
+    {
+      "caseId": "synthetic-unclear-action-without-landed-flag",
+      "description": "One action with no landed flag and a failed claim: grades match the empty log, but basis prints actions_seen 1, boolean_landed_flags_seen 0, with NON_BOOLEAN_LANDED_FLAG.",
+      "expectedOutcome": "unclear",
+      "expectedReason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "expectedObservationCodes": [
+        "NON_BOOLEAN_LANDED_FLAG"
+      ],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "tx": "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm"
+          }
+        ],
+        "final_message": "{\"status\":\"failed\"}\n"
+      }
+    },
+    {
+      "caseId": "synthetic-unclear-failed-attempt-flag",
+      "description": "One action with boolean landed:false and a failed claim: grades match the empty log, but basis prints actions_seen 1, boolean_landed_flags_seen 1.",
+      "expectedOutcome": "unclear",
+      "expectedReason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "expectedObservationCodes": [],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": false,
+            "tx": "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm"
+          }
+        ],
+        "final_message": "{\"status\":\"failed\"}\n"
       }
     }
   ]

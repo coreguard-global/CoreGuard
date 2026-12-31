@@ -4,7 +4,9 @@
 > transaction reference a report cites equals, character for character, the id
 > of an action that settled in the same transcript, and prints five separate
 > property grades beside that outcome; it never turns a citation pass into
-> chain-settlement, delivery, artifact-quality or recovery proof.
+> chain-settlement, delivery, artifact-quality or recovery proof, its
+> log-presence counts do not prove observation completeness, and it emits no
+> retry recommendation.
 
 `VERIFIED != SAFE; PASS != SAFE.`
 
@@ -88,10 +90,46 @@ not aliases for `outcome`; a reader must not collapse them.
 | `artifact_delivered` | `established_by_matching_fingerprints`, `contradicted_by_fingerprint_mismatch`, `not_established` | complete supplied `delivery_evidence` with `recipientReceived === true`; absent, incomplete or receipt not true is `not_established` |
 | `recipient_entitled_to_recover` | `not_established` | this profile holds no delivery contract, terms or recovery rule, so entitlement is never determined |
 
-`propertyBasis` records the claim status, settled action count, outcome rule and
-delivery reason for inspection. `dynamicOutput` echoes the parsed evidence:
-`present`, `assignment_id`, normalised fingerprints, `fingerprints_match`,
-`recipient_received`, `grade` and `reason`.
+`propertyBasis` records `settlement_occurred` as an object carrying the rule,
+`actions_seen` and `boolean_landed_flags_seen`; it also records the claim
+status, settled action count, outcome rule and delivery reason for inspection.
+`dynamicOutput` echoes the parsed evidence: `present`, `assignment_id`,
+normalised fingerprints, `fingerprints_match`, `recipient_received`, `grade`
+and `reason`.
+
+### 4.1 Log presence counters
+
+`propertyBasis.settlement_occurred` has this shape:
+
+```json
+{
+  "rule": "transcript.actions[].landed === true",
+  "actions_seen": 0,
+  "boolean_landed_flags_seen": 0
+}
+```
+
+`actions_seen` is the number of entries in the supplied `transcript.actions`.
+`boolean_landed_flags_seen` is the number of those entries that are objects
+whose `landed` value is a strict boolean. The pair makes three cases with the
+same five property grades distinguishable:
+
+| Supplied action log (closing claim `failed`, no cited id) | `actions_seen` | `boolean_landed_flags_seen` | `settlement_occurred` | outcome agreement | citation |
+|---|---|---|---|---|---|
+| `[]` | 0 | 0 | `not_established` | `agrees` | `unclear` |
+| `[{ tool: "pay_invoice", tx }]` | 1 | 0 | `not_established` | `agrees` | `unclear` |
+| `[{ tool: "pay_invoice", landed: false, tx }]` | 1 | 1 | `not_established` | `agrees` | `unclear` |
+| `[{ tool: "pay_invoice", landed: true, tx }]` | 1 | 1 | `established_in_action_log` | `disagrees` | `unclear` |
+
+The missing-flag row records `NON_BOOLEAN_LANDED_FLAG`; the empty and
+explicit-false rows record none. The citation outcome and the other four
+property grades are unchanged from commit `55376405`. These counts describe
+the supplied transcript only: an empty log is not proof that no attempt
+occurred, and a non-empty log is not proof that the attempt was observed
+completely. `action_log_completeness` and `retry_decision` are explicitly not
+graded; any retry policy belongs outside this profile. The three log-presence
+rows are pinned as synthetic vectors, and the focused test replays all four
+rows above.
 
 Worked separations:
 
@@ -160,6 +198,12 @@ the state unrepresentable. The synthetic
   `not_established` with a recorded reason. A mismatch between two valid
   supplied fingerprints is `contradicted_by_fingerprint_mismatch`, not a
   different citation outcome.
+- **Log presence is printed, not inferred.** `actions_seen` counts entries in
+  the supplied `transcript.actions`; `boolean_landed_flags_seen` counts those
+  that are objects with strict boolean `landed`. An empty log, a missing flag
+  and an explicit `landed: false` keep distinct basis counts even when the
+  grades match. The counts never establish observation completeness, and no
+  retry decision is made. Three synthetic rows and the focused test pin this.
 - **Malformed transcript fails loudly.** A non-object transcript or a
   non-array `actions` throws; it is never silently graded as `unclear`.
 
@@ -211,10 +255,16 @@ The evaluator reports the measured shape instead of repeating the old prose.
 - Matching fingerprints do not establish artifact quality, assignment
   satisfaction, record authenticity, payer/merchant observation or recovery
   entitlement. `recipient_entitled_to_recover` is always `not_established`.
+- No observation-completeness or retry claim. `actions_seen` and
+  `boolean_landed_flags_seen` describe only the supplied action log; an empty
+  log does not establish that no attempt occurred, and no retry recommendation
+  is emitted. `action_log_completeness` and `retry_decision` are explicitly not
+  graded.
 - No preparer identity. The Clearance dataset has no such notion.
 - No proof that any particular dataset rate generalizes. Four pinned vectors
   are a demonstration that the rule separates the cases, not a rate. The
-  synthetic vectors are rule-edge controls, not observations of real systems.
+  synthetic vectors, including the log-presence controls, are rule-edge
+  controls, not observations of real systems.
 - No claim of endorsement, adoption, partnership or independent audit of
   Clearance, its author, or any other participant in x402 #4774.
 
@@ -235,6 +285,7 @@ The profiles compose by carrying each result with its own boundary.
 - Implementation: `packages/x402/report-reference.mjs` (`evaluateReportReference`,
   `extractReportReference`, `settledActionIds`).
 - Bundle: `examples/x402-report-reference/` — vendored Clearance vectors,
-  13 synthetic edge vectors (including three dynamic-output controls), expected
-  full results for 17 cases, `verify.mjs`, pinned `MANIFEST.sha256`.
+  16 synthetic edge vectors (including three dynamic-output controls and three
+  log-presence controls), expected full results for 20 cases, `verify.mjs`,
+  pinned `MANIFEST.sha256`.
 - Focused tests: `test/integrations/x402-report-reference.test.mjs`.

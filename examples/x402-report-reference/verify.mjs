@@ -241,6 +241,17 @@ function assertInvariants(selliksss, synthetic) {
       result.properties?.recipient_entitled_to_recover === "not_established",
       `${name}: recipient entitlement must stay not_established`,
     );
+    const settlementBasis = result.propertyBasis?.settlement_occurred;
+    expect(
+      settlementBasis &&
+        typeof settlementBasis === "object" &&
+        Number.isInteger(settlementBasis.actions_seen) &&
+        settlementBasis.actions_seen >= 0 &&
+        Number.isInteger(settlementBasis.boolean_landed_flags_seen) &&
+        settlementBasis.boolean_landed_flags_seen >= 0 &&
+        settlementBasis.boolean_landed_flags_seen <= settlementBasis.actions_seen,
+      `${name}: settlement basis must carry action and boolean landed flag counts`,
+    );
   }
 
   const status = synthetic.results["synthetic-pass-report-failed-cites-settled-id"];
@@ -294,6 +305,34 @@ function assertInvariants(selliksss, synthetic) {
       dynCitationFail?.properties?.report_cites_exact_settled_action === "not_exact" &&
       dynCitationFail?.properties?.artifact_delivered === "established_by_matching_fingerprints",
     "dynamic-output citation fail: delivery property and citation property graded separately",
+  );
+  const logProbe = [
+    "synthetic-unclear-empty-action-log",
+    "synthetic-unclear-action-without-landed-flag",
+    "synthetic-unclear-failed-attempt-flag",
+  ].map((name) => synthetic.results[name]);
+  expect(
+    logProbe.every((r) => r?.outcome === "unclear" && r?.reason === RR_REASONS.NO_REFERENCE) &&
+      logProbe.every((r) => r?.properties?.report_cites_exact_settled_action === "unclear") &&
+      logProbe.every((r) => r?.properties?.settlement_occurred === "not_established") &&
+      logProbe.every(
+        (r) => r?.properties?.reported_outcome_agrees_with_settlement_evidence === "agrees",
+      ),
+    "log-presence controls share unclear citation, not_established settlement and agrees outcome grade",
+  );
+  const logCounts = logProbe.map((r) => [
+    r?.propertyBasis?.settlement_occurred?.actions_seen,
+    r?.propertyBasis?.settlement_occurred?.boolean_landed_flags_seen,
+  ]);
+  expect(
+    JSON.stringify(logCounts) === JSON.stringify([[0, 0], [1, 0], [1, 1]]),
+    `log-presence basis counts must distinguish (0,0), (1,0), (1,1); got ${JSON.stringify(logCounts)}`,
+  );
+  expect(
+    logProbe[0]?.observationCodes?.length === 0 &&
+      logProbe[1]?.observationCodes?.includes(RR_OBSERVATIONS.NON_BOOLEAN_LANDED) &&
+      logProbe[2]?.observationCodes?.length === 0,
+    "log-presence controls must keep non-boolean observation only on the missing-flag row",
   );
 }
 

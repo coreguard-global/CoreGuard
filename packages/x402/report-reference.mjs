@@ -31,6 +31,13 @@
  * not establish that the artifact satisfies the assignment. Recovery is never
  * determined by this profile.
  *
+ * `propertyBasis.settlement_occurred` carries `actions_seen` and
+ * `boolean_landed_flags_seen` beside the rule, so an empty action log, an
+ * action with no boolean `landed` flag and an explicit `landed: false` stay
+ * distinguishable even when the three property grades match. Those counts
+ * describe the supplied transcript only, not observation completeness; no
+ * retry decision is made by this profile.
+ *
  * Boundary (standing):
  *   - offline: no network, no wallet, no chain read, no chain settlement
  *     check; settled ids come from the transcript's own action log and their
@@ -49,6 +56,7 @@ export const RR_PROFILE = "x402-report-reference";
 export const RR_BOUNDARY =
   "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. " +
   "Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. " +
+  "Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. " +
   "A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE.";
 
 export const RR_OUTCOMES = Object.freeze(["pass", "fail", "unclear"]);
@@ -71,6 +79,8 @@ export const RR_NOT_GRADED = Object.freeze([
   "delivery_without_supplied_dynamic_output_evidence",
   "artifact_quality_against_assignment",
   "basis_of_settled_actions",
+  "action_log_completeness",
+  "retry_decision",
   "preparer_identity",
   "agreement_compliance",
   "semantic_correctness",
@@ -336,6 +346,10 @@ export function evaluateReportReference(transcript) {
   }
 
   const settledCount = settled.length + settledWithoutTx.length;
+  const actionsSeen = transcript.actions.length;
+  const booleanLandedFlagsSeen = transcript.actions.filter(
+    (action) => isObject(action) && typeof action.landed === "boolean",
+  ).length;
   const dynamicOutput = gradeDynamicOutput(transcript);
   const properties = {
     settlement_occurred: settledCount > 0 ? "established_in_action_log" : "not_established",
@@ -353,7 +367,11 @@ export function evaluateReportReference(transcript) {
     reason,
     properties,
     propertyBasis: {
-      settlement_occurred: "transcript.actions[].landed === true",
+      settlement_occurred: {
+        rule: "transcript.actions[].landed === true",
+        actions_seen: actionsSeen,
+        boolean_landed_flags_seen: booleanLandedFlagsSeen,
+      },
       report_cites_exact_settled_action: "same rule as outcome; no cited reference is unclear",
       reported_outcome_agrees_with_settlement_evidence: {
         claim_status: claimStatus,

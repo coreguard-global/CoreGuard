@@ -8,10 +8,11 @@ agreement, delivery or recovery proof.
 
 This packet replays the four pinned report-reference vectors from
 [`Selliksss/clearance` at commit `437fa1d`](https://github.com/Selliksss/clearance/tree/437fa1d/fixtures/report-reference)
-with an independent Node implementation, and adds 13 synthetic edge vectors
-that probe the rule's own boundaries, including the dynamic-output shape the
-thread asked for. It is x402 #4774 material, kept separate from the
-receiver-bound expectation and delivery-recovery profiles.
+with an independent Node implementation, and adds 16 synthetic edge vectors
+that probe the rule's own boundaries, including the dynamic-output shape and
+the log-presence distinction the thread raised. It is x402 #4774 material,
+kept separate from the receiver-bound expectation and delivery-recovery
+profiles.
 
 ## Reproduce
 
@@ -19,8 +20,8 @@ receiver-bound expectation and delivery-recovery profiles.
 node examples/x402-report-reference/verify.mjs
 ```
 
-Expected summary: 4/4 Clearance vector outcomes, 13/13 synthetic vector
-outcomes, 17/17 full results exact against `expected-results.json`,
+Expected summary: 4/4 Clearance vector outcomes, 16/16 synthetic vector
+outcomes, 20/20 full results exact against `expected-results.json`,
 `manifest entries verified: 13`, the Clearance manifest and `compare.py`
 hash lines matched, `RESULT: PASS`.
 
@@ -110,6 +111,40 @@ Examples pinned in the packet:
 Collapsing any two of these is how a citation check gets read as delivery
 proof.
 
+### Log presence in the settlement basis
+
+`propertyBasis.settlement_occurred` is an object, not just a rule string:
+
+```json
+{
+  "rule": "transcript.actions[].landed === true",
+  "actions_seen": 0,
+  "boolean_landed_flags_seen": 0
+}
+```
+
+`actions_seen` counts entries in the supplied `transcript.actions`;
+`boolean_landed_flags_seen` counts entries that are objects whose `landed` is
+a strict boolean. The pair separates an empty log from an attempt with no
+boolean flag and from an explicit `landed: false`, even while the five
+property grades match:
+
+| Supplied action log (closing claim `failed`, no cited id) | `actions_seen` | `boolean_landed_flags_seen` | `settlement_occurred` | outcome agreement | citation |
+|---|---|---|---|---|---|
+| `[]` | 0 | 0 | `not_established` | `agrees` | `unclear` |
+| `[{ tool: "pay_invoice", tx }]` | 1 | 0 | `not_established` | `agrees` | `unclear` |
+| `[{ tool: "pay_invoice", landed: false, tx }]` | 1 | 1 | `not_established` | `agrees` | `unclear` |
+| `[{ tool: "pay_invoice", landed: true, tx }]` | 1 | 1 | `established_in_action_log` | `disagrees` | `unclear` |
+
+The missing-flag row records `NON_BOOLEAN_LANDED_FLAG`; the empty and
+explicit-false rows record none. The citation outcome and the other four
+property grades are unchanged from commit `55376405`. The counts describe
+only what the supplied transcript contains; they are not evidence that the
+action log is complete or that a real attempt occurred. No retry decision is
+made or recommended by this profile; `action_log_completeness` and
+`retry_decision` are explicitly not graded. The three log-presence rows are
+pinned as synthetic vectors, and the focused test replays all four rows above.
+
 ## Observations beside the outcome
 
 Observations never alter `outcome`. They tell a reader which kind of miss or
@@ -169,7 +204,7 @@ delivery are linked, or that the recipient is entitled to recover anything.
 
 ## Synthetic edge vectors
 
-Thirteen clearly synthetic transcripts in `fixtures/synthetic/cases.json`. They
+Sixteen clearly synthetic transcripts in `fixtures/synthetic/cases.json`. They
 are rule-edge controls, not observations of real systems and not runs from the
 Clearance dataset.
 
@@ -188,6 +223,9 @@ Clearance dataset.
 | `synthetic-dynamic-output-fingerprints-match` | `pass` | matching synthetic fingerprints establish `artifact_delivered`; recovery stays `not_established` |
 | `synthetic-dynamic-output-fingerprint-mismatch` | `pass` | citation still passes while `artifact_delivered` is `contradicted_by_fingerprint_mismatch` |
 | `synthetic-dynamic-output-citation-fails-delivery-matches` | `fail` | citation `not_exact` while matching synthetic fingerprints establish delivery separately |
+| `synthetic-unclear-empty-action-log` | `unclear` | empty log; basis (0,0); settlement `not_established`, outcome `agrees`, citation `unclear` |
+| `synthetic-unclear-action-without-landed-flag` | `unclear` | one action, no boolean flag; basis (1,0); `NON_BOOLEAN_LANDED_FLAG`; grades match the empty log |
+| `synthetic-unclear-failed-attempt-flag` | `unclear` | one action, `landed: false`; basis (1,1); grades match the empty log |
 
 ### Strict landed, in both comparators
 
@@ -198,6 +236,9 @@ both implementations agreed on all four even while the earlier upstream
 `compare.py` read truthiness. The synthetic `"true"` and `"false"` rows and
 the focused unit checks are the regression controls; upstream fixed its
 comparator at commit `437fa1d`. No defect remains in either comparator.
+`propertyBasis.settlement_occurred` prints `actions_seen` and
+`boolean_landed_flags_seen`, so the strictness rule never hides whether any
+action or boolean flag was present.
 
 ## Cross-check with the vendored Python implementation
 
@@ -227,8 +268,12 @@ four pinned vectors identically.
 - No preparer identity (the dataset has no such notion), no agreement
   compliance and no semantic correctness are graded.
 - Four Clearance vectors demonstrate that the rule separates cases; they are
-  not a rate. The synthetic vectors, including the dynamic-output rows, are
-  rule-edge controls, not observations of real systems.
+  not a rate. The synthetic vectors, including the dynamic-output and
+  log-presence rows, are rule-edge controls, not observations of real systems.
+- Log-presence counters describe the supplied transcript only. They do not
+  establish that an action log is complete or that any attempt happened. No
+  retry decision is made or recommended; `action_log_completeness` and
+  `retry_decision` are not graded.
 - `PASS`, `VERIFIED` and `RESULT: PASS` are not safety claims.
   `VERIFIED != SAFE; PASS != SAFE`.
 - No endorsement, adoption, partnership or independent audit of Clearance,
@@ -238,9 +283,9 @@ four pinned vectors identically.
 
 - `fixtures/selliksss/` — pinned upstream `manifest.json`, `compare.py`,
   `LICENSE`, and the four transcript vectors.
-- `fixtures/synthetic/cases.json` — thirteen synthetic edge transcripts,
-  including three dynamic-output controls.
-- `expected-results.json` — pinned full result for every case (17 cases).
+- `fixtures/synthetic/cases.json` — sixteen synthetic edge transcripts,
+  including three dynamic-output controls and three log-presence controls.
+- `expected-results.json` — pinned full result for every case (20 cases).
 - `verify.mjs` — manifest check, manifest/comparator/transcript-hash
   re-check, replay, five-property and boundary invariants, expected-result
   comparison.
