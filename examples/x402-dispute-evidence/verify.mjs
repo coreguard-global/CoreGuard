@@ -86,7 +86,7 @@ function evaluateAll(cases) {
 }
 
 function assertInvariants(cases, results) {
-  if (cases.length !== 26) fail(`expected 26 fixture cases, found ${cases.length}`);
+  if (cases.length !== 32) fail(`expected 32 fixture cases, found ${cases.length}`);
   const expect = (condition, message) => {
     if (!condition) fail(message);
   };
@@ -121,6 +121,31 @@ function assertInvariants(cases, results) {
     if (r.status === "could_not_be_checked") {
       expect(r.codes.length > 0, `${fixture.caseId}: could_not_be_checked needs a named code`);
     }
+    expect(Array.isArray(r.coverage.payments_after_period), `${fixture.caseId}: payments_after_period missing`);
+    expect(Array.isArray(r.coverage.unusable_sources), `${fixture.caseId}: unusable_sources missing`);
+    if (r.coverage.payments_after_period.length > 0) {
+      expect(r.codes.includes("PAYMENT_AFTER_PERIOD_END"), `${fixture.caseId}: after-period debit must be named`);
+    }
+    if (r.coverage.unusable_sources.length > 0 && r.coverage.usable_sources === 0) {
+      expect(r.codes.includes("NO_USABLE_OBSERVATION_SOURCES"), `${fixture.caseId}: no usable source must be named`);
+    }
+    if (r.coverage.copies.equal === true && r.coverage.covers_period === false) {
+      expect(r.coverage.copies_equal_effect === "mandate_total_only_never_whole_account",
+        `${fixture.caseId}: copies-equal scope must stay mandate-total only`);
+    }
+    let insideTotal = 0n;
+    let afterTotal = 0n;
+    for (const debit of r.debits) {
+      expect(typeof debit.after_period_end === "boolean", `${fixture.caseId}: debit must name after_period_end`);
+      if (debit.shown && debit.attribution.purchase_matched) {
+        if (debit.after_period_end) afterTotal += BigInt(debit.amount);
+        else insideTotal += BigInt(debit.amount);
+      }
+    }
+    expect(BigInt(r.totals.attributed_shown_total) === insideTotal,
+      `${fixture.caseId}: attributed total must sum only shown in-period debits`);
+    expect(BigInt(r.totals.after_period_shown_total) === afterTotal,
+      `${fixture.caseId}: after-period total must sum only shown after-period debits`);
     expect(r.out_of_scope?.delivery === "NOT_CHECKED_OUT_OF_SCOPE", `${fixture.caseId}: delivery scope drift`);
     expect(r.out_of_scope?.liability === "NOT_DETERMINED_OUT_OF_SCOPE", `${fixture.caseId}: liability scope drift`);
     expect(r.out_of_scope?.recovery === "NOT_DETERMINED_OUT_OF_SCOPE", `${fixture.caseId}: recovery scope drift`);
@@ -327,6 +352,69 @@ function assertInvariants(cases, results) {
   const beforeExpiry = get("read-ends-before-expiry");
   expect(beforeExpiry.status === "could_not_be_checked" && beforeExpiry.codes.includes("PAYMENTS_NOT_SHOWN"),
     "read ending before expiry must leave the total unchecked");
+
+  const lateUnder = get("late-start-misses-first-debit");
+  expect(lateUnder.status === "could_not_be_checked" && lateUnder.codes.includes("PAYMENTS_NOT_SHOWN"),
+    "late-start read under cap must be could_not_be_checked with PAYMENTS_NOT_SHOWN");
+  expect(lateUnder.coverage.final === false && lateUnder.coverage.covers_period === false,
+    "late-start read must not be final or cover the period");
+  expect(lateUnder.coverage.sources[0].covers_period_start === false
+    && lateUnder.coverage.sources[0].covers_period_end === true,
+    "late-start read must name which window end is missing");
+  expect(lateUnder.totals.attributed_shown_total === "5", "late-start must count only shown debits");
+  expect(lateUnder.coverage.copies.named === 2 && lateUnder.coverage.copies.paid === 1
+    && lateUnder.coverage.copies.equal === false,
+    "late-start read must report 1 of 2 copies paid");
+
+  const lateBreach = get("late-start-shown-breach-stays-confirmed");
+  expect(lateBreach.status === "difference_confirmed" && lateBreach.also.includes("PAYMENTS_NOT_SHOWN"),
+    "shown breach must stay confirmed with late-start gap in also");
+  expect(lateBreach.totals.attributed_shown_total === "11", "shown breach total must be 11");
+  expect(lateBreach.coverage.copies.equal === true
+    && lateBreach.coverage.copies_equal_effect === "mandate_total_only_never_whole_account",
+    "copies-equal must close only the mandate-total question");
+
+  const lateCopies = get("late-start-copies-equal-scope");
+  expect(lateCopies.status === "could_not_be_checked" && lateCopies.codes.includes("PAYMENTS_NOT_SHOWN"),
+    "late-start copies-equal must stay could_not_be_checked");
+  expect(lateCopies.coverage.copies.equal === true && lateCopies.coverage.final === false,
+    "copies-equal must not make a late-start read final");
+  expect(lateCopies.coverage.copies_equal_effect === "mandate_total_only_never_whole_account",
+    "copies-equal must name its mandate-total-only scope");
+
+  const after = get("payment-after-period-end");
+  expect(after.status === "could_not_be_checked" && after.codes.includes("PAYMENT_AFTER_PERIOD_END"),
+    "after-period debit must be could_not_be_checked and named");
+  expect(after.difference.entries.length === 0, "after-period debit must not be a difference by itself");
+  expect(after.debits[0].after_period_end === true, "after-period debit row must carry after_period_end");
+  expect(after.totals.attributed_shown_total === "0" && after.totals.after_period_shown_total === "3",
+    "after-period debit must stay out of attributed total and be summed separately");
+  expect(after.coverage.payments_after_period.length === 1
+    && after.coverage.payments_after_period[0].transactionId === "tx-under",
+    "after-period debit must name its transaction");
+  expect(after.coverage.payments_after_period[0].period_to_block === 1100,
+    "after-period debit must name the period end");
+
+  const foreignBreach = get("unusable-other-account-source-beside-breach");
+  expect(foreignBreach.status === "difference_confirmed" && foreignBreach.difference_reasons.includes("budget_exceeded"),
+    "other-account source must not erase a breach proven by usable sources");
+  expect(foreignBreach.also.includes("SOURCE_NOT_FOR_ACCOUNT"),
+    "unusable source must ride in also beside the confirmed breach");
+  expect(foreignBreach.coverage.usable_sources === 1 && foreignBreach.coverage.unusable_sources.length === 1,
+    "unusable source must be listed and excluded from agreement");
+  expect(foreignBreach.coverage.unusable_sources[0].sourceId === "node-b",
+    "unusable source must be named node-b");
+  expect(foreignBreach.totals.attributed_shown_total === "11",
+    "usable source breach total must stay 11");
+
+  const foreignOnly = get("other-account-statement-only");
+  expect(foreignOnly.status === "could_not_be_checked",
+    "other-account statement alone must not yield a clean verdict");
+  expect(foreignOnly.codes.includes("NO_USABLE_OBSERVATION_SOURCES")
+    && foreignOnly.codes.includes("SOURCE_NOT_FOR_ACCOUNT"),
+    "other-account statement alone must name no usable source");
+  expect(foreignOnly.coverage.usable_sources === 0 && foreignOnly.difference.entries.length === 0,
+    "other-account statement alone must report zero usable sources and no difference");
 
   const attested = get("attested-claims-stay-separate");
   expect(attested.status === "no_difference_found",

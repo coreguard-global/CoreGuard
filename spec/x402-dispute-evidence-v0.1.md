@@ -1,6 +1,6 @@
 # x402 agent-payment dispute scope profile v0.1
 
-**Status:** `DRAFT_FOR_REVIEW` · **Date:** 2026-12-30
+**Status:** `DRAFT_FOR_REVIEW` · **Date:** 2026-12-30 · **Revision:** 2026-12-31 (both window ends, after-expiry naming, unusable-source exclusion, copies counts)
 **Spec id:** `CG-X402-DISPUTE-EVIDENCE/1` · **Issue:** x402 #3500
 **Follow-up:** x402 #3945
 **Implementation:** [`packages/x402/dispute-evidence.mjs`](../packages/x402/dispute-evidence.mjs)
@@ -156,27 +156,52 @@ present in some sources only, or with differing fields, is listed in
 - Otherwise disagreement yields `could_not_be_checked`; there is no verdict on
   the total.
 
-### 4.2 Missing payments and short reads
+### 4.2 Read window, missing payments and usability
 
-- A read whose `throughBlock` is before `mandate.period.toBlock` does not
-  cover the period: `PAYMENTS_NOT_SHOWN`.
+- A usable read covers the period only when `coverage.fromBlock <=
+  period.fromBlock` and `coverage.throughBlock >= period.toBlock`. A short
+  read at either end does not cover the period: `PAYMENTS_NOT_SHOWN` and
+  `coverage.final: false`. A late-start read is never final: the unread start
+  can hold mandate or non-mandate account debits. If the shown subset already
+  proves a breach, the breach stays confirmed and `PAYMENTS_NOT_SHOWN` travels
+  in `also`.
 - A read whose `throughBlock` equals the expiry is not refused, but
   `coverage.final` is `false`, `READ_NOT_FINAL` travels in `also`, and the
   result can still report `no_difference_found` when the checks pass.
-- `coverage.final` is `true` only when every source reports `finalized: true`,
-  has `throughBlock > period.toBlock`, and has no missing block inside the
-  mandate period.
-- Any missing block inside the mandate period adds
+- `coverage.final` is `true` only when every usable source reports
+  `finalized: true`, covers both ends, has `throughBlock > period.toBlock`,
+  and has no missing block inside the mandate period.
+- Any missing block inside the mandate period in a usable source adds
   `MISSING_BLOCK_MAY_HOLD_PAYMENT`. It never produces an empty answer.
-- If shown debits already prove a breach, missing payments, missing blocks and
-  node disagreement stay in `also`; they do not downgrade the confirmed
-  difference.
+- A source with raw debits but no debit left for the agent account and token
+  is unusable: it is listed in `coverage.unusable_sources` and excluded from
+  the agreement intersection. When ignored out-of-account debits cause it,
+  `SOURCE_NOT_FOR_ACCOUNT` rides in `also`; if no usable source remains,
+  `NO_USABLE_OBSERVATION_SOURCES` prevents any verdict on the total. An
+  unusable source never erases a breach proven by usable sources.
+- When every named copy nonce appears in the agreed debits, `coverage.copies`
+  prints `named`, `paid` and `equal`. If the read misses the period start,
+  `coverage.copies_equal_effect` is `mandate_total_only_never_whole_account`:
+  under token nonce-reuse refusal an earlier block cannot hold another copy
+  payment, but it can still hold non-mandate account debits, so the read
+  stays not final.
+- If shown debits already prove a breach, missing payments, missing blocks,
+  node disagreement, after-period debits and unusable sources stay in `also`;
+  they do not downgrade the confirmed difference.
 
 ## 5. Aggregate checks and verdicts
 
 The attributed total sums only shown debits whose nonce matched a mandate
-purchase. It does not sum missing payments or non-mandate debits. When the
-budget unit is stated and a `maxTotal` exists:
+purchase and whose `block` is not after `period.toBlock`. It does not sum
+missing payments, non-mandate debits or after-period debits. A nonce-matched
+debit whose block is after `period.toBlock` is listed in
+`coverage.payments_after_period` with its transaction, block and
+`period_to_block`, prints `after_period_end: true` on its debit row, adds
+`PAYMENT_AFTER_PERIOD_END`, and is summed separately as
+`totals.after_period_shown_total`. The date alone is not a difference entry
+and never becomes a breach; a proven breach from in-period debits stays
+confirmed with the code in `also`. When the budget unit is stated and a
+`maxTotal` exists:
 
 - `attributed_shown_total > maxTotal` adds a `budget_exceeded` difference
   entry with authorized cap, actual total and unit;

@@ -30,6 +30,18 @@ replayable fixtures so implementations can test the same edge cases:
   missing payment, disagreeing nodes, an ambiguous budget unit or a bad
   mandate signature produce `could_not_be_checked` unless a shown subset
   already proves a breach.
+- **Both ends of the read window are checked**: a late-start read that misses
+  `period.fromBlock` is never final and yields `PAYMENTS_NOT_SHOWN` unless a
+  shown subset already proves a breach (then the breach stays confirmed and
+  the gap rides in `also`). When all named copies are paid, `copies.equal`
+  closes only the mandate-total question, never the whole account.
+- **A debit after period end is named, not painted as a breach**:
+  `PAYMENT_AFTER_PERIOD_END` lists the transaction, block and period end, stays
+  out of the period total, and never creates a difference entry by itself.
+- **An unusable other-account source never demotes a breach**: a source whose
+  debits are all for another payer or token is listed in `unusable_sources`
+  and excluded from agreement; a breach proven by usable sources stays
+  confirmed with `SOURCE_NOT_FOR_ACCOUNT` in `also`.
 - **A proven breach is not un-proven by a gap**: missing payments, missing
   blocks, node disagreement, non-mandate debits and received amounts stay in
   `also` beside a confirmed difference.
@@ -59,7 +71,7 @@ cd examples/x402-dispute-evidence
 sha256sum -c MANIFEST.sha256
 ```
 
-The verifier checks `MANIFEST.sha256`, replays all 26 fixture cases against
+The verifier checks `MANIFEST.sha256`, replays all 32 fixture cases against
 the reference evaluator, compares every full result with
 `expected-results.json`, and asserts the boundary invariants. It uses Node
 standard-library primitives only: no network, no wallet, no chain access, no
@@ -95,6 +107,12 @@ payment.
 | `read-ends-at-expiry-not-final` | `no_difference_found` | Read ends at expiry: not refused, `final: false`, `READ_NOT_FINAL`. |
 | `read-ends-before-expiry` | `could_not_be_checked` | `PAYMENTS_NOT_SHOWN`; the mandate period is not fully covered. |
 | `attested-claims-stay-separate` | `no_difference_found` | One admitted tier 2 claim, one short-window claim and one untrusted attestor stay separate from tier 1. |
+| `late-start-misses-first-debit` | `could_not_be_checked` | `PAYMENTS_NOT_SHOWN`; read starts at 1011 after the first debit at 1010; total 5 is not a clean verdict, `final: false`, copies 1 of 2 paid. |
+| `late-start-shown-breach-stays-confirmed` | `difference_confirmed` | `budget_exceeded`; both debits shown and over cap; `PAYMENTS_NOT_SHOWN` rides in `also`, `final: false`. |
+| `late-start-copies-equal-scope` | `could_not_be_checked` | `PAYMENTS_NOT_SHOWN`; the one named copy is paid, so `copies.equal: true` closes the mandate-total question only; the unread window can still hide non-mandate account debits. |
+| `payment-after-period-end` | `could_not_be_checked` | `PAYMENT_AFTER_PERIOD_END`; debit at 1101 named with block and period end 1100, not called a breach; attributed total `0`, after-period shown total `3`. |
+| `unusable-other-account-source-beside-breach` | `difference_confirmed` | `budget_exceeded`; other-account source excluded from agreement, `SOURCE_NOT_FOR_ACCOUNT` in `also`; breach stays 11 > 10. |
+| `other-account-statement-only` | `could_not_be_checked` | `NO_USABLE_OBSERVATION_SOURCES`; only source is for another account; no clean verdict and no difference. |
 
 ## Result shape
 
@@ -110,16 +128,20 @@ Every case result records:
   matched the computed entries;
 - `mandate`: signature result, content and signature digests, unit source,
   caps, purchase count and expected nonce count;
-- `coverage`: per-source coverage/finality, agreed and disputed debits,
-  `shown_debits`, `payments_not_shown`, ignored and malformed debits;
+- `coverage`: per-source coverage and finality with both window ends
+  (`covers_period_start`, `covers_period_end`, `usable`), `usable_sources`,
+  `unusable_sources`, agreed and disputed debits, `shown_debits`,
+  `payments_not_shown`, `payments_after_period`, `copies` (`named`, `paid`,
+  `equal`) with `copies_equal_effect`, ignored and malformed debits;
 - `debits`: one row per agreed debit with `purchase_matched`,
   `payee_matched`, `amount_grade`, `amount_compared_to`,
-  `within_debit_constraints`, `shown` and attribution;
+  `within_debit_constraints`, `shown`, `after_period_end` and attribution;
 - `unattributed_debits`: same-account debits whose nonce matches no purchase,
   left open;
-- `totals`: attributed shown total, caps, `within_total`, gross total,
-  received credits, `received_total`, `net_total: null`,
-  `netting_applied: false`;
+- `totals`: attributed shown total for in-period debits,
+  `after_period_shown_total` for shown debits after period end, caps,
+  `within_total`, gross total, received credits, `received_total`,
+  `net_total: null`, `netting_applied: false`;
 - `signing`: scheme, order, time (`open`), and whether order is proven for
   matched debits;
 - `guard`: presence, allowed flag, and `proves_within_total: false`;

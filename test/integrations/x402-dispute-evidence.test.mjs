@@ -30,8 +30,8 @@ function resultById(id) {
 test("dispute evidence fixture packet replays every case exactly", () => {
   assert.equal(CASES.spec, DE_SPEC);
   assert.equal(EXPECTED.spec, DE_SPEC);
-  assert.equal(CASES.cases.length, 26);
-  assert.equal(Object.keys(EXPECTED.results).length, 26);
+  assert.equal(CASES.cases.length, 32);
+  assert.equal(Object.keys(EXPECTED.results).length, 32);
   for (const fixture of CASES.cases) {
     const actual = JSON.parse(JSON.stringify(evaluateDisputeEvidence(fixture)));
     assert.deepEqual(actual, EXPECTED.results[fixture.caseId], `exact replay: ${fixture.caseId}`);
@@ -124,6 +124,22 @@ test("disagreeing sources are counted on their intersection only", () => {
   assert.equal(disputedOnly.status, "could_not_be_checked");
   assert.ok(disputedOnly.codes.includes("THE_NODES_DISAGREE"));
   assert.equal(disputedOnly.difference.entries.length, 0);
+
+  const foreignBreach = resultById("unusable-other-account-source-beside-breach");
+  assert.equal(foreignBreach.status, "difference_confirmed");
+  assert.deepEqual(foreignBreach.difference_reasons, ["budget_exceeded"]);
+  assert.ok(foreignBreach.also.includes("SOURCE_NOT_FOR_ACCOUNT"));
+  assert.equal(foreignBreach.coverage.usable_sources, 1);
+  assert.equal(foreignBreach.coverage.unusable_sources.length, 1);
+  assert.equal(foreignBreach.coverage.unusable_sources[0].sourceId, "node-b");
+  assert.equal(foreignBreach.totals.attributed_shown_total, "11");
+
+  const foreignOnly = resultById("other-account-statement-only");
+  assert.equal(foreignOnly.status, "could_not_be_checked");
+  assert.ok(foreignOnly.codes.includes("NO_USABLE_OBSERVATION_SOURCES"));
+  assert.ok(foreignOnly.codes.includes("SOURCE_NOT_FOR_ACCOUNT"));
+  assert.equal(foreignOnly.coverage.usable_sources, 0);
+  assert.equal(foreignOnly.difference.entries.length, 0);
 });
 
 test("a missing block gives no empty answer and cannot un-prove a shown breach", () => {
@@ -211,6 +227,40 @@ test("read ending at expiry is not final; ending before expiry is not checkable"
   assert.equal(beforeExpiry.status, "could_not_be_checked");
   assert.ok(beforeExpiry.codes.includes("PAYMENTS_NOT_SHOWN"));
   assert.equal(beforeExpiry.coverage.final, false);
+
+  const lateUnder = resultById("late-start-misses-first-debit");
+  assert.equal(lateUnder.status, "could_not_be_checked");
+  assert.ok(lateUnder.codes.includes("PAYMENTS_NOT_SHOWN"));
+  assert.equal(lateUnder.coverage.covers_period, false);
+  assert.equal(lateUnder.coverage.final, false);
+  assert.equal(lateUnder.coverage.sources[0].covers_period_start, false);
+  assert.equal(lateUnder.coverage.sources[0].covers_period_end, true);
+  assert.equal(lateUnder.totals.attributed_shown_total, "5");
+  assert.deepEqual(lateUnder.coverage.copies, { named: 2, paid: 1, equal: false });
+
+  const lateBreach = resultById("late-start-shown-breach-stays-confirmed");
+  assert.equal(lateBreach.status, "difference_confirmed");
+  assert.ok(lateBreach.also.includes("PAYMENTS_NOT_SHOWN"));
+  assert.equal(lateBreach.totals.attributed_shown_total, "11");
+  assert.equal(lateBreach.coverage.copies.equal, true);
+  assert.equal(lateBreach.coverage.copies_equal_effect, "mandate_total_only_never_whole_account");
+
+  const lateCopies = resultById("late-start-copies-equal-scope");
+  assert.equal(lateCopies.status, "could_not_be_checked");
+  assert.equal(lateCopies.coverage.copies.equal, true);
+  assert.equal(lateCopies.coverage.final, false);
+  assert.equal(lateCopies.coverage.copies_equal_effect, "mandate_total_only_never_whole_account");
+
+  const after = resultById("payment-after-period-end");
+  assert.equal(after.status, "could_not_be_checked");
+  assert.ok(after.codes.includes("PAYMENT_AFTER_PERIOD_END"));
+  assert.equal(after.difference.entries.length, 0);
+  assert.equal(after.debits[0].after_period_end, true);
+  assert.equal(after.totals.attributed_shown_total, "0");
+  assert.equal(after.totals.after_period_shown_total, "3");
+  assert.equal(after.coverage.payments_after_period.length, 1);
+  assert.equal(after.coverage.payments_after_period[0].transactionId, "tx-under");
+  assert.equal(after.coverage.payments_after_period[0].period_to_block, 1100);
 });
 
 test("attested tier 2 claims stay separate and require trust, window and fresh as_of", () => {
