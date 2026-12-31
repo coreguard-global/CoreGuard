@@ -213,6 +213,45 @@ test("ACP #340 signature boundary: unsigned claim stays unverified and the signe
   assert.equal(tampered.checks.record_signature, false);
   assert.equal(tampered.checks.export_proof, false);
 
+  assert.equal(result.signed_chain.signature_rows.length, 5);
+  const unpinnedRow = sigRows["signature:refid-chain-signed:unpinned_key"];
+  assert.equal(unpinnedRow.signature_status, "VALID_UNPINNED");
+  assert.equal(unpinnedRow.ok, false);
+  assert.equal(unpinnedRow.key_pin, "UNPINNED");
+  assert.equal(unpinnedRow.key_pin_ok, null);
+  assert.equal(unpinnedRow.checks.key_pinned, null);
+  assert.equal(unpinnedRow.checks.record_signature, true);
+  assert.equal(unpinnedRow.checks.export_proof, true);
+
+  // The two highlighted rows are explicit pairs: neither check implies the other.
+  assert.equal(result.independence.rule, "digest_check_and_signature_check_are_independent_axes");
+  assert.equal(result.independence.rows.length, 6);
+  for (const row of result.independence.rows) {
+    assert.equal(row.matches_expectation, true, JSON.stringify(row));
+  }
+  const independence = Object.fromEntries(result.independence.rows.map((r) => [r.scope, r]));
+  const keyNotPinned = independence["independence:signed_wrong_pin"];
+  assert.equal(keyNotPinned.digest_verdict, "match");
+  assert.equal(keyNotPinned.digest_ok, true);
+  assert.equal(keyNotPinned.signature_status, "KEY_NOT_PINNED");
+  assert.equal(keyNotPinned.signature_ok, false);
+  assert.equal(keyNotPinned.key_pin, "MISMATCH");
+  const signatureValidDigestMismatch = independence["independence:signed_digest_mismatch_signature_valid"];
+  assert.equal(signatureValidDigestMismatch.digest_verdict, "digest_mismatch");
+  assert.equal(signatureValidDigestMismatch.digest_ok, false);
+  assert.equal(signatureValidDigestMismatch.signature_status, "VALID");
+  assert.equal(signatureValidDigestMismatch.signature_ok, true);
+  assert.equal(signatureValidDigestMismatch.key_pin, "MATCH");
+  const unpinnedPair = independence["independence:signed_unpinned"];
+  assert.equal(unpinnedPair.digest_verdict, "match");
+  assert.equal(unpinnedPair.signature_status, "VALID_UNPINNED");
+  assert.equal(unpinnedPair.signature_ok, false);
+  assert.equal(unpinnedPair.key_pin, "UNPINNED");
+  const unsignedPair = independence["independence:unsigned_chain"];
+  assert.equal(unsignedPair.digest_verdict, "match");
+  assert.equal(unsignedPair.signature_status, "NOT_CLAIMED");
+  assert.equal(unsignedPair.signature_ok, null);
+
   const digestRows = Object.fromEntries(result.signed_chain.rows.map((r) => [r.scope, r]));
   assert.equal(digestRows["link:refid-chain-signed:record_digest"].verdict, "match");
   assert.equal(digestRows["link:refid-chain-signed:unsigned_companion_digest_cited"].verdict, "digest_mismatch");

@@ -392,6 +392,31 @@ function signatureRow(scope, posture, expectedStatus) {
   };
 }
 
+function independenceRow(scope, digest, signature, expectation) {
+  const digestVerdict = digest ? digest.verdict : null;
+  const digestOk = digest ? digest.ok === true : null;
+  const signatureStatus = signature ? signature.signature_status : null;
+  const signatureOk = signature ? signature.ok : null;
+  const keyPin = signature ? signature.key_pin : null;
+  return {
+    spec: DIGEST_BASIS_SPEC,
+    scope,
+    digest_verdict: digestVerdict,
+    digest_ok: digestOk,
+    signature_status: signatureStatus,
+    signature_ok: signatureOk,
+    key_pin: keyPin,
+    expected_digest_verdict: expectation.digest,
+    expected_signature_status: expectation.signature,
+    expected_key_pin: expectation.key_pin,
+    matches_expectation:
+      digestVerdict === expectation.digest &&
+      signatureStatus === expectation.signature &&
+      keyPin === expectation.key_pin,
+    boundary: SIGNATURE_BOUNDARY,
+  };
+}
+
 function withExpectation(row, bytes) {
   const result = digestRow(row, bytes);
   const expected = row.expect ?? "match";
@@ -548,23 +573,56 @@ export function verifyDigestBasis({
   const unsignedPosture = verifyChainSignaturePosture(chainBytes);
   const signedPosture = verifyChainSignaturePosture(signedChainBytes, { pinnedServer: signedChainVector.server ?? null });
   const wrongPinPosture = verifyChainSignaturePosture(signedChainBytes, { pinnedServer: prettyDoc.server ?? null });
+  const unpinnedPosture = verifyChainSignaturePosture(signedChainBytes);
   const tamperedDoc = JSON.parse(signedChainBytes.toString("utf8"));
   const originalSignature = tamperedDoc.records[0].signature;
   tamperedDoc.records[0].signature = (originalSignature[0] === "A" ? "B" : "A") + originalSignature.slice(1);
   const tamperedBytes = Buffer.from(JSON.stringify(tamperedDoc, null, 2) + "\n", "utf8");
   const tamperedPosture = verifyChainSignaturePosture(tamperedBytes, { pinnedServer: signedChainVector.server ?? null });
-  const signatureRows = [
-    signatureRow("signature:refid-chain-unsigned:claim", unsignedPosture, "NOT_CLAIMED"),
-    signatureRow("signature:refid-chain-signed:pinned_key", signedPosture, "VALID"),
-    signatureRow("signature:refid-chain-signed:wrong_pinned_key", wrongPinPosture, "KEY_NOT_PINNED"),
-    signatureRow("signature:refid-chain-signed:tampered_signature", tamperedPosture, "INVALID"),
-  ];
+  const sigUnsigned = signatureRow("signature:refid-chain-unsigned:claim", unsignedPosture, "NOT_CLAIMED");
+  const sigPinned = signatureRow("signature:refid-chain-signed:pinned_key", signedPosture, "VALID");
+  const sigWrongPin = signatureRow("signature:refid-chain-signed:wrong_pinned_key", wrongPinPosture, "KEY_NOT_PINNED");
+  const sigUnpinned = signatureRow("signature:refid-chain-signed:unpinned_key", unpinnedPosture, "VALID_UNPINNED");
+  const sigTampered = signatureRow("signature:refid-chain-signed:tampered_signature", tamperedPosture, "INVALID");
+  const signatureRows = [sigUnsigned, sigPinned, sigWrongPin, sigUnpinned, sigTampered];
   const tamperedDigestRow = withExpectation({
     scope: "link:refid-chain-signed:tampered_signature_record_digest",
     representation: "exact-wire-bytes",
     digest: citedSignedDigest,
     expect: "digest_mismatch",
   }, tamperedBytes);
+  const independenceRows = [
+    independenceRow("independence:unsigned_chain", chainRows[0], sigUnsigned, {
+      digest: "match",
+      signature: "NOT_CLAIMED",
+      key_pin: "NOT_CHECKED",
+    }),
+    independenceRow("independence:signed_pinned", signedRows[0], sigPinned, {
+      digest: "match",
+      signature: "VALID",
+      key_pin: "MATCH",
+    }),
+    independenceRow("independence:signed_wrong_pin", signedRows[0], sigWrongPin, {
+      digest: "match",
+      signature: "KEY_NOT_PINNED",
+      key_pin: "MISMATCH",
+    }),
+    independenceRow("independence:signed_unpinned", signedRows[0], sigUnpinned, {
+      digest: "match",
+      signature: "VALID_UNPINNED",
+      key_pin: "UNPINNED",
+    }),
+    independenceRow("independence:signed_digest_mismatch_signature_valid", signedRows[1], sigPinned, {
+      digest: "digest_mismatch",
+      signature: "VALID",
+      key_pin: "MATCH",
+    }),
+    independenceRow("independence:signed_tampered", tamperedDigestRow, sigTampered, {
+      digest: "digest_mismatch",
+      signature: "INVALID",
+      key_pin: "MATCH",
+    }),
+  ];
   const signedExpectations = {
     outcome: signedChainVector.expected?.outcome ?? null,
     observed_outcome: signedChainClassification.outcome,
@@ -592,6 +650,7 @@ export function verifyDigestBasis({
     ...internalRows.filter((r) => !r.ok).map((r) => ({ scope: r.scope, verdict: r.verdict })),
     ...signedRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.verdict, expected: r.expected_verdict })),
     ...signatureRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.signature_status, expected: r.expected_status })),
+    ...independenceRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, digest: r.digest_verdict, signature: r.signature_status, key_pin: r.key_pin, expected_digest: r.expected_digest_verdict, expected_signature: r.expected_signature_status, expected_key_pin: r.expected_key_pin })),
   ];
   if (!tamperedDigestRow.matches_expectation) unexpected.push({ scope: tamperedDigestRow.scope, verdict: tamperedDigestRow.verdict, expected: tamperedDigestRow.expected_verdict });
   if (!signedExpectations.outcome_matches) unexpected.push({ scope: "refid-chain-signed:outcome", verdict: signedExpectations.observed_outcome, expected: signedExpectations.outcome });
@@ -667,6 +726,10 @@ export function verifyDigestBasis({
         issues: tamperedPosture.issues,
       },
       rows: signedRows,
+    },
+    independence: {
+      rule: "digest_check_and_signature_check_are_independent_axes",
+      rows: independenceRows,
     },
     all_outcomes_as_expected: unexpected.length === 0,
     unexpected,

@@ -3,8 +3,9 @@
 Status: discussion artifact for
 `agentic-commerce-protocol/agentic-commerce-protocol#340`, written in reply to
 the scope/representation notes in comments `8142881671` (Prokura) and
-`8153381012` (AgentKoin), and extended after taheri-h's scope/signature note in
-comment `8178801541`. It is not an ACP schema change.
+`8153381012` (AgentKoin), extended after taheri-h's scope/signature note in
+comment `8178801541`, and given an explicit independence matrix after
+taheri-h's note in comment `8213095446`. It is not an ACP schema change.
 
 The question each digest answers should be visible on the row, without reading
 the classifier source. This adds one offline module and synthetic fixtures:
@@ -98,6 +99,7 @@ kept in the repository. Each record signature is Ed25519 over its raw 32-byte
 | `signature:refid-chain-unsigned:claim` | unsigned `chain-export.json` | `NOT_CLAIMED` | no checks run, `ok: null`, never `VALID` |
 | `signature:refid-chain-signed:pinned_key` | pinned test did:key | `VALID` | both record hashes recompute, both 32-byte record signatures valid, export proof valid, key pin `MATCH` |
 | `signature:refid-chain-signed:wrong_pinned_key` | Prokura pack's test server key used as the pin | `KEY_NOT_PINNED` | crypto checks pass under the export's self-asserted key, `ok: false`, pin `MISMATCH` |
+| `signature:refid-chain-signed:unpinned_key` | no pin supplied | `VALID_UNPINNED` | crypto checks pass under the export's self-asserted key, `ok: false`, pin `UNPINNED` |
 | `signature:refid-chain-signed:tampered_signature` | first signature character changed in memory | `INVALID` | record signature fails, export proof fails |
 
 The two properties stay independent across the same bytes:
@@ -114,6 +116,27 @@ The signed chain resolves with VAR/1 §8 (`ok: true`, codes `[]`, decision
 the unsigned chain does. Both signature rows record the raw 32-byte message
 length beside each signature result; neither row hashes the link bytes.
 
+### Independence matrix emitted by the runner
+
+`result.independence.rows` applies taheri-h's split as separate machine-readable
+fields rather than one combined verdict: `digest_verdict`, `digest_ok`,
+`signature_status`, `signature_ok` and `key_pin`. No boolean makes one check
+imply the other.
+
+| Independence row | Digest | Signature | Key pin |
+|---|---|---|---|
+| `independence:unsigned_chain` | `match` | `NOT_CLAIMED` | `NOT_CHECKED` |
+| `independence:signed_pinned` | `match` | `VALID` | `MATCH` |
+| `independence:signed_wrong_pin` | `match` | `KEY_NOT_PINNED` | `MISMATCH` |
+| `independence:signed_unpinned` | `match` | `VALID_UNPINNED` | `UNPINNED` |
+| `independence:signed_digest_mismatch_signature_valid` | `digest_mismatch` | `VALID` | `MATCH` |
+| `independence:signed_tampered` | `digest_mismatch` | `INVALID` | `MATCH` |
+
+The two rows taheri-h pointed to are explicit: `signed_wrong_pin` has a
+matching digest and a `KEY_NOT_PINNED` signature (`signature_ok: false`), while
+`signed_digest_mismatch_signature_valid` has `digest_ok: false` and a `VALID`
+signature (`signature_ok: true`).
+
 Boundary: synthetic test key only, pinned in the fixture. No key validity
 window, rotation, revocation, mandate credential, gate, delivery, settlement,
 network or clock check. A valid signature does not show that a receiver held the
@@ -129,7 +152,7 @@ node --test test/integrations/acp-340-digest-basis.test.mjs
 
 ## Pins
 
-- `digest-basis.mjs` sha256: `41c0aa643914c86ec62bba1da5d2ee89d28aeeeccb76fbcee189814e8cc0c663`
+- `digest-basis.mjs` sha256: `95f22329162ef6a951952e2e6979a1e884791866fc4f2891ae3b74c5ec8daf48`
 - `run-digest-basis.mjs` sha256: `dbf83c7ccae47667c5b206b491e73fa07a1e465623938ec2311e8d3f057f2dd2`
 - `chain-export.json` sha256: `6f7ec786ad5998abd9c58d975ad23f1342c4830df95fcd00e217ad7a675b0af5`
 - `vector-refid-chain.json` sha256: `b3b858ba0a7eb0120af3c71ca8f4ee8d2108a3cca3d3cfc5ef2617a1fb2916fb`

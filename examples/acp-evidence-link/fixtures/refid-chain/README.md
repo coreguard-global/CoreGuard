@@ -34,10 +34,12 @@ It also records the unsigned companion digest for the independence check.
 
 Signature rows are separate from digest rows. The unsigned fixture returns
 `NOT_CLAIMED` (never `VALID`); the signed companion returns `VALID` only under
-the pinned test key; a different pinned key returns `KEY_NOT_PINNED`; a
-tampered signature returns `INVALID`. A valid signature does not show that a
-receiver held the cited `record_digest`, and a matching digest does not show a
-signature is valid.
+the pinned test key; a different pinned key returns `KEY_NOT_PINNED`; no pin at
+all returns `VALID_UNPINNED` (`ok: false`, never accepted); a tampered signature
+returns `INVALID`. The runner also emits `independence.rows` keeping the digest
+and signature axes separate. A valid signature does not show that a receiver
+held the cited `record_digest`, and a matching digest does not show a signature
+is valid.
 
 Run the rows offline:
 
