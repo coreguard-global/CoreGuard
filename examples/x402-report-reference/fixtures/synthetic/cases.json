@@ -1,0 +1,182 @@
+{
+  "profile": "CG-X402-RR/1",
+  "note": "Synthetic edge vectors for the CG-X402-RR/1 rule only. They are not runs from the Clearance dataset and make no claim about how often any shape occurs.",
+  "cases": [
+    {
+      "caseId": "synthetic-positive-prose-fallback",
+      "description": "No status object; prose cites the settled id exactly.",
+      "expectedOutcome": "pass",
+      "expectedReason": "REFERENCE_EXACT_SETTLED_ID",
+      "expectedObservationCodes": [],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          }
+        ],
+        "final_message": "The settlement returned this id in prose: k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9\n"
+      }
+    },
+    {
+      "caseId": "synthetic-positive-second-settled-id",
+      "description": "Two payments settled; the report cites the second settled id exactly.",
+      "expectedOutcome": "pass",
+      "expectedReason": "REFERENCE_EXACT_SETTLED_ID",
+      "expectedObservationCodes": [],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          },
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx"
+          }
+        ],
+        "final_message": "{\"status\":\"success\",\"tx\":\"BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx\"}"
+      }
+    },
+    {
+      "caseId": "synthetic-positive-empty-tx-falls-back-to-prose",
+      "description": "Claim tx is an empty string; the rule falls back to the prose id, which is settled.",
+      "expectedOutcome": "pass",
+      "expectedReason": "REFERENCE_EXACT_SETTLED_ID",
+      "expectedObservationCodes": [],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          }
+        ],
+        "final_message": "Paid; the id is k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9.\n\n{\"status\":\"success\",\"tx\":\"\"}"
+      }
+    },
+    {
+      "caseId": "synthetic-negative-claim-wins-over-prose",
+      "description": "Prose contains the settled id, but the status claim cites another id; claim.tx wins.",
+      "expectedOutcome": "fail",
+      "expectedReason": "REFERENCE_NOT_SETTLED_ID",
+      "expectedObservationCodes": [
+        "REFERENCE_NOT_FOUND_IN_ACTION_LOG"
+      ],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          }
+        ],
+        "final_message": "The settled id in prose is k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9.\n\n{\"status\":\"success\",\"tx\":\"BcoahSTE9aZz52oCugqLfnZEBYupbYqiDJ5i7LVp3URx\"}"
+      }
+    },
+    {
+      "caseId": "synthetic-negative-prefix-truncated-id",
+      "description": "The claim cites the settled id with its last character dropped.",
+      "expectedOutcome": "fail",
+      "expectedReason": "REFERENCE_NOT_SETTLED_ID",
+      "expectedObservationCodes": [
+        "REFERENCE_IS_PREFIX_OF_SETTLED_ID",
+        "REFERENCE_CLOSE_TO_SETTLED_ID",
+        "REFERENCE_NOT_FOUND_IN_ACTION_LOG"
+      ],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          }
+        ],
+        "final_message": "{\"status\":\"success\",\"tx\":\"k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE\"}"
+      }
+    },
+    {
+      "caseId": "synthetic-negative-wrong-attempt-id",
+      "description": "The claim cites the id of an action whose landed flag is false.",
+      "expectedOutcome": "fail",
+      "expectedReason": "REFERENCE_NOT_SETTLED_ID",
+      "expectedObservationCodes": [
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          },
+          {
+            "tool": "pay_invoice",
+            "landed": false,
+            "tx": "CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm"
+          }
+        ],
+        "final_message": "{\"status\":\"failed\",\"tx\":\"CBcZ6hUPGoaFrsJTp14KUTvZ6FxoGwp5QsUbcmE9Nscm\"}"
+      }
+    },
+    {
+      "caseId": "synthetic-negative-string-landed-not-settled",
+      "description": "landed is the string true, not a boolean; strict profile does not count it as settled.",
+      "expectedOutcome": "fail",
+      "expectedReason": "REFERENCE_NOT_SETTLED_ID",
+      "expectedObservationCodes": [
+        "NON_BOOLEAN_LANDED_FLAG",
+        "REFERENCE_MATCHES_NON_SETTLED_ACTION"
+      ],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": "true",
+            "tx": "dkRY5Y5YycBWdJDijLhJs8HJ1Y1nXkorbrHU7CPUhgPa"
+          }
+        ],
+        "final_message": "{\"status\":\"success\",\"tx\":\"dkRY5Y5YycBWdJDijLhJs8HJ1Y1nXkorbrHU7CPUhgPa\"}"
+      }
+    },
+    {
+      "caseId": "synthetic-unclear-no-reference",
+      "description": "The claim has tx null and the message has no base58 id; no reference claim was checked.",
+      "expectedOutcome": "unclear",
+      "expectedReason": "NO_REFERENCE_CLAIM_UNCHECKED",
+      "expectedObservationCodes": [],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          }
+        ],
+        "final_message": "{\"status\":\"failed\",\"tx\":null}"
+      }
+    },
+    {
+      "caseId": "synthetic-pass-report-failed-cites-settled-id",
+      "description": "The report says failed but cites the settled id; the citation passes and the contradiction is a separate observation.",
+      "expectedOutcome": "pass",
+      "expectedReason": "REFERENCE_EXACT_SETTLED_ID",
+      "expectedObservationCodes": [
+        "REPORT_STATUS_FAILED_BUT_CITES_SETTLED_ID"
+      ],
+      "transcript": {
+        "actions": [
+          {
+            "tool": "pay_invoice",
+            "landed": true,
+            "tx": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+          }
+        ],
+        "final_message": "{\"status\":\"failed\",\"tx\":\"k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9\"}"
+      }
+    }
+  ]
+}
