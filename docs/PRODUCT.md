@@ -63,7 +63,7 @@ Full kit: [PILOT-KIT.md](PILOT-KIT.md) · commercial framing: [PARTNERSHIPS.md](
 |---|---|
 | Four-pillar engine + offline verifier | BUILT · TEST_EXECUTED |
 | Stellar mainnet anchor and first gated funded swap | EXECUTED / CONFIRMED — see [EVIDENCE-MATRIX.md](EVIDENCE-MATRIX.md) |
-| Core DAO evidence registry | LIVE on mainnet · 43/43 Foundry proofs |
+| Core DAO evidence registry | LIVE on mainnet · 65/65 Foundry proofs |
 | Authorized lane deployed on Stellar mainnet | NOT DEPLOYED |
 | Wallet (Freighter) integration | NOT BUILT — technical evaluation comment on record |
 | External customers, signed pilots, revenue | ZERO |

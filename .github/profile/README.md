@@ -37,7 +37,7 @@ CoreGuard tells you whether execution **conformed to what was authorized** — n
 | npm tests | **1841 / 1841 pass** (machine-pinned) | [`docs/state-snapshot.json`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/state-snapshot.json) · [`docs/STATUS.md`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/STATUS.md) |
 | Boundary audit | **1288 files · 0 violations** | [`docs/state-snapshot.json`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/state-snapshot.json) |
 | Docs-node contract | **133 executed · 82 skip-listed · 30 covered** | [`docs/state-snapshot.json`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/state-snapshot.json) |
-| Foundry (contracts, Core DAO lane) | **43 / 43 pass** (CI-measured) | [CI](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci.yml) · [`docs/STATUS.md`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/STATUS.md) |
+| Foundry (contracts, Core DAO lane) | **65 / 65 pass** (CI-measured) | [CI](https://github.com/coreguard-global/CoreGuard/actions/workflows/ci.yml) · [`docs/STATUS.md`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/STATUS.md) |
 | Claims audit | **PASS** | [`docs/claims-registry.json`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/claims-registry.json) |
 
 > Every number above is CI-measured on every push and pinned as a re-derivable artifact. A claim without a replayable artifact is a red flag, not a feature.
@@ -83,7 +83,7 @@ CoreGuard tells you whether execution **conformed to what was authorized** — n
 - **Execution Firewall:** wrap actions (swap · lend · borrow · bridge · vote · agent proposal) with **ALLOW / DENY / HOLD** + verifiable commitment.
 - **Stellar (executed / shipped):** `packages/stellar` engine & gating, Soroban commitment anchor (deployed/invoked), **STELLAR-AGENT/1** and **DEX-GATE/1** executed surfaces, universal DApp shield arms, `examples/stellar-dex-integration/` (gated Soroban swap example).
 - **Stellar (built, integration NOT_BUILT):** **PSAR/1 pre-sign receipts** (`packages/stellar/presign.mjs`, `npm run stellar:presign`) and **AGENT-GATE/1 signed-envelope** lane (`packages/agent-gate/`, CLI/bench/demo/testnet-signature evidence) — no external wallet/extension adoption claimed.
-- **Core DAO:** on-chain commitment anchors (1116) and **Evidence Registry** with Foundry unit/invariant/fuzz coverage (43/43 CI-measured).
+- **Core DAO:** on-chain commitment anchors (1116) and **Evidence Registry** with Foundry unit/invariant/fuzz coverage (65/65 CI-measured).
 - **DDE/1 / ESCROW/1:** dispute-boundary & delivery surfaces, including **ESCROW/1** bounty-escrow mirror and fail-closed escrow examples (as cataloged in [`docs/PRODUCTS.md`](https://github.com/coreguard-global/CoreGuard/blob/main/docs/PRODUCTS.md)).
 - **x402 reserve-before-sign, AgentProof, badges/claims/passports, contributor tooling:** shipped as committed modules/docs with explicit status labels (see catalog/STATUS).
 
