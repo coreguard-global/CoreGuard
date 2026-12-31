@@ -129,16 +129,16 @@ Not a shipped capability: **RESEARCH · NOT CLAIMABLE**. L4 stays unclaimable un
 |:--:|---|:--:|
 | P0 | Prior art, threat model, privacy-leakage analysis | ✅ documents, no measurements |
 | P1 | Protocol specification (envelope, inputs, circuits, adapters, modes) | ✅ [spec/CG-ZK-1.md](spec/CG-ZK-1.md) |
-| P2 | Proof-system selection (Groth16 / PLONK-Halo2 / STARK) | ⏳ needs our own benchmark |
-| P3 | Three family circuits — PEV · PSL · PAA | ⏳ none |
-| P4 | Privacy policy engine (role × field × mode) | ⏳ specified, not built |
-| P5 | Independent ZK verifier | ⏳ none |
+| P2 | Proof-system selection (Groth16 / PLONK-Halo2 / STARK) | ⏳ pre-registered thresholds published; scoped range backend measured and judged REJECT (proof size / verifier time) |
+| P3 | Three family circuits — PEV · PSL · PAA | 🟠 PSL range circuit built (self-reviewed); PEV and PAA ⏳ none |
+| P4 | Privacy policy engine (role × field × mode) | ✅ `packages/zk-privacy/disclosure-policy.mjs` (default deny, mode caps, recorded denials) |
+| P5 | Independent ZK verifier | 🟠 range verifier built (`verifyRangeProof`); independent Python binding-layer implementation agrees 11/11 conformance vectors |
 | P6 | Stellar/Soroban + EVM/Core DAO adapters | ⏳ contract only, nothing anchored |
 | P7 | Recursive aggregation | ⏳ research question |
 | P8 | Adversarial + leakage suite above the envelope | 🟠 envelope-level done, prover-level not started |
 | P9 | Production readiness | ⏳ independent review not engaged |
 
-**What exists today:** the binding layer — a canonical envelope, six-field cross-chain domain separation, public-input hygiene, and fail-closed refusal of a proof that is not bound to *this* receipt, *this* policy version, *this* chain and *this* circuit generation. Every result carries `zkClaim: "NONE"` and `proofBackend: "NOT_BUILT"`.
+**What exists today:** the binding layer — a canonical envelope, six-field cross-chain domain separation, public-input hygiene, and fail-closed refusal of a proof that is not bound to *this* receipt, *this* policy version, *this* chain and *this* circuit generation. Every envelope-gate result still carries `zkClaim: "NONE"` and `proofBackend: "NOT_BUILT"`. Alongside it: the disclosure policy engine, one real transparent-setup range proof backend (`SIGMA_RANGE_MODP14`, self-reviewed, `PRIVATE_SPENDING_LIMITS` only, measured and judged `REJECT` against the pre-registered thresholds), and a clean-room Python implementation of the binding layer. Protocol status stays **RESEARCH**; L4 is not claimable.
 
 **Why binding first:** a valid proof that is not bound proves nothing about this execution. Unbound-but-valid is the failure mode real integrations ship, and it is testable without a ZK backend.
 

@@ -1,6 +1,6 @@
 # CG-ZK/1 — Privacy Modes and Disclosure Policy v0.1
 
-**Status**: SPECIFIED (policy engine not implemented) · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
+**Status**: SPECIFIED · policy engine IMPLEMENTED (`packages/zk-privacy/disclosure-policy.mjs`, tests `test/zk/disclosure-policy.test.mjs`; protocol status stays RESEARCH) · **Parent**: [`spec/CG-ZK-1.md`](CG-ZK-1.md)
 **Terminology**: [`spec/zk-terminology.md`](zk-terminology.md) · **Inputs**: [`spec/zk-public-private-inputs-v0.1.md`](zk-public-private-inputs-v0.1.md)
 
 Three modes, one engine, one rule: **nobody receives a disclosure the policy did not authorize, and the authorized set cannot be widened after sealing.**

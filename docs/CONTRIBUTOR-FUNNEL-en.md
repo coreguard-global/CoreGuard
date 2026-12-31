@@ -15,7 +15,7 @@ npm ci
 npm test
 ```
 
-The pinned total is **3257** tests. Any count change must re-pin the snapshot:
+The pinned total is **3311** tests. Any count change must re-pin the snapshot:
 ```text
 npm run state:repin
 ```

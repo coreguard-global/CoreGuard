@@ -26,7 +26,7 @@
 ## 3. Gap assessment (summary)
 - PARTIALLY_VERIFIED: atomic validate+append; same-inode lock correctness; multi-process exclusion; crash consistency/partial-write; persistent recovery; UNKNOWN reconciliation; cryptographic authenticity; key lifecycle; independent verification (partial); commercial readiness (technical only).
 - NOT_BUILT: distributed replay; full recovery orchestrator; complete KM/trust-store product workflow.
-- NOT_VERIFIED: full regression certificate for this new candidate (incomplete run in-session). Prior same-SHA evidence: 3257 tests / 3005 pass / 0 fail / 67 skipped (G-090 local) and PR #302 CI green.
+- NOT_VERIFIED: full regression certificate for this new candidate (incomplete run in-session). Prior same-SHA evidence: 3311 tests / 3005 pass / 0 fail / 67 skipped (G-090 local) and PR #302 CI green.
 - NOT_PERFORMED: external security audit.
 
 ## 4. AER1 84-item ledger (separated)

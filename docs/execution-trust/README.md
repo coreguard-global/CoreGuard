@@ -66,6 +66,11 @@ For Foundry contract tests:
 $ forge test --match-path "test/contract/*"
 ```
 
+## AIGov review record and Key Management & Resilience Reference v0.1
+
+- [AIGov Reference Integration — Independent Review Record](AIGOV-REFERENCE-INTEGRATION.md) records the maintainer-reviewed synthetic reference merged in `AIGovDev/aigov-integrations#18`: the request, the independent rerun, the malformed-signature `TypeError` defect and its fix, the package link and the exact claim limits (synthetic/local; not runtime integration, endorsement or production).
+- [Key Management & Resilience Reference v0.1](../../examples/key-management-resilience/README.md) is the next local stage: provider interface, local encrypted-keystore provider, envelope encryption, signing service, rotation/revocation, replay across restart and processes, state/clock failure injection, independent readback and a two-region simulation with a fail-closed gateway. It is **not** a production HSM/KMS or production multi-region HA.
+
 ## Honest boundaries
 
 - `VERIFIED` means the evidence chain and its bindings are valid. It is **not** a safety claim and **not** a settlement claim.

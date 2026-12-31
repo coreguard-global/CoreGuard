@@ -5,7 +5,7 @@
   "protocolStatus": "RESEARCH",
   "zkClaim": "NONE",
   "proofBackend": "NOT_BUILT",
-  "note": "No circuit, prover or verifier exists. Every expectation here is about the binding layer and its refusals, never about a proof.",
+  "note": "The envelope gate is binding-only: every expectation here is about the binding layer and its refusals, never about a proof. A separate scoped range backend exists (SIGMA_RANGE_MODP14); the gate does not consume it and no vector records a passing proof verdict.",
   "digestAlgorithm": "sha256 over the canonical body of the envelope, prefix-tagged (see spec/zk-proof-envelope-v0.1.md)",
   "runnerContract": {
     "inputs": "Each vector carries `envelope` (or `input` for kind=seal) plus `expectation`.",

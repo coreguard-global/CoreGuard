@@ -1,0 +1,94 @@
+{
+  "schema": "CG-ZK-1-MEASUREMENTS/SIGMA-RANGE/0.1",
+  "system": "SIGMA_RANGE_MODP14",
+  "statement": "PRIVATE_SPENDING_LIMITS / spend-within-policy-limit (64-bit range over Pedersen commitments)",
+  "status": "MEASURED",
+  "protocolStatus": "RESEARCH",
+  "zkClaim": "NONE",
+  "selfReviewedOnly": true,
+  "thresholds": {
+    "maxVerifyInstructions": 100000000,
+    "maxVerifyGas": 300000,
+    "maxProofBytes": 4096,
+    "maxProverMs": 10000,
+    "maxVerifierMs": 100,
+    "minMeasuredRuns": 30,
+    "requiredPercentiles": [
+      "p50",
+      "p95"
+    ]
+  },
+  "judged": {
+    "id": "private_spending_limits/core-dao-mainnet/sigma_range_modp14",
+    "verdict": "REJECT",
+    "missing": [],
+    "reasons": [
+      "proofBytes 201074 exceeds the pre-registered 4096",
+      "verifierMs 2219.6 exceeds the pre-registered 100"
+    ],
+    "checks": [
+      {
+        "metric": "proofBytes",
+        "value": 201074,
+        "threshold": 4096,
+        "ok": false
+      },
+      {
+        "metric": "proverMs",
+        "value": 2197.8,
+        "threshold": 10000,
+        "ok": true
+      },
+      {
+        "metric": "verifierMs",
+        "value": 2219.6,
+        "threshold": 100,
+        "ok": false
+      }
+    ]
+  },
+  "boundaries": [
+    "Off-chain measurement on one host; prover/verifier wall-clock time only.",
+    "No on-chain gas or instruction measurement (no verifier contract exists).",
+    "No timing side-channel analysis: the verifier is data-independent in control flow, but no leakage experiment has been run.",
+    "No independent cryptographic review: the protocol stays RESEARCH and no claim above RESEARCH is allowed."
+  ],
+  "note": "The measured proof size exceeds the pre-registered 4096-byte threshold. The row is published as REJECT; the threshold is not changed after the fact.",
+  "rows": [
+    {
+      "id": "private_spending_limits/core-dao-mainnet/sigma_range_modp14",
+      "family": "PRIVATE_SPENDING_LIMITS",
+      "chain": "core-dao-mainnet",
+      "system": "SIGMA_RANGE_MODP14",
+      "circuitVersion": "cgzk1/range64/modp14/0.1.0",
+      "status": "MEASURED",
+      "metrics": {
+        "verifyInstructions": null,
+        "verifyGas": null,
+        "proofBytes": 201074,
+        "proverMs": 2197.8,
+        "verifierMs": 2219.6
+      },
+      "percentiles": {
+        "p50": 2197.8,
+        "p95": 2419.1
+      },
+      "proverPercentiles": {
+        "p50": 2197.8,
+        "p95": 2421.1
+      },
+      "verifierPercentiles": {
+        "p50": 2219.6,
+        "p95": 2565.3
+      },
+      "environment": {
+        "hardware": "unknown · 4.0 GiB RAM",
+        "toolchain": "node v24.22.1 · linux x64",
+        "circuitVersion": "cgzk1/range64/modp14/0.1.0",
+        "command": "node scripts/zk-sigma-range-bench.mjs --write --runs 30",
+        "runs": 30
+      }
+    }
+  ],
+  "rowCount": 1
+}

@@ -10,9 +10,11 @@
  *        across a domain, or version-drifted — before any proof is even read.
  *
  * WHAT THIS MODULE IS NOT
- *   Not a circuit. Not a prover. Not a verifier of ZK proofs. There is no
- *   `proofValid` field anywhere in the output, because nothing here can
- *   evaluate a zero-knowledge proof. Every result carries:
+ *   Not a circuit, prover or verifier. The gate itself evaluates no proof.
+ *   A scoped range backend exists beside this module (`sigma-range.mjs`,
+ *   SIGMA_RANGE_MODP14, PRIVATE_SPENDING_LIMITS only, self-reviewed) and it
+ *   is NOT consumed here; every envelope-gate result keeps the honest
+ *   boundary and carries no `proofValid` field. Every result carries:
  *
  *       zkClaim:      "NONE"
  *       proofBackend: "NOT_BUILT"
@@ -661,8 +663,9 @@ export function verifyEnvelope(envelope, expectation = {}) {
     return fail(VERIFICATION_CODES.PRIVACY_MODE_UNKNOWN, "privacyMode does not match the pinned expectation");
   }
 
-  // From here the envelope is intact and BOUND. The proof itself still cannot
-  // be evaluated: no circuit, no prover, no verifier, no verification key.
+  // From here the envelope is intact and BOUND. This gate still evaluates no
+  // proof: the scoped range backend in sigma-range.mjs is separate and is not
+  // consumed here, so the aggregate proof verdict stays NOT_PROVEN.
   checks.proofBackendPresent = envelope.proof !== null
     && typeof envelope.proof === "object"
     && Object.keys(envelope.proof).length > 0
@@ -687,8 +690,8 @@ export function verifyEnvelope(envelope, expectation = {}) {
     checks,
     code: VERIFICATION_CODES.PROOF_BACKEND_ABSENT,
     reason: checks.proofBackendPresent
-      ? "envelope is bound, but the proof backend does not conform; ZK claim stays NONE"
-      : "envelope is intact and bound to its receipt, policy, chain domain and circuit version; no ZK proof backend exists, so nothing is proven about privacy or execution",
+      ? "envelope is bound, but the envelope gate consumes no proof backend; ZK claim stays NONE"
+      : "envelope is intact and bound to its receipt, policy, chain domain and circuit version; the envelope gate consumes no proof backend, so nothing is proven about privacy or execution",
   };
 }
 

@@ -7,19 +7,25 @@
  * STARK-based system must be an adapter change, never a protocol redesign.
  *
  * HONEST BOUNDARY (read before trusting any name here):
- *   - Nothing in this file proves anything. Every entry is `NOT_BUILT`.
- *   - `measurements` is `null` on purpose: no proof size, prover time, verifier
- *     time, memory or setup-cost number has been measured here, and inventing
- *     one would be a fabricated benchmark.
- *   - `conforms: false` is the correct answer for every adapter today, because
- *     the contract's `verify()` entry point does not exist yet.
- *   - A registered id only means "the protocol has reserved a name for this
- *     system", NOT "CoreGuard supports it".
+ *   - `GROTH16`, `PLONK_HALO2` and `STARK` remain names only: `NOT_BUILT`, no
+ *     circuit, no prover, no verifier, `measurements: null`, `conforms: false`.
+ *   - `SIGMA_RANGE_MODP14` is BUILT: a transparent-setup Fiat-Shamir range
+ *     proof for ONE statement (PRIVATE_SPENDING_LIMITS / spend <= limit) in
+ *     `sigma-range.mjs`. It is self-reviewed only; the protocol stays RESEARCH
+ *     and no claim above RESEARCH is allowed. Its measurements live in
+ *     `research/zk/sigma-range-measurements.json`, produced by the benchmark
+ *     script, not typed here.
+ *   - `measurements: null` on an unbuilt entry is load-bearing: no proof size,
+ *     prover time, verifier time, memory or setup-cost number is invented.
+ *   - A registered id means the protocol has a contract slot for that system;
+ *     only `conforms: true` plus a passing verify path means a backend exists.
  *
- * Statuses use the vocabulary the boundary audit allows (`NOT_BUILT`,
- * `DRY-RUN`, `NOT_AUTHORIZED`, `UNKNOWN`), so an emitted registry can never
- * look like a shipped capability.
+ * `PROOF_SYSTEMS` is the protocol registry; `PROOF_SYSTEM_IDS` keeps the three
+ * unbuilt research systems first so the conformance corpus (which indexes into
+ * the list) stays byte-stable.
  */
+
+import { SIGMA_RANGE_SYSTEM_ID, SIGMA_RANGE_ADAPTER_VERSION, rangeVerificationKey, verifyRangeProof } from "./sigma-range.mjs";
 
 export const PROOF_SYSTEM_ADAPTER_SCHEMA = "CG-ZK/1/PSA/0.1";
 
@@ -86,6 +92,23 @@ export const PROOF_SYSTEMS = Object.freeze({
     publicInputEncoding: null,
     measurements: null,
     notes: "Transparent setup; post-quantum resistance is a property of the chosen hash/field instantiation, never of the word 'STARK'.",
+  }),
+  [SIGMA_RANGE_SYSTEM_ID]: Object.freeze({
+    id: SIGMA_RANGE_SYSTEM_ID,
+    family: "SIGMA_NIZK",
+    setupModel: "TRANSPARENT_SETUP",
+    // BUILT and self-reviewed for ONE statement (PRIVATE_SPENDING_LIMITS range).
+    // Protocol status stays RESEARCH; no independent review, no claim above RESEARCH.
+    status: "BUILT",
+    adapterVersion: SIGMA_RANGE_ADAPTER_VERSION,
+    verificationKeyId: rangeVerificationKey().id,
+    proofEncoding: "CG-ZK/1/sigma-range/proof/0.1 (JSON; points and scalars as 512-char lowercase hex)",
+    publicInputEncoding: "CG-ZK/1/sigma-range/statement/0.1 (canonical JSON; commitments + context digest)",
+    measurements: null,
+    verify: verifyRangeProof,
+    covers: Object.freeze(["PRIVATE_SPENDING_LIMITS/spend-within-policy-limit (64-bit range)"]),
+    doesNotCover: Object.freeze(["PRIVATE_EXECUTION_VERIFICATION", "PRIVATE_AGENT_AUTHORIZATION", "on-chain verification", "recursive aggregation"]),
+    notes: "Transparent-setup Fiat-Shamir OR-proof range relation over RFC 3526 MODP-14. Real prover + verifier + verification key; self-reviewed only. Measured numbers live in research/zk/sigma-range-measurements.json, not in this registry.",
   }),
 });
 
