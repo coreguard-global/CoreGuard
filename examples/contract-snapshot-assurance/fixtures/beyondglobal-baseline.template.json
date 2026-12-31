@@ -1,0 +1,38 @@
+{
+  "schema": "coreguard.contract-snapshot.external-baseline.template/1",
+  "template": true,
+  "authorship": "PENDING_BEYONDGLOBAL_AUTHORSHIP",
+  "ownershipNotice": "TEMPLATE ONLY. BeyondGlobal / 0XCON must author, fill, freeze, and supply this file. CoreGuard has not written any case or expected outcome here. Do not treat this template as BeyondGlobal's baseline or as evidence of independent assessment.",
+  "baselineRevision": "REPLACE_WITH_BEYONDGLOBAL_REVISION_OR_COMMIT",
+  "frozenAt": null,
+  "instructions": {
+    "howToUse": "Copy this file outside or inside the repository under a new name, replace every placeholder, add BeyondGlobal-authored cases, set template to false, set authorship to the real author/owner string, set baselineRevision and frozenAt, then pass it with --baseline <file>.",
+    "supportedSetupFields": {
+      "evidence": [
+        "payment.confirmed",
+        "settlement.settled",
+        "settlement.malformed",
+        "payment.tampered",
+        "payment.otherContract"
+      ],
+      "authorization": [
+        "valid",
+        "expired",
+        "wrongReport"
+      ],
+      "boundary": [
+        "none",
+        "expiredAtExecution"
+      ]
+    },
+    "expectedFields": [
+      "status",
+      "code",
+      "executed",
+      "executorCalls",
+      "reconciliationRequired"
+    ],
+    "caseShape": "Each case must have id, group, title, setup, and expected. Expected outcomes are authored by BeyondGlobal before the run and are never copied into observed results by the harness."
+  },
+  "cases": []
+}
