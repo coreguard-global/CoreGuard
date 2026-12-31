@@ -43,17 +43,18 @@ test("v0.3 hardening stays additive: the frozen 62-row packet and its report dig
   assert.equal(HARDENING.source.commit, "e3dc7aaa");
   assert.equal(HARDENING.source.reviewerComment, "8135501474");
   assert.equal(HARDENING.source.followupComment, "8166530378");
+  assert.equal(HARDENING.source.grammarComment, "8208829173");
   assert.equal(HARDENING.source.basePacketFrozen, true);
-  assert.equal(HARDENING.settleVectors.length, 12);
+  assert.equal(HARDENING.settleVectors.length, 18);
   assert.equal(HARDENING.observationVectors.length, 0);
-  assert.equal(HARDENING_REPORT.passed, 12);
+  assert.equal(HARDENING_REPORT.passed, 18);
   assert.equal(HARDENING_REPORT.failed, 0);
-  assert.equal(packetDigest(HARDENING), "2a7f8006bde83c0f6dd5db403c4e7bc3e034cd6a8844ad0f3a33eb60c8dcb76d");
+  assert.equal(packetDigest(HARDENING), "90720e96bc62a4d0b85f1ddee8cdcd1f4e0946f0f16ac62368040c883b0e1361");
   const hardLine = canonicalJson(HARDENING_REPORT) + "\n";
-  assert.equal(Buffer.byteLength(hardLine, "utf8"), 4187);
+  assert.equal(Buffer.byteLength(hardLine, "utf8"), 6175);
   assert.equal(
     createHash("sha256").update(hardLine).digest("hex"),
-    "e473e4c6d8370040648bb52282ff68e21699391f02c59ea91c8315943b3282d0",
+    "5600d5b9767d80704c339990ea609489a53b9575292b99ba2ed53cef581781ec",
   );
 });
 
@@ -259,6 +260,84 @@ test("section 9: settlement_pending beside an empty transaction holds malformed,
   }
 });
 
+test("CAIP-2 grammar, network-check scope, and the pending blank row match the review's two buckets", () => {
+  // CAIP-2 reference grammar is [-a-zA-Z0-9]{1,32}. Underscore and 33-char
+  // references passed the old [^\s:]+ check and graded typed; they hold
+  // malformed now.
+  for (const id of [
+    "solana-caip2-reference-underscore-malformed",
+    "solana-caip2-reference-overlong-malformed",
+    "cosmos-empty-caip2-reference-malformed",
+  ]) {
+    const row = ROW.get(id);
+    assert.equal(row.referenceGrade, "malformed", id);
+    assert.equal(row.gradeReason, "network_reference_invalid", id);
+    assert.equal(row.hold, true, id);
+    assert.equal(row.actionable, false, id);
+    assert.equal(row.checkable, false, id);
+  }
+
+  // Boundary: 32 characters is a valid CAIP-2 reference and the Solana family
+  // still types a canonical 64-byte base58 signature.
+  const boundary = gradeSettleResponse({
+    response: {
+      success: true,
+      transaction: SOLANA_88,
+      network: "solana:" + "a".repeat(32),
+      reference: { type: "tx_hash", value: SOLANA_88 },
+    },
+  });
+  assert.equal(boundary.referenceGrade, "typed");
+  assert.equal(boundary.hold, false);
+
+  // A valid identifier in a recognized family without a canonical form keeps
+  // rule 7 unknown; only a non-CAIP-2 network holds malformed.
+  const validUnknown = gradeSettleResponse({
+    response: {
+      success: true,
+      transaction: "opaque",
+      network: "cosmos:cosmoshub-4",
+      reference: { type: "tx_hash", value: "opaque" },
+    },
+    recognizedNetworks: ["cosmos:*"],
+  });
+  assert.equal(validUnknown.referenceGrade, "unknown");
+  assert.equal(validUnknown.gradeReason, "recognized_network_without_canonical_form");
+  assert.equal(validUnknown.hold, false);
+  const invalidUnknown = gradeSettleResponse({
+    response: {
+      success: true,
+      transaction: "opaque",
+      network: "cosmos:",
+      reference: { type: "tx_hash", value: "opaque" },
+    },
+    recognizedNetworks: ["cosmos:*"],
+  });
+  assert.equal(invalidUnknown.referenceGrade, "malformed");
+  assert.equal(invalidUnknown.gradeReason, "network_reference_invalid");
+  assert.equal(invalidUnknown.hold, true);
+
+  // Scope: every SettleResponse that carries a network, not only one with a
+  // present reference and not only typed references.
+  const omitted = ROW.get("solana-invalid-caip2-reference-omitted-reference-malformed");
+  assert.equal(omitted.referenceGrade, "malformed");
+  assert.equal(omitted.gradeReason, "network_reference_invalid");
+  assert.equal(omitted.hold, true);
+  const none = ROW.get("solana-invalid-caip2-reference-none-malformed");
+  assert.equal(none.referenceGrade, "malformed");
+  assert.equal(none.gradeReason, "network_reference_invalid");
+  assert.equal(none.hold, true);
+
+  // Uncovered combination from the review: pending + " " + valid reference.
+  const pendingBlankRef = ROW.get("settlement-pending-whitespace-transaction-valid-reference-malformed");
+  assert.equal(pendingBlankRef.outcome, "pending");
+  assert.equal(pendingBlankRef.nonTerminal, true);
+  assert.equal(pendingBlankRef.referenceGrade, "malformed");
+  assert.equal(pendingBlankRef.gradeReason, "settlement_pending_without_transaction");
+  assert.equal(pendingBlankRef.hold, true);
+  assert.equal(pendingBlankRef.actionable, false);
+});
+
 test("the hardening rows agree with direct calls, keep EVM/Solana rules intact and never mutate their input", () => {
   const direct = gradeSettleResponse({
     response: { success: true, transaction: EVM_HASH, network: "eip155:", reference: { type: "tx_hash", value: EVM_HASH } },
@@ -279,14 +358,20 @@ test("the hardening rows agree with direct calls, keep EVM/Solana rules intact a
   assert.equal(result.canonicalRule, "evm-txhash-0x64hex-lowercase");
   assert.deepEqual(input, snapshot);
 
-  assert.ok(CLAIM_BOUNDARY.includes("A CAIP-2 network in a known family whose reference is empty"));
+  assert.ok(CLAIM_BOUNDARY.includes("not a valid CAIP-2 identifier"));
+  assert.ok(CLAIM_BOUNDARY.includes("on every SettleResponse that carries a network"));
+  assert.ok(CLAIM_BOUNDARY.includes("whether or not reference is present"));
   assert.ok(CLAIM_BOUNDARY.includes("settlement_pending response must carry a non-empty transaction"));
   assert.ok(CLAIM_BOUNDARY.includes("empty or whitespace-only transaction"));
   assert.ok(CLAIM_BOUNDARY.includes("only the exact empty string satisfies the none empty-transaction condition"));
-  assert.ok(HARDENING.rules[0].includes("no bare prefix, no whitespace, no second colon"));
+  assert.ok(HARDENING.rules[0].includes("namespace:reference"));
+  assert.ok(HARDENING.rules[0].includes("1-32 alphanumeric or hyphen characters"));
+  assert.ok(HARDENING.rules[0].includes("reference is present"));
   assert.ok(HARDENING.rules[1].includes("must carry a non-empty transaction"));
   assert.ok(HARDENING.rules[1].includes("empty or whitespace-only transaction"));
+  assert.ok(HARDENING.rules[1].includes("even when a valid reference is present"));
   assert.ok(HARDENING.rules[2].includes("only the exact empty string satisfies rule 4"));
+  assert.ok(HARDENING.rules[3].includes("rule 7"));
 });
 
 test("negative controls: moving either hardening expectation turns the packet red", () => {
@@ -321,4 +406,20 @@ test("negative controls: moving either hardening expectation turns the packet re
   const commitmentBlank = clone(HARDENING);
   commitmentBlank.settleVectors.find((v) => v.id === "commitment-beside-whitespace-transaction-malformed").expect.referenceGrade = "typed";
   assert.equal(runPacket(commitmentBlank).failed, 1);
+
+  const pendingBlankRef = clone(HARDENING);
+  pendingBlankRef.settleVectors.find((v) => v.id === "settlement-pending-whitespace-transaction-valid-reference-malformed").expect.hold = false;
+  assert.equal(runPacket(pendingBlankRef).failed, 1);
+
+  const underscore = clone(HARDENING);
+  underscore.settleVectors.find((v) => v.id === "solana-caip2-reference-underscore-malformed").expect.referenceGrade = "typed";
+  assert.equal(runPacket(underscore).failed, 1);
+
+  const omittedInvalid = clone(HARDENING);
+  omittedInvalid.settleVectors.find((v) => v.id === "solana-invalid-caip2-reference-omitted-reference-malformed").expect.gradeReason = "reference_omitted";
+  assert.equal(runPacket(omittedInvalid).failed, 1);
+
+  const noneInvalid = clone(HARDENING);
+  noneInvalid.settleVectors.find((v) => v.id === "solana-invalid-caip2-reference-none-malformed").expect.referenceGrade = "none_declared";
+  assert.equal(runPacket(noneInvalid).failed, 1);
 });
