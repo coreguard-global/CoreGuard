@@ -1,0 +1,116 @@
+// Vaultfire VF-CG-02-R2 four-file freeze set: raw-byte pins before parsing,
+// cross-file bindings, unchanged upstream 23-file manifest, and the code-derived
+// 33-entry READY worksheet (A13 intentionally unsigned).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../..");
+const EVAL_DIR = path.join(ROOT, "examples", "vaultfire-model-a-eval-v1");
+const FIXTURE_DIR = path.join(ROOT, "examples", "vaultfire-model-a-r2-fixture");
+const VERIFY = path.join(FIXTURE_DIR, "verify-r2-set.mjs");
+const ORIGINAL_RECEIVER = path.join(ROOT, "examples", "vaultfire-model-a-receiver-fixture", "receiver-expectations.json");
+const sha = (buf) => "sha256:" + createHash("sha256").update(buf).digest("hex");
+const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+const FILES = {
+  "receiver-expectations.json": { sha256: "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527", bytes: 2035 },
+  "a07-supplement.json": { sha256: "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966", bytes: 605 },
+  "r2-run-manifest.json": { sha256: "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1", bytes: 1083 },
+  "signer-contract.json": { sha256: "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d", bytes: 1213 },
+};
+const WORKSHEET_PIN = "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc";
+const FREEZE_SET_PIN = "sha256:7978e436ab889ca33dfc673dec14dfc5a70eddd8d99f6fe915cec10041b3b9b7";
+const UPSTREAM_PIN = "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61";
+
+function runVerify(args) {
+  return spawnSync(process.execPath, [VERIFY, ...args], { cwd: ROOT, encoding: "utf8", timeout: 60000 });
+}
+
+test("R2 four-file freeze set matches Vaultfire raw-byte pins and wraps the unchanged upstream 23-file manifest", () => {
+  for (const [name, expected] of Object.entries(FILES)) {
+    const bytes = fs.readFileSync(path.join(FIXTURE_DIR, name));
+    assert.equal(bytes.length, expected.bytes, `${name} bytes`);
+    assert.equal(sha(bytes), expected.sha256, `${name} raw-byte pin`);
+  }
+  assert.equal(fs.readFileSync(ORIGINAL_RECEIVER).length, 1996);
+  assert.equal(sha(fs.readFileSync(ORIGINAL_RECEIVER)), "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6");
+
+  const upstreamManifest = readJson(path.join(EVAL_DIR, "manifest.json"));
+  assert.equal(sha(fs.readFileSync(path.join(EVAL_DIR, "manifest.json"))), UPSTREAM_PIN);
+  assert.equal(Object.keys(upstreamManifest.files).length, 23);
+  for (const [rel, pin] of Object.entries(upstreamManifest.files)) {
+    assert.equal(sha(fs.readFileSync(path.join(EVAL_DIR, rel))), pin, rel);
+  }
+
+  const sheet = readJson(path.join(FIXTURE_DIR, "unsigned-payload-worksheet.json"));
+  assert.equal(sheet.schema, "coreguard.vf-model-a.unsigned-payload-worksheet/1");
+  assert.equal(sheet.complete, true);
+  assert.equal(sheet.receiver_fixture_sha256, FILES["receiver-expectations.json"].sha256);
+  assert.equal(sheet.revision_manifest_pin, UPSTREAM_PIN);
+  assert.equal(sheet.entries.length, 33);
+  assert.equal(sheet.entries.filter((e) => e.status === "READY").length, 33);
+  assert.equal(sheet.entries.some((e) => e.case_id === "A13"), false);
+  assert.equal(sheet.entries.some((e) => Object.hasOwn(e, "signature")), false, "worksheet stays unsigned");
+  assert.equal(JSON.stringify(sheet).includes("expected_decision"), false);
+  assert.equal(sheet.entries.find((e) => e.case_id === "A07").payload.handoff_id, "vf-r2-fictional-consumed-handoff-831");
+  assert.equal(sheet.entries.find((e) => e.case_id === "A07b").payload.handoff_id, "vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831");
+  assert.equal(sheet.entries.find((e) => e.case_id === "A10").payload.handoff_id, "");
+  for (const e of sheet.entries) assert.equal(Object.keys(e.payload).length, 9, e.case_id);
+
+  const mapping = readJson(path.join(EVAL_DIR, "case-mapping-v1.json"));
+  const expectedIds = mapping.cases.map((c) => c.evidence_case_id).filter((id) => id !== "A13");
+  assert.deepEqual(sheet.entries.map((e) => e.case_id), expectedIds);
+  assert.equal(sha(fs.readFileSync(path.join(FIXTURE_DIR, "unsigned-payload-worksheet.json"))), WORKSHEET_PIN);
+
+  const freeze = readJson(path.join(FIXTURE_DIR, "freeze-set.json"));
+  assert.equal(freeze.schema, "coreguard.vf-model-a.r2-freeze-set/1");
+  assert.equal(freeze.original_receiver_sha256, "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6");
+  assert.equal(freeze.upstream_revision_manifest_pin, UPSTREAM_PIN);
+  assert.equal(freeze.upstream_revision_file_count, 23);
+  assert.equal(freeze.worksheet.sha256, WORKSHEET_PIN);
+  assert.equal(freeze.files["signer-contract.json"].sha256, FILES["signer-contract.json"].sha256);
+  assert.equal(sha(fs.readFileSync(path.join(FIXTURE_DIR, "freeze-set.json"))), FREEZE_SET_PIN);
+});
+
+test("R2 verifier succeeds and writes the same freeze record, refusing to overwrite an existing one", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-set-"));
+  try {
+    const out = path.join(root, "freeze-set.json");
+    const r = runVerify(["--write-freeze-set", out]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /R2 FREEZE SET: OK \(4 inputs; upstream 23 files; 33 READY payloads;/);
+    assert.ok(fs.readFileSync(out).equals(fs.readFileSync(path.join(FIXTURE_DIR, "freeze-set.json"))));
+    const again = runVerify(["--write-freeze-set", out]);
+    assert.equal(again.status, 2);
+    assert.match(again.stderr, /R2_FREEZE_SET_EXISTS/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 verifier checks raw-byte pins before parsing and rejects a changed input or worksheet", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-bad-"));
+  try {
+    const copy = path.join(root, "fixture");
+    fs.cpSync(FIXTURE_DIR, copy, { recursive: true });
+    fs.writeFileSync(path.join(copy, "signer-contract.json"), "{not json");
+    const r1 = runVerify(["--fixture-dir", copy]);
+    assert.equal(r1.status, 2);
+    assert.match(r1.stderr, /R2_INPUT_PIN_MISMATCH/);
+
+    const copy2 = path.join(root, "fixture2");
+    fs.cpSync(FIXTURE_DIR, copy2, { recursive: true });
+    fs.appendFileSync(path.join(copy2, "unsigned-payload-worksheet.json"), "\n");
+    const r2 = runVerify(["--fixture-dir", copy2]);
+    assert.equal(r2.status, 2);
+    assert.match(r2.stderr, /R2_WORKSHEET_PIN_MISMATCH/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
