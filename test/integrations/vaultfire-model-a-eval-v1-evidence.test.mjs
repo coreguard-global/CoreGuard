@@ -16,6 +16,22 @@ const CONSUMED_HANDOFF = "vf-rx-consumed-test-handoff";
 
 const sha = (buf) => "sha256:" + createHash("sha256").update(buf).digest("hex");
 const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+const B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+// Non-canonical base64: same alphabet, same length, same padding count, same
+// decoded bytes, but unused padding bits are non-zero, so decode->re-encode differs.
+function nonCanonicalBase64(text) {
+  const pad = text.endsWith("==") ? 2 : 1;
+  assert.match(text, pad === 2 ? /^[A-Za-z0-9+/]{86}==$/ : /^[A-Za-z0-9+/]{43}=$/);
+  const data = text.slice(0, -pad);
+  const last = data[data.length - 1];
+  const badV = (B64_ALPHABET.indexOf(last) & ~(pad === 2 ? 0x0F : 0x03)) | 1;
+  const bad = data.slice(0, -1) + B64_ALPHABET[badV] + "=".repeat(pad);
+  assert.notEqual(bad, text);
+  assert.match(bad, pad === 2 ? /^[A-Za-z0-9+/]{86}==$/ : /^[A-Za-z0-9+/]{43}=$/);
+  assert.ok(Buffer.from(bad, "base64").equals(Buffer.from(text, "base64")), "non-canonical form decodes to the same raw bytes");
+  assert.notEqual(Buffer.from(bad, "base64").toString("base64"), bad, "decode->re-encode must differ");
+  return bad;
+}
 const revPin = () => sha(fs.readFileSync(path.join(EVAL_DIR, "manifest.json")));
 const canonicalize = (value) => {
   if (value === null) return "null";
@@ -320,6 +336,112 @@ test("Model A evidence mode: attestation input fails closed on missing, duplicat
       assert.match(r.stderr, c.code, c.name);
       assert.equal(fs.existsSync(outDir), false, `${c.name}: no output on failure`);
     }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Model A evidence mode: non-canonical Base64 padding is rejected for keys and signatures even when regex and decoded bytes match", () => {
+  const root = tmpDir("cg-vf-evidence-b64-");
+  try {
+    const fx = makeFixture(root);
+    const good = makeAttestationsDoc(fx.receiver, fx.receiverPin, fx.privateKey);
+    const badKey = nonCanonicalBase64(fx.receiver.trustedIssuers[0].public_key_raw_base64);
+    const badKeyReceiver = structuredClone(fx.receiver);
+    badKeyReceiver.trustedIssuers[0].public_key_raw_base64 = badKey;
+    const badKeyPath = path.join(root, "receiver-noncanonical-key.json");
+    const badKeyPin = writeJson(badKeyPath, badKeyReceiver);
+    const badKeyDoc = structuredClone(good);
+    badKeyDoc.receiver_fixture_sha256 = badKeyPin;
+    const badKeyAtt = writeAttestations(root, badKeyDoc, "noncanonical-key.json");
+    const outKey = path.join(root, "noncanonical-key-out");
+    const r1 = runPipeline(evidenceArgs({ receiverPath: badKeyPath, receiverPin: badKeyPin, attestationsPath: badKeyAtt.file, attestationsPin: badKeyAtt.pin, outDir: outKey }));
+    assert.equal(r1.status, 2, r1.stdout + r1.stderr);
+    assert.match(r1.stderr, /ATTESTATION_KEY_INVALID/);
+    assert.equal(fs.existsSync(outKey), false);
+
+    const badSig = nonCanonicalBase64(good.attestations[0].signature);
+    const badSigDoc = structuredClone(good);
+    badSigDoc.attestations[0].signature = badSig;
+    const badSigAtt = writeAttestations(root, badSigDoc, "noncanonical-sig.json");
+    const outSig = path.join(root, "noncanonical-sig-out");
+    const r2 = runPipeline(evidenceArgs({ ...fx, attestationsPath: badSigAtt.file, attestationsPin: badSigAtt.pin, outDir: outSig }));
+    assert.equal(r2.status, 2, r2.stdout + r2.stderr);
+    assert.match(r2.stderr, /ATTESTATION_SIGNATURE_INVALID/);
+    assert.equal(fs.existsSync(outSig), false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Model A worksheet mode: derives ready payloads from receiver and mapping, requires the A07 consumed handoff preimage, and finalizes all 33 signable payloads", () => {
+  const root = tmpDir("cg-vf-worksheet-");
+  try {
+    const fx = makeFixture(root);
+    const worksheetArgs = (out, extra = []) => [
+      "worksheet",
+      "--receiver", fx.receiverPath,
+      "--receiver-sha256", fx.receiverPin,
+      "--expected-revision-manifest-sha256", revPin(),
+      "--out", out,
+      ...extra,
+    ];
+    const pendingPath = path.join(root, "worksheet-pending.json");
+    const r0 = runPipeline(worksheetArgs(pendingPath));
+    assert.equal(r0.status, 0, r0.stdout + r0.stderr);
+    assert.match(r0.stdout, /PAYLOAD WORKSHEET: OK \(31 READY, 2 NEEDS_A07_HANDOFF_ID; receiver_sha256=sha256:[0-9a-f]{64}\)/);
+    assert.match(r0.stdout, /WORKSHEET: sha256:[0-9a-f]{64}/);
+    const pending = readJson(pendingPath);
+    assert.equal(pending.schema, "coreguard.vf-model-a.unsigned-payload-worksheet/1");
+    assert.equal(pending.complete, false);
+    assert.equal(pending.receiver_fixture_sha256, fx.receiverPin);
+    assert.deepEqual(pending.pending_case_ids, ["A07", "A07b"]);
+    assert.equal(pending.entries.length, 33);
+    assert.equal(pending.entries.some((e) => e.case_id === "A13"), false);
+    assert.equal(pending.entries.filter((e) => e.status === "READY").length, 31);
+    assert.equal(pending.entries.find((e) => e.case_id === "A07").payload, null);
+    assert.equal(JSON.stringify(pending).includes("expected_decision"), false);
+    assert.equal(pending.signing_instructions.trusted_issuers[0].issuer_id, "vf-rx-synthetic-issuer-1");
+
+    const wrongPath = path.join(root, "worksheet-wrong.json");
+    const rBad = runPipeline(worksheetArgs(wrongPath, ["--a07-handoff-id", "vf-not-consumed"]));
+    assert.equal(rBad.status, 2, rBad.stdout + rBad.stderr);
+    assert.match(rBad.stderr, /A07_CONSUMED_HANDOFF_INVALID/);
+    assert.equal(fs.existsSync(wrongPath), false);
+
+    const finalPath = path.join(root, "worksheet-final.json");
+    const r1 = runPipeline(worksheetArgs(finalPath, ["--a07-handoff-id", CONSUMED_HANDOFF]));
+    assert.equal(r1.status, 0, r1.stdout + r1.stderr);
+    assert.match(r1.stdout, /PAYLOAD WORKSHEET: OK \(33 READY, 0 NEEDS_A07_HANDOFF_ID/);
+    const ws = readJson(finalPath);
+    assert.equal(ws.complete, true);
+    assert.deepEqual(ws.pending_case_ids, []);
+    assert.equal(ws.entries.length, 33);
+    const planned = plannedPayloads(fx.receiver);
+    for (const entry of ws.entries) {
+      assert.equal(entry.status, "READY", entry.case_id);
+      assert.deepEqual(entry.payload, planned[entry.case_id], entry.case_id);
+    }
+
+    // Signing the worksheet payloads unmodified must produce a package the evidence builder accepts.
+    const doc = {
+      schema: "coreguard.vf-model-a.signed-attestations/1",
+      receiver_fixture_sha256: fx.receiverPin,
+      note: "Test-only ephemeral signer over worksheet payloads. Not Vaultfire signed attestation bytes.",
+      attestations: ws.entries.map((e) => ({
+        case_id: e.case_id,
+        issuer_id: "vf-rx-synthetic-issuer-1",
+        kid: "vf-rx-test-k2",
+        alg: "Ed25519",
+        payload: e.payload,
+        signature: edSign(null, Buffer.from(canonicalize(e.payload), "utf8"), fx.privateKey).toString("base64"),
+      })),
+    };
+    const att = writeAttestations(root, doc, "worksheet-signed.json");
+    const outDir = path.join(root, "worksheet-built");
+    const r2 = runPipeline(evidenceArgs({ ...fx, attestationsPath: att.file, attestationsPin: att.pin, outDir }));
+    assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+    assert.match(r2.stdout, /EVIDENCE PACKAGE: OK \(34 cases/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

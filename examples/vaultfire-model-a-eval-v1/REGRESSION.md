@@ -113,6 +113,19 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
   --sha256 <out-of-band receiver pin> --out-dir <intake directory>
 ```
 
+Generate the unsigned payload worksheet for Vaultfire to sign (add
+`--a07-handoff-id <consumed handoff preimage>` once Vaultfire provides the
+preimage whose structured replay digest is in the receiver fixture):
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs worksheet \
+  --receiver examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json \
+  --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
+  --expected-revision-manifest-sha256 <evaluation manifest pin> \
+  [--a07-handoff-id <consumed handoff preimage>] \
+  --out <new worksheet file>
+```
+
 ## Required regression matrix (covered by `run.mjs`)
 
 | Regression | Requirement | Expected |
@@ -136,6 +149,9 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
 | Tampered revision manifest | Listed file digest must match the manifest | exit 2, `REVISION_MANIFEST_INTEGRITY_FAILED` |
 | Invalid Ed25519 issuer keys | Reject DER/SPKI 44-byte, non-canonical or URL-safe base64, 31/33-byte keys and small-order points consistently | exit 2, `RECEIVER_INVALID` |
 | Invalid Ed25519 signatures | Reject bad base64, wrong length (63/65 bytes), all-zero signature, non-canonical padding and a valid key that does not match the signature | `HOLD` / `ISSUER_SIGNATURE_INVALID` |
+| Non-canonical Base64 in evidence input | Regex and decoded bytes match, but decode/re-encode differs for key or signature | exit 2, `ATTESTATION_KEY_INVALID` / `ATTESTATION_SIGNATURE_INVALID` |
+| Non-canonical Base64 transport | Wrapped canonical base64 accepted; non-canonical padding with matching decoded bytes rejected | exit 0 / exit 2, `BASE64_INVALID` |
+| Unsigned payload worksheet | Derives 31 ready payloads, lists `A07`/`A07b` as needing the consumed handoff preimage, then finalizes 33 payloads with `--a07-handoff-id`; signing the unmodified worksheet builds a valid evidence package | 31 READY + 2 pending, then 33 READY; `EVIDENCE PACKAGE: OK` |
 | Duplicate replay inside one run | Shared replay state across all 34 cases; accepted case commits before the next case | first case `REVIEW_ONLY`, later duplicate `HOLD` / `REPLAY_CONSUMED` |
 | Replay store restart | `--replay-store` persists accepted digests; second run on same store | 34 `HOLD`, accepted cases `REPLAY_CONSUMED`, parity |
 | Schema validation | Validate synthetic fixtures, expected table, case mapping and example report against the external/report JSON Schemas; reject DER key and malformed report constraints | pass / rejected as expected |

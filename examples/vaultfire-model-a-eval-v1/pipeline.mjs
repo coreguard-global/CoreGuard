@@ -37,6 +37,7 @@ const FREEZE_SCHEMA = "coreguard.vf-model-a.evidence-freeze/1";
 const INTAKE_SCHEMA = "coreguard.vf-model-a.intake-record/1";
 const EVIDENCE_SCHEMA = "coreguard.vf-model-a.external-evidence/1";
 const ATTESTATION_SCHEMA = "coreguard.vf-model-a.signed-attestations/1";
+const WORKSHEET_SCHEMA = "coreguard.vf-model-a.unsigned-payload-worksheet/1";
 const EVIDENCE_NOTE = "CoreGuard evidence builder output from Vaultfire signed fictional attestations. No expected decisions were read.";
 const MAX_SAFE_INT = 9007199254740991;
 const B64_32_RE = /^[A-Za-z0-9+/]{43}=$/;
@@ -667,9 +668,8 @@ function tamperedSignature(signature, key, message) {
   fail("INTERNAL_ERROR", "could not tamper signature");
 }
 
-function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations, mapping }) {
+function caseEvidenceFactory({ receiver, a07Handoff, a07bHandoff }) {
   const exp = receiver.expected;
-  if (attestations.size !== EVIDENCE_CASE_IDS.length - 1) fail("ATTESTATION_CASE_COUNT_INVALID", String(attestations.size));
   const T = receiver.receiverClock.evaluationTime;
   const maxAge = receiver.receiverClock.maxEvidenceAgeSeconds;
   const validFrom = T - 60;
@@ -685,17 +685,6 @@ function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations
     beneficiary_id: exp.beneficiary_id,
   };
   if (digestObject(baseArtifact) !== exp.artifact_digest) fail("RECEIVER_ARTIFACT_DIGEST_MISMATCH");
-  const replayDigest = (handoffId) => digestObject({
-    review_recipient_id: exp.review_recipient_id,
-    request_id: exp.request_id,
-    revision: exp.revision,
-    handoff_id: handoffId,
-  });
-  const consumed = new Set(Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : []);
-  const a07Handoff = attestations.get("A07").payload.handoff_id;
-  if (!isNonEmptyStr(a07Handoff) || !consumed.has(replayDigest(a07Handoff))) fail("A07_CONSUMED_HANDOFF_INVALID");
-  const a07bHandoff = `${exp.review_recipient_id}|${exp.request_id}|${exp.revision}|${a07Handoff}`;
-  if (consumed.has(replayDigest(a07bHandoff))) fail("A07B_REPLAY_COLLISION");
   const unknownSource = ["unknown:source", "unknown:source:other"].find((s) => s !== receiver.acceptedAuthoritySources.preparation && s !== receiver.acceptedAuthoritySources.handoff);
   if (!unknownSource) fail("RECEIVER_INVALID", "cannot build unknown authority source");
   const badPrepScope = receiver.expectedAuthorities.preparation.scope === "PAYMENT_RELEASE" ? "PAYMENT_RELEASE_OTHER" : "PAYMENT_RELEASE";
@@ -749,7 +738,6 @@ function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations
     const body = { decision, action, case_id: caseId, request_id: exp.request_id, ...extra };
     return { ...body, digest: digestObject(body) };
   };
-  const untrusted = untrustedIssuer(receiver);
   const evFor = (id) => {
     const e = makeBaseEvidence();
     e.handoff_id = `vf-handoff-${exp.request_id}-${id}`;
@@ -796,6 +784,30 @@ function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations
     }
     return e;
   };
+  return { evFor };
+}
+
+function buildCasePlan({ receiver, a07Handoff }) {
+  const exp = receiver.expected;
+  const replayDigest = (handoffId) => digestObject({
+    review_recipient_id: exp.review_recipient_id,
+    request_id: exp.request_id,
+    revision: exp.revision,
+    handoff_id: handoffId,
+  });
+  const consumed = new Set(Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : []);
+  const a07bHandoff = `${exp.review_recipient_id}|${exp.request_id}|${exp.revision}|${a07Handoff}`;
+  const { evFor } = caseEvidenceFactory({ receiver, a07Handoff, a07bHandoff });
+  if (!isNonEmptyStr(a07Handoff) || !consumed.has(replayDigest(a07Handoff))) fail("A07_CONSUMED_HANDOFF_INVALID");
+  if (consumed.has(replayDigest(a07bHandoff))) fail("A07B_REPLAY_COLLISION");
+  return { exp, evFor, replayDigest, consumed, a07Handoff, a07bHandoff };
+}
+
+function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations, mapping }) {
+  const exp = receiver.expected;
+  if (attestations.size !== EVIDENCE_CASE_IDS.length - 1) fail("ATTESTATION_CASE_COUNT_INVALID", String(attestations.size));
+  const { evFor, replayDigest, consumed } = buildCasePlan({ receiver, a07Handoff: attestations.get("A07").payload.handoff_id });
+  const untrusted = untrustedIssuer(receiver);
   const cases = [];
   for (const m of mapping.cases) {
     const id = m.evidence_case_id;
@@ -882,14 +894,111 @@ function modeEvidence(args) {
   console.log(`EVIDENCE: ${pin}`);
 }
 
+function modeWorksheet(args) {
+  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "case-mapping", "case-mapping-sha256", "expected-revision-manifest-sha256", "revision-manifest", "a07-handoff-id", "out"]);
+  const receiverPathArg = requireArg(args, "receiver");
+  const receiverPin = requirePin(requireArg(args, "receiver-sha256"), "RECEIVER_PIN_REQUIRED");
+  const revisionPin = requirePin(requireArg(args, "expected-revision-manifest-sha256"), "REVISION_MANIFEST_PIN_REQUIRED");
+  const outPath = path.resolve(requireArg(args, "out"));
+  const revisionManifestPath = path.resolve(args["revision-manifest"] || path.join(HERE, "manifest.json"));
+  const rev = loadRevisionManifest(revisionPin, revisionManifestPath);
+  const receiverBytes = decodeTransport(receiverPathArg, args["receiver-encoding"] || "raw");
+  if (sha256Hex(receiverBytes) !== receiverPin) fail("RECEIVER_PIN_MISMATCH");
+  const mappingPath = path.resolve(args["case-mapping"] || path.join(HERE, "case-mapping-v1.json"));
+  let mappingBytes;
+  try { mappingBytes = fs.readFileSync(mappingPath); } catch { fail("MAPPING_UNREADABLE"); }
+  const mappingPin = requirePin(args["case-mapping-sha256"] || (rev.manifest.files && rev.manifest.files["case-mapping-v1.json"]), "MAPPING_PIN_REQUIRED");
+  if (sha256Hex(mappingBytes) !== mappingPin) fail("MAPPING_PIN_MISMATCH");
+  const receiver = parseStrict(receiverBytes, "RECEIVER_INVALID");
+  checkSchema(EXTERNAL_SCHEMA.artifacts.receiver_expectations.json_schema, receiver, "RECEIVER_SCHEMA_INVALID");
+  if (receiver.requireIssuerSignature !== true) fail("RECEIVER_SIGNATURE_NOT_REQUIRED");
+  const mapping = parseStrict(mappingBytes, "MAPPING_INVALID");
+  checkSchema(EXTERNAL_SCHEMA.artifacts.case_mapping.json_schema, mapping, "MAPPING_SCHEMA_INVALID");
+  const mappedIds = mapping.cases.map((c) => c.evidence_case_id);
+  if (new Set(mappedIds).size !== 34 || mappedIds.length !== 34 || mappedIds.some((id) => !EVIDENCE_CASE_IDS.includes(id)) || EVIDENCE_CASE_IDS.some((id) => !mappedIds.includes(id))) {
+    fail("MAPPING_INVALID", "case mapping must cover the 34 evidence case ids exactly once");
+  }
+  const trusted = (Array.isArray(receiver.trustedIssuers) ? receiver.trustedIssuers : [])
+    .filter((i) => isObj(i) && i.alg === "Ed25519" && i.status === "ACTIVE")
+    .map((i) => ({ issuer_id: i.issuer_id, kid: i.kid, alg: i.alg }));
+  if (trusted.length === 0) fail("WORKSHEET_NO_ACTIVE_ISSUER");
+  const a07Arg = args["a07-handoff-id"];
+  if (a07Arg !== undefined && !isNonEmptyStr(a07Arg)) fail("A07_HANDOFF_ID_INVALID", "a07 handoff id must be a non-empty string");
+  const hasA07 = isNonEmptyStr(a07Arg);
+  let evFor;
+  if (hasA07) {
+    evFor = buildCasePlan({ receiver, a07Handoff: a07Arg }).evFor;
+  } else {
+    const { evFor: factory } = caseEvidenceFactory({ receiver, a07Handoff: "", a07bHandoff: "" });
+    evFor = factory;
+  }
+  const consumedDigests = Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : [];
+  const pending = [];
+  const entries = [];
+  for (const m of mapping.cases) {
+    const id = m.evidence_case_id;
+    if (id === "A13") continue;
+    if (!hasA07 && (id === "A07" || id === "A07b")) {
+      pending.push(id);
+      entries.push({
+        case_id: id,
+        status: "NEEDS_A07_HANDOFF_ID",
+        payload: null,
+        handoff_id_requirement: id === "A07"
+          ? "Non-empty string whose structured replay digest equals one of a07_consumed_replay_digests"
+          : "review_recipient_id + '|' + request_id + '|' + revision + '|' + <A07 handoff_id>",
+      });
+      continue;
+    }
+    const payload = issuerPayload(evFor(id));
+    validateAttestationPayload(payload);
+    entries.push({ case_id: id, status: "READY", payload });
+  }
+  if (entries.length !== 33) fail("INTERNAL_ERROR", `worksheet entry count ${entries.length}`);
+  const worksheet = {
+    schema: WORKSHEET_SCHEMA,
+    evaluation_revision: EVAL_REVISION,
+    complete: hasA07,
+    receiver_fixture_sha256: receiverPin,
+    case_mapping_sha256: mappingPin,
+    revision_manifest_pin: rev.actual,
+    signed_attestations_schema: ATTESTATION_SCHEMA,
+    signing_instructions: {
+      alg: "Ed25519",
+      signed_bytes: "RFC 8785 (JCS) canonical JSON UTF-8 of the nine-field payload object",
+      signature_encoding: "strict standard base64 of 64 raw Ed25519 signature bytes (^[A-Za-z0-9+/]{86}==$)",
+      entry_keys: ["alg", "case_id", "issuer_id", "kid", "payload", "signature"],
+      trusted_issuers: trusted,
+      a07_consumed_replay_digests: consumedDigests,
+      note: "Sign each READY payload exactly as given without editing any field. Do not include expected decisions. A13 has no attestation entry.",
+    },
+    pending_case_ids: pending,
+    entries,
+    boundary: BOUNDARY,
+  };
+  assertNoExpectedKeys(worksheet, "worksheet");
+  const bytes = Buffer.from(JSON.stringify(worksheet, null, 2) + "\n", "utf8");
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  try {
+    fs.writeFileSync(outPath, bytes, { flag: "wx" });
+  } catch (e) {
+    if (e && e.code === "EEXIST") fail("OUT_FILE_EXISTS", outPath);
+    fail("OUT_FILE_UNWRITABLE", outPath);
+  }
+  const pin = sha256Hex(bytes);
+  console.log(`PAYLOAD WORKSHEET: OK (${entries.length - pending.length} READY, ${pending.length} NEEDS_A07_HANDOFF_ID; receiver_sha256=${receiverPin})`);
+  console.log(`WORKSHEET: ${pin}`);
+}
+
 const mode = process.argv[2];
 try {
   const args = parseArgs(process.argv.slice(3));
   if (mode === "intake") modeIntake(args);
+  else if (mode === "worksheet") modeWorksheet(args);
   else if (mode === "evidence") modeEvidence(args);
   else if (mode === "evaluate") modeEvaluate(args);
   else if (mode === "verify") modeVerify(args);
-  else fail("USAGE_INVALID", "usage: pipeline.mjs <intake|evidence|evaluate|verify> ...");
+  else fail("USAGE_INVALID", "usage: pipeline.mjs <intake|worksheet|evidence|evaluate|verify> ...");
 } catch (e) {
   if (e instanceof PipelineError) {
     console.error(`PIPELINE: FAIL (${e.code})${e.detail ? ` — ${e.detail}` : ""}`);

@@ -94,6 +94,10 @@ Full field names, types, required fields and JSON Schemas are in
   other length are rejected in JS, Python and Go with the same code
   (`RECEIVER_INVALID` during receiver validation, or
   `ISSUER_TRUST_REGISTRY_INVALID` if encountered at attestation time). The
+  pipeline's `decodeStrictBase64` enforces shape regex, exact decoded length
+  and decode/re-encode round-trip equality, and tests cover non-canonical
+  padding for both issuer keys and signatures even when regex and decoded
+  bytes match. The
   eight known small-order Ed25519 public-key encodings are rejected before
   verification. `issuer_attestation.signature` is strict standard base64 of
   exactly 64 raw Ed25519 signature bytes (`^[A-Za-z0-9+/]{86}==$`); malformed
@@ -211,6 +215,23 @@ altering the frozen v0.7 baseline or the evaluator semantics:
   `issued_at = evaluationTime - maxEvidenceAgeSeconds - 1`. Vaultfire's real
   signed fictional attestation bytes are not present in this repository; the
   fail-closed tests use an ephemeral test-only key.
+- **Unsigned payload worksheet:** `pipeline.mjs worksheet --receiver ... --receiver-sha256 ... --expected-revision-manifest-sha256 ... --out <new file> [--a07-handoff-id <preimage>]`.
+  It verifies the revision manifest pin, receiver pin and mapping pin before
+  parsing, validates the receiver and mapping schemas (`case mapping` must
+  cover all 34 evidence IDs once), and derives the 33 signable issuer payloads
+  (all mapped cases except `A13`) from the same deterministic case plan as the
+  evidence builder. The output has schema
+  `coreguard.vf-model-a.unsigned-payload-worksheet/1`, receiver and mapping
+  pins, `signing_instructions` (Ed25519, JCS canonical UTF-8, strict base64
+  signature, trusted `issuer_id`/`kid`, `a07_consumed_replay_digests`, entry
+  keys) and 33 ordered `entries`. `A07` and `A07b` depend on the consumed
+  handoff preimage that only Vaultfire holds: without `--a07-handoff-id` those
+  two entries are `NEEDS_A07_HANDOFF_ID` with `payload: null` and the file
+  says `complete: false`; with the preimage (checked against the receiver's
+  `consumed_replay_digests`, `A07_CONSUMED_HANDOFF_INVALID` otherwise) all 33
+  are `READY` and `complete: true`. The worksheet carries no signatures and
+  no expected decisions, and refuses to overwrite an existing `--out` file
+  (`OUT_FILE_EXISTS`).
 - **Evaluate and freeze:** `pipeline.mjs evaluate --receiver ... --receiver-sha256 ... --evidence ... --evidence-sha256 ... --expected-revision-manifest-sha256 ... --out-dir <new dir>`.
   It rejects `--replay-store` (`REPLAY_STORE_NOT_ALLOWED_IN_FREEZE`): the
   canonical freeze uses in-run replay state only, and cross-restart replay is

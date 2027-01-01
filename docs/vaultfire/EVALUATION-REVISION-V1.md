@@ -22,7 +22,10 @@ This page points to the deliverables; it does not restate them.
   accounting. The `evidence` mode accepts Vaultfire signed fictional
   attestations, verifies them against the receiver trust registry, and builds
   the 34-case evidence package bound to the receiver digest without reading
-  any expected decisions. Vaultfire's real signed attestation bytes have not
+  any expected decisions. `pipeline.mjs worksheet` derives the unsigned
+  33-entry payload worksheet from the same case plan for Vaultfire to sign;
+  `A07`/`A07b` await Vaultfire's consumed handoff preimage
+  (`--a07-handoff-id`). Vaultfire's real signed attestation bytes have not
   yet been supplied; fail-closed tests use an ephemeral test-only key.
 
 The frozen baseline `examples/vaultfire-model-a/` (manifest pin

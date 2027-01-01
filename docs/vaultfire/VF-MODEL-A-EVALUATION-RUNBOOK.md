@@ -48,7 +48,7 @@ and the report schema; the baseline manifest pins the frozen v0.7 package.
 | Item | Value |
 |---|---|
 | Evaluation revision | `coreguard-vf-model-a-eval-v1` |
-| Revision manifest SHA-256 | `sha256:b72c2e974bdabea6440a7d76f328a5dc95d0ffd01dcd487667232d46942444ff` |
+| Revision manifest SHA-256 | `sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b` |
 | Case mapping SHA-256 | `sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb` |
 | External-input schema SHA-256 | `sha256:540a38dbd65851bddca064505b6dd88f54a17d567bc635d6f1b098c482ec4d0c` |
 | Report schema SHA-256 | `sha256:4e8a55137c1090880a576c3ba8cf93955d45baac8657eaa0b4380debe522c9db` |
@@ -57,9 +57,11 @@ and the report schema; the baseline manifest pins the frozen v0.7 package.
 | Receiver fixture size | 1,996 bytes |
 
 Earlier revision-manifest pins (for example
+`sha256:5011ca859f9a619c823db6db26019af427cec678cd8ab62c594169f09097ed7f`,
+`sha256:b72c2e974bdabea6440a7d76f328a5dc95d0ffd01dcd487667232d46942444ff` and
 `sha256:f9f582e9e2fb255c4278de5e0743ff7db0cf44494bb50f5ff398d7e9759fd4e6`)
 are superseded by the current revision manifest pin above. The case-mapping
-pin is unchanged. Confirm the pins from the evaluated commit:
+pin and receiver fixture pin are unchanged. Confirm the pins from the evaluated commit:
 
 ```text
 sha256sum examples/vaultfire-model-a-eval-v1/manifest.json
@@ -79,8 +81,9 @@ expected-outcome table.
 
 1. Vaultfire receiver fixture bytes: already frozen and preserved byte-for-byte
    at the path above. Do not reserialize it; use the exact raw bytes.
-2. Vaultfire signed fictional attestation input file plus its raw-byte SHA-256
-   (awaited from Vaultfire).
+2. Unsigned payload worksheet generated from the pinned pipeline and sent to
+   Vaultfire, then the Vaultfire signed fictional attestation input file plus
+   its raw-byte SHA-256 (awaited from Vaultfire).
 3. The frozen revision manifest pin and the pinned case mapping above.
 4. Vaultfire's separately held expected-outcome table, supplied only after the
    evidence package and its digest are frozen.
@@ -129,9 +132,12 @@ Each entry in `attestations` has exactly these keys:
   reserialized document.
 - The issuer public key is strict standard base64 of exactly 32 raw Ed25519
   bytes (`^[A-Za-z0-9+/]{43}=$`). The signature is strict standard base64 of
-  exactly 64 raw Ed25519 bytes (`^[A-Za-z0-9+/]{86}==$`). URL-safe base64,
-  PEM/DER, whitespace inside the value, wrong lengths, small-order public keys
-  and non-canonical padding are rejected.
+  exactly 64 raw Ed25519 bytes (`^[A-Za-z0-9+/]{86}==$`). The check is the
+  shape regex plus exact decoded byte length plus decode/re-encode round-trip
+  equality (`decodeStrictBase64`). Non-canonical padding bits are rejected
+  even when the regex and decoded bytes match; tests cover this for both keys
+  and signatures. URL-safe base64, PEM/DER, whitespace inside the value,
+  wrong lengths and small-order public keys are rejected.
 - `attestations` has exactly one entry for each of the 34 mapped case IDs
   except `A13`, which is the intentional missing-attestation negative case
   (33 entries total). `A01` and `A07b` need separate signatures because their
@@ -145,13 +151,52 @@ Each entry in `attestations` has exactly these keys:
   `A07` must use a `handoff_id` whose structured replay digest is in the
   receiver's `consumed_replay_digests`; `A07b` uses
   `review_recipient_id + "|" + request_id + "|" + revision + "|" + <A07 handoff_id>`;
-  `A10` uses the empty string `""`; `A13` has no attestation entry. The
-  builder rejects a payload that does not match the plan
-  (`ATTESTATION_PAYLOAD_MISMATCH`).
+  `A10` uses the empty string `""`; `A13` has no attestation entry. Only
+  Vaultfire holds the A07 consumed handoff preimage, so it supplies that value
+  for the worksheet (`--a07-handoff-id`); the builder rejects a payload that
+  does not match the plan (`ATTESTATION_PAYLOAD_MISMATCH`).
 
 The raw attestation-file SHA-256 is checked before parsing
 (`ATTESTATIONS_PIN_MISMATCH`), and strict JSON parsing rejects duplicate keys,
 invalid encodings and trailing data.
+
+## Unsigned payload worksheet (generate from code, do not hand-write)
+
+The worksheet is derived by the pinned pipeline from the same case plan as the
+evidence builder, using the receiver fixture and case mapping. Send it to
+Vaultfire so they sign exact values instead of reconstructing the plan by
+hand. It contains no signatures and no expected decisions.
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs worksheet \
+  --receiver examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json \
+  --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
+  --expected-revision-manifest-sha256 sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b \
+  [--a07-handoff-id <A07 consumed handoff preimage>] \
+  --out <new worksheet file>
+```
+
+Output: strict JSON with schema
+`coreguard.vf-model-a.unsigned-payload-worksheet/1`, receiver and mapping
+pins, `signing_instructions` (Ed25519, RFC 8785 JCS canonical UTF-8 of the
+payload, strict signature base64, trusted `issuer_id`/`kid`, entry keys and
+the receiver's `consumed_replay_digests`), and 33 `entries` in mapping order
+(all mapped case IDs except `A13`).
+
+- Without `--a07-handoff-id`, 31 entries are `READY` with their final
+  nine-field `payload`. `A07` and `A07b` are `NEEDS_A07_HANDOFF_ID` with
+  `payload: null` and the file says `complete: false`. The receiver fixture
+  contains only the SHA-256 of the consumed replay identity, not its preimage.
+- Vaultfire supplies the A07 `handoff_id` (a non-empty string whose structured
+  replay digest is in `consumed_replay_digests`). Re-run the same command with
+  `--a07-handoff-id <preimage>`: the pipeline validates the digest, derives the
+  A07b delimiter-stuffed `handoff_id`, and writes all 33 payloads as `READY`
+  with `complete: true`. A wrong preimage fails with
+  `A07_CONSUMED_HANDOFF_INVALID` and writes nothing.
+- Vaultfire signs the 33 READY payloads exactly as given, without editing any
+  field, and returns the signed-attestations JSON described in the contract
+  above plus its raw-byte SHA-256. The tool refuses to overwrite an existing
+  `--out` file (`OUT_FILE_EXISTS`).
 
 ## Step-by-step (when signed attestations are provided)
 
@@ -170,9 +215,10 @@ Vaultfire communicated:
 Get-FileHash .\examples\vaultfire-model-a-receiver-fixture\receiver-expectations.json -Algorithm SHA256
 ```
 
-If the file travelled as base64, use the pipeline intake mode (strict base64;
-the SHA-256 is checked over the decoded bytes before parsing and the exact
-bytes are stored):
+If the file travelled as base64, use the pipeline intake mode (strict
+canonical base64 after removing ASCII whitespace, checked by decode/re-encode
+round-trip equality; the SHA-256 is checked over the decoded bytes before
+parsing and the exact bytes are stored):
 
 ```text
 node examples/vaultfire-model-a-eval-v1/pipeline.mjs intake \
@@ -193,7 +239,7 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs evidence \
   --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
   --attestations <path/to/signed-attestations.json> \
   --attestations-sha256 <sha256 from Vaultfire> \
-  --expected-revision-manifest-sha256 sha256:b72c2e974bdabea6440a7d76f328a5dc95d0ffd01dcd487667232d46942444ff \
+  --expected-revision-manifest-sha256 sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b \
   --out-dir <new evidence directory>
 ```
 
@@ -215,7 +261,7 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs evaluate \
   --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
   --evidence <evidence directory>/evidence-package.json \
   --evidence-sha256 <sha256 printed by the evidence step> \
-  --expected-revision-manifest-sha256 sha256:b72c2e974bdabea6440a7d76f328a5dc95d0ffd01dcd487667232d46942444ff \
+  --expected-revision-manifest-sha256 sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b \
   --out-dir <new freeze directory>
 ```
 
