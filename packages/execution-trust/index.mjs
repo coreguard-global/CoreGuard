@@ -67,6 +67,22 @@ export {
 } from "./distributed-replay.mjs";
 
 export {
+  TIMESTAMP_PROOF_PROTOCOL,
+  WITNESS_REGISTRY_PROTOCOL,
+  WITNESS_RECEIPT_SCHEMA,
+  TIMESTAMP_PROOF_VERDICT,
+  WitnessRegistry,
+  createWitnessRegistry,
+  createWitnessSigner,
+  signWitnessReceipt,
+  verifyWitnessReceipt,
+  createTimestampProof,
+  anchorCheckpoint,
+  attachTimestampProof,
+  verifyTimestampProof,
+} from "./timestamps.mjs";
+
+export {
   ExecutionTrustEngine,
   createEngine,
   registryFor,

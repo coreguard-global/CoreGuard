@@ -14,6 +14,7 @@ import {
   verifyRecordSignature,
 } from "./crypto.mjs";
 import { GENESIS_HASH, verifyEvidenceChain } from "./atomic-log.mjs";
+import { verifyTimestampProof } from "./timestamps.mjs";
 import {
   OBSERVATION_OUTCOMES,
   RECORD_SCHEMA,
@@ -159,8 +160,24 @@ function checkRecordShape(record, index, errors) {
 /**
  * Verify a complete evidence bundle independently.
  * Returns { ok, verdict, errors, checks, recordCount, head, boundaries }.
+ *
+ * Optional timestamp verification:
+ * - bundle.timestampProof is verified when present
+ * - options.requireTimestamp fails closed when the proof is missing
+ * - options.witnessRegistry overrides the registry embedded in the proof
+ * - options.now, options.requiredWitnesses, options.timestampDeadline and
+ *   options.maxClockSkew are passed to verifyTimestampProof
  */
-export function verifyBundle(bundle, { trustedKeyRegistry = null, requireTrustedRegistry = false } = {}) {
+export function verifyBundle(bundle, {
+  trustedKeyRegistry = null,
+  requireTrustedRegistry = false,
+  requireTimestamp = false,
+  witnessRegistry,
+  requiredWitnesses,
+  now,
+  maxClockSkew,
+  timestampDeadline,
+} = {}) {
   const errors = [];
   const checks = {
     bundleShape: false,
@@ -230,6 +247,37 @@ export function verifyBundle(bundle, { trustedKeyRegistry = null, requireTrusted
   const continuity = verifyContinuity(bundle.records, { checkpoint: bundle.checkpoint ?? null, keyRegistry: registry });
   errors.push(...continuity.errors);
   checks.continuity = continuity.ok;
+
+  const hasTimestampProof = bundle.timestampProof !== undefined && bundle.timestampProof !== null;
+  const wantTimestampCheck = hasTimestampProof || requireTimestamp === true;
+  const timestampEvaluation = verifyTimestampProof(bundle.timestampProof, {
+    checkpoint: bundle.checkpoint ?? null,
+    witnessRegistry: witnessRegistry ?? bundle.witnessRegistry,
+    required: requiredWitnesses,
+    now,
+    maxClockSkew,
+    deadline: timestampDeadline,
+  });
+  let timestamp = null;
+  if (wantTimestampCheck) {
+    checks.timestamp = false;
+    if (!hasTimestampProof) {
+      const missing = [{ code: "TIMESTAMP_PROOF_REQUIRED", message: "bundle has no timestampProof but a timestamp is required" }];
+      errors.push(...missing);
+      timestamp = {
+        ok: false,
+        verdict: "INVALID",
+        errors: missing,
+        acceptedWitnessIds: [],
+        rejectedWitnesses: [],
+        boundaries: { verifiedNotSafe: true, networkCall: "NOT_PERFORMED" },
+      };
+    } else {
+      timestamp = timestampEvaluation;
+      for (const entry of timestamp.errors) errors.push(entry);
+      checks.timestamp = timestamp.ok;
+    }
+  }
 
   const seen = new Map();
   let proofCarryingOk = true;
@@ -310,7 +358,7 @@ export function verifyBundle(bundle, { trustedKeyRegistry = null, requireTrusted
   checks.unknownSemantics = unknownOk;
 
   const ok = errors.length === 0;
-  return {
+  const result = {
     ok,
     verdict: ok ? "VALID_EVIDENCE_CHAIN" : "INVALID",
     protocol: BUNDLE_PROTOCOL,
@@ -320,6 +368,8 @@ export function verifyBundle(bundle, { trustedKeyRegistry = null, requireTrusted
     checks,
     boundaries: boundaries(),
   };
+  if (wantTimestampCheck) result.timestamp = timestamp;
+  return result;
 }
 
 function boundaries() {

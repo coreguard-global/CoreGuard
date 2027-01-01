@@ -13,7 +13,7 @@ Status of this package: **IMPLEMENTED as an offline reference package and test s
 | 01 Decision Integrity | Is this execution authorized, and is the context still valid? | `createAuthorization`, `createExecutionRequest`, binding checks in `records.mjs` |
 | 02 Execution Evidence | What proof shows what actually happened? | `createObservation`, signed proof-carrying records, `AtomicEvidenceLog` |
 | 03 Recovery and Reconciliation | What happens when the outcome is unknown, interrupted or repeated? | `unknown.mjs`, `recoverAtomicLog`, `DistributedReplayFence` |
-| 04 Independent Verification | Can another party re-verify without trusting CoreGuard? | `verifier.mjs`, `verify-cli.mjs`, `examples/execution-trust/verify-bundle.mjs` |
+| 04 Independent Verification | Can another party re-verify without trusting CoreGuard? | `verifier.mjs`, `verify-cli.mjs`, `timestamps.mjs`, `examples/execution-trust/verify-bundle.mjs` |
 | 05 Commercial Assurance | How do these guarantees become a measurable pilot? | `scripts/execution-trust-pilot.mjs`, pilot package and evidence room docs |
 
 ## Products mapped to code
@@ -30,14 +30,14 @@ Status of this package: **IMPLEMENTED as an offline reference package and test s
 - **A. Proof-Carrying Execution** — `AUTHORIZATION -> EXECUTION_REQUEST -> EXECUTION_OBSERVATION -> RESOLUTION`, all Ed25519-signed and digest-linked.
 - **B. UNKNOWN Resolution Engine** — UNKNOWN stays `STILL_UNKNOWN` until distinct sources reach an explicit quorum; conflicting evidence is `CONTRADICTED`; timeouts never become success.
 - **C. Independent Verifier** — a single-file verifier with no imports from `packages/` and no network access, plus the package verifier and CLI.
-- **D. Trust Continuity** — hash-chained entries plus signed continuity checkpoints detect gaps, forks, rollback and truncation.
+- **D. Trust Continuity** — hash-chained entries plus signed continuity checkpoints detect gaps, forks, rollback and truncation. Distributed trusted timestamps (`timestamps.mjs`) add threshold witness receipts over the checkpoint digest.
 - **E. Execution Risk Benchmark** — deterministic offline scenarios for replay, stale authorization, unknown outcomes, conflicting evidence, crash recovery and tamper detection.
 
 ## Quick start (offline)
 
 ```text
 $ node examples/execution-trust/demo.mjs
-$ node examples/execution-trust/verify-bundle.mjs --bundle <bundle.json>
+$ node examples/execution-trust/verify-bundle.mjs --bundle <bundle.json> [--require-timestamp]
 $ node scripts/execution-trust-pilot.mjs --case examples/execution-trust/pilot-case.json
 $ node benchmarks/execution-risk/run.mjs --check
 $ node scripts/execution-trust-proof.mjs --out var/execution-trust-proof
@@ -79,6 +79,7 @@ $ forge test --match-path "test/contract/*"
 - The HTTP server is a local reference shape bound to `127.0.0.1` by default. It is not a deployed public API.
 - `DistributedReplayFence` demonstrates the consistency boundary across independent shard files. It is not a blockchain consensus deployment.
 - The independent verifier checks the bundle and the supplied public key registry. Key custody, HSM integration and identity issuance are operational responsibilities outside this package.
+- Distributed timestamps are an offline threshold-witness reference. No public witness network or transparency log is operated; a verifier should pin the witness registry externally.
 - No independent security audit has been performed.
 
 ## Package map
@@ -90,6 +91,7 @@ $ forge test --match-path "test/contract/*"
 - `packages/execution-trust/unknown.mjs` — UNKNOWN resolution and signed resolution records.
 - `packages/execution-trust/verifier.mjs` — bundle, checkpoint and continuity verification.
 - `packages/execution-trust/distributed-replay.mjs` — multi-shard replay fence with fail-closed divergence handling.
+- `packages/execution-trust/timestamps.mjs` — threshold witness registry, timestamp proofs and fail-closed verification.
 - `packages/execution-trust/engine.mjs` — engine joining records, log, resolution and export.
 - `packages/execution-trust/server.mjs` — local API and dashboard.
 - `implementations/python/execution_trust_flock.py` — persistent inode `flock` holder used by the atomic log.
@@ -99,6 +101,7 @@ $ forge test --match-path "test/contract/*"
 - [ARCHITECTURE.md](ARCHITECTURE.md) — P0–P3 delivery map and component design.
 - [TECHNICAL-PROOF-PACKAGE.md](TECHNICAL-PROOF-PACKAGE.md) — reproducible evidence and limits.
 - [INDEPENDENT-VERIFICATION-KIT.md](INDEPENDENT-VERIFICATION-KIT.md) — how a third party verifies offline.
+- [DISTRIBUTED-TIMESTAMPS.md](DISTRIBUTED-TIMESTAMPS.md) — witness threshold timestamp proofs and CLI flags.
 - [COMMERCIAL-PILOT-PACKAGE.md](COMMERCIAL-PILOT-PACKAGE.md) — bounded paid pilot shape and acceptance criteria.
 - [PILOT-ASSUMPTIONS.md](PILOT-ASSUMPTIONS.md) — replay, observer, authority, settlement-evidence and trust-anchor assumptions for the CORE-SHIELD-001 conditional pilot, with an offline check.
 - [../EXECUTION-ASSURANCE.md](../EXECUTION-ASSURANCE.md) — signed decision-to-execution reference bundle with external trust anchor, HOLD/expiry/replay adversarial suite, and gap map.

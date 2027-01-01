@@ -13,6 +13,7 @@ Status: `IMPLEMENTED (offline reference) / NOT_DEPLOYED / NOT_BROADCAST`. No net
 - `unknown.mjs` — `resolveUnknown` quorum engine and `createResolution`.
 - `verifier.mjs` — `verifyBundle`, `createCheckpoint`, `verifyContinuity`.
 - `distributed-replay.mjs` — `DistributedReplayFence` with fail-closed shard consistency.
+- `timestamps.mjs` — `WitnessRegistry`, witness signers, threshold `createTimestampProof` and fail-closed `verifyTimestampProof`.
 - `engine.mjs` — `ExecutionTrustEngine` and `createEngine`.
 - `server.mjs` — local `node:http` API and dashboard (`startTrustServer`).
 - `verify-cli.mjs` — offline bundle verifier CLI.
@@ -57,5 +58,6 @@ The example is illustrative; the runnable offline demonstration is `examples/exe
 
 - Local file storage and local HTTP server are reference shapes, not a hosted service.
 - Distributed replay is a local shard-file consistency reference, not a consensus network.
+- Distributed timestamps are an offline threshold-witness reference; no public witness network or transparency log is operated.
 - No independent external security audit has been performed.
 - `VERIFIED` means the evidence chain and bindings are valid; it is not a safety or settlement claim.

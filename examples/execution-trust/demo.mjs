@@ -15,6 +15,10 @@ import {
   verifyBundle,
   recoverAtomicLog,
   DistributedReplayFence,
+  createWitnessSigner,
+  createWitnessRegistry,
+  createTimestampProof,
+  attachTimestampProof,
 } from "../../packages/execution-trust/index.mjs";
 import { verifyBundleStandalone } from "./verify-bundle.mjs";
 
@@ -102,6 +106,25 @@ async function main() {
     tampered.records[0].record.amount = 9999;
     const tamperCheck = verifyBundle(tampered);
     const independentTamperCheck = verifyBundleStandalone(tampered);
+
+    // Distributed trusted timestamp: 2-of-3 independent witnesses sign the checkpoint digest.
+    const witnessSigners = [1, 2, 3].map((n) => createWitnessSigner({ witnessId: `demo-witness-${n}`, keyId: `demo-witness-key-${n}` }));
+    const witnessRegistry = createWitnessRegistry(witnessSigners.map((w) => w.registryEntry()));
+    const timestampProof = createTimestampProof({
+      checkpoint: bundle.checkpoint,
+      registry: witnessRegistry,
+      witnesses: witnessSigners.slice(0, 2),
+      issuedAt: now + 45,
+      expiresAt: now + 360,
+      required: 2,
+    });
+    const timedBundle = attachTimestampProof(bundle, timestampProof);
+    const timedValid = verifyBundle(timedBundle, { now: now + 50 });
+    const timedStandalone = verifyBundleStandalone(timedBundle, { now: now + 50 });
+    const tamperedTimestamp = JSON.parse(JSON.stringify(timedBundle));
+    tamperedTimestamp.timestampProof.receipts[1].issuedAt += 1;
+    const timedTamperCheck = verifyBundle(tamperedTimestamp, { now: now + 50 });
+    const timedStandaloneTamperCheck = verifyBundleStandalone(tamperedTimestamp, { now: now + 50 });
     // Simulate an interrupted write: unreferenced temp residue next to the complete log.
     writeFileSync(join(dir, ".evidence-log.json.tmp.99999.deadbeef"), "{\"protocol\":", "utf8");
     const recovered = await recoverAtomicLog(logPath, { keyRegistry: registry });
@@ -125,6 +148,14 @@ async function main() {
       independentVerifierMatches: valid.ok === independentValid.ok && tamperCheck.ok === independentTamperCheck.ok,
       tamperedBundle: tamperCheck.ok,
       independentTamperedBundle: independentTamperCheck.ok,
+      validTimestampProof: timedValid.ok === true && timedValid.checks.timestamp === true,
+      independentTimestampMatches:
+        timedValid.ok === timedStandalone.ok &&
+        timedValid.checks.timestamp === timedStandalone.checks.timestamp &&
+        timedTamperCheck.ok === timedStandaloneTamperCheck.ok,
+      timestampAcceptedWitnesses: timedValid.timestamp?.acceptedWitnessIds ?? [],
+      tamperedTimestampBundle: timedTamperCheck.ok,
+      expiredTimestampBundle: verifyBundle(timedBundle, { now: now + 361 }).ok,
       recoveryStatus: recovered.status,
       cleanedTempFiles: recovered.cleanedTempFiles,
       recordsRecovered: recovered.count,
@@ -138,6 +169,8 @@ async function main() {
     console.log(`DEMO: replay-fence=${claimFirst.status}/${claimReplay.status}/${claimConflict.status}`);
     console.log(`DEMO: valid-bundle=${summary.validBundle} tampered-bundle=${summary.tamperedBundle}`);
     console.log(`DEMO: independent-verifier-match=${summary.independentVerifierMatches}`);
+    console.log(`DEMO: timestamp-proof=${summary.validTimestampProof} tampered-timestamp=${summary.tamperedTimestampBundle}`);
+    console.log(`DEMO: independent-timestamp-match=${summary.independentTimestampMatches}`);
     console.log(`DEMO: recovery=${summary.recoveryStatus} cleaned-temp=${summary.cleanedTempFiles}`);
     console.log(JSON.stringify(summary, null, 2));
     const ok =
@@ -151,6 +184,11 @@ async function main() {
       summary.validBundle === true &&
       summary.independentVerifierMatches === true &&
       summary.tamperedBundle === false &&
+      summary.validTimestampProof === true &&
+      summary.independentTimestampMatches === true &&
+      summary.timestampAcceptedWitnesses.length === 2 &&
+      summary.tamperedTimestampBundle === false &&
+      summary.expiredTimestampBundle === false &&
       summary.recoveryStatus === "RECOVERED" &&
       summary.cleanedTempFiles >= 1 &&
       summary.recordsRecovered >= 5;

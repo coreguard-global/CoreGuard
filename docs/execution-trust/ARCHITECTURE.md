@@ -15,6 +15,7 @@ This document maps the requested P0–P3 plan to concrete code in this repositor
 | P1 | Cryptographic authenticity | Ed25519 signatures, key registry with rotation, retirement and revocation windows | Key rotation test; tamper/signature/revocation bundle tests | IMPLEMENTED (offline reference) |
 | P1 | Independent verification | Package verifier, offline CLI and standalone zero-import verifier | Standalone parity test; CLI exit-code test | IMPLEMENTED (offline reference) |
 | P2 | Distributed replay | `DistributedReplayFence` writes claims to independent shards under lock; divergence/partial failure fails closed; `repair` only for same digest | Replay conflict, divergence, repair and concurrent claim tests | IMPLEMENTED as local shard-file reference; NOT a deployed consensus network |
+| P2 | Distributed trusted timestamps | `timestamps.mjs`: threshold witness registry, Ed25519 receipts over checkpoint digest, freshness/expiry/deadline checks in package and standalone verifiers and both CLIs | `timestamps.test.mjs`; demo witness 2-of-3 proof; standalone parity | IMPLEMENTED as offline reference; no public witness network or transparency log |
 | P2 | Security audit | Internal threat model and self-review with named open risks | `SECURITY-REVIEW.md`; adversarial tamper/replay tests | Internal self-review IMPLEMENTED; external independent audit NOT_PERFORMED |
 | P3 | Commercial packaging | SDK, local HTTP API, dashboard, CLI, pilot runner, proof package builder | API test, dashboard test, pilot acceptance test, proof package test | IMPLEMENTED as offline product reference; NOT_DEPLOYED |
 
@@ -72,9 +73,10 @@ The bundle contains entries, the public key registry and an optional signed `CON
 - no duplicate idempotency keys;
 - proof-carrying references and field bindings;
 - checkpoint signature, checkpoint head equality and protection against rollback/truncation or fork;
+- optional `timestampProof`: threshold witness receipts over the checkpoint digest with distinct-witness quorum, key validity, freshness, expiry and deadline checks;
 - UNKNOWN and RESOLUTION semantics, including quorum constraints.
 
-The standalone verifier in `examples/execution-trust/verify-bundle.mjs` reimplements these checks using only `node:crypto` and `node:fs`, and tests compare its verdict to the package verifier.
+The standalone verifier in `examples/execution-trust/verify-bundle.mjs` reimplements these checks using only `node:crypto` and `node:fs`, and tests compare its verdict to the package verifier. Timestamp proofs are implemented in `timestamps.mjs`; see [DISTRIBUTED-TIMESTAMPS.md](DISTRIBUTED-TIMESTAMPS.md).
 
 ### 6. Distributed replay boundary
 
@@ -92,5 +94,6 @@ The standalone verifier in `examples/execution-trust/verify-bundle.mjs` reimplem
 
 - The engine trusts the caller-supplied signer to sign records; key custody is outside this package.
 - The verifier trusts the public keys embedded in the bundle and the caller's pinning of the bundle digest or checkpoint when an external anchor is required.
+- Timestamp verification trusts the witness registry supplied by the verifier operator. External registry pinning is required to resist embedded-registry substitution; witness independence and verifier clock accuracy are operational controls.
 - The local API has no authentication layer and is not intended for public exposure as-is.
 - No component broadcasts transactions or calls an RPC endpoint.

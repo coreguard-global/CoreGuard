@@ -13,6 +13,10 @@ import { readFileSync } from "node:fs";
 const BUNDLE_PROTOCOL = "CG-ET/1:BUNDLE";
 const LOG_PROTOCOL = "CG-ET/1:EVIDENCE-LOG";
 const KEY_REGISTRY_PROTOCOL = "CG-ET/1:KEY-REGISTRY";
+const TIMESTAMP_PROOF_PROTOCOL = "CG-ET/1:TIMESTAMP-PROOF";
+const WITNESS_REGISTRY_PROTOCOL = "CG-ET/1:WITNESS-REGISTRY";
+const WITNESS_RECEIPT_SCHEMA = "coreguard.execution-trust.witness-receipt/1";
+const TIMESTAMP_PROOF_VERDICT = "VALID_TIMESTAMP_PROOF";
 const CHECKPOINT_SCHEMA = "coreguard.execution-trust.checkpoint/1";
 const RECORD_SCHEMA = "coreguard.execution-trust.record/1";
 const KEY_STATUSES = ["ACTIVE", "RETIRED", "REVOKED"];
@@ -75,9 +79,274 @@ function nonEmpty(value) {
   return typeof value === "string" && value.length > 0;
 }
 
-function verifyBundleStandalone(bundle) {
+function isNonNegativeInteger(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function checkpointBinding(checkpoint) {
+  return {
+    checkpointId: checkpoint.checkpointId,
+    checkpointDigest: payloadDigest(checkpoint),
+    head: checkpoint.head,
+    seq: checkpoint.seq,
+    count: checkpoint.count,
+  };
+}
+
+function validateCheckpointShape(checkpoint) {
+  if (!checkpoint || typeof checkpoint !== "object") return { ok: false, code: "CHECKPOINT_REQUIRED" };
+  if (checkpoint.kind !== "CONTINUITY_CHECKPOINT" || checkpoint.schema !== CHECKPOINT_SCHEMA) return { ok: false, code: "CHECKPOINT_INVALID" };
+  if (!nonEmpty(checkpoint.checkpointId)) return { ok: false, code: "CHECKPOINT_INVALID" };
+  if (!Number.isInteger(checkpoint.seq) || !Number.isInteger(checkpoint.count) || checkpoint.count !== checkpoint.seq + 1) {
+    return { ok: false, code: "CHECKPOINT_SHAPE_INVALID" };
+  }
+  if (checkpoint.count === 0 ? checkpoint.head !== GENESIS_HASH : !nonEmpty(checkpoint.head)) return { ok: false, code: "CHECKPOINT_INVALID" };
+  return { ok: true };
+}
+
+function parseWitnessRegistryStandalone(input) {
   const errors = [];
-  const checks = { bundleShape: false, chain: false, signatures: false, continuity: false, proofCarrying: false, replayResistance: false, unknownSemantics: false };
+  const registry = new Map();
+  const keys = new Map();
+  const publicKeys = new Set();
+  if (!input || typeof input !== "object" || input.protocol !== WITNESS_REGISTRY_PROTOCOL || input.version !== 1 || !Array.isArray(input.witnesses)) {
+    errors.push({ code: "WITNESS_REGISTRY_INVALID", message: "witness registry protocol/shape mismatch" });
+    return { ok: false, errors, registry, keys };
+  }
+  for (const entry of input.witnesses) {
+    if (!entry || typeof entry !== "object" || !nonEmpty(entry.witnessId) || !nonEmpty(entry.keyId) || !nonEmpty(entry.publicKey)) {
+      errors.push({ code: "INVALID_WITNESS_ENTRY" });
+      continue;
+    }
+    const status = entry.status ?? "ACTIVE";
+    if (!KEY_STATUSES.includes(status)) {
+      errors.push({ code: "KEY_STATUS_INVALID", witnessId: entry.witnessId });
+      continue;
+    }
+    if (registry.has(entry.witnessId)) errors.push({ code: "DUPLICATE_WITNESS_ID", witnessId: entry.witnessId });
+    if (keys.has(entry.keyId)) errors.push({ code: "DUPLICATE_KEY_ID", keyId: entry.keyId });
+    if (publicKeys.has(entry.publicKey)) errors.push({ code: "DUPLICATE_PUBLIC_KEY", witnessId: entry.witnessId });
+    publicKeys.add(entry.publicKey);
+    const normalized = {
+      witnessId: entry.witnessId,
+      keyId: entry.keyId,
+      publicKey: entry.publicKey,
+      status,
+      notBefore: entry.notBefore ?? 0,
+      notAfter: entry.notAfter ?? null,
+      retiredAt: entry.retiredAt ?? null,
+      revokedAt: entry.revokedAt ?? null,
+    };
+    registry.set(normalized.witnessId, normalized);
+    keys.set(normalized.keyId, normalized);
+  }
+  return { ok: errors.length === 0, errors, registry, keys };
+}
+
+function timestampBoundaries() {
+  return {
+    verifiedNotSafe: true,
+    networkCall: "NOT_PERFORMED",
+    note: "Witness receipts prove distinct registered keys signed the checkpoint digest at the stated time. Freshness depends on verifier clock and external registry pinning.",
+  };
+}
+
+function verifyTimestampProofStandalone(proof, options = {}) {
+  const errors = [];
+  const base = {
+    ok: false,
+    verdict: "INVALID",
+    errors,
+    acceptedWitnessIds: [],
+    rejectedWitnesses: [],
+    required: null,
+    threshold: null,
+    issuedAt: null,
+    expiresAt: null,
+    checkpointDigest: null,
+    head: null,
+    seq: null,
+    count: null,
+    fresh: false,
+    deadlineMet: null,
+    boundaries: timestampBoundaries(),
+  };
+  if (!proof || typeof proof !== "object") {
+    errors.push({ code: "TIMESTAMP_PROOF_REQUIRED", message: "timestamp proof object required" });
+    return base;
+  }
+  if (proof.protocol !== TIMESTAMP_PROOF_PROTOCOL || proof.version !== 1 || !Array.isArray(proof.receipts)) {
+    errors.push({ code: "TIMESTAMP_PROOF_INVALID", message: `expected ${TIMESTAMP_PROOF_PROTOCOL} version 1 with receipts[]` });
+    return base;
+  }
+  base.required = proof.required ?? null;
+  base.threshold = proof.required ?? null;
+  base.issuedAt = proof.issuedAt ?? null;
+  base.expiresAt = proof.expiresAt ?? null;
+  base.checkpointDigest = proof.checkpointDigest ?? null;
+  base.head = proof.head ?? null;
+  base.seq = proof.seq ?? null;
+  base.count = proof.count ?? null;
+
+  const now = options.now ?? Math.floor(Date.now() / 1000);
+  if (!isNonNegativeInteger(now)) errors.push({ code: "NOW_INVALID", message: "now must be a non-negative integer" });
+  const maxClockSkew = options.maxClockSkew ?? 60;
+  if (!isNonNegativeInteger(maxClockSkew)) errors.push({ code: "CLOCK_SKEW_INVALID", message: "maxClockSkew must be a non-negative integer" });
+
+  const parsed = parseWitnessRegistryStandalone(options.witnessRegistry ?? proof.witnessRegistry);
+  if (!parsed.ok) errors.push(...parsed.errors);
+
+  const checkpoint = options.checkpoint;
+  if (!checkpoint || typeof checkpoint !== "object") {
+    errors.push({ code: "CHECKPOINT_REQUIRED", message: "checkpoint required to verify a timestamp proof" });
+  } else {
+    const shape = validateCheckpointShape(checkpoint);
+    if (!shape.ok) {
+      errors.push({ code: shape.code, message: "checkpoint shape invalid" });
+    } else {
+      const expected = checkpointBinding(checkpoint);
+      if (proof.checkpointDigest !== expected.checkpointDigest) errors.push({ code: "CHECKPOINT_DIGEST_MISMATCH", message: "timestamp proof checkpoint digest mismatch" });
+      if (proof.checkpointId !== expected.checkpointId) errors.push({ code: "CHECKPOINT_ID_MISMATCH", message: "timestamp proof checkpointId mismatch" });
+      if (proof.head !== expected.head) errors.push({ code: "CHECKPOINT_HEAD_MISMATCH", message: "timestamp proof head mismatch" });
+      if (proof.seq !== expected.seq || proof.count !== expected.count) errors.push({ code: "CHECKPOINT_SHAPE_MISMATCH", message: "timestamp proof seq/count mismatch" });
+    }
+  }
+
+  if (!Number.isInteger(proof.required) || proof.required < 1) {
+    errors.push({ code: "INVALID_THRESHOLD", message: "proof required threshold must be an integer >= 1" });
+  }
+  let effectiveRequired = Number.isInteger(proof.required) && proof.required >= 1 ? proof.required : null;
+  if (options.required !== undefined) {
+    if (!Number.isInteger(options.required) || options.required < 1) {
+      errors.push({ code: "INVALID_THRESHOLD", message: "required option must be an integer >= 1" });
+      effectiveRequired = null;
+    } else {
+      effectiveRequired = effectiveRequired === null ? options.required : Math.max(effectiveRequired, options.required);
+    }
+  }
+  base.required = effectiveRequired;
+
+  if (!isNonNegativeInteger(proof.issuedAt)) errors.push({ code: "INVALID_ISSUED_AT", message: "proof issuedAt must be a non-negative integer" });
+  if (!isNonNegativeInteger(proof.expiresAt) || (isNonNegativeInteger(proof.issuedAt) && proof.expiresAt <= proof.issuedAt)) {
+    errors.push({ code: "INVALID_EXPIRY", message: "proof expiresAt must be greater than issuedAt" });
+  }
+  if (isNonNegativeInteger(proof.issuedAt) && isNonNegativeInteger(now) && proof.issuedAt > now + maxClockSkew) {
+    errors.push({ code: "TIMESTAMP_IN_FUTURE", message: "proof issuedAt is ahead of verifier clock" });
+  }
+  if (isNonNegativeInteger(proof.expiresAt) && isNonNegativeInteger(now) && now > proof.expiresAt) {
+    errors.push({ code: "TIMESTAMP_PROOF_EXPIRED", message: "timestamp proof has expired" });
+  }
+  let deadlineMet = null;
+  if (options.deadline !== undefined && options.deadline !== null) {
+    if (!isNonNegativeInteger(options.deadline)) {
+      errors.push({ code: "DEADLINE_INVALID", message: "deadline must be a non-negative integer" });
+    } else {
+      deadlineMet = isNonNegativeInteger(proof.issuedAt) ? proof.issuedAt <= options.deadline : false;
+      if (!deadlineMet) errors.push({ code: "DEADLINE_NOT_SATISFIED", message: "timestamp proof was issued after the deadline" });
+    }
+  }
+  base.deadlineMet = deadlineMet;
+
+  const accepted = new Set();
+  const rejectedWitnesses = [];
+  const seenWitnesses = new Set();
+
+  for (let index = 0; index < proof.receipts.length; index++) {
+    const receipt = proof.receipts[index];
+    const receiptErrors = [];
+    const signatureCheck = verifySignature(receipt && typeof receipt === "object" ? receipt : {}, parsed.keys);
+    if (!receipt || typeof receipt !== "object") {
+        errors.push({ code: "RECEIPT_INVALID", index, message: "receipt must be an object" });
+        rejectedWitnesses.push({ index, witnessId: null, errors: [{ code: "RECEIPT_INVALID" }] });
+        continue;
+      }
+      const witnessId = nonEmpty(receipt.witnessId) ? receipt.witnessId : null;
+      if (!witnessId) receiptErrors.push({ code: "RECEIPT_INVALID", message: "receipt witnessId required" });
+      if (receipt.schema !== WITNESS_RECEIPT_SCHEMA || receipt.kind !== "WITNESS_TIMESTAMP") {
+        receiptErrors.push({ code: "RECEIPT_INVALID", message: "receipt schema/kind mismatch" });
+      }
+      const entry = witnessId ? parsed.registry.get(witnessId) : null;
+      if (!witnessId) {
+        // recorded above
+      } else if (!entry) {
+        receiptErrors.push({ code: "WITNESS_UNKNOWN", message: `unknown witness: ${witnessId}` });
+      } else {
+        if (seenWitnesses.has(witnessId)) {
+          receiptErrors.push({ code: "DUPLICATE_WITNESS", message: `duplicate witness receipt: ${witnessId}` });
+        } else {
+          seenWitnesses.add(witnessId);
+        }
+        for (const field of ["checkpointId", "checkpointDigest", "head", "seq", "count"]) {
+          if (receipt[field] !== proof[field]) {
+            receiptErrors.push({
+              code:
+                field === "head"
+                  ? "CHECKPOINT_HEAD_MISMATCH"
+                  : field === "checkpointDigest"
+                    ? "CHECKPOINT_DIGEST_MISMATCH"
+                    : "RECEIPT_FIELD_MISMATCH",
+              message: `receipt ${field} does not match proof`,
+            });
+          }
+        }
+        if (receipt.required !== proof.required) receiptErrors.push({ code: "RECEIPT_FIELD_MISMATCH", message: "receipt required threshold mismatch" });
+        if (receipt.issuedAt !== proof.issuedAt || receipt.expiresAt !== proof.expiresAt) {
+          receiptErrors.push({ code: "RECEIPT_FIELD_MISMATCH", message: "receipt issuedAt/expiresAt mismatch" });
+        }
+        if (!receipt.signature || receipt.signature.keyId !== entry.keyId) {
+          receiptErrors.push({ code: "WITNESS_KEY_MISMATCH", message: "receipt keyId does not match witness key" });
+        } else if (!signatureCheck.ok) {
+          receiptErrors.push({ code: signatureCheck.code, message: "witness receipt signature invalid" });
+        }
+        if (isNonNegativeInteger(receipt.issuedAt)) {
+          if (isNonNegativeInteger(now) && receipt.issuedAt > now + maxClockSkew) {
+            receiptErrors.push({ code: "RECEIPT_IN_FUTURE", message: "receipt issuedAt is in the future" });
+          }
+          if (
+            options.deadline !== undefined &&
+            options.deadline !== null &&
+            isNonNegativeInteger(options.deadline) &&
+            receipt.issuedAt > options.deadline
+          ) {
+            receiptErrors.push({ code: "DEADLINE_NOT_SATISFIED", message: "receipt issuedAt is after the deadline" });
+          }
+        } else {
+          receiptErrors.push({ code: "INVALID_ISSUED_AT", message: "receipt issuedAt invalid" });
+        }
+      }
+      if (receiptErrors.length === 0) {
+        accepted.add(witnessId);
+      } else {
+        rejectedWitnesses.push({ index, witnessId, errors: receiptErrors });
+        for (const entryError of receiptErrors) {
+          errors.push({ ...entryError, index, witnessId });
+        }
+      }
+  }
+
+  if (effectiveRequired !== null && accepted.size < effectiveRequired) {
+    errors.push({
+      code: "INSUFFICIENT_QUORUM",
+      message: `need ${effectiveRequired} distinct valid witnesses, got ${accepted.size}`,
+      accepted: accepted.size,
+      required: effectiveRequired,
+    });
+  }
+  const ok = errors.length === 0;
+  return {
+    ...base,
+    ok,
+    verdict: ok ? TIMESTAMP_PROOF_VERDICT : "INVALID",
+    acceptedWitnessIds: [...accepted].sort(),
+    rejectedWitnesses,
+    fresh: ok && isNonNegativeInteger(proof.expiresAt) && now <= proof.expiresAt,
+    digest: digestObject({ protocol: proof.protocol, checkpointDigest: proof.checkpointDigest, issuedAt: proof.issuedAt, required: proof.required }),
+  };
+}
+
+function verifyBundleStandalone(bundle, options = {}) {
+  const errors = [];
+  const checks = { bundleShape: false, chain: false, signatures: false, continuity: false, proofCarrying: false, replayResistance: false, unknownSemantics: false, trustAnchor: false };
   const fail = () => ({ ok: false, verdict: "INVALID", errors, checks, recordCount: Array.isArray(bundle?.records) ? bundle.records.length : 0, head: GENESIS_HASH });
   if (!bundle || typeof bundle !== "object") {
     errors.push({ code: "BUNDLE_REQUIRED" });
@@ -105,6 +374,40 @@ function verifyBundleStandalone(bundle) {
     }
     if (keys.has(entry.keyId)) errors.push({ code: "DUPLICATE_KEY_ID" });
     keys.set(entry.keyId, entry);
+  }
+
+  // Mirror CS-004 from packages/execution-trust/verifier.mjs: a bundle-supplied
+  // key registry is self-asserted; a pinned registry must match by id and key.
+  const trustedKeyRegistry = options.trustedKeyRegistry ?? null;
+  if (trustedKeyRegistry !== null || options.requireTrustedRegistry) {
+    if (trustedKeyRegistry === null) {
+      errors.push({ code: "TRUSTED_KEY_REQUIRED" });
+    } else {
+      const pinned = new Map();
+      let pinnedValid = trustedKeyRegistry && trustedKeyRegistry.protocol === KEY_REGISTRY_PROTOCOL && Array.isArray(trustedKeyRegistry.keys);
+      if (pinnedValid) {
+        for (const entry of trustedKeyRegistry.keys) {
+          if (!entry || !nonEmpty(entry.keyId) || !nonEmpty(entry.publicKey)) { pinnedValid = false; break; }
+          pinned.set(entry.keyId, entry);
+        }
+      }
+      if (!pinnedValid) {
+        errors.push({ code: "TRUSTED_REGISTRY_INVALID" });
+      } else {
+        let matched = true;
+        for (const entry of keys.values()) {
+          const anchor = pinned.get(entry.keyId);
+          if (!anchor || anchor.publicKey !== entry.publicKey) {
+            matched = false;
+            errors.push({ code: "TRUSTED_KEY_MISMATCH", keyId: entry.keyId });
+          } else if (anchor.status === "REVOKED") {
+            matched = false;
+            errors.push({ code: "TRUSTED_KEY_REVOKED", keyId: entry.keyId });
+          }
+        }
+        checks.trustAnchor = matched;
+      }
+    }
   }
 
   const seenKeys = new Set();
@@ -231,8 +534,39 @@ function verifyBundleStandalone(bundle) {
     checks.continuity = cpOk;
   }
 
+  const hasTimestampProof = bundle.timestampProof !== undefined && bundle.timestampProof !== null;
+  const wantTimestampCheck = hasTimestampProof || options.requireTimestamp === true;
+  const timestampEvaluation = verifyTimestampProofStandalone(bundle.timestampProof, {
+    checkpoint: bundle.checkpoint ?? null,
+    witnessRegistry: options.witnessRegistry ?? bundle.witnessRegistry,
+    required: options.requiredWitnesses,
+    now: options.now,
+    maxClockSkew: options.maxClockSkew,
+    deadline: options.timestampDeadline,
+  });
+  let timestamp = null;
+  if (wantTimestampCheck) {
+    checks.timestamp = false;
+    if (!hasTimestampProof) {
+      const missing = [{ code: "TIMESTAMP_PROOF_REQUIRED", message: "bundle has no timestampProof but a timestamp is required" }];
+      errors.push(...missing);
+      timestamp = {
+        ok: false,
+        verdict: "INVALID",
+        errors: missing,
+        acceptedWitnessIds: [],
+        rejectedWitnesses: [],
+        boundaries: { verifiedNotSafe: true, networkCall: "NOT_PERFORMED" },
+      };
+    } else {
+      timestamp = timestampEvaluation;
+      for (const entry of timestamp.errors) errors.push(entry);
+      checks.timestamp = timestamp.ok;
+    }
+  }
+
   const ok = errors.length === 0;
-  return {
+  const result = {
     ok,
     verdict: ok ? "VALID_EVIDENCE_CHAIN" : "INVALID",
     recordCount: bundle.records.length,
@@ -241,20 +575,65 @@ function verifyBundleStandalone(bundle) {
     checks,
     boundaries: { verifiedNotSafe: true, networkCall: "NOT_PERFORMED" },
   };
+  if (wantTimestampCheck) result.timestamp = timestamp;
+  return result;
+}
+
+function parseArgs(argv) {
+  const args = {
+    bundle: null,
+    requireTimestamp: false,
+    witnessRegistry: null,
+    now: null,
+    deadline: null,
+    required: null,
+    maxClockSkew: null,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--bundle") args.bundle = argv[++i];
+    else if (argv[i] === "--require-timestamp") args.requireTimestamp = true;
+    else if (argv[i] === "--witness-registry") args.witnessRegistry = argv[++i];
+    else if (argv[i] === "--now") args.now = Number(argv[++i]);
+    else if (argv[i] === "--deadline") args.deadline = Number(argv[++i]);
+    else if (argv[i] === "--required") args.required = Number(argv[++i]);
+    else if (argv[i] === "--max-clock-skew") args.maxClockSkew = Number(argv[++i]);
+    else if (argv[i] === "--help" || argv[i] === "-h") args.help = true;
+  }
+  return args;
+}
+
+function usage() {
+  return [
+    "usage: node examples/execution-trust/verify-bundle.mjs --bundle <bundle.json> [options]",
+    "",
+    "options:",
+    "  --require-timestamp          fail when the bundle has no timestampProof",
+    "  --witness-registry <file>    external witness registry JSON (overrides the embedded one)",
+    "  --now <unix-seconds>         verifier clock for timestamp freshness",
+    "  --deadline <unix-seconds>    latest acceptable timestamp proof issuance time",
+    "  --required <n>               minimum distinct witnesses required",
+    "  --max-clock-skew <seconds>   allowed future clock skew (default 60)",
+  ].join("\n");
 }
 
 function main() {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf("--bundle");
-  const bundlePath = idx >= 0 ? args[idx + 1] : null;
-  if (!bundlePath) {
-    console.error("usage: node examples/execution-trust/verify-bundle.mjs --bundle <bundle.json>");
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help || !args.bundle) {
+    console.error(usage());
     process.exitCode = 2;
     return;
   }
   let result;
   try {
-    result = verifyBundleStandalone(JSON.parse(readFileSync(bundlePath, "utf8")));
+    const bundle = JSON.parse(readFileSync(args.bundle, "utf8"));
+    const options = {};
+    if (args.requireTimestamp) options.requireTimestamp = true;
+    if (args.witnessRegistry) options.witnessRegistry = JSON.parse(readFileSync(args.witnessRegistry, "utf8"));
+    if (args.now !== null) options.now = args.now;
+    if (args.deadline !== null) options.timestampDeadline = args.deadline;
+    if (args.required !== null) options.requiredWitnesses = args.required;
+    if (args.maxClockSkew !== null) options.maxClockSkew = args.maxClockSkew;
+    result = verifyBundleStandalone(bundle, options);
   } catch (error) {
     result = { ok: false, verdict: "INVALID", errors: [{ code: "BUNDLE_UNREADABLE", message: error instanceof Error ? error.message : String(error) }] };
   }
@@ -264,4 +643,4 @@ function main() {
 
 if (process.argv[1] && process.argv[1].endsWith("verify-bundle.mjs")) main();
 
-export { verifyBundleStandalone };
+export { verifyBundleStandalone, verifyTimestampProofStandalone };
