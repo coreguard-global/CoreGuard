@@ -7,7 +7,9 @@
   "exports": {
     ".": "./index.js"
   },
-  "files": ["index.js"],
+  "files": [
+    "index.js"
+  ],
   "engines": {
     "node": ">=18"
   },
@@ -17,5 +19,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreguard-global/CoreGuard.git",
+    "directory": "packages/crypto"
+  }
 }
