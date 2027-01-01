@@ -2,13 +2,13 @@
   "schema": "CG-NUMBERS/1",
   "generatedBy": "scripts/public-numbers.mjs",
   "generatedFrom": "docs/state-snapshot.json",
-  "measuredAtUtc": "2027-01-01T17:17:58Z",
-  "measuredOnCommit": "58ec3540f19a3117c782fb460ffcc962d508a489",
+  "measuredAtUtc": "2027-01-01T20:58:16Z",
+  "measuredOnCommit": "8c9ee3178b38e3a90ad8881eec8aa9591d0a5957",
   "metrics": [
     {
       "id": "tests",
       "label": "Tests (full suite, machine-pinned)",
-      "value": 3468,
+      "value": 3475,
       "unit": "tests",
       "source": "docs/state-snapshot.json#testsTotal",
       "note": "Pass count of the last green `npm test`; the suite asserts this number."
@@ -16,7 +16,7 @@
     {
       "id": "boundary-files",
       "label": "Boundary audit — files scanned",
-      "value": 3155,
+      "value": 3164,
       "unit": "files",
       "source": "docs/state-snapshot.json#boundaryAudit.filesScanned",
       "note": "Tracked files from `git ls-files` (ignored trees such as var/ are not counted)."
@@ -40,7 +40,7 @@
     {
       "id": "docs-skip-listed",
       "label": "Docs contract — skip-listed",
-      "value": 93,
+      "value": 94,
       "unit": "commands",
       "source": "docs/state-snapshot.json#docsNode.skipListed",
       "note": "Each skip has a named, still-true reason; unclassified commands fail the contract."

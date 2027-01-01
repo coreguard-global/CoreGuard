@@ -4,8 +4,9 @@
 // simulator. It is NOT a physical HSM, NOT a real SoftHSM2 token, and NOT
 // production key custody. SoftHSM2 itself is software simulation, not hardware.
 // A real PKCS#11 binding (for example a native pkcs11 module plus SoftHSM2)
-// can be injected through `backend`, but no native binding is bundled, and that
-// path has not been executed in this repository.
+// can be injected through `backend`; see softhsm-pkcs11-native-backend.mjs and
+// docs/execution-trust/SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md. No native
+// binding is bundled. SoftHSM2 is software simulation, not a physical HSM.
 //
 // The adapter implements the same provider contract as LocalKeyProvider:
 // createKey / getKey / getPublicKey / listKeys / rotateKey / revokeKey / sign /
@@ -111,6 +112,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
     if (audit !== null && typeof audit !== "function") throw new KmsReferenceError("AUDIT_SINK_INVALID", "audit must be a function");
     this.tokenLabel = tokenLabel;
     this._backend = backend ?? createSimulatedPkcs11Backend({ tokenLabel });
+    this._backendLabel = typeof this._backend.auditLabel === "string" && this._backend.auditLabel.length > 0 ? this._backend.auditLabel : "pkcs11-simulation";
     this._audit = audit;
     this._now = now;
     this._keys = new Map();
@@ -175,7 +177,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
     this._keys.set(id, key);
     this._newVersion(key, 1);
     try {
-      this._auditEvent({ type: "KEY_CREATED", providerId: this.providerId, keyId: id, usage, version: 1, algorithm: key.versions[0].algorithm, backend: "pkcs11-simulation" });
+      this._auditEvent({ type: "KEY_CREATED", providerId: this.providerId, keyId: id, usage, version: 1, algorithm: key.versions[0].algorithm, backend: this._backendLabel });
     } catch (error) {
       this._keys.delete(id);
       throw error;
@@ -205,7 +207,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
     const nextVersion = Math.max(...key.versions.map((v) => v.version)) + 1;
     key.activeVersion = nextVersion;
     this._newVersion(key, nextVersion);
-    this._auditEvent({ type: "KEY_ROTATED", providerId: this.providerId, keyId, retiredVersion: current.version, activeVersion: nextVersion, algorithm: key.versions[key.versions.length - 1].algorithm, backend: "pkcs11-simulation" });
+    this._auditEvent({ type: "KEY_ROTATED", providerId: this.providerId, keyId, retiredVersion: current.version, activeVersion: nextVersion, algorithm: key.versions[key.versions.length - 1].algorithm, backend: this._backendLabel });
     return this._publicMeta(key);
   }
 
@@ -220,7 +222,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
       if (entry.handle !== undefined) this._backend.destroyObject(entry.handle);
       delete entry.handle;
     }
-    this._auditEvent({ type: "KEY_REVOKED", providerId: this.providerId, keyId, activeVersion: key.activeVersion, reason: key.revokedReason, backend: "pkcs11-simulation" });
+    this._auditEvent({ type: "KEY_REVOKED", providerId: this.providerId, keyId, activeVersion: key.activeVersion, reason: key.revokedReason, backend: this._backendLabel });
     return this._publicMeta(key);
   }
 
@@ -240,7 +242,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
     } catch {
       throw new KmsReferenceError("SIGN_FAILED", "signature operation failed");
     }
-    this._auditEvent({ type: "KEY_SIGNED", providerId: this.providerId, keyId, version: v, algorithm: "Ed25519", dataBytes: buf.length, backend: "pkcs11-simulation" });
+    this._auditEvent({ type: "KEY_SIGNED", providerId: this.providerId, keyId, version: v, algorithm: "Ed25519", dataBytes: buf.length, backend: this._backendLabel });
     return { keyId, version: v, algorithm: "Ed25519", signature };
   }
 
@@ -285,7 +287,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
     } catch {
       throw new KmsReferenceError("WRAP_FAILED", "wrap operation failed");
     }
-    this._auditEvent({ type: "KEY_WRAPPED", providerId: this.providerId, keyId, version: v, algorithm: "AES-256-GCM", backend: "pkcs11-simulation" });
+    this._auditEvent({ type: "KEY_WRAPPED", providerId: this.providerId, keyId, version: v, algorithm: "AES-256-GCM", backend: this._backendLabel });
     return { keyId, version: v, algorithm: "AES-256-GCM", iv: wrapped.iv, tag: wrapped.tag, ciphertext: wrapped.ciphertext };
   }
 
@@ -310,7 +312,7 @@ export class SoftHsmPkcs11Provider extends KeyProvider {
       const ctBuf = fromB64(ciphertext);
       if (ivBuf.length !== 12 || tagBuf.length !== 16 || ctBuf.length !== 32) throw new KmsReferenceError("WRAPPED_KEY_INVALID", "wrapped key length invalid");
       const plaintext = this._backend.unwrapAesGcm(entry.handle, { iv, tag, ciphertext }, `wrap:${keyId}:${version}`);
-      this._auditEvent({ type: "KEY_UNWRAPPED", providerId: this.providerId, keyId, version, backend: "pkcs11-simulation" });
+      this._auditEvent({ type: "KEY_UNWRAPPED", providerId: this.providerId, keyId, version, backend: this._backendLabel });
       return plaintext;
     } catch (error) {
       if (error instanceof KmsReferenceError) throw error;

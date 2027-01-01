@@ -69,6 +69,36 @@ test("same-inode flock: waiting process locks the same inode and never steals th
   });
 });
 
+test("same-inode flock: synchronous waiter blocks on the same inode and never steals the lock", async () => {
+  if (process.platform === "win32") return;
+  await withDir(async (dir) => {
+    const lockPath = join(dir, "atomic-sync.lock");
+    const lockModuleUrl = new URL("../../packages/execution-trust/lock.mjs", import.meta.url).href;
+    const first = await acquireFileLock(lockPath, { timeoutMs: 5000 });
+    const inode = statSync(lockPath).ino;
+    const child = spawn(process.execPath, [
+      "--input-type=module",
+      "-e",
+      `import { withFileLockSync } from ${JSON.stringify(lockModuleUrl)}; withFileLockSync(${JSON.stringify(lockPath)}, () => process.stdout.write("ACQUIRED\\n"), { timeoutMs: 5000 });`,
+    ], { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (chunk) => { out += chunk.toString("utf8"); });
+    child.stderr.on("data", (chunk) => { err += chunk.toString("utf8"); });
+    const exited = new Promise((resolve, reject) => {
+      child.on("error", reject);
+      child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(err || `sync lock child exited ${code}`))));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.equal(out.includes("ACQUIRED"), false, "sync waiter acquired while async owner held the lock");
+    assert.equal(statSync(lockPath).ino, inode, "lock inode changed while contended");
+    await first.release();
+    await exited;
+    assert.equal(out.includes("ACQUIRED"), true);
+    assert.equal(statSync(lockPath).ino, inode, "lock inode changed after handoff");
+  });
+});
+
 test("multi-process writers append without lost updates or sequence gaps", async () => {
   await withDir(async (dir) => {
     const logPath = join(dir, "shared-log.json");
