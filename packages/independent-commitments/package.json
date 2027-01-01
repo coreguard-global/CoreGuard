@@ -1,0 +1,21 @@
+{
+  "name": "@coreguard/independent-commitments",
+  "version": "0.1.0",
+  "description": "Generic fail-closed verification helpers for independently held artifact and actor identity commitments",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": ["index.js"],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@coreguard/canonical": "^0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT"
+}

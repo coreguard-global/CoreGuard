@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:c838cb56-8f3e-7e8e-8666-8fb0ba24d9a9",
+  "serialNumber": "urn:uuid:7d3d8f46-4b6a-0c8a-6b37-195874eb1d4a",
   "version": 1,
   "metadata": {
     "tools": [
@@ -179,6 +179,19 @@
       "name": "@coreguard/firewall",
       "version": "0.1.0",
       "purl": "pkg:npm/%40coreguard/firewall@0.1.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@coreguard/independent-commitments",
+      "version": "0.1.0",
+      "purl": "pkg:npm/%40coreguard/independent-commitments@0.1.0",
       "licenses": [
         {
           "license": {
