@@ -17,6 +17,9 @@ It answers that question with local code, local keys and simulated failure. It d
 | Local key provider | `local-provider.mjs` | `createKey`, `getKey`, `getPublicKey`, `listKeys`, `rotateKey`, `revokeKey`, `sign`, `verify`, `wrapKey`, `unwrapKey`; AES-256-GCM encrypted local keystore | Software keys in a local file; master key comes from the caller; not an HSM |
 | SoftHSM2 / PKCS#11-shaped adapter | `softhsm-pkcs11-provider.mjs`, `softhsm-pkcs11-native-backend.mjs` | Same provider contract methods; PKCS#11-shaped backend port; in-process simulation backend; passes lifecycle tests. An opt-in native backend was also smoke-tested against a real **SoftHSM2 2.6.1 software token** through `pkcs11js` (20/20 checks) | **SIMULATION only.** Not a physical HSM. No native PKCS#11 binding is bundled or required by CI. SoftHSM2 is software, not hardware. See [SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md](../../docs/execution-trust/SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md) |
 | OpenBao Transit adapter (optional production adapter) | `openbao-transit-provider.mjs` | Async same provider contract methods over a self-hosted OpenBao Transit HTTP API: Ed25519 sign/verify, aes256-gcm96 wrap/unwrap, rotation and revocation. 7 offline mock-HTTP tests pass; live dev-mode smoke against OpenBao 2.7.4 passed 18/18 checks | **Optional production adapter, not production-approved and not the default.** Requires a self-hosted OpenBao server; not an HSM. Process-local metadata; no TLS/policy/seal/unseal/HA/backup/audit-device validation. See [OPENBAO-TRANSIT-RUN-2027-01-01.md](../../docs/execution-trust/OPENBAO-TRANSIT-RUN-2027-01-01.md) |
+| Provider conformance runner | `provider-conformance.mjs` | Shared lifecycle scenarios any provider can run: create, sign/verify, tamper, rotate, historical verify, wrap/unwrap, revoke, invalid input | In-process contract check only; not a certification or external audit |
+| Sign-only service | `sign-only-service.mjs` | `signData` signs bytes through the provider and returns a signature record with key version and data digest; `verifySignature` fails closed on tamper, wrong version, revoked or unknown key | Local reference; not a hosted signing API, not an HSM, not production KMS |
+| KMS reference demo | `kms-key-provider-demo.mjs` | Runs the conformance suite plus sign, verify, rotate, revoke and tamper checks for the local provider and the simulated PKCS#11 provider | Offline synthetic demo only |
 | Envelope encryption | `envelope-encryption.mjs` | Per-message AES-256-GCM data key wrapped by the provider; context binding; tamper detection | Local reference; no key custody hardware |
 | Signing service | `signing-service.mjs` | Canonical JSON, SHA-256 payload digest, Ed25519 receipts with `keyId`, `keyVersion`, algorithm and verification metadata; strict verifier; fail-closed clock and audit | Local signed-receipt shape; not AIGov runtime integration |
 | Resilience | `resilience.mjs` | Region node, two-region gateway, replay fence over durable shards + anchor, stale-region detection, independent readback check | Simulated regions in local files; not consensus, not HA |
@@ -143,6 +146,23 @@ Run the focused tests:
 $ node --test test/integrations/key-management-resilience.test.mjs
 $ node --test test/integrations/key-management-softhsm-adapter.test.mjs
 $ node --test test/integrations/key-management-openbao-transit-adapter.test.mjs
+```
+
+### Track 1: KMS key-provider reference
+
+The first Enterprise Readiness track is a small, reproducible KMS key-provider reference. It contains:
+
+- one provider contract (`provider-interface.mjs`);
+- one software provider (`local-provider.mjs`) and one simulated PKCS#11-shaped provider (`softhsm-pkcs11-provider.mjs`);
+- one shared lifecycle conformance suite (`provider-conformance.mjs`) that both providers pass;
+- one sign-only service (`sign-only-service.mjs`) with fail-closed verification;
+- an offline demo (`kms-key-provider-demo.mjs`) and tests (`test/integrations/kms-key-provider-reference.test.mjs`).
+
+Run it offline:
+
+```text
+$ node examples/key-management-resilience/kms-key-provider-demo.mjs
+$ node --test test/integrations/kms-key-provider-reference.test.mjs
 ```
 
 ### Optional native-binding run against a SoftHSM2 software token
