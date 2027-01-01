@@ -98,7 +98,7 @@ for (const dir of PACKAGES) {
     continue;
   }
 
-  const res = spawnSync(NPM, ["publish", "--access", "public", "--loglevel=notice"], {
+  const res = spawnSync(NPM, ["publish", "--provenance", "--access", "public", "--loglevel=notice"], {
     cwd: join(REPO, "packages", dir),
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,

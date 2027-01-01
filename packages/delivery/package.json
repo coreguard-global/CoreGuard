@@ -21,6 +21,11 @@
     "access": "public"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreguard-global/CoreGuard.git",
+    "directory": "packages/delivery"
+  },
   "dependencies": {
     "@coreguard/canonical": "^0.1.0"
   }

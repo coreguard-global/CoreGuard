@@ -7,7 +7,11 @@
   "exports": {
     ".": "./index.js"
   },
-  "files": ["index.js", "verify-binding.js", "guard.js"],
+  "files": [
+    "index.js",
+    "verify-binding.js",
+    "guard.js"
+  ],
   "engines": {
     "node": ">=18"
   },
@@ -24,5 +28,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreguard-global/CoreGuard.git",
+    "directory": "packages/sdk"
+  }
 }

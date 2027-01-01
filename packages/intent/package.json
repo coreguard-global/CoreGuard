@@ -8,7 +8,10 @@
     ".": "./index.js",
     "./authorization.js": "./authorization.js"
   },
-  "files": ["index.js", "authorization.js"],
+  "files": [
+    "index.js",
+    "authorization.js"
+  ],
   "engines": {
     "node": ">=18"
   },
@@ -19,5 +22,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreguard-global/CoreGuard.git",
+    "directory": "packages/intent"
+  }
 }

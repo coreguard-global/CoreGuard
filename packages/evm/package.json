@@ -7,7 +7,13 @@
   "exports": {
     ".": "./index.js"
   },
-  "files": ["index.js", "bytes.js", "erc1271.js", "keccak256.js", "signer"],
+  "files": [
+    "index.js",
+    "bytes.js",
+    "erc1271.js",
+    "keccak256.js",
+    "signer"
+  ],
   "engines": {
     "node": ">=18"
   },
@@ -18,5 +24,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreguard-global/CoreGuard.git",
+    "directory": "packages/evm"
+  }
 }
