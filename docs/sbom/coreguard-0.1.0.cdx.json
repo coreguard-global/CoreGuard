@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:c838cb56-8f3e-7e8e-8666-8fb0ba24d9a9",
+  "serialNumber": "urn:uuid:df1a1f14-ff6d-d5af-d99d-2e0438583b90",
   "version": 1,
   "metadata": {
     "tools": [
@@ -384,12 +384,12 @@
     {
       "type": "library",
       "name": "@noble/curves",
-      "version": "2.4.0",
-      "purl": "pkg:npm/%40noble/curves@2.4.0",
+      "version": "2.5.2",
+      "purl": "pkg:npm/%40noble/curves@2.5.2",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3f8ffadb3ae07c7df70a7784dc39f85a1255036d98514d1e479d702886a7e0d551bf0b00d189cf4f0586a4d6e9b9a712ba399214bbf2ce9cae477d3e7dbab613"
+          "content": "ddb53f10576177430ea993ad9db6372e5794313e19168189c525a8f2f6649839ecc5c4378943c727417d3d5ea7407a374406801bd546cbf38961050293dde679"
         }
       ],
       "licenses": [
@@ -422,12 +422,12 @@
     {
       "type": "library",
       "name": "@noble/hashes",
-      "version": "2.4.0",
-      "purl": "pkg:npm/%40noble/hashes@2.4.0",
+      "version": "2.5.1",
+      "purl": "pkg:npm/%40noble/hashes@2.5.1",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "5f95da5566480424fb1c76469b923b6505c3c0b1be6c65ee4ab310016fbb66f97cee1d6499cd5907555244972951fa14ac6429e05928c66e6467e32cf9a5be78"
+          "content": "9a19c118e1059e032aba9cd56777cdd24883adbe5230cf665e71b7144e05954491fb0465694af53f9186bd373b69a8997d6e59b43c0f3082eecbb232369204e2"
         }
       ],
       "licenses": [
@@ -460,12 +460,12 @@
     {
       "type": "library",
       "name": "@stellar/stellar-sdk",
-      "version": "17.4.0",
-      "purl": "pkg:npm/%40stellar/stellar-sdk@17.4.0",
+      "version": "17.5.0",
+      "purl": "pkg:npm/%40stellar/stellar-sdk@17.5.0",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "217ea08badb2590fba3b3e7a2ec54411e49589239624bdc192db5fb7056656cbbeeb69cb4d6355b02993584cf080d2d3feae4718fdb93a7954fa1872d84e30c0"
+          "content": "8e3c4e2d9382ffb10f2b6724f08440e52a59cc4e2ba8f781ed2c2c3e6cc7c0ec3cac50c963cbf6ea8bcc2532dc097b1ba7db29beaa98909ae41904b14f285b5a"
         }
       ],
       "licenses": [
