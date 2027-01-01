@@ -43,7 +43,8 @@ sha256sum -c MANIFEST.sha256
 
 The verifier checks `MANIFEST.sha256`, replays all 12 fixture cases against
 the reference evaluator, compares every full result with
-`expected-results.json`, and asserts the boundary invariants. It uses Node
+`expected-results.json`, recomputes the five-row publication view and compares
+it with `publication.json`, and asserts the boundary invariants. It uses Node
 standard-library primitives only: no network, no wallet, no chain access, no
 payment.
 
@@ -63,6 +64,24 @@ payment.
 | `receipt-missing-under-buyer-policy` | `REJECTED` | `RECEIPT_MISSING_UNDER_BUYER_POLICY`; external receipt required, none supplied. |
 | `tampered-receipt-signature` | `REJECTED` | `RECEIPT_SIGNATURE_INVALID`; accepted issuer key, signature does not match the signed body. |
 | `separate-fulfilment-evidence-present` | `VERIFIED` | Separate fulfilment evidence is recorded as present, not verified and not promoted into the pre-check. |
+
+## Five-row publication view
+
+`publication.json` is the machine-generated view named in
+[#4253 comment 8240572723](https://github.com/x402-foundation/x402/issues/4253#issuecomment-8240572723).
+It publishes five rows and checks each one against the replayed results:
+
+| Row | Observed | Match |
+|---|---|---|
+| `no-accepted-keys-not-applied` | `NOT_APPLIED` / `POLICY_NOT_APPLIED_NO_ACCEPTED_KEYS`; no issuer accepted by default | `true` |
+| `unlisted-issuer-rejected` | `REJECTED` / `PRECHECK_REJECTED_KEY_NOT_ACCEPTED`; receipt signature still `VALID` | `true` |
+| `fulfilment-claim-out-of-scope` | `REJECTED` / `PRECHECK_REJECTED_SCOPE_VIOLATION`; fulfilment `NOT_ESTABLISHED` | `true` |
+| `layers-never-borrow` | all 12 cases: no layer establishes settlement, fulfilment or payment for another | `true` |
+| `disagreements-published-beside-matches` | 2 disagreements and 10 matches in one table; payment status unchanged | `true` |
+
+`besideMatches` lists every case with pre-payment verdict, payment observation,
+agent-report claim and agent-report status on the same row. Disagreements are
+published beside matches, not in a separate failure report.
 
 ## What the result records
 
@@ -88,14 +107,21 @@ Every case result records:
 `VERIFIED` on a receipt is not a statement about payment settlement, seller
 behaviour or safety. `VERIFIED != SAFE; PASS != SAFE`.
 
+Security Considerations, as agreed in #4253: a pre-payment receipt attests
+conditions checked before payment, it does not establish settlement and does
+not establish that the seller will fulfil afterwards.
+
 ## Files
 
 - `fixtures/cases.json`: synthetic capability, buyer policies, signed
   receipts, payment observations, agent reports and fulfilment markers.
 - `expected-results.json`: pinned full result for each case.
-- `verify.mjs`: manifest check, replay and invariant verifier.
+- `publication.json`: pinned five-row publication view and the
+  `besideMatches` table.
+- `verify.mjs`: manifest check, replay, publication check and invariant
+  verifier.
 - `MANIFEST.sha256`: SHA-256 for this bundle, the profile implementation,
-  companion module and both specs.
+  the publication module, companion module and both specs.
 
 Receipts are signed with throwaway fixture keys whose public JWKs are in
 `fixtures/cases.json`. Private keys are not part of the bundle.

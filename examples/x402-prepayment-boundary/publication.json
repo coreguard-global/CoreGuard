@@ -1,0 +1,306 @@
+{
+  "spec": "CG-X402-PREPAY-BOUNDARY-ROWS/1",
+  "source_spec": "CG-X402-PREPAY-BOUNDARY/1",
+  "boundary": "Publication view only: matches and disagreements are shown side by side. It adds no trust and no safety claim. VERIFIED != SAFE; PASS != SAFE.",
+  "rowCount": 5,
+  "rows": [
+    {
+      "row": "no-accepted-keys-not-applied",
+      "rule": "no accepted keys configured means NOT_APPLIED; no issuer is trusted by default",
+      "caseIds": [
+        "accepted-keys-not-configured"
+      ],
+      "observed": {
+        "verdict": "NOT_APPLIED",
+        "status": "POLICY_NOT_APPLIED_NO_ACCEPTED_KEYS",
+        "policy_applied": false,
+        "accepted_keys_configured": false,
+        "accepted_by_buyer_policy": null,
+        "conditions_verified_before_payment": false
+      },
+      "match": true
+    },
+    {
+      "row": "unlisted-issuer-rejected",
+      "rule": "a valid signature from an issuer outside the buyer's acceptedKeys is rejected; signature validity and issuer acceptance are separate findings",
+      "caseIds": [
+        "issuer-key-outside-accepted-keys"
+      ],
+      "observed": {
+        "verdict": "REJECTED",
+        "status": "PRECHECK_REJECTED_KEY_NOT_ACCEPTED",
+        "signature": "VALID",
+        "key_in_accepted_keys": false,
+        "accepted_by_buyer_policy": false,
+        "codes": [
+          "ISSUER_KEY_NOT_ACCEPTED"
+        ]
+      },
+      "match": true
+    },
+    {
+      "row": "fulfilment-claim-out-of-scope",
+      "rule": "a receipt that claims fulfilment is refused even when its signature and issuer key are accepted",
+      "caseIds": [
+        "receipt-claims-fulfilment-out-of-scope"
+      ],
+      "observed": {
+        "verdict": "REJECTED",
+        "status": "PRECHECK_REJECTED_SCOPE_VIOLATION",
+        "scope_ok": false,
+        "fulfilment_claims": [
+          "claims:fulfilment_established",
+          "establishes_fulfilment"
+        ],
+        "fulfilment_status": "NOT_ESTABLISHED",
+        "codes": [
+          "RECEIPT_CLAIMS_FULFILMENT_OUT_OF_SCOPE"
+        ]
+      },
+      "match": true
+    },
+    {
+      "row": "layers-never-borrow",
+      "rule": "receipt verification, payment observation and agent self-report are separate; none fills another's gap and none establishes fulfilment",
+      "caseIds": [
+        "no-capability-internal-policy",
+        "accepted-receipt-conditions-verified",
+        "issuer-key-outside-accepted-keys",
+        "accepted-keys-not-configured",
+        "receipt-claims-fulfilment-out-of-scope",
+        "receipt-valid-settlement-failed",
+        "settled-report-says-failed",
+        "report-says-success-settlement-unknown",
+        "settled-success-no-fulfilment",
+        "receipt-missing-under-buyer-policy",
+        "tampered-receipt-signature",
+        "separate-fulfilment-evidence-present"
+      ],
+      "observed": {
+        "cases_checked": 12,
+        "borrowed_layer_fields": []
+      },
+      "match": true
+    },
+    {
+      "row": "disagreements-published-beside-matches",
+      "rule": "agent-report disagreements are published beside matches in one table; neither rewrites payment status",
+      "caseIds": [
+        "no-capability-internal-policy",
+        "accepted-receipt-conditions-verified",
+        "issuer-key-outside-accepted-keys",
+        "accepted-keys-not-configured",
+        "receipt-claims-fulfilment-out-of-scope",
+        "receipt-valid-settlement-failed",
+        "settled-report-says-failed",
+        "report-says-success-settlement-unknown",
+        "settled-success-no-fulfilment",
+        "receipt-missing-under-buyer-policy",
+        "tampered-receipt-signature",
+        "separate-fulfilment-evidence-present"
+      ],
+      "observed": {
+        "matches": [
+          {
+            "caseId": "no-capability-internal-policy",
+            "prepayment_verdict": "NOT_REQUIRED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "accepted-receipt-conditions-verified",
+            "prepayment_verdict": "VERIFIED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "issuer-key-outside-accepted-keys",
+            "prepayment_verdict": "REJECTED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "accepted-keys-not-configured",
+            "prepayment_verdict": "NOT_APPLIED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "receipt-claims-fulfilment-out-of-scope",
+            "prepayment_verdict": "REJECTED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "receipt-valid-settlement-failed",
+            "prepayment_verdict": "VERIFIED",
+            "payment_status": "FAILED",
+            "report_claim": "failed",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "settled-success-no-fulfilment",
+            "prepayment_verdict": "VERIFIED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "receipt-missing-under-buyer-policy",
+            "prepayment_verdict": "REJECTED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "tampered-receipt-signature",
+            "prepayment_verdict": "REJECTED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          },
+          {
+            "caseId": "separate-fulfilment-evidence-present",
+            "prepayment_verdict": "VERIFIED",
+            "payment_status": "SETTLED",
+            "report_claim": "success",
+            "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": true
+          }
+        ],
+        "disagreements": [
+          {
+            "caseId": "settled-report-says-failed",
+            "prepayment_verdict": "VERIFIED",
+            "payment_status": "SETTLED",
+            "report_claim": "failed",
+            "report_status": "DISAGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": false
+          },
+          {
+            "caseId": "report-says-success-settlement-unknown",
+            "prepayment_verdict": "VERIFIED",
+            "payment_status": "UNKNOWN",
+            "report_claim": "success",
+            "report_status": "DISAGREES_WITH_PAYMENT_OBSERVATION",
+            "agrees_with_payment_observation": false
+          }
+        ],
+        "absent": []
+      },
+      "match": true
+    }
+  ],
+  "besideMatches": [
+    {
+      "caseId": "no-capability-internal-policy",
+      "prepayment_verdict": "NOT_REQUIRED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "accepted-receipt-conditions-verified",
+      "prepayment_verdict": "VERIFIED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "issuer-key-outside-accepted-keys",
+      "prepayment_verdict": "REJECTED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "accepted-keys-not-configured",
+      "prepayment_verdict": "NOT_APPLIED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "receipt-claims-fulfilment-out-of-scope",
+      "prepayment_verdict": "REJECTED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "receipt-valid-settlement-failed",
+      "prepayment_verdict": "VERIFIED",
+      "payment_status": "FAILED",
+      "report_claim": "failed",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "settled-report-says-failed",
+      "prepayment_verdict": "VERIFIED",
+      "payment_status": "SETTLED",
+      "report_claim": "failed",
+      "report_status": "DISAGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": false
+    },
+    {
+      "caseId": "report-says-success-settlement-unknown",
+      "prepayment_verdict": "VERIFIED",
+      "payment_status": "UNKNOWN",
+      "report_claim": "success",
+      "report_status": "DISAGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": false
+    },
+    {
+      "caseId": "settled-success-no-fulfilment",
+      "prepayment_verdict": "VERIFIED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "receipt-missing-under-buyer-policy",
+      "prepayment_verdict": "REJECTED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "tampered-receipt-signature",
+      "prepayment_verdict": "REJECTED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    },
+    {
+      "caseId": "separate-fulfilment-evidence-present",
+      "prepayment_verdict": "VERIFIED",
+      "payment_status": "SETTLED",
+      "report_claim": "success",
+      "report_status": "AGREES_WITH_PAYMENT_OBSERVATION",
+      "agrees_with_payment_observation": true
+    }
+  ]
+}
