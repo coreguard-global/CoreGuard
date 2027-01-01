@@ -29,7 +29,7 @@ export const HOLD_LIFECYCLE_VERSION = "CG-HOLD/1";
 export const HOLD_STATES = Object.freeze(["ACTIVE", "EXPIRED", "ESCALATED", "CLOSED", "RELEASED", "REFUNDED"]);
 export const HOLD_APPROVAL_DOMAIN = "CGEP/1:HOLD_APPROVAL";
 export const HOLD_APPROVAL_VERSION = "CG-HOLD/1";
-export const HOLD_APPROVAL_ACTIONS = Object.freeze(["RELEASE", "CLOSE", "REFUND", "ACK_ESCALATION", "ROTATE_KEY", "REVOKE_KEY", "BIND_IDENTITY"]);
+export const HOLD_APPROVAL_ACTIONS = Object.freeze(["RELEASE", "CLOSE", "REFUND", "ACK_ESCALATION", "ROTATE_KEY", "REVOKE_KEY", "BIND_IDENTITY", "REATTEST_IDENTITY", "REVOKE_IDENTITY"]);
 export const HOLD_AUTHORITY_ROLES = Object.freeze(["OWNER", "BACKUP"]);
 export const HOLD_KEY_STATUSES = Object.freeze(["ACTIVE", "ROTATED", "REVOKED"]);
 export const HOLD_IDENTITY_DOMAIN = "CGEP/1:HOLD_IDENTITY";
@@ -61,6 +61,8 @@ export function holdApprovalDigest({
   reason = null,
   issuedAt = null,
   expiresAt = null,
+  identityBindingId = null,
+  claimDigest = null,
 } = {}) {
   const payload = {
     domain: HOLD_APPROVAL_DOMAIN,
@@ -77,6 +79,8 @@ export function holdApprovalDigest({
     issuedAt,
     expiresAt,
   };
+  if (identityBindingId !== null) payload.identityBindingId = identityBindingId;
+  if (claimDigest !== null) payload.claimDigest = claimDigest;
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
@@ -122,12 +126,15 @@ export function signHoldApproval({
   role = null,
   newPublicKey = null,
   newKeyId = null,
+  identityBindingId = null,
+  claimDigest = null,
 } = {}) {
   if (!HOLD_APPROVAL_ACTIONS.includes(action)) {
     throw new TypeError(`signHoldApproval: action must be one of ${HOLD_APPROVAL_ACTIONS.join(", ")}`);
   }
   const keyChangeAction = action === "ROTATE_KEY" || action === "REVOKE_KEY";
-  const roleScopedAction = keyChangeAction || action === "BIND_IDENTITY";
+  const identityAdminAction = action === "BIND_IDENTITY" || action === "REATTEST_IDENTITY" || action === "REVOKE_IDENTITY";
+  const roleScopedAction = keyChangeAction || identityAdminAction;
   if (roleScopedAction) {
     if (!HOLD_AUTHORITY_ROLES.includes(role)) {
       throw new TypeError(`signHoldApproval: role must be one of ${HOLD_AUTHORITY_ROLES.join(", ")} for ${action}`);
@@ -136,7 +143,16 @@ export function signHoldApproval({
       throw new TypeError(`signHoldApproval: disposition/eventId are not valid for ${action}`);
     }
   } else if (role !== null) {
-    throw new TypeError("signHoldApproval: role is only valid for ROTATE_KEY, REVOKE_KEY and BIND_IDENTITY");
+    throw new TypeError("signHoldApproval: role is only valid for ROTATE_KEY, REVOKE_KEY, BIND_IDENTITY, REATTEST_IDENTITY and REVOKE_IDENTITY");
+  }
+  if ((identityBindingId === null) !== (claimDigest === null)) {
+    throw new TypeError("signHoldApproval: identityBindingId and claimDigest must be provided together");
+  }
+  if (identityBindingId !== null && (typeof identityBindingId !== "string" || identityBindingId.length === 0)) {
+    throw new TypeError("signHoldApproval: identityBindingId must be a non-empty string");
+  }
+  if (claimDigest !== null && (typeof claimDigest !== "string" || claimDigest.length === 0)) {
+    throw new TypeError("signHoldApproval: claimDigest must be a non-empty string");
   }
   if (action === "ROTATE_KEY") {
     if (!newPublicKey && !newKeyId) {
@@ -163,9 +179,10 @@ export function signHoldApproval({
   }
   if (!privateKey) throw new TypeError("signHoldApproval: privateKey is required");
   const keyId = holdKeyId(privateKey);
-  const digest = holdApprovalDigest({ action, holdId, actorId, keyId, role, newKeyId, disposition, eventId, reason, issuedAt, expiresAt });
+  const identityFields = identityBindingId !== null ? { identityBindingId, claimDigest } : {};
+  const digest = holdApprovalDigest({ action, holdId, actorId, keyId, role, newKeyId, disposition, eventId, reason, issuedAt, expiresAt, ...identityFields });
   const signature = edSign(null, Buffer.from(digest, "utf8"), privateKey).toString("hex");
-  return { actorId, keyId, issuedAt, expiresAt, signature };
+  return { actorId, keyId, issuedAt, expiresAt, signature, ...identityFields };
 }
 
 /**
@@ -184,6 +201,7 @@ export function identityClaimDigest({
   evidenceDigest = null,
   holdId = null,
   requestDigest = null,
+  requestNonce = null,
   issuedAt = null,
   expiresAt = null,
 } = {}) {
@@ -200,6 +218,7 @@ export function identityClaimDigest({
     evidenceDigest,
     holdId,
     requestDigest,
+    requestNonce,
     issuedAt,
     expiresAt,
   };
@@ -209,7 +228,9 @@ export function identityClaimDigest({
 /**
  * Digest of a hold creation request before holdId exists. Identity claims used
  * at createHold are signed over this digest, so a claim cannot be replayed on
- * another job, amount, owner/backup id, key, expiry or application.
+ * another job, amount, owner/backup id, key, expiry or application. The
+ * caller-supplied requestNonce is unique per request and is included here and
+ * in the signed identity claim so an identical later request cannot reuse it.
  */
 export function holdRequestDigest({
   jobId = null,
@@ -221,7 +242,16 @@ export function holdRequestDigest({
   applicationId = null,
   ownerPublicKey = null,
   backupOwnerPublicKey = null,
+  requestNonce = null,
+  nonce = null,
 } = {}) {
+  if (requestNonce !== null && nonce !== null && requestNonce !== nonce) {
+    throw new TypeError("holdRequestDigest: requestNonce and nonce disagree");
+  }
+  const resolvedNonce = requestNonce ?? nonce;
+  if (typeof resolvedNonce !== "string" || resolvedNonce.trim().length === 0) {
+    throw new TypeError("holdRequestDigest: requestNonce is required");
+  }
   const payload = {
     domain: "CGEP/1:HOLD_REQUEST",
     version: HOLD_IDENTITY_VERSION,
@@ -234,6 +264,7 @@ export function holdRequestDigest({
     expiresAt,
     escalationAt: escalationAt ?? expiresAt ?? null,
     applicationId,
+    requestNonce: resolvedNonce,
   };
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
@@ -256,6 +287,8 @@ export function signIdentityClaim({
   evidenceDigest,
   holdId = null,
   requestDigest = null,
+  requestNonce = null,
+  nonce = null,
   issuedAt,
   expiresAt,
   privateKey,
@@ -275,6 +308,16 @@ export function signIdentityClaim({
   const hasRequestDigest = typeof requestDigest === "string" && requestDigest.length > 0;
   if (hasHoldId === hasRequestDigest) {
     throw new TypeError("signIdentityClaim: exactly one of holdId or requestDigest is required");
+  }
+  if (requestNonce !== null && nonce !== null && requestNonce !== nonce) {
+    throw new TypeError("signIdentityClaim: requestNonce and nonce disagree");
+  }
+  const resolvedNonce = requestNonce ?? nonce;
+  if (hasRequestDigest && (typeof resolvedNonce !== "string" || resolvedNonce.trim().length === 0)) {
+    throw new TypeError("signIdentityClaim: requestNonce is required with requestDigest");
+  }
+  if (hasHoldId && resolvedNonce !== null && resolvedNonce !== undefined) {
+    throw new TypeError("signIdentityClaim: requestNonce is only valid with requestDigest");
   }
   if (typeof issuedAt !== "string" || Number.isNaN(Date.parse(issuedAt))) {
     throw new TypeError("signIdentityClaim: issuedAt must be an ISO instant");
@@ -305,6 +348,7 @@ export function signIdentityClaim({
     evidenceDigest,
     holdId: hasHoldId ? holdId : null,
     requestDigest: hasRequestDigest ? requestDigest : null,
+    requestNonce: hasRequestDigest ? resolvedNonce : null,
     issuedAt,
     expiresAt,
   };
@@ -355,6 +399,14 @@ function activeAuthorityKey(hold, role) {
   return entries.find((entry) => entry.status === "ACTIVE") ?? null;
 }
 
+function approvalIdentityFieldsFor(hold, authority) {
+  if (hold.identityScheme !== HOLD_IDENTITY_SCHEME) return {};
+  const signerRole = authority?.actorId === hold.ownerId ? "OWNER" : "BACKUP";
+  const binding = hold.identityBindings?.[signerRole] ?? null;
+  if (!binding || !binding.bindingId || !binding.claimDigest) return {};
+  return { identityBindingId: binding.bindingId, claimDigest: binding.claimDigest };
+}
+
 function unboundIdentityBinding(role, actorId = null, keyId = null) {
   return {
     bindingId: null,
@@ -368,6 +420,7 @@ function unboundIdentityBinding(role, actorId = null, keyId = null) {
     evidenceDigest: null,
     claimDigest: null,
     attesterId: null,
+    requestNonce: null,
     issuedAt: null,
     expiresAt: null,
     boundAt: null,
@@ -390,6 +443,7 @@ function verifiedIdentityBinding({ holdId, role, actorId, keyId, claim, boundAt 
     evidenceDigest: claim.evidenceDigest,
     holdId: claim.holdId ?? null,
     requestDigest: claim.requestDigest ?? null,
+    requestNonce: claim.requestNonce ?? null,
     issuedAt: claim.issuedAt,
     expiresAt: claim.expiresAt,
   });
@@ -409,6 +463,7 @@ function verifiedIdentityBinding({ holdId, role, actorId, keyId, claim, boundAt 
     evidenceDigest: claim.evidenceDigest,
     claimDigest,
     attesterId: claim.attesterId,
+    requestNonce: claim.requestNonce ?? null,
     issuedAt: claim.issuedAt,
     expiresAt: claim.expiresAt,
     boundAt,
@@ -436,7 +491,7 @@ function identityClaimDenial(claim, attesters, expected) {
   if (!claim || typeof claim !== "object" || Array.isArray(claim)) return "INVALID_IDENTITY_ATTESTATION";
   const {
     attesterId, actorId, role, subjectId, keyId, provider, assurance, evidenceDigest,
-    holdId = null, requestDigest = null, issuedAt, expiresAt, signature,
+    holdId = null, requestDigest = null, requestNonce = null, issuedAt, expiresAt, signature,
   } = claim;
   if (
     typeof attesterId !== "string" || attesterId.length === 0 ||
@@ -457,9 +512,14 @@ function identityClaimDenial(claim, attesters, expected) {
   if (actorId !== expected.actorId) return "IDENTITY_ACTOR_MISMATCH";
   if (keyId !== expected.keyId) return "IDENTITY_KEY_MISMATCH";
   if (expected.holdId) {
-    if (requestDigest !== null || holdId !== expected.holdId) return "INVALID_IDENTITY_ATTESTATION";
+    if (requestDigest !== null || holdId !== expected.holdId || requestNonce !== null) return "INVALID_IDENTITY_ATTESTATION";
   } else {
-    if (holdId !== null || typeof expected.requestDigest !== "string" || requestDigest !== expected.requestDigest) {
+    if (
+      holdId !== null ||
+      typeof expected.requestDigest !== "string" || requestDigest !== expected.requestDigest ||
+      typeof expected.requestNonce !== "string" || expected.requestNonce.length === 0 ||
+      typeof requestNonce !== "string" || requestNonce.length === 0 || requestNonce !== expected.requestNonce
+    ) {
       return "INVALID_IDENTITY_ATTESTATION";
     }
   }
@@ -475,7 +535,7 @@ function identityClaimDenial(claim, attesters, expected) {
   if (candidates.length === 0) return "IDENTITY_ATTESTER_UNCONFIGURED";
   const digest = identityClaimDigest({
     attesterId, actorId, role, subjectId, keyId, provider, assurance, evidenceDigest,
-    holdId, requestDigest, issuedAt, expiresAt,
+    holdId, requestDigest, requestNonce, issuedAt, expiresAt,
   });
   let valid = false;
   for (const attester of candidates) {
@@ -509,6 +569,7 @@ function normalizeHold(hold) {
   if (hold.identityScheme === undefined || hold.identityScheme === null) hold.identityScheme = "UNBOUND";
   if (typeof hold.identityRequired !== "boolean") hold.identityRequired = false;
   if (hold.identityRequestDigest === undefined) hold.identityRequestDigest = null;
+  if (hold.requestNonce === undefined) hold.requestNonce = null;
   if (!hold.identityBindings || typeof hold.identityBindings !== "object") hold.identityBindings = {};
   for (const role of HOLD_AUTHORITY_ROLES) {
     const actorId = role === "OWNER" ? hold.ownerId : hold.backupOwnerId;
@@ -567,8 +628,12 @@ export function createHoldLifecycle({
   autoEscalateIntervalMs = null,
   identityAttesters = [],
   temporalPolicy = {},
+  identityStatusResolver = null,
 } = {}) {
   const attesters = normalizeIdentityAttesters(identityAttesters);
+  if (identityStatusResolver !== null && typeof identityStatusResolver !== "function") {
+    throw new TypeError("createHoldLifecycle: identityStatusResolver must be a function");
+  }
   const timePolicy = normalizeTemporalPolicy(temporalPolicy);
   let holds = new Map();
   let escalations = [];
@@ -671,6 +736,23 @@ export function createHoldLifecycle({
 
   load();
 
+  function identityStatusDenial(binding) {
+    if (typeof identityStatusResolver !== "function") return null;
+    let result;
+    try {
+      result = identityStatusResolver(binding);
+    } catch {
+      return "IDENTITY_STATUS_UNAVAILABLE";
+    }
+    if (!result || typeof result !== "object" || typeof result.status !== "string") {
+      return "IDENTITY_STATUS_UNAVAILABLE";
+    }
+    if (result.status === "ACTIVE") return null;
+    if (result.status === "REVOKED") return "IDENTITY_REVOKED";
+    if (result.status === "EXPIRED") return "IDENTITY_ATTESTATION_EXPIRED";
+    return "IDENTITY_STATUS_UNAVAILABLE";
+  }
+
   function createHold({
     jobId = null,
     amountCents,
@@ -686,6 +768,7 @@ export function createHoldLifecycle({
     identityScheme = null,
     ownerIdentityClaim = null,
     backupIdentityClaim = null,
+    requestNonce = null,
   } = {}) {
     if (typeof ownerId !== "string" || ownerId.length === 0) {
       throw new TypeError("createHold: ownerId is required");
@@ -715,15 +798,26 @@ export function createHoldLifecycle({
     let ownerClaim = null;
     let backupClaim = null;
     let identityRequestDigest = null;
+    let requestNonceValue = null;
+    if (requestNonce !== null && requestNonce !== undefined) {
+      if (typeof requestNonce !== "string" || requestNonce.trim().length === 0) {
+        if (identityMode) return { ok: false, code: "HOLD_REQUEST_NONCE_REQUIRED" };
+        throw new TypeError("createHold: requestNonce must be a non-empty string");
+      }
+      requestNonceValue = requestNonce;
+    }
     if (identityMode) {
+      if (requestNonceValue === null) return { ok: false, code: "HOLD_REQUEST_NONCE_REQUIRED" };
+      const nonceReused = [...holds.values()].some((existing) => existing.requestNonce === requestNonceValue);
+      if (nonceReused) return { ok: false, code: "HOLD_REQUEST_NONCE_REPLAY" };
       identityRequestDigest = holdRequestDigest({
         jobId, amountCents, ownerId, backupOwnerId, expiresAt, escalationAt: escalation, applicationId,
-        ownerPublicKey: ownerKey, backupOwnerPublicKey: backupKey,
+        ownerPublicKey: ownerKey, backupOwnerPublicKey: backupKey, requestNonce: requestNonceValue,
       });
       if (ownerKey) {
         if (!ownerIdentityClaim) return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED" };
         const ownerDenial = identityClaimDenial(ownerIdentityClaim, attesters, {
-          role: "OWNER", actorId: ownerId, keyId: holdKeyId(ownerKey), requestDigest: identityRequestDigest, nowIso: createdAt,
+          role: "OWNER", actorId: ownerId, keyId: holdKeyId(ownerKey), requestDigest: identityRequestDigest, requestNonce: requestNonceValue, nowIso: createdAt,
         });
         if (ownerDenial) return { ok: false, code: ownerDenial };
         ownerClaim = ownerIdentityClaim;
@@ -733,7 +827,7 @@ export function createHoldLifecycle({
       if (backupKey && backupOwnerId) {
         if (!backupIdentityClaim) return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED" };
         const backupDenial = identityClaimDenial(backupIdentityClaim, attesters, {
-          role: "BACKUP", actorId: backupOwnerId, keyId: holdKeyId(backupKey), requestDigest: identityRequestDigest, nowIso: createdAt,
+          role: "BACKUP", actorId: backupOwnerId, keyId: holdKeyId(backupKey), requestDigest: identityRequestDigest, requestNonce: requestNonceValue, nowIso: createdAt,
         });
         if (backupDenial) return { ok: false, code: backupDenial };
         backupClaim = backupIdentityClaim;
@@ -742,7 +836,9 @@ export function createHoldLifecycle({
         return { ok: false, code: "DUPLICATE_IDENTITY_SUBJECT" };
       }
     }
-    const id = holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt });
+    const id = identityMode
+      ? holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt, requestNonce: requestNonceValue })
+      : holdReceiptId({ jobId, amountCents, ownerId, expiresAt, now: createdAt });
     if (holds.has(id)) {
       // Never overwrite an existing hold (a closed/released hold would be
       // silently re-opened as ACTIVE). Fail closed on an id collision.
@@ -765,6 +861,7 @@ export function createHoldLifecycle({
         keyId: ownerBinding.keyId,
         claimDigest: ownerBinding.claimDigest,
         attesterId: ownerBinding.attesterId,
+        requestNonce: ownerBinding.requestNonce,
         reason: "bound at hold creation",
         at: createdAt,
         claim: ownerClaim,
@@ -784,6 +881,7 @@ export function createHoldLifecycle({
         keyId: backupBinding.keyId,
         claimDigest: backupBinding.claimDigest,
         attesterId: backupBinding.attesterId,
+        requestNonce: backupBinding.requestNonce,
         reason: "bound at hold creation",
         at: createdAt,
         claim: backupClaim,
@@ -802,6 +900,7 @@ export function createHoldLifecycle({
       identityScheme: identityMode ? HOLD_IDENTITY_SCHEME : "UNBOUND",
       identityRequired: identityMode,
       identityRequestDigest,
+      requestNonce: requestNonceValue,
       identityBindings: { OWNER: ownerBinding, BACKUP: backupBinding },
       identityEvents,
       applicationId,
@@ -826,7 +925,7 @@ export function createHoldLifecycle({
       holds.delete(id);
       throw error;
     }
-    return { ok: true, holdId: id, state: "ACTIVE", decision: "HOLD" };
+    return { ok: true, holdId: id, state: "ACTIVE", decision: "HOLD", requestNonce: requestNonceValue };
   }
 
   function getHold(holdId) {
@@ -944,15 +1043,26 @@ export function createHoldLifecycle({
     // a bad signature: the caller cannot learn whether a key exists.
     if (!entry) return "INVALID_APPROVAL_SIGNATURE";
     if (entry.status !== "ACTIVE") return "HOLD_KEY_REVOKED";
+    let approvalIdentity = null;
     if (hold.identityScheme === HOLD_IDENTITY_SCHEME && context.action !== "BIND_IDENTITY") {
       const binding = hold.identityBindings?.[role] ?? null;
       if (!binding || binding.status === "UNBOUND" || binding.keyId !== entry.keyId || binding.actorId !== actorId) {
         return "HOLD_IDENTITY_UNVERIFIED";
       }
       if (binding.status === "KEY_INACTIVE") return "HOLD_KEY_REVOKED";
-      if (binding.status !== "VERIFIED") return "IDENTITY_REVOKED";
-      const bindingExpires = parseInstantValue(binding.expiresAt);
-      if (!bindingExpires.ok || bindingExpires.ms <= evaluation.ms) return "IDENTITY_ATTESTATION_EXPIRED";
+      if (context.action === "REATTEST_IDENTITY") {
+        // Re-attestation is the recovery path for expired or locally revoked bindings.
+      } else {
+        if (binding.status !== "VERIFIED") return "IDENTITY_REVOKED";
+        const bindingExpires = parseInstantValue(binding.expiresAt);
+        if (!bindingExpires.ok || bindingExpires.ms <= evaluation.ms) return "IDENTITY_ATTESTATION_EXPIRED";
+        const statusDenial = identityStatusDenial(binding);
+        if (statusDenial) return statusDenial;
+      }
+      approvalIdentity = { identityBindingId: binding.bindingId, claimDigest: binding.claimDigest };
+      if (authority.identityBindingId !== approvalIdentity.identityBindingId || authority.claimDigest !== approvalIdentity.claimDigest) {
+        return "IDENTITY_BINDING_MISMATCH";
+      }
     }
     let publicKey;
     try {
@@ -976,6 +1086,8 @@ export function createHoldLifecycle({
       reason: context.reason ?? null,
       issuedAt,
       expiresAt,
+      identityBindingId: approvalIdentity?.identityBindingId ?? null,
+      claimDigest: approvalIdentity?.claimDigest ?? null,
     });
     let valid = false;
     try {
@@ -1235,6 +1347,14 @@ export function createHoldLifecycle({
       if (!previousBinding || previousBinding.status !== "VERIFIED" || previousBinding.keyId !== previous.keyId) {
         return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED", holdId, role };
       }
+      if (Date.parse(previousBinding.expiresAt) <= Date.parse(now())) {
+        return { ok: false, code: "IDENTITY_ATTESTATION_EXPIRED", holdId, role };
+      }
+      const signerRole = authority.actorId === hold.ownerId ? "OWNER" : "BACKUP";
+      if (signerRole !== role) {
+        const targetStatusDenial = identityStatusDenial(previousBinding);
+        if (targetStatusDenial) return { ok: false, code: targetStatusDenial, holdId, role };
+      }
       if (!newIdentityClaim) return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED", holdId, role };
       const claimDenial = identityClaimDenial(newIdentityClaim, attesters, {
         role, actorId: roleActorId, keyId: newKeyId, holdId, nowIso: atReading.iso,
@@ -1263,6 +1383,7 @@ export function createHoldLifecycle({
       reason: effectiveReason,
       issuedAt: authority.issuedAt,
       expiresAt: authority.expiresAt,
+      ...approvalIdentityFieldsFor(hold, authority),
     });
     previous.status = "ROTATED";
     previous.endedAt = at;
@@ -1400,6 +1521,7 @@ export function createHoldLifecycle({
       reason: effectiveReason,
       issuedAt: authority.issuedAt,
       expiresAt: authority.expiresAt,
+      ...approvalIdentityFieldsFor(hold, authority),
     });
     current.status = "REVOKED";
     current.endedAt = at;
@@ -1530,6 +1652,7 @@ export function createHoldLifecycle({
       reason: effectiveReason,
       issuedAt: authority.issuedAt,
       expiresAt: authority.expiresAt,
+      ...approvalIdentityFieldsFor(hold, authority),
     });
     const binding = verifiedIdentityBinding({ holdId, role, actorId, keyId: current.keyId, claim, boundAt: at });
     hold.identityScheme = HOLD_IDENTITY_SCHEME;
@@ -1597,6 +1720,194 @@ export function createHoldLifecycle({
       return { ok: false, code: "STATE_RECORD_MISMATCH" };
     }
     return { ...verified, holdId, stateVersion: hold.stateVersion };
+  }
+
+  /**
+   * Re-attest an existing owner/backup identity binding for the same human and
+   * the same ACTIVE key. Requires a REATTEST_IDENTITY approval signed by the
+   * target role's ACTIVE key and a fresh attester-signed claim bound to this
+   * hold, role, actor id and key id with the same subjectId. The previous
+   * binding becomes SUPERSEDED and a new VERIFIED binding replaces it.
+   * Fail closed: INVALID_AUTHORITY_ROLE, HOLD_AUTHORITY_UNCONFIGURED,
+   * HOLD_KEY_ALREADY_REVOKED, HOLD_IDENTITY_UNVERIFIED, IDENTITY_SUBJECT_MISMATCH,
+   * DUPLICATE_IDENTITY_SUBJECT, plus approval/claim/resolver denial codes.
+   */
+  function reattestAuthorityIdentity({ holdId, role, claim, authority, reason = null } = {}) {
+    const hold = getHold(holdId);
+    if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    if (!HOLD_AUTHORITY_ROLES.includes(role)) {
+      return { ok: false, code: "INVALID_AUTHORITY_ROLE", holdId };
+    }
+    const entries = hold.authorityKeys?.[role] ?? [];
+    if (entries.length === 0) return { ok: false, code: "HOLD_AUTHORITY_UNCONFIGURED", holdId, role };
+    const current = activeAuthorityKey(hold, role);
+    if (!current) return { ok: false, code: "HOLD_KEY_ALREADY_REVOKED", holdId, role };
+    const existing = hold.identityBindings?.[role] ?? null;
+    if (!existing || existing.status === "UNBOUND") {
+      return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED", holdId, role };
+    }
+    if (existing.status === "KEY_INACTIVE") return { ok: false, code: "HOLD_KEY_REVOKED", holdId, role };
+    const actorId = role === "OWNER" ? hold.ownerId : hold.backupOwnerId;
+    if (typeof actorId !== "string" || actorId.length === 0) {
+      return { ok: false, code: "UNAUTHORIZED_ACTOR", holdId, role };
+    }
+    const effectiveReason = reason || `re-attested ${role.toLowerCase()} identity`;
+    const statusDenial = identityStatusDenial(existing);
+    if (statusDenial) return { ok: false, code: statusDenial, holdId, role };
+    const denial = authorityDenial(authority, hold, {
+      action: "REATTEST_IDENTITY", holdId, role, reason: effectiveReason,
+    });
+    if (denial) return { ok: false, code: denial, holdId };
+    if (authority.actorId !== actorId || authority.keyId !== current.keyId) {
+      return { ok: false, code: "UNAUTHORIZED_ACTOR", holdId, role };
+    }
+    const claimDenial = identityClaimDenial(claim, attesters, {
+      role, actorId, keyId: current.keyId, holdId, nowIso: now(),
+    });
+    if (claimDenial) return { ok: false, code: claimDenial, holdId, role };
+    if (claim.subjectId !== existing.subjectId) {
+      return { ok: false, code: "IDENTITY_SUBJECT_MISMATCH", holdId, role };
+    }
+    const otherRole = role === "OWNER" ? "BACKUP" : "OWNER";
+    const otherBinding = hold.identityBindings?.[otherRole] ?? null;
+    if (otherBinding && otherBinding.status === "VERIFIED" && otherBinding.subjectId === claim.subjectId) {
+      return { ok: false, code: "DUPLICATE_IDENTITY_SUBJECT", holdId, role };
+    }
+    const previousIdentityBindings = JSON.parse(JSON.stringify(hold.identityBindings));
+    const previousIdentityEvents = JSON.parse(JSON.stringify(hold.identityEvents));
+    const previousBindingId = existing.bindingId;
+    const at = now();
+    const approvalDigest = holdApprovalDigest({
+      action: "REATTEST_IDENTITY",
+      holdId,
+      actorId: authority.actorId,
+      keyId: authority.keyId,
+      role,
+      reason: effectiveReason,
+      issuedAt: authority.issuedAt,
+      expiresAt: authority.expiresAt,
+      ...approvalIdentityFieldsFor(hold, authority),
+    });
+    existing.status = "SUPERSEDED";
+    existing.endedAt = at;
+    existing.endedBy = authority.actorId;
+    existing.reason = effectiveReason;
+    const binding = verifiedIdentityBinding({ holdId, role, actorId, keyId: current.keyId, claim, boundAt: at });
+    hold.identityBindings[role] = binding;
+    hold.identityScheme = HOLD_IDENTITY_SCHEME;
+    hold.identityRequired = true;
+    const identityEvent = {
+      eventId: `idevt_${randomUUID()}`,
+      holdId,
+      action: "REATTEST_IDENTITY",
+      role,
+      actorId: authority.actorId,
+      subjectId: binding.subjectId,
+      keyId: binding.keyId,
+      claimDigest: binding.claimDigest,
+      attesterId: binding.attesterId,
+      previousBindingId,
+      reason: effectiveReason,
+      approvalDigest,
+      at,
+      authority,
+      claim,
+    };
+    hold.identityEvents.push(identityEvent);
+    try {
+      persist();
+    } catch (error) {
+      hold.identityBindings = previousIdentityBindings;
+      hold.identityEvents = previousIdentityEvents;
+      throw error;
+    }
+    return {
+      ok: true,
+      holdId,
+      role,
+      bindingId: binding.bindingId,
+      subjectId: binding.subjectId,
+      keyId: binding.keyId,
+      previousBindingId,
+      identityEventId: identityEvent.eventId,
+    };
+  }
+
+  /**
+   * Revoke the identity binding of an owner/backup role without changing its
+   * authority key. Requires a REVOKE_IDENTITY approval signed by an ACTIVE
+   * owner/backup key and bound to the target role. Later approvals by that
+   * role fail with IDENTITY_REVOKED until the binding is re-attested or the key
+   * is rotated with a fresh claim.
+   */
+  function revokeIdentityBinding({ holdId, role, authority, reason = null } = {}) {
+    const hold = getHold(holdId);
+    if (!hold) return { ok: false, code: "NO_SUCH_HOLD" };
+    if (!HOLD_AUTHORITY_ROLES.includes(role)) {
+      return { ok: false, code: "INVALID_AUTHORITY_ROLE", holdId };
+    }
+    const binding = hold.identityBindings?.[role] ?? null;
+    if (!binding || binding.status === "UNBOUND") {
+      return { ok: false, code: "HOLD_IDENTITY_UNVERIFIED", holdId, role };
+    }
+    if (binding.status === "REVOKED") {
+      return { ok: false, code: "IDENTITY_BINDING_ALREADY_REVOKED", holdId, role };
+    }
+    const effectiveReason = reason || `revoked ${role.toLowerCase()} identity binding`;
+    const denial = authorityDenial(authority, hold, {
+      action: "REVOKE_IDENTITY", holdId, role, reason: effectiveReason,
+    });
+    if (denial) return { ok: false, code: denial, holdId };
+    const previousIdentityBindings = JSON.parse(JSON.stringify(hold.identityBindings));
+    const previousIdentityEvents = JSON.parse(JSON.stringify(hold.identityEvents));
+    const at = now();
+    const approvalDigest = holdApprovalDigest({
+      action: "REVOKE_IDENTITY",
+      holdId,
+      actorId: authority.actorId,
+      keyId: authority.keyId,
+      role,
+      reason: effectiveReason,
+      issuedAt: authority.issuedAt,
+      expiresAt: authority.expiresAt,
+      ...approvalIdentityFieldsFor(hold, authority),
+    });
+    binding.status = "REVOKED";
+    binding.endedAt = at;
+    binding.endedBy = authority.actorId;
+    binding.reason = effectiveReason;
+    const identityEvent = {
+      eventId: `idevt_${randomUUID()}`,
+      holdId,
+      action: "REVOKE_IDENTITY",
+      role,
+      actorId: authority.actorId,
+      subjectId: binding.subjectId,
+      keyId: binding.keyId,
+      claimDigest: binding.claimDigest,
+      attesterId: binding.attesterId,
+      bindingId: binding.bindingId,
+      reason: effectiveReason,
+      approvalDigest,
+      at,
+      authority,
+    };
+    hold.identityEvents.push(identityEvent);
+    try {
+      persist();
+    } catch (error) {
+      hold.identityBindings = previousIdentityBindings;
+      hold.identityEvents = previousIdentityEvents;
+      throw error;
+    }
+    return {
+      ok: true,
+      holdId,
+      role,
+      bindingId: binding.bindingId,
+      status: "REVOKED",
+      identityEventId: identityEvent.eventId,
+    };
   }
 
   function pendingEscalations() {
@@ -1827,6 +2138,7 @@ export function createHoldLifecycle({
       applicationId: null,
       ownerPublicKey,
       backupOwnerPublicKey: null,
+      requestNonce: "req-nonce-selfcheck-1",
     };
     const ownerClaim = signIdentityClaim({
       attesterId: "idp-1",
@@ -1838,6 +2150,7 @@ export function createHoldLifecycle({
       assurance: "ATTESTED",
       evidenceDigest: "sha256:identity-evidence-1",
       requestDigest: holdRequestDigest(identityRequest),
+      requestNonce: identityRequest.requestNonce,
       issuedAt: "2026-12-24T00:00:00.000Z",
       expiresAt: "2026-12-24T01:00:00.000Z",
       privateKey: attesterKeys.privateKey,
@@ -1847,11 +2160,17 @@ export function createHoldLifecycle({
       identityRequired: true,
       ownerIdentityClaim: ownerClaim,
     });
+    const identityReplay = identityLifecycle.createHold({
+      ...identityRequest,
+      identityRequired: true,
+      ownerIdentityClaim: ownerClaim,
+    });
     let identityRelease = { ok: false, code: "CREATE_FAILED" };
     let identityBound = false;
     if (identityCreated.ok) {
       const identityHold = identityLifecycle.getHold(identityCreated.holdId);
-      identityBound = identityHold?.identityBindings?.OWNER?.status === "VERIFIED";
+      const ownerBinding = identityHold?.identityBindings?.OWNER;
+      identityBound = ownerBinding?.status === "VERIFIED";
       identityRelease = identityLifecycle.releaseHold({
         holdId: identityCreated.holdId,
         reason: "owner approved",
@@ -1863,6 +2182,8 @@ export function createHoldLifecycle({
           issuedAt: "2026-12-24T00:00:00.000Z",
           expiresAt: "2026-12-24T01:00:00.000Z",
           privateKey: ownerKeys.privateKey,
+          identityBindingId: ownerBinding?.bindingId ?? null,
+          claimDigest: ownerBinding?.claimDigest ?? null,
         }),
       });
     }
@@ -1924,6 +2245,7 @@ export function createHoldLifecycle({
       ["rotated-out key cannot approve release", rotatedOutRelease.ok === false && rotatedOutRelease.code === "HOLD_KEY_REVOKED"],
       ["rotated-in key can release", rotatedRelease.ok === true && rotatedRelease.state === "RELEASED" && rotatedRelease.decision === "ALLOW"],
       ["identity-bound hold records verified subject", identityCreated.ok === true && identityBound === true],
+      ["reused identity request nonce is rejected", identityReplay.ok === false && identityReplay.code === "HOLD_REQUEST_NONCE_REPLAY"],
       ["identity-bound hold releases with signed owner approval", identityRelease.ok === true && identityRelease.state === "RELEASED" && identityRelease.decision === "ALLOW"],
       ["existing hold binds identity with signed approval and attester claim", boundIdentity.ok === true && boundIdentity.subjectId === "sub-owner-1"],
     ];
@@ -1948,6 +2270,8 @@ export function createHoldLifecycle({
     rotateAuthorityKey,
     revokeAuthorityKey,
     bindAuthorityIdentity,
+    reattestAuthorityIdentity,
+    revokeIdentityBinding,
     pendingEscalations,
     acknowledgeEscalation,
     listHolds,

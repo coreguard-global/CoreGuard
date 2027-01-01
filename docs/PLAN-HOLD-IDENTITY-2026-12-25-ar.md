@@ -1,6 +1,6 @@
 # خطة: ربط مفاتيح سلطة الـ hold بهوية بشرية موثقة وإدارة التدوير والإبطال
 
-**الحالة:** **نُفِّذ جزء أول (PR-A + ربط التدوير والإبطال):** شهادات هوية موقّعة من مُصدِّق (`CGEP/1:HOLD_IDENTITY`)، `identityAttesters` عند تهيئة الـ lifecycle، `signIdentityClaim` و`holdRequestDigest` و`identityClaimDigest`، ربط `OWNER`/`BACKUP` بـ `subjectId` و`keyId` و`actorId` عند `createHold` بشكل opt-in (`identityRequired` / `identityScheme`)، و`bindAuthorityIdentity` لربط مفتاح قائم على hold موجود بموافقة `BIND_IDENTITY` موقّعة بالمفتاح نفسه + شهادة مُصدِّق مربوطة بـ `holdId` (مع رفض تكرار الربط `IDENTITY_BINDING_ALREADY_VERIFIED`)، فحص الربط والانتهاء عند كل موافقة، اشتراط شهادة جديدة لنفس الشخص عند التدوير، ووسم الربط `KEY_INACTIVE` عند الإبطال، مع تخزين `identityBindings`/`identityEvents` وترقية المخازن القديمة إلى `UNBOUND`، و9 اختبارات جديدة وتحديث `docs/CG-HOLD-1.md`. **لم تُنفّذ بعد:** `identityStatusResolver`/الإبطال العالمي، `reattestAuthorityIdentity`، `revokeIdentityBinding`، `TRANSFER_AUTHORITY`، وتكامل مزوّد WebAuthn/OIDC حقيقي أو KMS. الإيصال المرجعي v1 ومرساته لم تُمس.
+**الحالة:** **نُفِّذت المرحلتان PR-A وPR-B:** شهادات هوية موقّعة من مُصدِّق (`CGEP/1:HOLD_IDENTITY`)، `identityAttesters` عند تهيئة الـ lifecycle، `signIdentityClaim` و`holdRequestDigest` و`identityClaimDigest`، ربط `OWNER`/`BACKUP` بـ `subjectId` و`keyId` و`actorId` عند `createHold` بشكل opt-in (`identityRequired` / `identityScheme`)، و`bindAuthorityIdentity` لربط مفتاح قائم على hold موجود بموافقة `BIND_IDENTITY` موقّعة بالمفتاح نفسه + شهادة مُصدِّق مربوطة بـ `holdId` (مع رفض تكرار الربط `IDENTITY_BINDING_ALREADY_VERIFIED`)، فحص الربط والانتهاء عند كل موافقة، اشتراط شهادة جديدة لنفس الشخص عند التدوير، ووسم الربط `KEY_INACTIVE` عند الإبطال، مع تخزين `identityBindings`/`identityEvents` وترقية المخازن القديمة إلى `UNBOUND`، وأُضيف `requestNonce` فريد لكل طلب إنشاء مفعّل الهوية يدخل في `holdRequestDigest` و`identityClaimDigest` ومادة توليد `holdId` للطلبات المفعّلة الهوية (فطلبان بنفس الحقول والوقت وnonce مختلف لا يتعارضان بـ `HOLD_ID_COLLISION`، مع بقاء توليد `holdId` للطلبات غير المفعّلة كما هو) ويُخزَّن على الـ hold، مع رفض النقص أو التكرار (`HOLD_REQUEST_NONCE_REQUIRED` / `HOLD_REQUEST_NONCE_REPLAY`)، واختبارات جديدة وتحديث `docs/CG-HOLD-1.md`. وفي PR-B أُضيف `identityBindingId` و`claimDigest` إلى ملخص الموافقات عند تفعيل الهوية (وفحص `IDENTITY_BINDING_MISMATCH`)، و`reattestAuthorityIdentity` و`revokeIdentityBinding` (بموافقتَي `REATTEST_IDENTITY` و`REVOKE_IDENTITY`)، وربط موافقات `rotateAuthorityKey`/`revokeAuthorityKey` بالهوية وربط أحداث المفاتيح بملخص الموافقة، و`identityStatusResolver` الاختياري الذي يفشل مغلقًا (`IDENTITY_REVOKED` / `IDENTITY_ATTESTATION_EXPIRED` / `IDENTITY_STATUS_UNAVAILABLE`)، مع اختبارات إعادة التصديق والإبطال والـ resolver والاستمرارية. **لم تُنفّذ بعد:** `TRANSFER_AUTHORITY` وتكامل مزوّد WebAuthn/OIDC حقيقي أو KMS أو قائمة إبطال خارجية (hook الـ resolver فقط موجود). الإيصال المرجعي v1 ومرساته لم تُمس.
 **المدخلات:** `packages/hold-lifecycle/index.mjs` (الموافقات الموقّعة Ed25519، سجل المفاتيح لكل hold، `rotateAuthorityKey` / `revokeAuthorityKey`)، `docs/CG-HOLD-1.md`، `docs/REVIEW-2026-12-24-ar.md`.
 **الحد الثابت:** الإيصال المرجعي v1 (`examples/transfer/receipt-valid.json`، sha256 `dae65025…82669`) و`verify-bundle.json` و`scripts/anchor-proof.json` لا تُلمس بايتًا. الخطة مضافة فوق `CG-HOLD/1` بشكل اختياري (opt-in) ولا تغيّر سلوك الـ holds القائمة.
 
@@ -50,7 +50,7 @@
 يُسجَّل في `createHoldLifecycle` قائمة مفاتيح مصدّقين موثوقين: `identityAttesters: [{ attesterId, publicKey }]` (Ed25519 SPKI PEM، تُتحقق عند التهيئة، ومفتاح المصدّق لا يُقرأ أبدًا من الـ hold أو من `authority`). الشهادة كائن موقّع بالمجال `CGEP/1:HOLD_IDENTITY` والإصدار `CG-HOLD/1`، وملخصها يشمل:
 
 - `attesterId`, `role` (`OWNER`/`BACKUP`), `subjectId`, `keyId` (بصمة مفتاح السلطة الذي ستُربط به الهوية), `provider`, `assurance`, `evidenceDigest`, `issuedAt`, `expiresAt`؛
-- للربط عند الإنشاء: `requestDigest` (هاش حقول طلب الـ hold والمفاتيح والشهادات) لأن `holdId` لم يوجد بعد؛
+- للربط عند الإنشاء: `requestNonce` فريد للطلب (نص غير فارغ يختاره المستدعي، مثل hex عشوائي 128-bit أو UUID) و`requestDigest` (هاش حقول طلب الـ hold والمفاتيح و`requestNonce`) لأن `holdId` لم يوجد بعد؛
 - للربط/إعادة التصديق/التدوير على hold قائم: `holdId` مباشرة.
 
 `assurance` له ثلاث درجات معلنة: `DECLARED` (مرفوضة للربط)، `ATTESTED` (شهادة موقّعة من مصدّق مسجّل، وهي المتاحة مرجعيًا في هذا المستودع المحلي)، `VERIFIED` (تتطلب مزوّد تحقق حقيقي؛ تبقى adapter مستقبلي). لا يُدّعى `VERIFIED` بلا مزوّد.
@@ -81,10 +81,10 @@
 | العملية | من يوقّع | الشروط الإضافية المقترحة | الأثر على الهوية |
 |---|---|---|---|
 | `bindAuthorityIdentity({ holdId, role, claim, authority })` | المفتاح الفعّال للدور (موافقة `BIND_IDENTITY`) + مصدّق الهوية (شهادة `HOLD_IDENTITY`) | `claim.keyId` = مفتاح الدور الفعّال؛ `claim.holdId` = الـ hold؛ `assurance` مقبولة (`ATTESTED` على الأقل)؛ `expiresAt` مستقبلي؛ `subjectId` مختلف بين المالك والاحتياطي افتراضيًا | ينشئ ربطًا `VERIFIED` ويسجّل `BIND_IDENTITY` في `identityEvents` |
-| `reattestAuthorityIdentity({ holdId, role, claim, authority })` | المفتاح الفعّال (موافقة `REATTEST_IDENTITY`) + مصدّق | نفس `subjectId` ونفس `keyId`؛ الشهادة الجديدة سارية | يستبدل الربط القديم (`SUPERSEDED`) ويبقي التاريخ |
+| `reattestAuthorityIdentity({ holdId, role, claim, authority })` | المفتاح الفعّال (موافقة `REATTEST_IDENTITY` مربوطة بالربط الحالي) + مصدّق | نفس `subjectId` ونفس `keyId`؛ الشهادة الجديدة سارية؛ يعمل للربط المنتهي أو `REVOKED` | يستبدل الربط القديم (`SUPERSEDED`) بـ `bindingId` و`claimDigest` جديدين ويبقي التاريخ |
 | `rotateAuthorityKey({ role, newPublicKey, newIdentityClaim?, authority, reason })` | المفتاح الفعّال لدور المالك أو الاحتياطي (كما هو الآن) | لو الهوية مفعّلة: شهادة مصدّق جديدة للمفتاح الجديد بنفس `subjectId`؛ لا إعادة استخدام مفتاح مُبطَل (`KEY_ALREADY_REGISTERED` كما هو) | القديم `ROTATED` وربطه `SUPERSEDED`؛ الجديد `ACTIVE` وربطه `VERIFIED` |
 | `revokeAuthorityKey({ role, authority, reason })` | المفتاح الفعّال لدور المالك أو الاحتياطي (كما هو الآن) | المفتاح المستهدف فعّال | يتحول ربطه إلى `KEY_INACTIVE`؛ المفتاح `REVOKED` نهائيًا للـ hold |
-| `revokeIdentityBinding({ holdId, role, authority, reason })` (مقترح) | المفتاح الفعّال لدور المالك أو الاحتياطي (موافقة `REVOKE_IDENTITY`) | لا يغيّر المفتاح نفسه | الربط `REVOKED`؛ موافقات ذلك الدور تفشل `IDENTITY_REVOKED` حتى إعادة التصديق أو التدوير بشهادة جديدة |
+| `revokeIdentityBinding({ holdId, role, authority, reason })` | المفتاح الفعّال لدور المالك أو الاحتياطي (موافقة `REVOKE_IDENTITY`) | لا يغيّر المفتاح نفسه | الربط `REVOKED`؛ موافقات ذلك الدور تفشل `IDENTITY_REVOKED` حتى إعادة التصديق أو التدوير بشهادة جديدة |
 | إبطال من المصدّق/المزوّد | خارج `authority` (استعلام حالة) | `identityStatusResolver` يُرجع `REVOKED` أو `UNKNOWN` أو خطأ | يفشل مغلقًا فورًا (`IDENTITY_REVOKED` / `IDENTITY_STATUS_UNAVAILABLE`) |
 
 **قواعد fail-closed جديدة مقترحة:** `IDENTITY_ATTESTER_UNCONFIGURED`، `INVALID_IDENTITY_ATTESTATION`، `IDENTITY_ATTESTATION_EXPIRED`، `IDENTITY_KEY_MISMATCH`، `IDENTITY_SUBJECT_MISMATCH`، `IDENTITY_BINDING_MISMATCH`، `HOLD_IDENTITY_UNVERIFIED`، `IDENTITY_REVOKED`، `IDENTITY_STATUS_UNAVAILABLE`، `DUPLICATE_IDENTITY_SUBJECT`. تبقى أكواد `CG-HOLD/1` الحالية كما هي.
@@ -108,7 +108,7 @@
 ## 4. شكل البيانات المقترح (وصفي، غير منفّذ)
 
 - إعداد الـ lifecycle: `identityAttesters` (قائمة `{ attesterId, publicKey }`) و`identityStatusResolver` اختياري.
-- على الـ hold: `identityScheme` (`UNBOUND` افتراضيًا أو `CG-HOLD/1:IDENTITY1`)، `identityRequired` منطقي، `identityBindings: { OWNER, BACKUP }`، `identityEvents: []`.
+- على الـ hold: `identityScheme` (`UNBOUND` افتراضيًا أو `CG-HOLD/1:IDENTITY1`)، `identityRequired` منطقي، `requestNonce` (لبطلب الإنشاء المفعّل الهوية)، `identityBindings: { OWNER, BACKUP }`، `identityEvents: []`.
 - في `authorityKeys[role]`: إضافة اختيارية `subjectId` و`identityBindingId` لكل إدخال مفتاح.
 - في `identityEvents`: `{ eventId, holdId, action: BIND_IDENTITY|REATTEST_IDENTITY|ROTATE_KEY|REVOKE_KEY|REVOKE_IDENTITY|EXPIRE_IDENTITY, role, subjectId, keyId, previousKeyId, newKeyId, approvalDigest, claimDigest, attesterId, reason, at, authority }`.
 
@@ -121,7 +121,7 @@
 - لا تغيير في قرارات `releaseHold`/`closeHold`/`acknowledgeEscalation` للـ holds غير المفعّلة.
 - اختبارات: شهادة صالحة، توقيع مصدّق مزوّر، مصدّق غير مسجّل، انتهاء الشهادة، عدم تطابق `keyId`، تكرار `subjectId` بين المالك والاحتياطي، بقاء الـ 22 اختبارًا الحالية خضراء.
 
-**PR-B — ربط الموافقات والتدوير والإبطال بالهوية**
+**PR-B — ربط الموافقات والتدوير والإبطال بالهوية (منفّذة)**
 - إضافة `identityBindingId`/`claimDigest` إلى ملخص الموافقات عند التفعيل، `reattestAuthorityIdentity`، `revokeIdentityBinding`، ربط `rotateAuthorityKey` بشهادة جديدة لنفس `subjectId`، ربط `revokeAuthorityKey` بحالة `KEY_INACTIVE`، ودمج `identityStatusResolver`.
 - اختبارات: منع الموافقة قبل الربط (`HOLD_IDENTITY_UNVERIFIED`)، منع تدوير لشخص مختلف (`IDENTITY_SUBJECT_MISMATCH`)، إعادة التصديق، إبطال الربط يمنع الموافقات (`IDENTITY_REVOKED`)، `UNKNOWN` من resolver يفشل مغلقًا، إعادة الاستخدام بعد إعادة الربط (`IDENTITY_BINDING_MISMATCH`)، استمرارية بعد إعادة التحميل.
 
