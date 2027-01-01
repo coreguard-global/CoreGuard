@@ -6,7 +6,7 @@ This page is generated, not maintained. It answers one question before anyone el
 
 ## What the tree measured
 
-- Boundary audit: **3117 files, 0 violations** (pinned in the state snapshot).
+- Boundary audit: **3126 files, 0 violations** (pinned in the state snapshot).
 - Suite size the documents pin: **3450 tests**.
 - Proof systems registered: **4** — **3** `NOT_BUILT`, every measurement `null`; **1** BUILT (`SIGMA_PSL_MODP14`) for scoped statements only, self-reviewed.
 - Proof families specified: **3**; circuits: **1 partial** (PSL policy circuit for PRIVATE_SPENDING_LIMITS only).
