@@ -34,8 +34,11 @@ It also records the unsigned companion digest for the independence check.
 
 Signature rows are separate from digest rows. The unsigned fixture returns
 `NOT_CLAIMED` (never `VALID`); the signed companion returns `VALID` only under
-the pinned test key; a different pinned key returns `KEY_NOT_PINNED`; no pin at
-all returns `VALID_UNPINNED` (`ok: false`, never accepted); a tampered signature
+the separately pinned test key from `vector-refid-chain-signed.json`; a
+different pinned key returns `KEY_NOT_PINNED`; no pin at all returns
+`VALID_UNPINNED` (`ok: false`, never accepted); a pin taken from the export's
+own bytes returns `KEY_NOT_PINNED` with `key_pin: "NOT_SEPARATE"` (`ok: false`)
+even when the key matches and the crypto checks pass; a tampered signature
 returns `INVALID`. The runner also emits `independence.rows` keeping the digest
 and signature axes separate. A valid signature does not show that a receiver
 held the cited `record_digest`, and a matching digest does not show a signature
