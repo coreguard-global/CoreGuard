@@ -25,7 +25,7 @@ CoreGuard is a fail-closed execution-truth layer for agent-to-agent jobs. Money 
 
 | Item / العنصر | Value / القيمة | Source / المصدر |
 |---|---|---|
-| **Test suite / مجموعة الاختبارات** | **3475 / 3475 PASS (measured)** | [`npm test`](../package.json) · [`state-snapshot.json`](state-snapshot.json) |
+| **Test suite / مجموعة الاختبارات** | **3479 / 3479 PASS (measured)** | [`npm test`](../package.json) · [`state-snapshot.json`](state-snapshot.json) |
 | **Boundary audit / تدقيق الحدود** | **3164 files · 0 violations** | [`npm run boundary:audit`](../package.json) |
 | **Claims audit / تدقيق الادعاءات** | **28 claims · VERIFIED 16 · 0 violations** | [`npm run claims:audit`](../package.json) · [`claims-registry.json`](claims-registry.json) |
 | **Docs-node contract / عقود التوثيق القابلة للتنفيذ** | **167 executed · 94 skip-listed · 57 docs covered** | [`../test/ci/docs-node-contract.test.js`](../test/ci/docs-node-contract.test.js) |
@@ -66,7 +66,7 @@ node examples/job-economy-demo.mjs
 ```
 
 **Expected / المتوقع:**
-- `npm test` → **3475 / 3475 pass, fail 0**
+- `npm test` → **3479 / 3479 pass, fail 0**
 - `node examples/job-economy-demo.mjs` → shows **`UNKNOWN → HELD`**
 - `npm run claims:audit` → **CLAIM-AUDIT: PASS**
 - `npm run release:gate:independence` → **GATE_PASS**
