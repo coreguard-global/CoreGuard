@@ -2,6 +2,8 @@
 
 **Status:** review-ready reference (synthetic/offline). Not a production integration.
 
+- Commercial/buyer validation (reference): [BUYER-VALUE-AND-COMMERCIAL-VALIDATION.md](./BUYER-VALUE-AND-COMMERCIAL-VALIDATION.md)
+
 ## Goal
 Evaluate whether a payment retry/re-sign is justified by evidence, or must `HOLD`.
 

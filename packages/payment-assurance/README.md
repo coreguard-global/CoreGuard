@@ -10,6 +10,8 @@ Deterministic, fail-closed **payment retry / re-sign assurance** reference (synt
 
 Boundaries: reference/offline. No live rails, no custody, no signing, no settlement. `VERIFIED != SAFE`.
 
+- Buyer value / commercial validation (reference): [`docs/payment-assurance/BUYER-VALUE-AND-COMMERCIAL-VALIDATION.md`](../../docs/payment-assurance/BUYER-VALUE-AND-COMMERCIAL-VALIDATION.md)
+
 ## Reference controls (evidence-first hardening)
 - `evidence-contract.mjs` ? Rail Evidence Contract (Base/Stripe/generic shape validation + intent/authorization binding + evidence/request intent binding). Fail-closed.
 - `assurance-controls.mjs` ? Trusted Evidence Provenance, Temporal Consistency policy, Payment Lifecycle State Machine, Operational Observability (decision log + reason catalog).
