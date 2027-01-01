@@ -10,7 +10,7 @@ Start with the demos, then the benchmark, then the gaps. Every claim below names
 |---|---|---|
 | What is the product? | Independent execution trust layer: authorization firewall, execution verification and verifiable consent receipts. It sits beside wallets, payment rails and chains; it does not replace them. | [README](../../README.md) · [Positioning](../POSITIONING.md) |
 | What is real today? | Stellar mainnet Soroban anchor and one owner-authorized gated DEX swap are executed/confirmed. Core DAO EvidenceRegistry V1 and V2 are live. The four-pillar demo and pilot evidence bundle verify offline. | [Evidence matrix](../EVIDENCE-MATRIX.md) · section 3 below |
-| Engineering state | 3479 tests pass; boundary audit has `0` violations; exact pinned file count is in the snapshot. | [state-snapshot.json](../state-snapshot.json) |
+| Engineering state | 3489 tests pass; boundary audit has `0` violations; exact pinned file count is in the snapshot. | [state-snapshot.json](../state-snapshot.json) |
 | Commercial state | `$0` revenue, `0` paying customers, `0` signed pilots or partners, no third-party audit. The founder is solo. | [Investment readiness](COREGUARD-INVESTMENT-READINESS.md#6--current-limitations) |
 | Funding status | `$150,000` requested, **not awarded**. Milestone-gated over four months. | [Investment readiness](COREGUARD-INVESTMENT-READINESS.md#8--funding-requirements) |
 

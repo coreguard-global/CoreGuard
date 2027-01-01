@@ -45,4 +45,19 @@ they are not proof that a payment is safe, final, or reconciled. The caller
 still needs a durable recovery record and rail reconciliation before it can stop
 waiting. `VERIFIED != SAFE`.
 
+## Re-pin audit (2026-12-31)
+
+- `repin-audit/evidence-3f64f48-to-df10aec.json` - pinned evidence for the
+  verify402 production move `3f64f48` -> `df10aec` (test pin stays `3f64f48`),
+  including the four commits, 26 changed files, 18 protected rule-surface
+  blob pairs, restricted shared-file patches and one captured free LCX
+  `/lcx/example` response.
+- Module / CLI: `packages/x402/repin-audit.mjs` (`CG-X402-REPIN/1`).
+- Profile: `spec/x402-repin-audit-v0.1.md`.
+- Report: `docs/x402-ISSUE-4293-REPIN-AUDIT-2026-12-31.md`.
+- Tests: `test/integrations/x402-repin-audit.test.mjs` (10/10, including
+  negative controls for changed recovery/price files, paid-route additions,
+  removed shared lines, pin moves, forged frozen digest and altered read-only
+  body).
+
 Full report: `docs/x402-ISSUE-4293-INDEPENDENT-VERIFICATION-2026-12-22.md`.
