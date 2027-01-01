@@ -1,0 +1,62 @@
+{
+  "schema": "coreguard.vf-model-a.receiver-expectations/4",
+  "fixtureRole": "CoreGuard synthetic VF-CG-02-R2 reference receiver fixture (fictional inputs; not Vaultfire's fixture). Distinct identity and issuer; original evaluation stays NOT_EVALUATED.",
+  "receiverClock": {
+    "source": "receiver:configured-clock:vf-r2-synthetic-fixed",
+    "evaluationTime": 1800003600,
+    "maxEvidenceAgeSeconds": 90
+  },
+  "currencyMetadata": {
+    "version": "1",
+    "currencies": {
+      "USD": {
+        "exponent": 2
+      }
+    }
+  },
+  "expected": {
+    "request_id": "VF-CG-R2-4817",
+    "revision": 4,
+    "amount_minor": 5200,
+    "currency_code": "USD",
+    "currency_exponent": 2,
+    "beneficiary_id": "vf-r2-synthetic-vendor-11",
+    "artifact_digest": "sha256:aaa6926d8cd4545fc8f56ef380c3a765b459ae4bf324ff17203be32fa6e29618",
+    "review_recipient_id": "vf-r2-synthetic-reviewer-14",
+    "preparer_id": "vf-r2-synthetic-preparer-27",
+    "preparation_mandate_id": "vf-r2-synthetic-prep-41",
+    "handoff_mandate_id": "vf-r2-synthetic-handoff-42",
+    "preparation_scope": "PREPARE_INVOICE",
+    "handoff_scope": "HANDOFF_FOR_REVIEW"
+  },
+  "acceptedAuthoritySources": {
+    "preparation": "vaultfire:local-test:r2:prep:vf-r2-rx-1",
+    "handoff": "vaultfire:local-test:r2:handoff:vf-r2-rx-1"
+  },
+  "expectedAuthorities": {
+    "preparation": {
+      "mandate_id": "vf-r2-synthetic-prep-41",
+      "preparer_id": "vf-r2-synthetic-preparer-27",
+      "status_sequence": 19,
+      "scope": "PREPARE_INVOICE"
+    },
+    "handoff": {
+      "mandate_id": "vf-r2-synthetic-handoff-42",
+      "status_sequence": 23,
+      "scope": "HANDOFF_FOR_REVIEW"
+    }
+  },
+  "consumed_replay_digests": [
+    "sha256:3553af9cf8b701bbeb4cd72caf40cab81898039e8852fe09ed9702112770f4e8"
+  ],
+  "trustedIssuers": [
+    {
+      "issuer_id": "vf-r2-synthetic-issuer-1",
+      "kid": "vf-r2-test-k1",
+      "alg": "Ed25519",
+      "public_key_raw_base64": "fPhF3vZ6KxngcaYSUFeNV9Yb6iu4XVs3HhdrQ7+0QnE=",
+      "status": "ACTIVE"
+    }
+  ],
+  "requireIssuerSignature": true
+}

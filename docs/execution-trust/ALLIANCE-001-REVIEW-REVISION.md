@@ -19,7 +19,7 @@ Status: FROZEN BASELINE RECORD. Synthetic/offline review only. Production remain
 
 - CG-TIME-001 acceptance tests: `test/integrations/cg-time-001.test.mjs`.
 - Scoping docs: KMS/HSM, HA storage, external pen-test scope, funded pilot plan.
-- State snapshot re-pinned to 3450 tests.
+- State snapshot re-pinned to 3479 tests.
 
 ## Rule
 

@@ -70,6 +70,8 @@ node examples/execution-assurance/adversarial.mjs
 - `verify.mjs` — cold verifier CLI with exit codes 0 / 1 / 2.
 - `adversarial.mjs` — 28-case mutation, replay, expiry, HOLD and identity
   suite.
+- `flow.mjs` — gated ALLOW / HOLD / DECLINE flow, terminal blocked state and
+  operator resume guard. No chain artifact may exist for HOLD or DECLINE.
 - `build.mjs` — deterministic fixture generator.
 
 ## Outcome classes
@@ -112,6 +114,34 @@ node examples/execution-assurance/adversarial.mjs
 | decision-replayed-against-consumed-set | verifier consumed set already holds decision id/nonce | REJECTED |
 | consumed-set-unreadable | consumed set path missing | FAILED |
 | scope-note-mismatch-resealed | scope note decision hash changed, reseal | FAILED |
+
+## Gated HOLD / DECLINE flow
+
+`flow.mjs` is an end-to-end flow wrapper with a persisted operator state file.
+It starts from one CoreGuard decision:
+
+- An `ALLOW` decision starts in `READY_FOR_EXECUTION`. A resume builds the
+  offer -> acceptance -> execution -> handover chain once and moves the flow to
+  terminal `COMPLETED`; a second resume is refused.
+- A `HOLD` or `DECLINE` decision starts in terminal `BLOCKED_HOLD` or
+  `BLOCKED_DECLINE` and writes no `offer.json`, `acceptance.json`,
+  `execution.json` or `packet.json` artifact. Only `decision.json` and
+  `flow-state.json` exist.
+- Resume refuses a blocked flow with `FLOW_TERMINAL_BLOCKED`. Resume also
+  re-checks the stored decision bytes, so editing `flow-state.json` to say
+  `resumable: true` still fails with `FLOW_DECISION_NOT_ALLOWED` and creates no
+  artifact.
+
+Reference commands (text, not run by the docs contract):
+
+```text
+node examples/execution-assurance/flow.mjs start --out <new-dir> --verdict hold
+node examples/execution-assurance/flow.mjs resume --dir <new-dir>
+```
+
+`start` for `hold` or `decline` writes only the decision and terminal state;
+`resume` exits 2 with the named refusal. The operator guard is a local file
+check, not a production workflow engine.
 
 ## What is proven and what is not
 

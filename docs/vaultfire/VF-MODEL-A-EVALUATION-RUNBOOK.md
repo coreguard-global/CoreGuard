@@ -48,7 +48,7 @@ and the report schema; the baseline manifest pins the frozen v0.7 package.
 | Item | Value |
 |---|---|
 | Evaluation revision | `coreguard-vf-model-a-eval-v1` |
-| Revision manifest SHA-256 | `sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b` |
+| Revision manifest SHA-256 | `sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61` |
 | Case mapping SHA-256 | `sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb` |
 | External-input schema SHA-256 | `sha256:540a38dbd65851bddca064505b6dd88f54a17d567bc635d6f1b098c482ec4d0c` |
 | Report schema SHA-256 | `sha256:4e8a55137c1090880a576c3ba8cf93955d45baac8657eaa0b4380debe522c9db` |
@@ -171,7 +171,7 @@ hand. It contains no signatures and no expected decisions.
 node examples/vaultfire-model-a-eval-v1/pipeline.mjs worksheet \
   --receiver examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json \
   --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
-  --expected-revision-manifest-sha256 sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b \
+  --expected-revision-manifest-sha256 sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61 \
   [--a07-handoff-id <A07 consumed handoff preimage>] \
   --out <new worksheet file>
 ```
@@ -197,6 +197,49 @@ the receiver's `consumed_replay_digests`), and 33 `entries` in mapping order
   field, and returns the signed-attestations JSON described in the contract
   above plus its raw-byte SHA-256. The tool refuses to overwrite an existing
   `--out` file (`OUT_FILE_EXISTS`).
+
+## Separate VF-CG-02-R2 fixture/sidecar experiment
+
+`VF-CG-02-R2` is a separate synthetic experiment; it never substitutes for the
+original evaluation, which stays `NOT_EVALUATED`. The `/4` receiver schema, the
+34-case mapping and all three evaluators stay unchanged. The narrow R2 layer
+in `examples/vaultfire-model-a-eval-v1/r2/` binds the R2 receiver, the A07
+supplement and the run manifest:
+
+- distinct R2 fixture identity and issuer/key set, disjoint from the original;
+- fresh consumed replay digest, disjoint from the original receiver;
+- A07 supplement pinning the fictional preimage, R2 receiver pin, structured
+  replay digest, and a distinct A07b handoff id/digest that is not consumed;
+- run manifest pinning the R2 receiver, supplement, upstream revision
+  manifest, frozen baseline and mapping, with original fixture lineage only.
+
+The same six flags are optional and must be supplied together on `worksheet`,
+`evidence` and `evaluate`:
+
+```text
+node examples/vaultfire-model-a-eval-v1/pipeline.mjs worksheet \
+  --receiver <r2 receiver> --receiver-sha256 <r2 receiver pin> \
+  --case-mapping examples/vaultfire-model-a-eval-v1/case-mapping-v1.json \
+  --case-mapping-sha256 sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb \
+  --expected-baseline-manifest-sha256 sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff \
+  --expected-revision-manifest-sha256 sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61 \
+  --r2-manifest <r2 run manifest> --r2-manifest-sha256 <its pin> \
+  --a07-supplement <A07 supplement> --a07-supplement-sha256 <its pin> \
+  --original-receiver examples/vaultfire-model-a-receiver-fixture/receiver-expectations.json \
+  --original-receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
+  --out <new worksheet file>
+```
+
+With R2 flags, `worksheet` takes the A07 preimage from the pinned supplement and
+must produce all 33 entries `READY` (A13 stays intentionally unsigned). The
+supplement preimage and its A07b derived id must stay distinct. `evaluate`
+froze the supplement, run manifest and original receiver (lineage) into the
+freeze manifest and records an `r2` block; `verify --rerun` checks them again.
+Vaultfire's final R2 receiver and supplement bytes have not been supplied yet:
+the files under `r2/reference/` are deterministic CoreGuard synthetic examples
+for the contract, not Vaultfire's fixture. The exact R2 artifacts and their
+pins still need to be agreed and frozen. See `r2/README.md` for the full
+fail-closed code list and boundaries.
 
 ## Step-by-step (when signed attestations are provided)
 
@@ -239,7 +282,7 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs evidence \
   --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
   --attestations <path/to/signed-attestations.json> \
   --attestations-sha256 <sha256 from Vaultfire> \
-  --expected-revision-manifest-sha256 sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b \
+  --expected-revision-manifest-sha256 sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61 \
   --out-dir <new evidence directory>
 ```
 
@@ -261,7 +304,7 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs evaluate \
   --receiver-sha256 sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6 \
   --evidence <evidence directory>/evidence-package.json \
   --evidence-sha256 <sha256 printed by the evidence step> \
-  --expected-revision-manifest-sha256 sha256:df137a14271bc166ef4eb54d1400b94e7da868d1899dcce751120f81cb95625b \
+  --expected-revision-manifest-sha256 sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61 \
   --out-dir <new freeze directory>
 ```
 

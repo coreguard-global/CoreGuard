@@ -9,6 +9,11 @@
 //            digest without reading any expected decisions.
 //   evaluate verify pins, validate schemas, run JS + Python (+ Go when available),
 //            require byte-identical reports, and freeze the evidence package.
+//   R2 sidecar flags on worksheet/evidence/evaluate bind the VF-CG-02-R2 fixture:
+//   --r2-manifest/--r2-manifest-sha256, --a07-supplement/--a07-supplement-sha256
+//   and --original-receiver/--original-receiver-sha256. The evaluators and the
+//   34-case mapping stay unchanged; the R2 layer only validates and freezes the
+//   separate fixture identity, issuer, fresh replay digest and A07 supplement.
 //   verify   verify a frozen package against its out-of-band freeze pin, every file
 //            digest/length, schemas, and (with --rerun) reproduce the report.
 //
@@ -28,8 +33,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = path.join(HERE, "..", "vaultfire-model-a");
 const EXTERNAL_SCHEMA_PATH = path.join(HERE, "external-input-schema-v1.json");
 const REPORT_SCHEMA_PATH = path.join(HERE, "report-schema-v1.json");
+const R2_SCHEMAS_PATH = path.join(HERE, "r2", "r2-schemas-v1.json");
 const EXTERNAL_SCHEMA = JSON.parse(fs.readFileSync(EXTERNAL_SCHEMA_PATH, "utf8"));
 const REPORT_SCHEMA = JSON.parse(fs.readFileSync(REPORT_SCHEMA_PATH, "utf8"));
+const R2_SCHEMAS = JSON.parse(fs.readFileSync(R2_SCHEMAS_PATH, "utf8"));
+const R2_EXPERIMENT = "VF-CG-02-R2";
+const R2_FLAGS = ["r2-manifest", "r2-manifest-sha256", "a07-supplement", "a07-supplement-sha256", "original-receiver", "original-receiver-sha256"];
 const PIN_RE = /^sha256:[0-9a-f]{64}$/;
 const FROZEN_BASELINE_PIN = "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff";
 const EVAL_REVISION = "coreguard-vf-model-a-eval-v1";
@@ -74,6 +83,9 @@ const ROLE_SCHEMA = {
   "evidence-package": EXTERNAL_SCHEMA.artifacts.evidence_package.json_schema,
   "case-mapping": EXTERNAL_SCHEMA.artifacts.case_mapping.json_schema,
   "expected-outcomes": EXTERNAL_SCHEMA.artifacts.expected_outcomes.json_schema,
+  "r2-receiver-expectations": EXTERNAL_SCHEMA.artifacts.receiver_expectations.json_schema,
+  "r2-a07-supplement": R2_SCHEMAS.a07_supplement,
+  "r2-run-manifest": R2_SCHEMAS.r2_run_manifest,
 };
 const BOUNDARY = [
   "Offline synthetic/offline reference only; not a Vaultfire approval, audit, integration or production deployment.",
@@ -351,7 +363,7 @@ function modeIntake(args) {
 }
 
 function modeEvaluate(args) {
-  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "evidence", "evidence-sha256", "evidence-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "baseline-dir", "revision-manifest", "replay-store", "out-dir", "python", "go"]);
+  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "evidence", "evidence-sha256", "evidence-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "baseline-dir", "revision-manifest", "replay-store", "out-dir", "python", "go", ...R2_FLAGS]);
   if (args["replay-store"] !== undefined) {
     fail("REPLAY_STORE_NOT_ALLOWED_IN_FREEZE", "replay persistence is outside the canonical freeze; test it with evaluate.mjs --replay-store directly");
   }
@@ -388,6 +400,7 @@ function modeEvaluate(args) {
   checkSchema(EXTERNAL_SCHEMA.artifacts.receiver_expectations.json_schema, receiver, "RECEIVER_SCHEMA_INVALID");
   checkSchema(EXTERNAL_SCHEMA.artifacts.evidence_package.json_schema, evidence, "EVIDENCE_SCHEMA_INVALID");
   checkSchema(EXTERNAL_SCHEMA.artifacts.case_mapping.json_schema, mapping, "MAPPING_SCHEMA_INVALID");
+  const r2 = loadR2Contract({ args, receiver, receiverPin, mapping, mappingPin, rev, baselinePin });
 
   // Freeze exact input bytes in fixed paths.
   fs.mkdirSync(path.join(outDir, "inputs"), { recursive: true });
@@ -398,6 +411,11 @@ function modeEvaluate(args) {
   fs.writeFileSync(frozenReceiver, receiverBytes);
   fs.writeFileSync(frozenEvidence, evidenceBytes);
   fs.writeFileSync(frozenMapping, mappingBytes);
+  if (r2) {
+    fs.writeFileSync(path.join(outDir, "inputs", "a07-supplement.json"), r2.supplementBytes);
+    fs.writeFileSync(path.join(outDir, "inputs", "r2-run-manifest.json"), r2.manifestBytes);
+    fs.writeFileSync(path.join(outDir, "inputs", "original-receiver-expectations.json"), r2.originalReceiverBytes);
+  }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-pipeline-"));
   try {
@@ -422,10 +440,16 @@ function modeEvaluate(args) {
     const reportRel = "outputs/report.json";
     fs.writeFileSync(path.join(outDir, reportRel), run.bytes);
 
+    const frozenFiles = { ...FROZEN_FILES };
+    if (r2) {
+      frozenFiles["inputs/a07-supplement.json"] = "a07_supplement";
+      frozenFiles["inputs/r2-run-manifest.json"] = "r2_run_manifest";
+      frozenFiles["inputs/original-receiver-expectations.json"] = "original_receiver_expectations";
+    }
     const files = {};
-    for (const rel of Object.keys(FROZEN_FILES).sort()) {
+    for (const rel of Object.keys(frozenFiles).sort()) {
       const buf = fs.readFileSync(path.join(outDir, rel));
-      files[rel] = { sha256: sha256Hex(buf), bytes: buf.length, role: FROZEN_FILES[rel] };
+      files[rel] = { sha256: sha256Hex(buf), bytes: buf.length, role: frozenFiles[rel] };
     }
     const counts = countCases(report);
     const requireGo = process.env.REQUIRE_GO === "1";
@@ -434,12 +458,32 @@ function modeEvaluate(args) {
       evaluation_revision: EVAL_REVISION,
       baseline_manifest_pin: baselinePin,
       revision_manifest_pin: rev.actual,
+      ...(r2 ? {
+        r2: {
+          experiment: r2.experiment,
+          r2_fixture_identity: r2.manifest.r2_fixture_identity,
+          original_evaluation_status: r2.manifest.original_evaluation_status,
+          lineage: r2.manifest.lineage,
+          r2_run_manifest_sha256: r2.manifestPin,
+          a07_supplement_sha256: r2.supplementPin,
+          receiver_sha256: r2.receiverPin,
+          original_receiver_sha256: r2.originalReceiverPin,
+          a07_handoff_preimage: r2.a07HandoffPreimage,
+          a07b_handoff_id: r2.a07bHandoffId,
+          structured_replay_digest: r2.structuredReplayDigest,
+          a07b_structured_replay_digest: r2.a07bStructuredReplayDigest,
+          upstream_revision_manifest_pin: r2.upstreamRevisionManifestPin,
+          baseline_manifest_pin: r2.baselineManifestPin,
+          case_mapping_sha256: r2.caseMappingSha256,
+        },
+      } : {}),
       inputs: {
         baseline_manifest_pin: baselinePin,
         revision_manifest_pin: rev.actual,
         receiver_sha256: receiverPin,
         evidence_sha256: evidencePin,
         case_mapping_sha256: mappingPin,
+        ...(r2 ? { r2_run_manifest_sha256: r2.manifestPin, a07_supplement_sha256: r2.supplementPin, original_receiver_sha256: r2.originalReceiverPin } : {}),
       },
       report: {
         path: reportRel,
@@ -484,7 +528,15 @@ function modeVerify(args) {
   const baselinePin = requirePin(freeze.baseline_manifest_pin, "FREEZE_MANIFEST_INVALID");
   const revisionPin = requirePin(freeze.revision_manifest_pin, "FREEZE_MANIFEST_INVALID");
   if (!isObj(freeze.files)) fail("FREEZE_MANIFEST_INVALID");
-  const expectedKeys = Object.keys(FROZEN_FILES).sort();
+  const hasR2 = freeze.r2 !== undefined;
+  const expectedFiles = { ...FROZEN_FILES };
+  if (hasR2) {
+    if (!isObj(freeze.r2)) fail("FREEZE_MANIFEST_INVALID", "r2");
+    expectedFiles["inputs/a07-supplement.json"] = "a07_supplement";
+    expectedFiles["inputs/r2-run-manifest.json"] = "r2_run_manifest";
+    expectedFiles["inputs/original-receiver-expectations.json"] = "original_receiver_expectations";
+  }
+  const expectedKeys = Object.keys(expectedFiles).sort();
   const actualKeys = Object.keys(freeze.files).sort();
   if (JSON.stringify(actualKeys) !== JSON.stringify(expectedKeys)) fail("FREEZE_FILE_SET_MISMATCH");
   const allowed = new Set([...expectedKeys, "freeze-manifest.json", "freeze-manifest.sha256"]);
@@ -497,7 +549,7 @@ function modeVerify(args) {
   }
   for (const rel of expectedKeys) {
     const entry = freeze.files[rel];
-    if (!isObj(entry) || entry.role !== FROZEN_FILES[rel] || typeof entry.sha256 !== "string" || !PIN_RE.test(entry.sha256) || !Number.isInteger(entry.bytes) || entry.bytes < 0) fail("FREEZE_MANIFEST_INVALID", rel);
+    if (!isObj(entry) || entry.role !== expectedFiles[rel] || typeof entry.sha256 !== "string" || !PIN_RE.test(entry.sha256) || !Number.isInteger(entry.bytes) || entry.bytes < 0) fail("FREEZE_MANIFEST_INVALID", rel);
     let buf;
     try { buf = fs.readFileSync(path.join(dir, rel)); } catch { fail("FREEZE_FILE_MISSING", rel); }
     if (buf.length !== entry.bytes || sha256Hex(buf) !== entry.sha256) fail("FREEZE_FILE_DIGEST_MISMATCH", rel);
@@ -510,12 +562,48 @@ function modeVerify(args) {
       freeze.report.bytes !== freeze.files["outputs/report.json"].bytes) {
     fail("FREEZE_PIN_BINDING_MISMATCH");
   }
+  if (hasR2 && (freeze.inputs.r2_run_manifest_sha256 !== freeze.files["inputs/r2-run-manifest.json"].sha256 ||
+      freeze.inputs.a07_supplement_sha256 !== freeze.files["inputs/a07-supplement.json"].sha256 ||
+      freeze.inputs.original_receiver_sha256 !== freeze.files["inputs/original-receiver-expectations.json"].sha256)) {
+    fail("FREEZE_PIN_BINDING_MISMATCH", "r2 inputs");
+  }
   const receiver = parseStrict(fs.readFileSync(path.join(dir, "inputs/receiver-expectations.json")), "RECEIVER_INVALID");
   const evidence = parseStrict(fs.readFileSync(path.join(dir, "inputs/evidence-package.json")), "EVIDENCE_INVALID");
   const mapping = parseStrict(fs.readFileSync(path.join(dir, "inputs/case-mapping-v1.json")), "MAPPING_INVALID");
   checkSchema(EXTERNAL_SCHEMA.artifacts.receiver_expectations.json_schema, receiver, "RECEIVER_SCHEMA_INVALID");
   checkSchema(EXTERNAL_SCHEMA.artifacts.evidence_package.json_schema, evidence, "EVIDENCE_SCHEMA_INVALID");
   checkSchema(EXTERNAL_SCHEMA.artifacts.case_mapping.json_schema, mapping, "MAPPING_SCHEMA_INVALID");
+  if (hasR2) {
+    const r2Check = validateR2Contract({
+      manifestBytes: fs.readFileSync(path.join(dir, "inputs/r2-run-manifest.json")),
+      manifestPin: freeze.r2.r2_run_manifest_sha256,
+      receiver, receiverPin: freeze.inputs.receiver_sha256,
+      supplementBytes: fs.readFileSync(path.join(dir, "inputs/a07-supplement.json")),
+      supplementPin: freeze.r2.a07_supplement_sha256,
+      originalReceiverBytes: fs.readFileSync(path.join(dir, "inputs/original-receiver-expectations.json")),
+      originalReceiverPin: freeze.r2.original_receiver_sha256,
+      mapping, mappingPin: freeze.inputs.case_mapping_sha256,
+      revActual: revisionPin, baselinePin, a07HandoffArg: undefined,
+    });
+    const expectedR2 = {
+      experiment: r2Check.experiment,
+      r2_fixture_identity: r2Check.manifest.r2_fixture_identity,
+      original_evaluation_status: r2Check.manifest.original_evaluation_status,
+      lineage: r2Check.manifest.lineage,
+      r2_run_manifest_sha256: r2Check.manifestPin,
+      a07_supplement_sha256: r2Check.supplementPin,
+      receiver_sha256: r2Check.receiverPin,
+      original_receiver_sha256: r2Check.originalReceiverPin,
+      a07_handoff_preimage: r2Check.a07HandoffPreimage,
+      a07b_handoff_id: r2Check.a07bHandoffId,
+      structured_replay_digest: r2Check.structuredReplayDigest,
+      a07b_structured_replay_digest: r2Check.a07bStructuredReplayDigest,
+      upstream_revision_manifest_pin: r2Check.upstreamRevisionManifestPin,
+      baseline_manifest_pin: r2Check.baselineManifestPin,
+      case_mapping_sha256: r2Check.caseMappingSha256,
+    };
+    if (canonicalJson(freeze.r2) !== canonicalJson(expectedR2)) fail("FREEZE_R2_BINDING_MISMATCH");
+  }
   const reportBytes = fs.readFileSync(path.join(dir, "outputs/report.json"));
   const report = validateReport(parseStrict(reportBytes, "REPORT_INVALID"));
   const counts = countCases(report);
@@ -852,8 +940,141 @@ function buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations
   return pkg;
 }
 
+function r2ReplayDigest(receiver, handoffId) {
+  const exp = receiver.expected;
+  return digestObject({
+    review_recipient_id: exp.review_recipient_id,
+    request_id: exp.request_id,
+    revision: exp.revision,
+    handoff_id: handoffId,
+  });
+}
+
+/** Pure R2 contract validation over already-loaded bytes/documents. */
+function validateR2Contract({ manifestBytes, manifestPin, receiver, receiverPin, supplementBytes, supplementPin, originalReceiverBytes, originalReceiverPin, mapping, mappingPin, revActual, baselinePin, a07HandoffArg }) {
+  const actualManifestPin = sha256Hex(manifestBytes);
+  if (actualManifestPin !== manifestPin) fail("R2_MANIFEST_PIN_MISMATCH");
+  const actualSupplementPin = sha256Hex(supplementBytes);
+  if (actualSupplementPin !== supplementPin) fail("A07_SUPPLEMENT_PIN_MISMATCH");
+  const actualOriginalPin = sha256Hex(originalReceiverBytes);
+  if (actualOriginalPin !== originalReceiverPin) fail("ORIGINAL_RECEIVER_PIN_MISMATCH");
+
+  const manifest = parseStrict(manifestBytes, "R2_MANIFEST_INVALID");
+  checkSchema(R2_SCHEMAS.r2_run_manifest, manifest, "R2_MANIFEST_SCHEMA_INVALID");
+  const supplement = parseStrict(supplementBytes, "A07_SUPPLEMENT_INVALID");
+  checkSchema(R2_SCHEMAS.a07_supplement, supplement, "A07_SUPPLEMENT_SCHEMA_INVALID");
+  const original = parseStrict(originalReceiverBytes, "ORIGINAL_RECEIVER_INVALID");
+  checkSchema(EXTERNAL_SCHEMA.artifacts.receiver_expectations.json_schema, original, "ORIGINAL_RECEIVER_SCHEMA_INVALID");
+
+  if (manifest.experiment !== R2_EXPERIMENT) fail("R2_MANIFEST_INVALID", "experiment");
+  if (manifest.original_evaluation_status !== "NOT_EVALUATED") fail("R2_ORIGINAL_STATUS_INVALID");
+  if (!isNonEmptyStr(manifest.r2_fixture_identity) || manifest.r2_fixture_identity === manifest.lineage.original_fixture_identity) fail("R2_FIXTURE_IDENTITY_NOT_DISTINCT");
+  if (manifest.lineage.original_receiver_sha256 !== actualOriginalPin) fail("R2_LINEAGE_PIN_MISMATCH");
+  if (manifest.r2_receiver_sha256 !== receiverPin) fail("R2_RECEIVER_PIN_BINDING");
+  if (manifest.a07_supplement_sha256 !== actualSupplementPin) fail("R2_SUPPLEMENT_PIN_BINDING");
+  if (manifest.upstream_revision_manifest_pin !== revActual) fail("R2_UPSTREAM_PIN_MISMATCH");
+  if (manifest.baseline_manifest_pin !== baselinePin) fail("R2_BASELINE_PIN_MISMATCH");
+  if (manifest.case_mapping_sha256 !== mappingPin) fail("R2_MAPPING_PIN_MISMATCH");
+  if (receiver.schema !== "coreguard.vf-model-a.receiver-expectations/4" || manifest.receiver_schema !== receiver.schema) fail("R2_RECEIVER_SCHEMA");
+  if (manifest.case_count !== 34) fail("R2_MAPPING_INVALID", "case_count");
+  if (receiver.requireIssuerSignature !== true) fail("R2_RECEIVER_SCHEMA", "requireIssuerSignature");
+  const currency = receiver.currencyMetadata?.currencies?.[receiver.expected?.currency_code];
+  if (!isObj(currency) || currency.exponent !== receiver.expected?.currency_exponent) fail("R2_CURRENCY_INVALID");
+  const mappedIds = Array.isArray(mapping?.cases) ? mapping.cases.map((c) => c.evidence_case_id) : [];
+  if (mapping?.schema !== "coreguard.vf-model-a.case-mapping/1" || mappedIds.length !== 34 || new Set(mappedIds).size !== 34 || EVIDENCE_CASE_IDS.some((id) => !mappedIds.includes(id)) || mappedIds.some((id) => !EVIDENCE_CASE_IDS.includes(id))) fail("R2_MAPPING_INVALID");
+  if (receiverPin === actualOriginalPin) fail("R2_RECEIVER_PIN_EQUALS_ORIGINAL");
+
+  // The R2 receiver identity and issuer must be distinct from the original.
+  const issuerTags = (r) => new Set((Array.isArray(r.trustedIssuers) ? r.trustedIssuers : []).flatMap((i) => [
+    `issuer_id:${i.issuer_id}`, `kid:${i.kid}`, `key:${i.public_key_raw_base64}`,
+  ]));
+  const originalTags = issuerTags(original);
+  for (const tag of issuerTags(receiver)) {
+    if (originalTags.has(tag)) fail("R2_ISSUER_NOT_DISTINCT", tag);
+  }
+  const activeR2 = (Array.isArray(receiver.trustedIssuers) ? receiver.trustedIssuers : []).filter((i) => isObj(i) && i.alg === "Ed25519" && i.status === "ACTIVE");
+  if (activeR2.length === 0) fail("R2_NO_ACTIVE_ISSUER");
+
+  // Fresh consumed replay digest: non-empty, unique, disjoint from the original.
+  const r2Consumed = Array.isArray(receiver.consumed_replay_digests) ? receiver.consumed_replay_digests : [];
+  const origConsumed = new Set(Array.isArray(original.consumed_replay_digests) ? original.consumed_replay_digests : []);
+  if (r2Consumed.length === 0 || new Set(r2Consumed).size !== r2Consumed.length || r2Consumed.some((d) => typeof d !== "string" || !PIN_RE.test(d))) fail("R2_REPLAY_NOT_FRESH");
+  for (const d of r2Consumed) if (origConsumed.has(d)) fail("R2_REPLAY_NOT_FRESH", "digest overlaps the original receiver");
+
+  // A07 supplement: pinned receiver, exact preimage digest in the consumed entry,
+  // and a distinct A07b structured identity.
+  if (supplement.receiver_fixture_sha256 !== receiverPin) fail("A07_SUPPLEMENT_RECEIVER_MISMATCH");
+  const preimage = supplement.a07_handoff_preimage;
+  if (!isNonEmptyStr(preimage)) fail("A07_SUPPLEMENT_INVALID", "a07_handoff_preimage");
+  if (a07HandoffArg !== undefined && a07HandoffArg !== preimage) fail("R2_SUPPLEMENT_PREIMAGE_MISMATCH");
+  const a07Digest = r2ReplayDigest(receiver, preimage);
+  if (supplement.structured_replay_digest !== a07Digest || !r2Consumed.includes(a07Digest)) fail("A07_STRUCTURED_REPLAY_MISMATCH");
+  const a07bHandoff = `${receiver.expected.review_recipient_id}|${receiver.expected.request_id}|${receiver.expected.revision}|${preimage}`;
+  if (supplement.a07b_handoff_id !== a07bHandoff) fail("A07B_PREIMAGE_MISMATCH");
+  const a07bDigest = r2ReplayDigest(receiver, a07bHandoff);
+  if (supplement.a07b_structured_replay_digest !== a07bDigest || supplement.a07b_distinct !== true || a07bDigest === a07Digest || r2Consumed.includes(a07bDigest)) fail("A07B_REPLAY_COLLISION");
+
+  return {
+    experiment: manifest.experiment,
+    manifest,
+    manifestBytes,
+    manifestPin: actualManifestPin,
+    supplement,
+    supplementBytes,
+    supplementPin: actualSupplementPin,
+    originalReceiverBytes,
+    originalReceiverPin: actualOriginalPin,
+    receiverPin,
+    caseMappingSha256: mappingPin,
+    baselineManifestPin: baselinePin,
+    upstreamRevisionManifestPin: revActual,
+    a07HandoffPreimage: preimage,
+    a07bHandoffId: a07bHandoff,
+    structuredReplayDigest: a07Digest,
+    a07bStructuredReplayDigest: a07bDigest,
+  };
+}
+
+/** Load the R2 sidecar inputs named on the CLI (or return null when none are given). */
+function loadR2Contract({ args, receiver, receiverPin, mapping, mappingPin, rev, baselinePin }) {
+  const provided = R2_FLAGS.filter((f) => args[f] !== undefined);
+  if (provided.length === 0) return null;
+  for (const f of R2_FLAGS) requireArg(args, f);
+  const manifestPin = requirePin(args["r2-manifest-sha256"], "R2_MANIFEST_PIN_REQUIRED");
+  const supplementPin = requirePin(args["a07-supplement-sha256"], "A07_SUPPLEMENT_PIN_REQUIRED");
+  const originalReceiverPin = requirePin(args["original-receiver-sha256"], "ORIGINAL_RECEIVER_PIN_REQUIRED");
+  const manifestPath = path.resolve(requireArg(args, "r2-manifest"));
+  const supplementPath = path.resolve(requireArg(args, "a07-supplement"));
+  const originalPath = path.resolve(requireArg(args, "original-receiver"));
+  let manifestBytes, supplementBytes, originalReceiverBytes;
+  try { manifestBytes = fs.readFileSync(manifestPath); } catch { fail("R2_MANIFEST_UNREADABLE", manifestPath); }
+  try { supplementBytes = fs.readFileSync(supplementPath); } catch { fail("A07_SUPPLEMENT_UNREADABLE", supplementPath); }
+  try { originalReceiverBytes = fs.readFileSync(originalPath); } catch { fail("ORIGINAL_RECEIVER_UNREADABLE", originalPath); }
+  return validateR2Contract({
+    manifestBytes, manifestPin, receiver, receiverPin,
+    supplementBytes, supplementPin, originalReceiverBytes, originalReceiverPin,
+    mapping, mappingPin, revActual: rev.actual, baselinePin,
+    a07HandoffArg: args["a07-handoff-id"],
+  });
+}
+
+function r2WorksheetBlock(r2) {
+  return {
+    experiment: r2.experiment,
+    r2_fixture_identity: r2.manifest.r2_fixture_identity,
+    r2_run_manifest_sha256: r2.manifestPin,
+    a07_supplement_sha256: r2.supplementPin,
+    receiver_sha256: r2.receiverPin,
+    original_receiver_sha256: r2.originalReceiverPin,
+    a07_handoff_preimage: r2.a07HandoffPreimage,
+    a07b_handoff_id: r2.a07bHandoffId,
+    structured_replay_digest: r2.structuredReplayDigest,
+    a07b_structured_replay_digest: r2.a07bStructuredReplayDigest,
+  };
+}
+
 function modeEvidence(args) {
-  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "attestations", "attestations-sha256", "attestations-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "revision-manifest", "out-dir"]);
+  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "attestations", "attestations-sha256", "attestations-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "revision-manifest", "out-dir", ...R2_FLAGS]);
   const receiverPathArg = requireArg(args, "receiver");
   const receiverPin = requirePin(requireArg(args, "receiver-sha256"), "RECEIVER_PIN_REQUIRED");
   const attestationsPathArg = requireArg(args, "attestations");
@@ -884,6 +1105,8 @@ function modeEvidence(args) {
   if (new Set(mappedIds).size !== 34 || mappedIds.length !== 34 || mappedIds.some((id) => !EVIDENCE_CASE_IDS.includes(id)) || EVIDENCE_CASE_IDS.some((id) => !mappedIds.includes(id))) {
     fail("MAPPING_INVALID", "case mapping must cover the 34 evidence case ids exactly once");
   }
+  const r2 = loadR2Contract({ args, receiver, receiverPin, mapping, mappingPin, rev, baselinePin });
+  if (r2 && attestations.get("A07").payload.handoff_id !== r2.a07HandoffPreimage) fail("R2_A07_PREIMAGE_MISMATCH");
   const pkg = buildEvidencePackage({ receiver, receiverPin, baselinePin, attestations, mapping });
   const bytes = Buffer.from(JSON.stringify(pkg, null, 2) + "\n", "utf8");
   const pin = sha256Hex(bytes);
@@ -895,10 +1118,11 @@ function modeEvidence(args) {
 }
 
 function modeWorksheet(args) {
-  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "case-mapping", "case-mapping-sha256", "expected-revision-manifest-sha256", "revision-manifest", "a07-handoff-id", "out"]);
+  rejectUnknown(args, ["receiver", "receiver-sha256", "receiver-encoding", "case-mapping", "case-mapping-sha256", "expected-baseline-manifest-sha256", "expected-revision-manifest-sha256", "revision-manifest", "a07-handoff-id", "out", ...R2_FLAGS]);
   const receiverPathArg = requireArg(args, "receiver");
   const receiverPin = requirePin(requireArg(args, "receiver-sha256"), "RECEIVER_PIN_REQUIRED");
   const revisionPin = requirePin(requireArg(args, "expected-revision-manifest-sha256"), "REVISION_MANIFEST_PIN_REQUIRED");
+  const baselinePin = requirePin(args["expected-baseline-manifest-sha256"] || FROZEN_BASELINE_PIN, "BASELINE_PIN_REQUIRED");
   const outPath = path.resolve(requireArg(args, "out"));
   const revisionManifestPath = path.resolve(args["revision-manifest"] || path.join(HERE, "manifest.json"));
   const rev = loadRevisionManifest(revisionPin, revisionManifestPath);
@@ -918,12 +1142,17 @@ function modeWorksheet(args) {
   if (new Set(mappedIds).size !== 34 || mappedIds.length !== 34 || mappedIds.some((id) => !EVIDENCE_CASE_IDS.includes(id)) || EVIDENCE_CASE_IDS.some((id) => !mappedIds.includes(id))) {
     fail("MAPPING_INVALID", "case mapping must cover the 34 evidence case ids exactly once");
   }
+  const r2 = loadR2Contract({ args, receiver, receiverPin, mapping, mappingPin, rev, baselinePin });
   const trusted = (Array.isArray(receiver.trustedIssuers) ? receiver.trustedIssuers : [])
     .filter((i) => isObj(i) && i.alg === "Ed25519" && i.status === "ACTIVE")
     .map((i) => ({ issuer_id: i.issuer_id, kid: i.kid, alg: i.alg }));
   if (trusted.length === 0) fail("WORKSHEET_NO_ACTIVE_ISSUER");
-  const a07Arg = args["a07-handoff-id"];
+  let a07Arg = args["a07-handoff-id"];
   if (a07Arg !== undefined && !isNonEmptyStr(a07Arg)) fail("A07_HANDOFF_ID_INVALID", "a07 handoff id must be a non-empty string");
+  if (r2) {
+    if (a07Arg !== undefined && a07Arg !== r2.a07HandoffPreimage) fail("R2_SUPPLEMENT_PREIMAGE_MISMATCH");
+    a07Arg = r2.a07HandoffPreimage;
+  }
   const hasA07 = isNonEmptyStr(a07Arg);
   let evFor;
   if (hasA07) {
@@ -958,6 +1187,7 @@ function modeWorksheet(args) {
   const worksheet = {
     schema: WORKSHEET_SCHEMA,
     evaluation_revision: EVAL_REVISION,
+    ...(r2 ? { r2: r2WorksheetBlock(r2) } : {}),
     complete: hasA07,
     receiver_fixture_sha256: receiverPin,
     case_mapping_sha256: mappingPin,

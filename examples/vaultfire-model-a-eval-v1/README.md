@@ -97,6 +97,14 @@ receiver's `consumed_replay_digests`) all 33 payloads are `READY` and
 `complete: true`. The worksheet contains no signatures and no expected
 decisions; Vaultfire signs the READY payloads without editing any field.
 
+For the separate VF-CG-02-R2 experiment, `worksheet`, `evidence` and
+`evaluate` also accept optional R2 sidecar flags (`--r2-manifest`,
+`--a07-supplement`, `--original-receiver` and their SHA-256 pins). They
+validate the distinct R2 receiver identity and issuer, the fresh consumed
+replay digest, the A07 supplement preimage and the unchanged baseline and
+mapping pins; the original evaluation stays `NOT_EVALUATED`. See
+[`r2/README.md`](r2/README.md).
+
 Keep the result layers separate: input acceptance, per-case decisions, JS /
 Python / Go report parity, comparison with Vaultfire's hidden expected-outcome
 table, independent reproduction from frozen inputs, and that `REVIEW_ONLY` is

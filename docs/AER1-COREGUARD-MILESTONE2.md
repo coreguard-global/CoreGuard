@@ -30,3 +30,7 @@ no trusted clock and no distributed replay store are claimed. The earlier
 PR #336 branch is superseded by the merged implementation in PR #341 and
 PR #343 (hardened approval-binding checker, 18 vectors, decision bridge); this
 milestone adds the remaining direction items without duplicating it.
+
+Milestone 3 (Native Record Bridge: native CG-DECIDE/1 capture, exact bytes,
+signature attribution, full tool-call binding, replay, trusted time and cold
+reproduction bundle) is in [AER1-COREGUARD-MILESTONE3.md](AER1-COREGUARD-MILESTONE3.md).

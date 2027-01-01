@@ -1,0 +1,25 @@
+{
+  "id": "41000000-0000-4000-8000-000000000002",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "respond_handover",
+    "version": "profile-1",
+    "scope": "handover"
+  },
+  "created_at": "2026-12-29T00:11:00Z",
+  "provenance_class": "EXECUTED BY BRAVO (SYNTHETIC)",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsib2ZmZXIiOnsiaWQiOiI0MTAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1Njo1N2YxMWZiZWZjZDk5ZmU0ODFlMThjN2EyNDQ0MWJjZjY4NThlZmFiZTBkMWZmYWFjM2QwNGRkYjE2YzBlZTFlIn0sInJlc3BvbmRlciI6ImFnZW50OmJyYXZvIn0sIm91dHB1dHMiOnsiam9iX2lkIjoiam9iLWFlcjEtbmF0aXZlLTEiLCJvZmZlciI6eyJpZCI6IjQxMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsIm91dHB1dF9oYXNoIjoic2hhMjU2OjU3ZjExZmJlZmNkOTlmZTQ4MWUxOGM3YTI0NDQxYmNmNjg1OGVmYWJlMGQxZmZhYWMzZDA0ZGRiMTZjMGVlMWUifSwidmVyZGljdCI6ImFjY2VwdGVkIn0sInRvb2wiOiJyZXNwb25kX2hhbmRvdmVyIn0=",
+  "canonical_byte_length": 410,
+  "output_hash": "sha256:bf921ddf11cff0bb69dd047a51c8e372bc4fd39cb629d4afd9ac46a21c74e37e",
+  "input_hash": "sha256:51b835ce56f4e668296dcebf98fec5afb9a8c6e19a280eb0dbeb8ca100583879",
+  "metadata_hash": "sha256:c0f0e7d245259f31e896ad949d41190eabe5b9c3563ae452828d0b977888736d",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "zg-executor-1",
+    "value": "RS5nUtXcFkvp1t05LLplXtBAqMfk-X-qphOWF7tbgC83tSDk_EbQbolLj2r3Epf5JqRFnepSWAAIY-t_mknHCg"
+  }
+}

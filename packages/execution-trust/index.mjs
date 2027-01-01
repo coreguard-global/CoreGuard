@@ -80,4 +80,6 @@ export {
 export {
   acquireFileLock,
   withFileLock,
+  acquireFileLockSync,
+  withFileLockSync,
 } from "./lock.mjs";
