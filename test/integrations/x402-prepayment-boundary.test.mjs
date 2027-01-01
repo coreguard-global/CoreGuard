@@ -13,6 +13,11 @@ import {
   signPrepaymentReceipt,
   verifyPrepaymentReceiptSignature,
 } from "../../packages/x402/prepayment-boundary.mjs";
+import {
+  PB_ROWS_SPEC,
+  PB_FIVE_ROWS,
+  buildPrepaymentRows,
+} from "../../packages/x402/prepayment-boundary-rows.mjs";
 import { jcs } from "../../packages/x402/delivery-recovery.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +25,7 @@ const repo = resolve(here, "..", "..");
 const bundle = resolve(repo, "examples/x402-prepayment-boundary");
 const casesPacket = JSON.parse(readFileSync(resolve(bundle, "fixtures/cases.json"), "utf8"));
 const expectedPacket = JSON.parse(readFileSync(resolve(bundle, "expected-results.json"), "utf8"));
+const publicationPacket = JSON.parse(readFileSync(resolve(bundle, "publication.json"), "utf8"));
 
 function caseById(id) {
   const found = casesPacket.cases.find((c) => c.caseId === id);
@@ -48,7 +54,8 @@ test("x402 prepayment boundary: verifier exits PASS, checks manifest and reports
   });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /fixture results: 12\/12 exact/);
-  assert.match(r.stdout, /manifest entries verified: 8/);
+  assert.match(r.stdout, /publication rows: 5\/5 matched/);
+  assert.match(r.stdout, /manifest entries verified: 10/);
   assert.match(r.stdout, /RESULT: PASS/);
   assert.doesNotMatch(r.stderr, /FAILURES/);
 });
@@ -224,6 +231,49 @@ test("x402 prepayment boundary: observation not from the payment layer leaves st
   const missing = evaluatePrepaymentBoundary({ ...clone(fixture), paymentObservation: null });
   assert.ok(missing.codes.includes("PAYMENT_OBSERVATION_MISSING"));
   assert.equal(missing.payment.status, "UNKNOWN");
+});
+
+test("x402 prepayment boundary: publication view matches the replayed results and names the five rows", () => {
+  const results = {};
+  for (const fixture of casesPacket.cases) {
+    results[fixture.caseId] = evaluatePrepaymentBoundary(fixture);
+  }
+  const computed = clone(buildPrepaymentRows(results));
+  assert.deepEqual(computed, publicationPacket);
+  assert.equal(computed.spec, PB_ROWS_SPEC);
+  assert.equal(computed.rowCount, 5);
+  assert.deepEqual(computed.rows.map((row) => row.row), [...PB_FIVE_ROWS]);
+  for (const row of computed.rows) assert.equal(row.match, true, row.row);
+
+  const beside = computed.rows.find((row) => row.row === "disagreements-published-beside-matches");
+  assert.equal(beside.observed.disagreements.length, 2);
+  assert.equal(beside.observed.matches.length, 10);
+  assert.deepEqual(
+    beside.observed.disagreements.map((row) => row.caseId).sort(),
+    ["report-says-success-settlement-unknown", "settled-report-says-failed"],
+  );
+  assert.equal(computed.besideMatches.length, 12);
+  const layers = computed.rows.find((row) => row.row === "layers-never-borrow");
+  assert.equal(layers.observed.cases_checked, 12);
+  assert.deepEqual(layers.observed.borrowed_layer_fields, []);
+});
+
+test("x402 prepayment boundary: publication rows fail on drift", () => {
+  const results = {};
+  for (const fixture of casesPacket.cases) {
+    results[fixture.caseId] = clone(evaluatePrepaymentBoundary(fixture));
+  }
+  const drifted = clone(results);
+  drifted["accepted-keys-not-configured"].verdict = "VERIFIED";
+  const published = clone(buildPrepaymentRows(drifted));
+  assert.equal(published.rows.find((row) => row.row === "no-accepted-keys-not-applied").match, false);
+
+  const borrowed = clone(results);
+  borrowed["settled-report-says-failed"].payment.established_by_agent_report = true;
+  const publishedBorrow = clone(buildPrepaymentRows(borrowed));
+  const layers = publishedBorrow.rows.find((row) => row.row === "layers-never-borrow");
+  assert.equal(layers.match, false);
+  assert.deepEqual(layers.observed.borrowed_layer_fields, ["settled-report-says-failed:payment.established_by_agent_report"]);
 });
 
 test("x402 prepayment boundary: fixture evaluation is deterministic", () => {

@@ -122,7 +122,8 @@ issuer-independence proof is defined or checked here.
 ## 5. Offline fixtures
 
 The packet `examples/x402-prepayment-boundary/` contains 12 synthetic cases,
-a pinned manifest, SHA-256 checksums and an offline verifier:
+a pinned manifest, SHA-256 checksums, a five-row publication view and an
+offline verifier:
 
 1. `no-capability-internal-policy` -> `NOT_REQUIRED`; buyer policy is internal and no provider is named.
 2. `accepted-receipt-conditions-verified` -> `VERIFIED`; signature and accepted issuer key pass.
@@ -152,7 +153,35 @@ The 75-shape fixture is a synthetic construction of the pattern reported in
 #4253; it is not Selliksss's recorded data and no claim is made about that
 dataset beyond the reported count.
 
-## 6. What this profile does not claim
+## 6. Publication rows
+
+The five rows named in
+[#4253 comment 8240572723](https://github.com/x402-foundation/x402/issues/4253#issuecomment-8240572723)
+are published in `examples/x402-prepayment-boundary/publication.json`, recomputed
+by `packages/x402/prepayment-boundary-rows.mjs` and checked by the verifier:
+
+| Row | Case | Observed |
+|---|---|---|
+| `no-accepted-keys-not-applied` | `accepted-keys-not-configured` | `NOT_APPLIED` / `POLICY_NOT_APPLIED_NO_ACCEPTED_KEYS` |
+| `unlisted-issuer-rejected` | `issuer-key-outside-accepted-keys` | `REJECTED` / `PRECHECK_REJECTED_KEY_NOT_ACCEPTED`, signature still `VALID` |
+| `fulfilment-claim-out-of-scope` | `receipt-claims-fulfilment-out-of-scope` | `REJECTED` / `PRECHECK_REJECTED_SCOPE_VIOLATION` |
+| `layers-never-borrow` | all 12 cases | no layer establishes settlement, fulfilment or payment for another |
+| `disagreements-published-beside-matches` | all 12 cases | 2 disagreements and 10 matches in one table; payment status is never rewritten |
+
+`publication.json` also carries `besideMatches`, one row per case with the
+pre-payment verdict, payment observation and agent-report status side by side,
+so a disagreement is never read without the matches around it.
+
+## 7. Security Considerations
+
+A pre-payment receipt attests conditions checked before payment, it does not
+establish settlement and does not establish that the seller will fulfil
+afterwards.
+
+A `VERIFIED` receipt is not a safety claim, and `PASS` from the verifier is not
+a safety claim. `VERIFIED != SAFE; PASS != SAFE`.
+
+## 8. What this profile does not claim
 
 - It is not a facilitator, ledger, wallet, HTTP server, receipt issuer,
   verification provider or trust framework.

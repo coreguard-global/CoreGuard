@@ -20,6 +20,11 @@ import {
   PB_BOUNDARY,
   evaluatePrepaymentBoundary,
 } from "../../packages/x402/prepayment-boundary.mjs";
+import {
+  PB_ROWS_SPEC,
+  PB_FIVE_ROWS,
+  buildPrepaymentRows,
+} from "../../packages/x402/prepayment-boundary-rows.mjs";
 
 const BUNDLE_DIR = dirname(fileURLToPath(import.meta.url));
 const MANIFEST_PATH = resolve(BUNDLE_DIR, "MANIFEST.sha256");
@@ -27,8 +32,10 @@ const REQUIRED_MANIFEST_ENTRIES = Object.freeze([
   "README.md",
   "fixtures/cases.json",
   "expected-results.json",
+  "publication.json",
   "verify.mjs",
   "../../packages/x402/prepayment-boundary.mjs",
+  "../../packages/x402/prepayment-boundary-rows.mjs",
   "../../packages/x402/delivery-recovery.mjs",
   "../../spec/x402-prepayment-boundary-v0.1.md",
   "../../spec/x402-delivery-recovery-v0.1.md",
@@ -264,6 +271,35 @@ function main() {
       }
     }
     assertInvariants(casesPacket.cases, actualResults);
+
+    const publicationPath = resolve(BUNDLE_DIR, "publication.json");
+    if (!existsSync(publicationPath)) {
+      fail("publication.json is missing");
+    } else {
+      const expectedPublication = JSON.parse(readFileSync(publicationPath, "utf8"));
+      const actualPublication = JSON.parse(JSON.stringify(buildPrepaymentRows(actualResults)));
+      if (expectedPublication.spec !== PB_ROWS_SPEC) {
+        fail(`unexpected publication spec: ${expectedPublication.spec}`);
+      }
+      if (!isDeepStrictEqual(actualPublication, expectedPublication)) {
+        fail("publication drift: publication.json does not match the recomputed five-row view");
+      }
+      const rows = actualPublication.rows ?? [];
+      if (rows.length !== PB_FIVE_ROWS.length) {
+        fail(`expected ${PB_FIVE_ROWS.length} publication rows, found ${rows.length}`);
+      }
+      for (let i = 0; i < PB_FIVE_ROWS.length; i += 1) {
+        if (rows[i]?.row !== PB_FIVE_ROWS[i]) {
+          fail(`publication row ${i} must be ${PB_FIVE_ROWS[i]}, found ${rows[i]?.row}`);
+        }
+        if (rows[i]?.match !== true) {
+          fail(`publication row ${PB_FIVE_ROWS[i]} does not match the expected finding`);
+        }
+      }
+      const matchedRows = rows.filter((row) => row.match === true).length;
+      console.log(`publication rows: ${matchedRows}/${PB_FIVE_ROWS.length} matched`);
+    }
+
     console.log("packet: x402-prepayment-boundary-v0.1");
     console.log("spec: " + PB_SPEC);
     console.log("cases:");
