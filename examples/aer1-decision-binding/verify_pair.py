@@ -14,8 +14,12 @@ Based on Brennan Zambo's verify_pair.py (poc pack v2, nine checks). Milestone 1 
   4. Maker attribution (optional, separate result): Ed25519 signature over the 32-octet
      digest of the five-member commitment in draft-zambo-aer1-attribution-profile-01
      sections 4 and 5.1. Reported beside the pair verdict; it does not change the verdict.
+  5. Evidence citation (optional, separate result): the pair payload may cite the
+     untouched Model A v0.7 package in inputs.evidence. Its hashes are checked against
+     the package bytes when --model-a-dir is supplied. Reported beside the pair verdict;
+     it does not change the verdict.
 
-Run:  python3 verify_pair.py <pack_dir> --expected-manifest-sha256 <sha256:...> [--manifest <path>]
+Run:  python3 verify_pair.py <pack_dir> --expected-manifest-sha256 <sha256:...> [--manifest <path>] [--model-a-dir <path>]
 The pin is required and the verifier fails closed without it. --unpinned-synthetic is a
 labelled local demo only: it skips the pin comparison, keeps every other check, and
 never prints a plain PAIR VERIFIED.
@@ -170,8 +174,66 @@ def check_maker_attribution(zreceipt):
     return overall, "; ".join(details)
 
 
+def check_evidence_citation(payload, model_a_dir):
+    """Optional citation of the Model A v0.7 package in inputs.evidence.
+
+    Returns (state, detail) with state in PASS / FAIL / NOT CHECKED. Separate result:
+    it never changes the pair verdict.
+    """
+    ev = (payload.get("inputs") or {}).get("evidence")
+    if ev is None:
+        return "NOT CHECKED", "pair payload has no inputs.evidence citation"
+    if not isinstance(ev, dict):
+        return "FAIL", "inputs.evidence is not an object"
+    fixed = {
+        "schema": "coreguard.evidence-citation/1",
+        "package": "vaultfire-model-a",
+        "version": "0.7",
+    }
+    expected_keys = set(fixed) | {"manifest_sha256", "bundle_sha256"}
+    if set(ev) != expected_keys:
+        return "FAIL", f"inputs.evidence keys {sorted(ev)} do not match {sorted(expected_keys)}"
+    for key, value in fixed.items():
+        if ev[key] != value:
+            return "FAIL", f"inputs.evidence {key} is {ev[key]!r}, expected {value!r}"
+    for key in ("manifest_sha256", "bundle_sha256"):
+        value = ev[key]
+        if not isinstance(value, str) or len(value) != 7 + 64 or not value.startswith("sha256:") \
+                or any(c not in "0123456789abcdef" for c in value[7:]):
+            return "FAIL", f"inputs.evidence {key} is not sha256:<64 hex>"
+    if model_a_dir is None:
+        return "NOT CHECKED", (
+            f"cited {ev['package']} {ev['version']} manifest {ev['manifest_sha256']}; "
+            "--model-a-dir not supplied, package bytes not checked"
+        )
+    mdir = pathlib.Path(model_a_dir)
+    try:
+        manifest_bytes = (mdir / "manifest.json").read_bytes()
+        bundle_bytes = (mdir / "bundle.json").read_bytes()
+    except Exception as e:
+        return "FAIL", f"cannot read cited package: {type(e).__name__}: {e}"
+    actual_manifest = digest(manifest_bytes)
+    if actual_manifest != ev["manifest_sha256"]:
+        return "FAIL", f"manifest pin mismatch: citation {ev['manifest_sha256']}, package {actual_manifest}"
+    try:
+        entry = json.loads(manifest_bytes)["files"]["bundle.json"]
+    except Exception as e:
+        return "FAIL", f"cited package manifest has no bundle.json entry: {type(e).__name__}"
+    entry_sha = entry.get("sha256") if isinstance(entry, dict) else entry
+    actual_bundle = digest(bundle_bytes)
+    if entry_sha != actual_bundle or actual_bundle != ev["bundle_sha256"]:
+        return "FAIL", (
+            f"bundle.json mismatch: citation {ev['bundle_sha256']}, "
+            f"package {actual_bundle}, manifest entry {entry_sha}"
+        )
+    return "PASS", (
+        f"cited {ev['package']} {ev['version']} manifest {actual_manifest} "
+        f"and bundle {actual_bundle} match the package bytes"
+    )
+
+
 def parse_args(argv):
-    out = {"pack": None, "pin": None, "manifest": None, "demo": False}
+    out = {"pack": None, "pin": None, "manifest": None, "model_a_dir": None, "demo": False}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -183,6 +245,9 @@ def parse_args(argv):
             i += 1
         elif a == "--manifest":
             out["manifest"] = argv[i + 1] if i + 1 < len(argv) else None
+            i += 2
+        elif a == "--model-a-dir":
+            out["model_a_dir"] = argv[i + 1] if i + 1 < len(argv) else None
             i += 2
         elif a == "--unpinned-synthetic":
             out["demo"] = True
@@ -360,6 +425,10 @@ def main():
     # Maker attribution: separate result, does not change the pair verdict.
     att_state, att_detail = check_maker_attribution(zreceipt)
     print(f"[{att_state}] maker attribution: {att_detail}")
+
+    # Optional Model A v0.7 evidence citation: separate result, does not change the verdict.
+    cit_state, cit_detail = check_evidence_citation(payload, args["model_a_dir"])
+    print(f"[{cit_state}] evidence citation: {cit_detail}")
 
     print()
     print("NOT PROVEN by this pack, stated plainly:")

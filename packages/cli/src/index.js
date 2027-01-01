@@ -32,6 +32,14 @@ import { runVerification, deriveRpcBindings } from "../../verifier/run.js";
 import { runVerifyProvenanceCli } from "./verify-provenance.js";
 import { outcomeForVerificationReport } from "../../agent-commerce/outcomes-bridge.mjs";
 import { CoreTestnet2Adapter } from "../../canonical/chain-adapter.js";
+import { detectAgentPay } from "../../../detectors/agent-pay/index.js";
+import { detectCrossBorder } from "../../../detectors/crossborder/index.js";
+import { detectRwa } from "../../../detectors/rwa/index.js";
+import { detectOracle } from "../../../detectors/oracle/index.js";
+import { detectLending } from "../../../detectors/lending/index.js";
+import { scanPqcReadiness } from "../../../detectors/pqc-readiness/index.js";
+import { detectChain } from "../../../detectors/chain/index.js";
+import { detectIntelligence } from "../../../detectors/intelligence/index.js";
 
 const VERIFIER_VERSION = "0.1.0";
 const VERIFICATION_LEVEL = "L1"; // chain receipt; L2 when replay trace provided
@@ -62,6 +70,7 @@ Usage:
   coreguard verify-run [--receipt <file>] [--evidence <file>] [--intent <file>] [--policy <file>]
                        [--trace <file>] [--bundle <file>] [--rpc <url>] [--json]
   coreguard verify-provenance --manifest <file> --evidence <file> [--json]
+  coreguard detect  <file.json>
   coreguard report  --receipt <file>
   coreguard demo [allow|attack]
 
@@ -76,6 +85,9 @@ Commands:
              AgentProof surface (CGEP/1:VERIFY-PROVENANCE). Exit codes same
              discipline: 0=verified · 1=CLI/input error · 2=invalid ·
              3=not proven/unverified · 4=inconclusive
+  detect     Run the eight PROTOTYPE detectors on a JSON file (CG-DETECT/1).
+             Exit codes: 0=all blocking VERIFIED · 1=CLI/input error ·
+             2=any blocking REJECTED · 3=any blocking NOT_VERIFIED
   report     Render a human-readable report from a receipt
   demo       Reference Vault ladder: allow (deposit ALLOW → VERIFIED → anchor)
              or attack (six blocked attacks + post-execution INVALID)
@@ -95,6 +107,8 @@ async function main() {
       return await cmdVerifyRun(args.slice(1));
     case "verify-provenance":
       return await cmdVerifyProvenance(args.slice(1));
+    case "detect":
+      return await cmdDetect(args.slice(1));
     case "report":
       return await cmdReport(args.slice(1));
     case "demo":
@@ -103,6 +117,263 @@ async function main() {
       printUsage();
       process.exit(command ? 1 : 0);
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * `coreguard detect <file.json>` — CG-DETECT/1
+ *
+ * Runs the eight PROTOTYPE detectors on ONE JSON document keyed by detector
+ * id and prints ONE unified JSON report. Exit codes:
+ *   0 = every blocking detector VERIFIED (pqc-readiness is inventory-only and
+ *       never blocking — it never claims post-quantum readiness)
+ *   1 = CLI or input error (missing/unreadable file, invalid JSON, not an object)
+ *   2 = at least one blocking detector REJECTED (dominates)
+ *   3 = no rejection, at least one blocking detector NOT_VERIFIED (fail-closed)
+ * ------------------------------------------------------------------ */
+
+export const DETECT_CONTRACT = "CG-DETECT/1";
+export const DETECT_VERSION = "0.1.0";
+export const DETECT_SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
+export const DETECT_SARIF_VERSION = "2.1.0";
+export const DETECT_BOUNDARY =
+  "PROTOTYPE deterministic detectors only — lexical/structural checks, not an audit or a safety guarantee; " +
+  "pqc-readiness is an inventory scan and never claims post-quantum readiness; VERIFIED ≠ SAFE";
+
+const DETECTOR_RUNNERS = Object.freeze([
+  { id: "agent-pay", blocking: true, run: (v) => detectAgentPay(v) },
+  { id: "crossborder", blocking: true, run: (v) => detectCrossBorder(v) },
+  { id: "rwa", blocking: true, run: (v) => detectRwa(v) },
+  { id: "oracle", blocking: true, run: (v) => detectOracle(v) },
+  { id: "lending", blocking: true, run: (v) => detectLending(v) },
+  {
+    id: "pqc-readiness",
+    blocking: false,
+    run: (v) => scanPqcReadiness(typeof v === "string" ? v : v && typeof v === "object" ? v.source : v),
+  },
+  { id: "chain", blocking: true, run: (v) => detectChain(v) },
+  { id: "intelligence", blocking: true, run: (v) => detectIntelligence(v) },
+]);
+
+export const DETECT_DETECTOR_IDS = Object.freeze(DETECTOR_RUNNERS.map((d) => d.id));
+
+/**
+ * Run all eight detectors over a parsed input document and aggregate ONE
+ * unified verdict. Pure and total: a detector that throws is reported as
+ * NOT_VERIFIED (fail-closed), never an uncaught error.
+ */
+export function runDetectors(doc) {
+  const input = doc && typeof doc === "object" && !Array.isArray(doc) ? doc : {};
+  const results = DETECTOR_RUNNERS.map(({ id, blocking, run }) => {
+    let out;
+    try {
+      out = run(input[id]);
+    } catch (err) {
+      out = {
+        status: "PROTOTYPE",
+        verdict: "NOT_VERIFIED",
+        reasons: [],
+        not_verified: [`DETECTOR_ERROR: ${err && err.message ? err.message : err}`],
+      };
+    }
+    out = out && typeof out === "object" ? out : {};
+    const verdict = out.verdict === "VERIFIED" || out.verdict === "REJECTED" ? out.verdict : "NOT_VERIFIED";
+    const result = {
+      detector: id,
+      blocking,
+      status: typeof out.status === "string" ? out.status : "PROTOTYPE",
+      verdict,
+      reasons: Array.isArray(out.reasons) ? out.reasons : [],
+      notVerified: Array.isArray(out.not_verified) ? out.not_verified : [],
+    };
+    if (Array.isArray(out.inventory)) {
+      result.inventory = out.inventory;
+      if (typeof out.crypto_agility_note === "string") result.cryptoAgilityNote = out.crypto_agility_note;
+    }
+    return result;
+  });
+
+  const blocking = results.filter((r) => r.blocking);
+  const rejected = blocking.filter((r) => r.verdict === "REJECTED").length;
+  const blockingNotVerified = blocking.filter((r) => r.verdict === "NOT_VERIFIED").length;
+  const verdict = rejected > 0 ? "REJECTED" : blockingNotVerified > 0 ? "NOT_VERIFIED" : "VERIFIED";
+  const exitCode = verdict === "REJECTED" ? 2 : verdict === "NOT_VERIFIED" ? 3 : 0;
+  return {
+    verdict,
+    exitCode,
+    counts: {
+      total: results.length,
+      verified: results.filter((r) => r.verdict === "VERIFIED").length,
+      rejected: results.filter((r) => r.verdict === "REJECTED").length,
+      notVerified: results.filter((r) => r.verdict === "NOT_VERIFIED").length,
+    },
+    results,
+  };
+}
+
+/**
+ * Project a CG-DETECT/1 report to SARIF 2.1.0 for code-scanning ingestion.
+ * Only non-VERIFIED outcomes become results: REJECTED -> error, blocking
+ * NOT_VERIFIED -> warning, non-blocking NOT_VERIFIED (pqc-readiness) -> note.
+ * The mapping is evidence-preserving and never upgrades a verdict.
+ */
+export function buildDetectSarif(report, artifactUri) {
+  const rules = DETECTOR_RUNNERS.map(({ id, blocking }) => ({
+    id: `CG-DETECT/${id}`,
+    name: id,
+    shortDescription: { text: `CoreGuard ${id} detector (${blocking ? "blocking" : "non-blocking"}, PROTOTYPE)` },
+    properties: { blocking, contract: DETECT_CONTRACT },
+  }));
+  const levelFor = (r) => (r.verdict === "REJECTED" ? "error" : r.blocking ? "warning" : "note");
+  const uri = String(artifactUri).replace(/\\/g, "/");
+  const results = report.results
+    .filter((r) => r.verdict !== "VERIFIED")
+    .map((r) => {
+      const details = [
+        ...r.reasons.map((x) => `reason: ${x}`),
+        ...r.notVerified.map((x) => `not verified: ${x}`),
+      ];
+      return {
+        ruleId: `CG-DETECT/${r.detector}`,
+        ruleIndex: DETECTOR_RUNNERS.findIndex((d) => d.id === r.detector),
+        level: levelFor(r),
+        message: { text: `${r.detector}: ${r.verdict}${details.length ? ` — ${details.join("; ")}` : ""}` },
+        locations: [{ physicalLocation: { artifactLocation: { uri } } }],
+        properties: {
+          detector: r.detector,
+          status: r.status,
+          verdict: r.verdict,
+          blocking: r.blocking,
+          reasons: r.reasons,
+          notVerified: r.notVerified,
+        },
+      };
+    });
+  return {
+    $schema: DETECT_SARIF_SCHEMA,
+    version: DETECT_SARIF_VERSION,
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "CoreGuard",
+            fullName: "CoreGuard detect (CG-DETECT/1)",
+            version: DETECT_VERSION,
+            semanticVersion: DETECT_VERSION,
+            informationUri: "https://github.com/coreguard-global/CoreGuard",
+            rules,
+          },
+        },
+        invocations: [
+          {
+            executionSuccessful: true,
+            exitCode: report.exitCode,
+            properties: { contract: report.contract, verdict: report.verdict, boundary: report.boundary },
+          },
+        ],
+        results,
+        properties: {
+          contract: report.contract,
+          verdict: report.verdict,
+          exitCode: report.exitCode,
+          verdictCounts: report.counts,
+          boundary: report.boundary,
+        },
+      },
+    ],
+  };
+}
+
+function printDetectHelp() {
+  console.log(`
+CoreGuard detect (${DETECT_CONTRACT} v${DETECT_VERSION})
+
+Usage:
+  coreguard detect <file.json> [--format json|sarif]
+  npm run detect -- <file.json> [--format json|sarif]
+
+The JSON file is an object keyed by detector id. Each key is optional; an
+absent or malformed key makes that detector return NOT_VERIFIED (fail-closed).
+
+Detector ids (fixed order, 8 total):
+  agent-pay, crossborder, rwa, oracle, lending, pqc-readiness, chain, intelligence
+
+pqc-readiness accepts a source string or { "source": "..." }. It is an
+inventory scan: its verdict is always NOT_VERIFIED and it never blocks.
+
+Output: one unified JSON report on stdout (contract ${DETECT_CONTRACT}).
+--format sarif emits SARIF 2.1.0 (non-VERIFIED results only: REJECTED -> error,
+blocking NOT_VERIFIED -> warning, pqc-readiness -> note) for code scanning.
+
+Exit codes:
+  0 = every blocking detector VERIFIED
+  1 = CLI or input error
+  2 = at least one blocking detector REJECTED (dominates)
+  3 = no rejection, at least one blocking detector NOT_VERIFIED
+`);
+}
+
+async function cmdDetect(args) {
+  if (args.includes("--help") || args.includes("-h")) {
+    printDetectHelp();
+    return;
+  }
+  let format = "json";
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--format") {
+      if (i + 1 >= args.length || args[i + 1].startsWith("-")) {
+        console.error("Error: --format expects a value (json or sarif) (see: coreguard detect --help)");
+        process.exitCode = 1;
+        return;
+      }
+      format = args[++i];
+    } else if (arg.startsWith("-")) {
+      console.error(`Error: unknown detect option "${arg}" (see: coreguard detect --help)`);
+      process.exitCode = 1;
+      return;
+    } else {
+      positional.push(arg);
+    }
+  }
+  if (format !== "json" && format !== "sarif") {
+    console.error(`Error: unknown detect format "${format}" (expected json or sarif)`);
+    process.exitCode = 1;
+    return;
+  }
+  if (positional.length !== 1) {
+    console.error("Error: detect expects exactly one JSON file path (see: coreguard detect --help)");
+    process.exitCode = 1;
+    return;
+  }
+  const file = positional[0];
+  let doc;
+  try {
+    doc = JSON.parse(await readFile(resolve(file), "utf8"));
+  } catch (err) {
+    console.error(`Error: cannot load detector input from "${file}": ${err.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
+    console.error(`Error: detector input must be a JSON object keyed by detector id (${DETECT_DETECTOR_IDS.join(", ")})`);
+    process.exitCode = 1;
+    return;
+  }
+  const outcome = runDetectors(doc);
+  const report = {
+    contract: DETECT_CONTRACT,
+    version: DETECT_VERSION,
+    input: file,
+    verdict: outcome.verdict,
+    exitCode: outcome.exitCode,
+    counts: outcome.counts,
+    results: outcome.results,
+    boundary: DETECT_BOUNDARY,
+  };
+  const output = format === "sarif" ? buildDetectSarif(report, file) : report;
+  console.log(JSON.stringify(output, null, 2));
+  process.exitCode = outcome.exitCode;
 }
 
 /** `coreguard demo [allow|attack]` — runs the reference Vault ladder (§2.3). */

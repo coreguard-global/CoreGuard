@@ -78,12 +78,13 @@ function syntheticZamboExecution(
   };
 }
 
-function pairRecord({ decision, decisionHash, receipt, resultText = RESULT_TEXT, provenanceClass = SYNTHETIC_PROVENANCE_CLASS }) {
+function pairRecord({ decision, decisionHash, receipt, resultText = RESULT_TEXT, provenanceClass = SYNTHETIC_PROVENANCE_CLASS, evidenceCitation = null }) {
   const inputs = {
     decision: { id: decision.id, output_hash: decisionHash },
     execution_receipt: { id: receipt.id, output_hash: receipt.output_hash },
     tool_call: decision.tool_call,
   };
+  if (evidenceCitation) inputs.evidence = evidenceCitation;
   const outputs = {
     decision: { id: decision.id, output_hash: decisionHash },
     execution_receipt: { id: receipt.id, output_hash: receipt.output_hash },
@@ -121,6 +122,7 @@ const PROVE = path.join(DIR, "prove.mjs");
 const CASES_RUNNER = path.join(DIR, "cases.mjs");
 const PYTHON = process.env.PYTHON || "python3";
 const DECISION_ID = "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40";
+const MODEL_A_PIN = "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff";
 
 function tmpDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -158,11 +160,12 @@ function buildPack({
   manifestBytes = null,
   usePackageManifest = false,
   receiptOptions = {},
+  evidenceCitation = null,
 } = {}) {
   const dir = tmpDir("cg-aer1-pack-");
   fs.writeFileSync(path.join(dir, "decision.json"), decisionBytes);
   const zexec = syntheticZamboExecution(decision, { execArgs, resultText: RESULT_TEXT, ...receiptOptions });
-  const pair = pairRecord({ decision, decisionHash: sha256(decisionBytes), receipt: zexec.receipt });
+  const pair = pairRecord({ decision, decisionHash: sha256(decisionBytes), receipt: zexec.receipt, evidenceCitation });
   fs.writeFileSync(path.join(dir, "zambo_execution.json"), JSON.stringify(zexec, null, 2) + "\n");
   fs.writeFileSync(path.join(dir, "pair.json"), JSON.stringify(pair, null, 2) + "\n");
   const mBytes = usePackageManifest ? fs.readFileSync(path.join(DIR, "manifest.json")) : (manifestBytes || packManifest(decisionBytes));
@@ -418,7 +421,7 @@ test("34-case emitter conformance fixture passes and pins the committed default 
 });
 
 test("Model A v0.7 package: its own verifier passes 34 cases with the pin, and verify_pair.py fails closed because Model A is not a pair pack", () => {
-  const pin = "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff";
+  const pin = MODEL_A_PIN;
   const modelADir = path.join(ROOT, "examples", "vaultfire-model-a");
   assert.equal(sha256(fs.readFileSync(path.join(modelADir, "manifest.json"))), pin);
 
@@ -440,6 +443,79 @@ test("Model A v0.7 package: its own verifier passes 34 cases with the pin, and v
   assert.match(withPin.stdout, /FAIL manifest -> DECISION_NOT_IN_MANIFEST decision\.json has no manifest entry/);
   assert.match(withPin.stdout, /OVERALL: PAIR FAILED/);
   assert.equal(/OVERALL: PAIR VERIFIED/.test(withPin.stdout), false);
+});
+
+test("optional inputs.evidence citation binds the pair payload to the untouched Model A v0.7 package", () => {
+  const modelADir = path.join(ROOT, "examples", "vaultfire-model-a");
+  const bundleHash = sha256(fs.readFileSync(path.join(modelADir, "bundle.json")));
+  const citation = {
+    schema: "coreguard.evidence-citation/1",
+    package: "vaultfire-model-a",
+    version: "0.7",
+    manifest_sha256: MODEL_A_PIN,
+    bundle_sha256: bundleHash,
+  };
+
+  // Without the member: reported as NOT CHECKED, verdict unchanged.
+  const plain = buildPack({ usePackageManifest: true });
+  const plainRun = runVerify(plain.dir, ["--expected-manifest-sha256", plain.pin]);
+  assert.equal(plainRun.status, 0, plainRun.stdout + "\n" + plainRun.stderr);
+  assert.match(plainRun.stdout, /\[NOT CHECKED\] evidence citation: pair payload has no inputs\.evidence citation/);
+  assert.equal((plainRun.stdout.match(/^\[PASS\]/gm) || []).length, 12);
+
+  // With the member and the cited package: checked and passing.
+  const cited = buildPack({ usePackageManifest: true, evidenceCitation: citation });
+  const pair = JSON.parse(fs.readFileSync(path.join(cited.dir, "pair.json"), "utf8"));
+  const payload = JSON.parse(Buffer.from(pair.canonical_bytes, "base64").toString("utf8"));
+  assert.deepEqual(payload.inputs.evidence, citation);
+  const citedRun = runVerify(cited.dir, ["--expected-manifest-sha256", cited.pin, "--model-a-dir", modelADir]);
+  assert.equal(citedRun.status, 0, citedRun.stdout + "\n" + citedRun.stderr);
+  assert.ok(citedRun.stdout.includes(
+    `[PASS] evidence citation: cited vaultfire-model-a 0.7 manifest ${MODEL_A_PIN} and bundle ${bundleHash} match the package bytes`
+  ), citedRun.stdout);
+  assert.equal((citedRun.stdout.match(/^\[PASS\]/gm) || []).length, 13);
+  assert.match(citedRun.stdout, /OVERALL: PAIR VERIFIED/);
+
+  // Without --model-a-dir the hashes are not checked against package bytes.
+  const noDir = runVerify(cited.dir, ["--expected-manifest-sha256", cited.pin]);
+  assert.equal(noDir.status, 0, noDir.stdout + "\n" + noDir.stderr);
+  assert.match(noDir.stdout, /\[NOT CHECKED\] evidence citation: cited vaultfire-model-a 0\.7 manifest .*; --model-a-dir not supplied, package bytes not checked/);
+
+  // Wrong cited bundle hash: separate FAIL result, pair verdict unchanged.
+  const badCite = { ...citation, bundle_sha256: "sha256:" + "0".repeat(64) };
+  const bad = buildPack({ usePackageManifest: true, evidenceCitation: badCite });
+  const badRun = runVerify(bad.dir, ["--expected-manifest-sha256", bad.pin, "--model-a-dir", modelADir]);
+  assert.equal(badRun.status, 0, badRun.stdout + "\n" + badRun.stderr);
+  assert.match(badRun.stdout, /\[FAIL\] evidence citation: bundle\.json mismatch/);
+  assert.equal(/^\[FAIL\] (?!evidence citation)/m.test(badRun.stdout), false);
+  assert.match(badRun.stdout, /OVERALL: PAIR VERIFIED/);
+
+  // prove.mjs carries the citation from the real Model A package and requires the pin.
+  const receiptDir = tmpDir("cg-aer1-cite-receipt-");
+  const decision = committedDecision().decision;
+  const receiptFile = path.join(receiptDir, "zambo_execution.json");
+  fs.writeFileSync(receiptFile, JSON.stringify(syntheticZamboExecution(decision), null, 2) + "\n");
+
+  const noPin = spawnSync(process.execPath, [PROVE, "--zambo-execution", receiptFile, "--model-a", modelADir], { cwd: ROOT, encoding: "utf8" });
+  assert.notEqual(noPin.status, 0);
+  assert.match(noPin.stderr, /--model-a requires --model-a-pin <sha256:\.\.\.> \(external pin\)/);
+
+  const badPin = spawnSync(process.execPath, [PROVE, "--zambo-execution", receiptFile, "--model-a", modelADir, "--model-a-pin", "sha256:" + "0".repeat(64)], { cwd: ROOT, encoding: "utf8" });
+  assert.notEqual(badPin.status, 0);
+  assert.match(badPin.stderr, /Model A manifest pin mismatch/);
+
+  const packOut = tmpDir("cg-aer1-cite-pack-");
+  const run = spawnSync(process.execPath, [
+    PROVE, "--zambo-execution", receiptFile, "--pack-out", packOut, "--model-a", modelADir, "--model-a-pin", MODEL_A_PIN,
+  ], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stdout + "\n" + run.stderr);
+  assert.match(run.stdout, /evidence citation: vaultfire-model-a 0\.7, manifest sha256:30a9d2dd/);
+  assert.match(run.stdout, /\[PASS\] evidence citation: cited vaultfire-model-a 0\.7 manifest/);
+  assert.equal((run.stdout.match(/^\[PASS\]/gm) || []).length, 13);
+  assert.match(run.stdout, /PROVE: OK — emitter output is pinned and verify_pair\.py exited 0/);
+  const emittedPair = JSON.parse(fs.readFileSync(path.join(packOut, "pair.json"), "utf8"));
+  const emittedPayload = JSON.parse(Buffer.from(emittedPair.canonical_bytes, "base64").toString("utf8"));
+  assert.deepEqual(emittedPayload.inputs.evidence, citation);
 });
 
 test("maker attribution is a separate result: bad or missing attribution does not change the pair verdict", () => {

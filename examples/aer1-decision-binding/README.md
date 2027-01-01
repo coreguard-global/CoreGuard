@@ -38,6 +38,19 @@ Status: synthetic/local reference path. **NOT a production authorization service
 2. **Decision hash.** The recomputed hash of `decision.json` bytes must equal the hash the pair commits to in both inputs and outputs (v2 check 1 kept).
 3. **Full coverage.** The pair's committed `inputs.tool_call` must equal the decision `tool_call` (name and all arguments). The execution tool name must match. Every argument the decision names must equal the execution request value. Extra execution fields (for example `upstream_url`) are reported as not authorized by the decision; they do not broaden it.
 4. **Maker attribution (separate result).** Ed25519 over the 32-octet digest of the five-member commitment in `draft-zambo-aer1-attribution-profile-01` §4–§5.1 (`profile`, `receipt_id`, `output_hash`, `caller_scope`, `key_thumbprint`), with the RFC 7638 thumbprint recomputed from the carried JWK. Printed as `[PASS]`, `[FAIL]` or `[NOT CHECKED]` beside the pair verdict; never changes the pair verdict. Pure-Python RFC 8032, no dependency.
+5. **Evidence citation (optional, separate result).** The pair payload may cite the untouched Model A v0.7 package in `inputs.evidence`:
+
+   ```json
+   {
+     "schema": "coreguard.evidence-citation/1",
+     "package": "vaultfire-model-a",
+     "version": "0.7",
+     "manifest_sha256": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+     "bundle_sha256": "sha256:92929eb38a514d3dd9c5d9ba551191c6c77b3be5fc0d15c12e60cb604a5bcd76"
+   }
+   ```
+
+   `prove.mjs` adds this member with `--model-a <dir> --model-a-pin <sha256:...>`; the pin is the external manifest pin and is required. `verify_pair.py` prints `[NOT CHECKED]` when the member is absent (or when `--model-a-dir` is not supplied), `[PASS]` when the cited hashes match the package bytes, and `[FAIL]` on a mismatch. It is reported beside the pair verdict and never changes the verdict. The Model A package bytes are only read, never changed.
 
 ## Run it
 
@@ -53,6 +66,16 @@ Build a pack and run the verifier end to end (temp directory, the manifest pin i
 ```text
 node examples/aer1-decision-binding/prove.mjs --zambo-execution <path/to/zambo_execution.json>
 ```
+
+Add the optional Model A v0.7 citation (the pin is the external manifest pin from the evaluated commit):
+
+```text
+node examples/aer1-decision-binding/prove.mjs --zambo-execution <path/to/zambo_execution.json> \
+  --model-a examples/vaultfire-model-a \
+  --model-a-pin sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff
+```
+
+To check a citation against the package bytes, pass `--model-a-dir examples/vaultfire-model-a` to `verify_pair.py`.
 
 The receipt file is the caller's; the pair record generated in the temp directory is synthetic and labelled `DEMO_PAIR_OVER_PROVIDED_RECEIPT`. The printed `pack dir` can be re-verified with `verify_pair.py`. Synthetic execution receipts used by the integration test are built inside `test/integrations/aer1-decision-binding.test.mjs` only and never ship in this folder.
 
@@ -79,4 +102,4 @@ node --test test/integrations/aer1-decision-binding.test.mjs
 
 Synthetic fixture IDs in the integration test are reserved and clearly synthetic: receipt `5a17e71c-0000-4000-8000-000000000001`, pair `5a17e71c-0000-4000-8000-000000000002`. They never reuse a real Zambo receipt or pair ID.
 
-Model A v0.7 (`examples/vaultfire-model-a`) is an evidence bundle, not a decision/execution pair pack: it has no `decision.json`, `zambo_execution.json` or `pair.json`. `verify_pair.py` fails closed on the Model A folder (`DECISION_NOT_IN_MANIFEST`); it never fakes a pass there. Not claimed: production authorization service, trusted time, expiry, replay consumption, issuer signature, production key custody, independent audit, payment authority.
+Model A v0.7 (`examples/vaultfire-model-a`) is an evidence bundle, not a decision/execution pair pack: it has no `decision.json`, `zambo_execution.json` or `pair.json`. `verify_pair.py` fails closed on the Model A folder (`DECISION_NOT_IN_MANIFEST`); it never fakes a pass there. The optional evidence citation in `inputs.evidence` only references the Model A package by its manifest pin and `bundle.json` digest; the Model A package bytes are unchanged. Not claimed: production authorization service, trusted time, expiry, replay consumption, issuer signature, production key custody, independent audit, payment authority.
