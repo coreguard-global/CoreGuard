@@ -2,6 +2,8 @@
 
 **Status:** proposal template (no commitment). To be agreed in writing before any PoC.
 
+- Commercial/buyer validation (reference): [BUYER-VALUE-AND-COMMERCIAL-VALIDATION.md](./BUYER-VALUE-AND-COMMERCIAL-VALIDATION.md)
+
 ## 1. Objective
 Validate whether CoreGuard's retry/re-sign decision model maps to a real 0XCON/BeyondGlobal payment retry case and reduces unsafe/ambiguous retry decisions.
 
