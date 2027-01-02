@@ -1,0 +1,47 @@
+{
+  "schema": "CG-X402-BIU-FROZEN-REJECTION/1",
+  "source": {
+    "issue": "https://github.com/coreguard-global/CoreGuard/issues/146",
+    "commentId": 8297039680,
+    "commentUrl": "https://github.com/coreguard-global/CoreGuard/issues/146#issuecomment-8297039680",
+    "author": "biubrave",
+    "capturedAt": "2027-01-01T21:59:16.562Z",
+    "recoveryNote": "The rendered GitHub comment elides the long base64 string, but the GitHub REST issue-comment body retains the complete value. This fixture uses that complete value; the decoded bytes match the sha256 biubrave pinned."
+  },
+  "request": {
+    "network": "eip155:84532",
+    "transaction": "0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec",
+    "payTo": "0x000000000000000000000000000000000000dEaD",
+    "amount": "1001",
+    "payer": "0x5c2ff2126359b7acdd73b49b744508d4672875af",
+    "authorizationNonce": "0x5407983eab22706a4724b8e9b1eae89225404a3fb2f39eb1b169aa2833502863"
+  },
+  "rawBase64": "eyJvayI6dHJ1ZSwic2NoZW1hIjoiYml1LXg0MDItc2V0dGxlbWVudC92MSIsInNlcnZpY2UiOiJiaXUtYWdlbnQtYXBpIiwiYXBpVmVyc2lvbiI6InYxIiwiY2hlY2tlZEF0IjoiMjAyNy0wMS0wMVQyMTo1OToxNi41NjJaIiwiZnVuZHNNb3ZlZCI6ZmFsc2UsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MzIiLCJ0cmFuc2FjdGlvbiI6IjB4NmJmZGI0MTk3YjU0NTk5OWEzOGU5MGUwMjM3MGM2OWQ4NWQzNTFmMmU2ZmI1NThhMGNjOWE0ZTNjNzMzNmVlYyIsImZhY2lsaXRhdG9yQ2xhaW1lZFN1Y2Nlc3MiOm51bGwsInJlYWRPbmx5Ijp0cnVlLCJzdG9yZWQiOmZhbHNlLCJ2ZXJkaWN0IjoicmVqZWN0ZWQiLCJyZWFzb24iOiJUcmFuc2ZlcnJlZCAxMDAwIHVuaXRzLCBsZXNzIHRoYW4gdGhlIGV4cGVjdGVkIDEwMDEuIiwicmVhc29uQ29kZSI6ImFtb3VudF9taXNtYXRjaCIsImV2aWRlbmNlIjp7InRyYW5zYWN0aW9uIjoiMHg2YmZkYjQxOTdiNTQ1OTk5YTM4ZTkwZTAyMzcwYzY5ZDg1ZDM1MWYyZTZmYjU1OGEwY2M5YTRlM2M3MzM2ZWVjIiwiYmxvY2tOdW1iZXIiOiI3NjMwNDU0MCIsImJsb2NrSGFzaCI6IjB4OTA4YTg0N2E0NWJjMWE4ZTNhYzNjMzlhYjI4ZjlkNDM0ZmJkYTM3YzNhNGEwNGZjNGQ5ODc0MDQ3YWRmOWM5YiIsImJsb2NrVGltZXN0YW1wIjoiMTc5ODE4Mjc3NiIsInRva2VuIjoiMHgwMzZjYmQ1Mzg0MmM1NDI2NjM0ZTc5Mjk1NDFlYzIzMThmM2RjZjdlIiwiZnJvbSI6IjB4NWMyZmYyMTI2MzU5YjdhY2RkNzNiNDliNzQ0NTA4ZDQ2NzI4NzVhZiIsInRvIjoiMHgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBkZWFkIiwiYW1vdW50IjoiMTAwMCIsImxvZ0luZGV4IjoiMHgyNSIsImZpbmFsaXplZEhlaWdodCI6Ijc5NTg3NDI0IiwicHJvdmlkZXJzIjpbImh0dHBzOi8vc2Vwb2xpYS5iYXNlLm9yZyIsImh0dHBzOi8vYmFzZS1zZXBvbGlhLmdhdGV3YXkudGVuZGVybHkuY28iXX0sImZhY2lsaXRhdG9yQ2xhaW1Db250cmFkaWN0ZWQiOmZhbHNlfQ==",
+  "rawResponseBytes": 1006,
+  "rawResponseSha256": "d24d2a2e9d230c8896937789c5ac18676a1fe39fb8772f9fdce0d8555fb32303",
+  "expected": {
+    "verdict": "rejected",
+    "reasonCode": "amount_mismatch",
+    "checkedAt": "2027-01-01T21:59:16.562Z",
+    "transferAmount": "1000",
+    "blockNumber": "76304540",
+    "blockHash": "0x908a847a45bc1a8e3ac3c39ab28f9d434fbda37c3a4a04fc4d9874047adf9c9b",
+    "logIndex": "0x25",
+    "tokenAddress": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+    "finalizedHeight": "79587424",
+    "providerHosts": [
+      "sepolia.base.org",
+      "base-sepolia.gateway.tenderly.co"
+    ],
+    "crossVerdict": "AGREES_REJECTED",
+    "crossVerdictValue": "UNVERIFIED",
+    "rederived": true,
+    "evidenceSupplied": true,
+    "tokenPinned": true,
+    "crossIssues": [
+      "TRANSFER_AMOUNT_MISMATCH"
+    ],
+    "licensesFreshPayment": false
+  },
+  "boundary": "Offline fixture of a third-party free read-only response; no wallet, RPC, chain read, signature or payment. The cross-check tests consistency of the returned evidence with the request, not independent chain inclusion, delivery, an authorization binding, or permission to pay again. Two reported provider hosts are not proof of independent infrastructure. VERIFIED != SAFE."
+}

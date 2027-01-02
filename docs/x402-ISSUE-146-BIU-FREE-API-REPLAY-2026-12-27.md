@@ -88,6 +88,9 @@ log decoder against the request:
   request objects for the run above (legacy host).
 - `evidence/x402-free-api-replay-2026-12-31.json` - recorded runner output and
   summary for the run against the new host.
+- `evidence/x402-biu-frozen-rejection-2027-01-01.json` - exact 1006-byte frozen
+  rejection response from issue #146 comment 8297039680 (recovered from the
+  API body) plus expected assertions.
 - `test/integrations/x402-external-verifier.test.mjs` - offline tests using the
   recorded responses, negative envelope/evidence mutations, and a mock fetcher
   for the runner.
@@ -126,3 +129,32 @@ The runner output lines and their SHA-256
 (`1f116c478586cca7a9f83cea33d96a125389daf98b2df6ea2618c50bdec30461`) are
 saved in `evidence/x402-free-api-replay-2026-12-31.json`. Same boundary as
 above: third-party endpoint, no wallet, no payment, consistency check only.
+
+## 6. Frozen Base Sepolia rejection fixture (2027-01-01)
+
+biubrave posted a frozen 1006-byte rejection response from the free read-only
+BIU API (issue #146 comment
+[8297039680](https://github.com/coreguard-global/CoreGuard/issues/146#issuecomment-8297039680),
+captured 2027-01-01 at 21:59:16 UTC). The rendered GitHub comment elides the
+long base64 string, but the GitHub REST issue-comment body keeps the full
+payload; `evidence/x402-biu-frozen-rejection-2027-01-01.json` pins that exact
+base64 and its decoded SHA-256
+`d24d2a2e9d230c8896937789c5ac18676a1fe39fb8772f9fdce0d8555fb32303`, which
+matches the value biubrave pinned.
+
+The response records 1000 atomic units against 1001 expected:
+`verdict: rejected`, `reasonCode: amount_mismatch`, `boundBy` absent,
+`fundsMoved: false`, `readOnly: true`, `stored: false`; evidence token
+`0x036cbd53842c5426634e7929541ec2318f3dcf7e`, from
+`0x5c2ff2126359b7acdd73b49b744508d4672875af`, to
+`0x000000000000000000000000000000000000dead`, block `76304540`, logIndex
+`0x25`, finalizedHeight `79587424`, providers `sepolia.base.org` and
+`base-sepolia.gateway.tenderly.co`.
+
+Offline cross-check with the expected token pinned returns
+`AGREES_REJECTED`, `rederived: true`, `evidenceSupplied: true`,
+`tokenPinned: true`, `crossIssues: [TRANSFER_AMOUNT_MISMATCH]`,
+`crossVerdict: UNVERIFIED`, `licensesFreshPayment: false`. This checks
+consistency of the returned evidence, not independent chain inclusion,
+delivery, an authorization binding, or permission to pay again. Two reported
+provider hosts are not proof of independent infrastructure.
