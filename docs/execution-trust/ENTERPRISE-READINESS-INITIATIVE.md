@@ -1,6 +1,6 @@
 # CoreGuard Enterprise Readiness Initiative v1.0
 
-Status: PLAN with one local simulation slice (PKCS#11-shaped key provider adapter, tested). Production remains HOLD.
+Status: PLAN with two local simulation slices (track 1 KMS/PKCS#11-shaped provider adapter; track 2 multi-region resilience simulation), both tested. Production remains HOLD.
 
 ## Goal
 
@@ -18,7 +18,7 @@ Status labels:
 | Gap | Target state | Current state |
 |---|---|---|
 | KMS / HSM | Reference implementation + tests | PARTIAL: local reference and simulated PKCS#11 adapter are VERIFIED; real managed KMS/HSM is NOT_BUILT |
-| Multi-region HA | Tested simulation | NOT_BUILT |
+| Multi-region HA | Tested simulation | PARTIAL: local single-host simulation of failover, split-brain and restore is VERIFIED; real multi-region deployment is NOT_BUILT |
 | External audit | Internal review done, independent audit pending | NOT_BUILT / NOT_PROVEN |
 | SOC 2 / ISO | Readiness package | NOT_BUILT |
 | Commercial billing | Working billing MVP | NOT_BUILT |
@@ -30,7 +30,7 @@ Status labels:
 ## Five tracks
 
 1. Security and key management: key-provider interface, key lifecycle, signing service, software backend, PKCS#11 test path. Done: local reference and a simulated PKCS#11-shaped adapter (`examples/key-management-resilience/softhsm-pkcs11-provider.mjs`). Open: real SoftHSM2 token run and a managed KMS/HSM adapter. Simulation is not a physical HSM.
-2. Resilience and multi-region simulation: two-region simulation, failover, replication, split-brain, restore.
+2. Resilience and multi-region simulation: three-region local simulation of failover, quorum commit, split-brain and restore (`examples/multi-region-resilience/`). Done: local failover, split-brain and restore scenarios with tests and an independent verifier. Open: real independent regions, a real consensus or replication system, network fault injection, backup encryption and off-site storage.
 3. Integrations and SDKs: reference adapters, webhooks, independent receipt verification.
 4. Commercial infrastructure: usage metering, plans, quotas, invoice engine, overage.
 5. Enterprise governance and support: policies, risk register, incident response, SLA templates, support workflow.
@@ -38,6 +38,10 @@ Status labels:
 ## First slice
 
 Start with track 1 (KMS reference + security hardening). It addresses a core trust gap and feeds later tracks.
+
+## Second slice
+
+Track 2 (multi-region resilience simulation) is the next slice. The local simulation at [examples/multi-region-resilience/](../../examples/multi-region-resilience/README.md) covers failover, split-brain and restore scenarios on one host. It is a reference model, not a consensus protocol or production HA.
 
 ## What this plan does not claim
 

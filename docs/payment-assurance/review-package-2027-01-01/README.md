@@ -9,7 +9,7 @@
 ## Pinned revision
 
 - Code revision tested: `e3b08f9899b40890bd10e9fa2e9b58f3e0054e63` (`main`, 2027-01-01)
-- Full Node suite pinned in the state snapshot at that revision: **3533 tests**, 0 failures in CI.
+- Full Node suite pinned in the state snapshot at that revision: **3544 tests**, 0 failures in CI.
 - This review package is documentation only. It adds no code, test, or fixture changes. To compare the exact tested code, check out the pinned revision above.
 
 ## What is in this package

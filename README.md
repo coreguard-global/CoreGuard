@@ -211,6 +211,7 @@ Public, third-party repository records (context only; **not** an endorsement, pa
 - [AIGovDev/aigov-core#744 (merged)](https://github.com/AIGovDev/aigov-core/pull/744) ? documentation note for a reproducible local run (verified outcomes reported separately from steps not run; not an endorsement).
 - [AIGov Reference Integration — Independent Review Record](docs/execution-trust/AIGOV-REFERENCE-INTEGRATION.md) ? the review, the defect found and fixed, the re-test results, the package link and the claim limits.
 - [CoreGuard Key Management & Resilience Reference v0.1](examples/key-management-resilience/README.md) ? local KMS provider interface, rotation/revocation, envelope encryption, replay across restart, failure injection, independent readback and simulated two-region topology (synthetic/local; production HOLD).
+- [CoreGuard Multi-Region Resilience Simulation v0.1](examples/multi-region-resilience/README.md) ? local simulation of failover, split-brain and restore across three simulated regions with tests and an independent verifier (synthetic/local; production HOLD).
 
 ---
 ## 💠 SCF #46 — $150,000, released only against evidence
@@ -415,7 +416,7 @@ Run the offline arc: `npm run stellar:presign` — no signing, no wallet, no net
 
 ### Recent developments — Nov 10–14 2026 (by network, measured & evidenced)
 
-> Canonical measured state for this cycle: **3533 / 3533 tests**, **3196 files scanned / 0 violations**, **docs-node 140 executed · 91 skip-listed · 34 covered**, **Foundry 43/43 pass** — [docs/state-snapshot.json](docs/state-snapshot.json) · [docs/STATUS.md](docs/STATUS.md). Every item below is labeled by its committed evidence; nothing implies revenue, customers, partnerships, external adoption, or a third-party audit.
+> Canonical measured state for this cycle: **3544 / 3544 tests**, **3201 files scanned / 0 violations**, **docs-node 140 executed · 91 skip-listed · 34 covered**, **Foundry 43/43 pass** — [docs/state-snapshot.json](docs/state-snapshot.json) · [docs/STATUS.md](docs/STATUS.md). Every item below is labeled by its committed evidence; nothing implies revenue, customers, partnerships, external adoption, or a third-party audit.
 
 #### Stellar — pre-sign receipts, agent-gate envelope path, Freighter evaluation, DEX integration
 
@@ -798,7 +799,7 @@ CoreGuard answers one question with evidence: **did this execution conform to wh
 npm install
 
 # 2. Test + benchmark
-npm test              # 3533 tests (machine-pinned) — canonicalization, policy, tamper, anchor, verifier, P1/P2, provenance, pricing, encoding, attack-lab, DDE delivery/dispute suites (incl. doc-curl contract), pages-settle guard, verification-platform suite, executed-evidence contract (agent gate · real-book DEX gate · universal shield · first funded signed mainnet swap), the PSAR/1 pre-sign receipt suite (offline PASS/BLOCK demo), owner-authorized deploy battery
+npm test              # 3544 tests (machine-pinned) — canonicalization, policy, tamper, anchor, verifier, P1/P2, provenance, pricing, encoding, attack-lab, DDE delivery/dispute suites (incl. doc-curl contract), pages-settle guard, verification-platform suite, executed-evidence contract (agent gate · real-book DEX gate · universal shield · first funded signed mainnet swap), the PSAR/1 pre-sign receipt suite (offline PASS/BLOCK demo), owner-authorized deploy battery
 git config core.hooksPath .githooks   # install the Pages settle pre-push guard — every main push waits for the Pages build
 npm run corpus        # deterministic 73-scenario adversarial corpus
 npm run benchmark     # 73/73 pass

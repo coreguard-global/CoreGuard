@@ -31,6 +31,12 @@ Define what a multi-node, highly available evidence store must provide. The curr
 - Restore from backup matches a recorded digest.
 - Provider failure fails closed and does not produce an ALLOW.
 
+## Reference simulation slice (local only)
+
+[Multi-Region Resilience Simulation v0.1](../../examples/multi-region-resilience/README.md) adds a local synthetic model for most of the minimum acceptance tests above: three simulated regions, quorum commit, epoch-based failover with stale-leader fencing, partition and split-brain rejection, divergent-log detection, backup digest verification, restore and catch-up.
+
+Status: the local simulation is VERIFIED by tests and an independent verifier. Real independent regions, a consensus or replication system, network fault injection, backup encryption, off-site storage and measured recovery targets remain NOT_BUILT / NOT_PROVEN.
+
 ## Honest boundary
 
 Reference tests on one host are not multi-node HA. Availability and failover need real independent nodes.

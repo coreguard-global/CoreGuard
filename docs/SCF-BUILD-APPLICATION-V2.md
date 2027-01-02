@@ -29,7 +29,7 @@ Per `docs/surface-status.json` and `docs/EVIDENCE-MATRIX.md`:
 | Freighter signing path | BUILT_UNVERIFIED | NONE | NOT_BUILT |
 | External adopter | — | — | **0** |
 
-Suite total: **3533 / 3533 pass**, pinned in
+Suite total: **3544 / 3544 pass**, pinned in
 `docs/state-snapshot.json`. Boundary audit: 0 violations. Claim registry: no
 `VERIFIED` claim without a committed artifact.
 
