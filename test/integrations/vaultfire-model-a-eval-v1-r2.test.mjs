@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runR2Evaluation, RunError } from "../../examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
@@ -365,6 +366,104 @@ test("R2 evidence requires the A07 attestation to use the pinned supplement prei
     assert.match(r.stderr, /R2_A07_PREIMAGE_MISMATCH/);
     assert.equal(fs.existsSync(outDir), false);
   } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 runner completes evidence -> evaluate -> verify --rerun -> compare end-to-end on an ephemeral synthetic fixture and detects expected-outcome tamper", () => {
+  const root = tmpDir("cg-vf-r2-runner-full-");
+  const prevExitCode = process.exitCode;
+  try {
+    const fxRoot = path.join(root, "base");
+    fs.mkdirSync(fxRoot);
+    const fx = makeR2Fixture(fxRoot);
+    const fixtureDir = path.join(root, "fixture");
+    fs.mkdirSync(fixtureDir);
+    fs.copyFileSync(fx.receiverPath, path.join(fixtureDir, "receiver-expectations.json"));
+    fs.copyFileSync(fx.supplementPath, path.join(fixtureDir, "a07-supplement.json"));
+    fs.copyFileSync(fx.manifestPath, path.join(fixtureDir, "r2-run-manifest.json"));
+    const pins = {
+      receiver: fx.receiverPin, supplement: fx.supplementPin, runManifest: fx.manifestPin,
+      signer: fx.supplementPin, upstream: fx.revPin, baseline: fx.baselinePin, mapping: fx.mappingPin,
+      originalReceiver: fx.originalPin, worksheet: "sha256:" + "0".repeat(64), commitment: "sha256:" + "0".repeat(64), payloadSet: "sha256:" + "0".repeat(64),
+    };
+    const wsPath = path.join(root, "worksheet.json");
+    const rWs = runPipeline(["worksheet", ...commonArgs(fx), ...r2Flags(fx), "--out", wsPath]);
+    assert.equal(rWs.status, 0, rWs.stdout + rWs.stderr);
+    const ws = readJson(wsPath);
+    const issuer = fx.receiver.trustedIssuers[0];
+    const attDoc = {
+      schema: "coreguard.vf-model-a.signed-attestations/1",
+      receiver_fixture_sha256: fx.receiverPin,
+      attestations: ws.entries.map((e) => ({
+        case_id: e.case_id, issuer_id: issuer.issuer_id, kid: issuer.kid, alg: "Ed25519", payload: e.payload,
+        signature: edSign(null, Buffer.from(canonicalize(e.payload), "utf8"), fx.privateKey).toString("base64"),
+      })),
+      note: "Ephemeral test-only R2 signer; not Vaultfire signatures.",
+    };
+    const attPath = path.join(root, "attestations.json");
+    const attPin = writeJson(attPath, attDoc);
+
+    // First pass uses a placeholder expected table to learn the actual decisions.
+    const placeholder = {
+      schema: "coreguard.vf-model-a.expected-outcomes/1",
+      receiver_fixture_sha256: fx.receiverPin,
+      cases: ALL_CASE_IDS.map((id) => ({ case_id: id, expected_decision: "REVIEW_ONLY", expected_reason: "PLACEHOLDER" })),
+    };
+    const placeholderPath = path.join(root, "expected-placeholder.json");
+    const placeholderPin = writeJson(placeholderPath, placeholder);
+    const out1 = path.join(root, "out1");
+    const rec1 = runR2Evaluation({ fixtureDir, pins, attestationsPath: attPath, attestationsPin: attPin, expectedPath: placeholderPath, expectedPin: placeholderPin, outDir: out1, verifySet: false, quiet: true });
+    assert.equal(rec1.status, "COMPLETE_NOT_ALL_MATCH");
+    assert.equal(rec1.layers.compared, "YES_NOT_ALL_MATCH");
+    const report = readJson(path.join(out1, "freeze", "outputs", "report.json"));
+    assert.equal(report.cases.length, 34);
+    const expectedCases = report.cases.map((c) => ({ case_id: c.case_id, expected_decision: c.decision, expected_reason: c.reason_code }));
+    const a13 = report.cases.find((c) => c.case_id === "A13");
+    assert.equal(a13.execution_status, "EXECUTED");
+    assert.equal(a13.decision, "HOLD");
+    assert.equal(a13.reason_code, "ISSUER_ATTESTATION_MISSING");
+    const expectedPath = path.join(root, "expected.json");
+    const expectedPin = writeJson(expectedPath, { schema: "coreguard.vf-model-a.expected-outcomes/1", receiver_fixture_sha256: fx.receiverPin, cases: expectedCases });
+
+    process.exitCode = prevExitCode;
+    const out2 = path.join(root, "out2");
+    const rec2 = runR2Evaluation({ fixtureDir, pins, attestationsPath: attPath, attestationsPin: attPin, expectedPath, expectedPin, outDir: out2, verifySet: false, quiet: true });
+    assert.equal(rec2.status, "COMPLETE_ALL_MATCH");
+    assert.equal(rec2.layers.evidence, "YES");
+    assert.equal(rec2.layers.evaluated, "YES");
+    assert.equal(rec2.layers.reproduced, "YES");
+    assert.equal(rec2.layers.freeze_shared, "YES");
+    assert.equal(rec2.layers.expected_outcomes_locked, "YES_PIN_REVERIFIED_BEFORE_COMPARE");
+    assert.equal(rec2.artifacts.expected_outcomes_locked.sha256, expectedPin);
+    assert.equal(rec2.comparison_summary.match, 34);
+    assert.equal(rec2.comparison_summary.not_evaluated, 0);
+    assert.equal(rec2.comparison_summary.mismatch, 0);
+    assert.deepEqual(rec2.comparison_non_match_rows, []);
+    assert.equal(JSON.stringify(rec2).includes("ALL_CHECKS_MATCH"), false, "run record must not copy expected or actual reason codes");
+    assert.ok(fs.existsSync(path.join(out2, "freeze-share.json")));
+    assert.ok(fs.existsSync(path.join(out2, "comparison-report.json")));
+    assert.ok(fs.readFileSync(path.join(out2, "expected-outcomes.locked.json")).equals(fs.readFileSync(expectedPath)));
+
+    // Changing the pinned expected-outcome file before compare must fail closed.
+    const out3 = path.join(root, "out3");
+    let caught = null;
+    try {
+      runR2Evaluation({
+        fixtureDir, pins, attestationsPath: attPath, attestationsPin: attPin, expectedPath, expectedPin, outDir: out3,
+        verifySet: false, quiet: true,
+        beforeCompare: () => fs.appendFileSync(expectedPath, "\n"),
+      });
+    } catch (error) { caught = error; }
+    assert.ok(caught instanceof RunError, "tamper must throw RunError");
+    assert.equal(caught.code, "R2R_EXPECTED_CHANGED");
+    assert.equal(fs.existsSync(path.join(out3, "comparison-report.json")), false);
+    const rec3 = readJson(path.join(out3, "r2-evaluation-run.json"));
+    assert.equal(rec3.status, "FAILED");
+    assert.equal(rec3.error.code, "R2R_EXPECTED_CHANGED");
+    assert.equal(JSON.stringify(rec3).includes("ALL_CHECKS_MATCH"), false);
+  } finally {
+    process.exitCode = prevExitCode;
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

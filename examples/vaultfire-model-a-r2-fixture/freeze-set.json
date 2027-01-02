@@ -50,11 +50,21 @@
   },
   "payload_commitment": {
     "path": "payload-commitment.json",
-    "sha256": "sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171",
-    "bytes": 5468,
-    "canonicalization": "Compact UTF-8 JSON with lexicographically sorted keys; identical to RFC 8785 (JCS) for these payloads (strings and integers only).",
+    "sha256": "sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755",
+    "bytes": 6092,
+    "canonicalization": "RFC 8785 (JCS), UTF-8, strict",
+    "payload_set_schema": "coreguard.vf-model-a.r2-payload-set/1",
+    "derivation": {
+      "canonicalizer": "RFC 8785 (JCS), UTF-8, strict",
+      "payload_digest": "per entry: lowercase hex SHA-256 over JCS(payload) UTF-8 bytes (the signed bytes), in worksheet order",
+      "payload_set_schema": "coreguard.vf-model-a.r2-payload-set/1",
+      "payload_set_digest": "lowercase hex SHA-256 over JCS of {schema, experiment, receiver_fixture_sha256, case_mapping_sha256, revision_manifest_pin, a13_status, entries:[{case_id, payload}]}; entries in worksheet order; A13 excluded; no digest concatenation",
+      "order": "case-mapping-v1.json order with A13 removed (same as worksheet entries)",
+      "a13": "excluded from entries; status UNSIGNED_BY_DESIGN",
+      "missing_or_duplicate": "rejected: exactly 33 entries, mapped order, no duplicates, no A13"
+    },
     "a13_status": "UNSIGNED_BY_DESIGN",
-    "payload_set_sha256": "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89",
+    "payload_set_sha256": "sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330",
     "per_case_digests": 33
   },
   "boundary": [

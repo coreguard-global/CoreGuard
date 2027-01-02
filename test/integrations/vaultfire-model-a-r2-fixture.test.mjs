@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { canonicalizeJcs, parseJsonStrict } from "../../examples/var1-offline-assurance/rfc8785-jcs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
@@ -26,9 +27,9 @@ const FILES = {
   "signer-contract.json": { sha256: "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d", bytes: 1213 },
 };
 const WORKSHEET_PIN = "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc";
-const COMMITMENT_PIN = "sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171";
-const PAYLOAD_SET_PIN = "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89";
-const FREEZE_SET_PIN = "sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a";
+const COMMITMENT_PIN = "sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755";
+const PAYLOAD_SET_PIN = "sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330";
+const FREEZE_SET_PIN = "sha256:9b3dae9211fdc4017395b7856532577b45168bf24c3b3db2809ed56e04afa30c";
 const UPSTREAM_PIN = "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61";
 
 function runVerify(args) {
@@ -76,9 +77,11 @@ test("R2 four-file freeze set matches Vaultfire raw-byte pins and wraps the unch
 
   const commitmentBytes = fs.readFileSync(path.join(FIXTURE_DIR, "payload-commitment.json"));
   assert.equal(sha(commitmentBytes), COMMITMENT_PIN);
-  assert.equal(commitmentBytes.length, 5468);
+  assert.equal(commitmentBytes.length, 6092);
   const commitment = JSON.parse(commitmentBytes.toString("utf8"));
-  assert.equal(commitment.schema, "coreguard.vf-model-a.r2-payload-commitment/1");
+  assert.equal(commitment.schema, "coreguard.vf-model-a.r2-payload-commitment/2");
+  assert.equal(commitment.derivation.canonicalizer, "RFC 8785 (JCS), UTF-8, strict");
+  assert.equal(commitment.derivation.payload_set_schema, "coreguard.vf-model-a.r2-payload-set/1");
   assert.equal(commitment.worksheet_sha256, WORKSHEET_PIN);
   assert.equal(commitment.a13_status, "UNSIGNED_BY_DESIGN");
   assert.equal(commitment.entry_count, 33);
@@ -110,7 +113,7 @@ test("R2 verifier succeeds and writes the same freeze record, refusing to overwr
     const r = runVerify(["--write-freeze-set", out, "--write-payload-commitment", out2]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /R2 FREEZE SET: OK \(4 inputs; upstream 23 files; 33 READY payloads;/);
-    assert.match(r.stdout, /payload_set=sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89; reproducible=true/);
+    assert.match(r.stdout, /payload_set=sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330; reproducible=true/);
     assert.ok(fs.readFileSync(out).equals(fs.readFileSync(path.join(FIXTURE_DIR, "freeze-set.json"))));
     assert.ok(fs.readFileSync(out2).equals(fs.readFileSync(path.join(FIXTURE_DIR, "payload-commitment.json"))));
     const again = runVerify(["--write-freeze-set", out]);
@@ -170,8 +173,8 @@ test("R2 run script --check-set validates the frozen set and prints the required
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /R2 FREEZE SET: OK/);
   assert.match(r.stdout, /reproducible=true/);
-  assert.match(r.stdout, /sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89/);
-  assert.match(r.stdout, /sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a/);
+  assert.match(r.stdout, /sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330/);
+  assert.match(r.stdout, /sha256:9b3dae9211fdc4017395b7856532577b45168bf24c3b3db2809ed56e04afa30c/);
   assert.match(r.stdout, /R2 RUN: CHECK-SET OK/);
 });
 
@@ -239,5 +242,55 @@ test("R2 run script refuses a non-empty output directory", () => {
     assert.match(r.stderr, /R2R_OUT_DIR_NOT_EMPTY/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 payload commitment follows RFC 8785 (JCS) reference vectors and is independently re-derivable", () => {
+  // RFC 8785 sorting and serialization examples (same vectors used by the VAR/1 suite).
+  const orderingInput = '{"\\u20ac":"Euro Sign","\\r":"Carriage Return","1":"One","\\ufb33":"Hebrew Letter Dalet With Dagesh","\\u0080":"Control","\\ud83d\\ude00":"Emoji: Grinning Face","\\u00f6":"Latin Small Letter O With Diaeresis"}';
+  const orderingExpected = '{"\\r":"Carriage Return","1":"One","\u0080":"Control","\u00f6":"Latin Small Letter O With Diaeresis","\u20ac":"Euro Sign","\ud83d\ude00":"Emoji: Grinning Face","\ufb33":"Hebrew Letter Dalet With Dagesh"}';
+  assert.equal(canonicalizeJcs(parseJsonStrict(orderingInput)), orderingExpected);
+  assert.equal(
+    canonicalizeJcs({ numbers: [333333333.33333329, 1e30, 4.5, 2e-3, 1e-27, 1e21, 1e-7, 1e-6, -0] }),
+    '{"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27,1e+21,1e-7,0.000001,0]}',
+  );
+  assert.equal(
+    canonicalizeJcs({ s: "\u0000\b\t\n\f\r\u001f\"\\", euro: "€", emoji: "😀" }),
+    '{"emoji":"😀","euro":"€","s":"\\u0000\\b\\t\\n\\f\\r\\u001f\\"\\\\"}',
+  );
+  assert.throws(() => canonicalizeJcs({ s: "\ud800" }), (e) => e && e.code === "JCS_LONE_SURROGATE");
+  assert.throws(() => parseJsonStrict('{"a":1,"a":2}'), (e) => e && e.code === "JCS_DUPLICATE_KEY");
+  assert.throws(() => canonicalizeJcs(Number.NaN), (e) => e && e.code === "JCS_NUMBER_NOT_FINITE");
+
+  const worksheetBytes = fs.readFileSync(path.join(FIXTURE_DIR, "unsigned-payload-worksheet.json"));
+  const ws = JSON.parse(worksheetBytes.toString("utf8"));
+  const commitment = readJson(path.join(FIXTURE_DIR, "payload-commitment.json"));
+
+  // Independent re-derivation: per-payload digests over JCS bytes, then the
+  // domain-separated payload-set document in worksheet order (A13 excluded).
+  const setDoc = {
+    schema: "coreguard.vf-model-a.r2-payload-set/1",
+    experiment: "VF-CG-02-R2",
+    receiver_fixture_sha256: ws.receiver_fixture_sha256,
+    case_mapping_sha256: ws.case_mapping_sha256,
+    revision_manifest_pin: ws.revision_manifest_pin,
+    a13_status: "UNSIGNED_BY_DESIGN",
+    entries: ws.entries.map((e) => ({ case_id: e.case_id, payload: e.payload })),
+  };
+  assert.equal(sha(Buffer.from(canonicalizeJcs(setDoc), "utf8")), PAYLOAD_SET_PIN);
+  assert.equal(commitment.payload_set_sha256, PAYLOAD_SET_PIN);
+  assert.deepEqual(
+    commitment.payloads,
+    ws.entries.map((e) => ({ case_id: e.case_id, payload_jcs_sha256: sha(Buffer.from(canonicalizeJcs(e.payload), "utf8")) })),
+  );
+  assert.equal(new Set(commitment.payloads.map((p) => p.case_id)).size, 33, "no duplicate case id");
+  assert.equal(new Set(commitment.payloads.map((p) => p.payload_jcs_sha256)).size, 33, "no duplicate payload digest");
+
+  // The nine-field payloads contain only strings and integers, so JCS bytes
+  // equal the pipeline's sorted-key compact JSON used for signature checks.
+  const simple = (v) => (v === null ? "null" : typeof v === "string" ? JSON.stringify(v) : typeof v === "number" ? String(v) : Array.isArray(v) ? "[" + v.map(simple).join(",") + "]" : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + simple(v[k])).join(",") + "}");
+  for (const e of ws.entries) {
+    assert.equal(canonicalizeJcs(e.payload), simple(e.payload), e.case_id);
+    assert.equal(Buffer.byteLength(simple(e.payload), "utf8"), Buffer.byteLength(canonicalizeJcs(e.payload), "utf8"));
   }
 });
