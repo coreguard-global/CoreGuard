@@ -30,8 +30,8 @@ function resultById(id) {
 test("dispute evidence fixture packet replays every case exactly", () => {
   assert.equal(CASES.spec, DE_SPEC);
   assert.equal(EXPECTED.spec, DE_SPEC);
-  assert.equal(CASES.cases.length, 35);
-  assert.equal(Object.keys(EXPECTED.results).length, 35);
+  assert.equal(CASES.cases.length, 38);
+  assert.equal(Object.keys(EXPECTED.results).length, 38);
   for (const fixture of CASES.cases) {
     const actual = JSON.parse(JSON.stringify(evaluateDisputeEvidence(fixture)));
     assert.deepEqual(actual, EXPECTED.results[fixture.caseId], `exact replay: ${fixture.caseId}`);
@@ -123,6 +123,30 @@ test("v1 attributes purchases without binding order; v2 binds order per debit bu
   assert.equal(noMatch.signing.order_proven_for_matched_debits, false);
   assert.equal(noMatch.signing.matched_debits, 0);
   assert.equal(noMatch.debits[0].signing_order, "not_shown");
+
+  const twoBefore = resultById("two-payment-order-v2-before");
+  assert.equal(twoBefore.status, "no_difference_found");
+  assert.equal(twoBefore.totals.attributed_shown_total, "11");
+  assert.equal(twoBefore.signing.order, "signature_precedes_payment");
+  assert.equal(twoBefore.signing.matched_debits, 2);
+  assert.equal(twoBefore.signing.unmatched_debits, 0);
+  assert.ok(twoBefore.debits.every((d) => d.signing_order === "signature_precedes_payment"));
+
+  const twoBetween = resultById("two-payment-order-v2-between");
+  assert.equal(twoBetween.status, "could_not_be_checked");
+  assert.ok(twoBetween.codes.includes("NON_MANDATE_DEBITS_OPEN"));
+  assert.equal(twoBetween.totals.attributed_shown_total, "5");
+  assert.equal(twoBetween.debits.find((d) => d.transactionId === "tx-pay-6").signing_order, "not_shown");
+  assert.equal(twoBetween.debits.find((d) => d.transactionId === "tx-pay-5").signing_order, "signature_precedes_payment");
+
+  const twoAfter = resultById("two-payment-order-v2-after");
+  assert.equal(twoAfter.status, "could_not_be_checked");
+  assert.equal(twoAfter.signing.order, "not_shown");
+  assert.equal(twoAfter.signing.order_proven_for_matched_debits, false);
+  assert.equal(twoAfter.signing.matched_debits, 0);
+  assert.equal(twoAfter.signing.unmatched_debits, 2);
+  assert.equal(twoAfter.totals.attributed_shown_total, "0");
+  assert.ok(twoAfter.debits.every((d) => d.signing_order === "not_shown"));
 });
 
 test("a missing payment blocks respected when under cap and stays beside a shown breach", () => {

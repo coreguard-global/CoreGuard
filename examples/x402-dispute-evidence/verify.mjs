@@ -86,7 +86,7 @@ function evaluateAll(cases) {
 }
 
 function assertInvariants(cases, results) {
-  if (cases.length !== 35) fail(`expected 35 fixture cases, found ${cases.length}`);
+  if (cases.length !== 38) fail(`expected 38 fixture cases, found ${cases.length}`);
   const expect = (condition, message) => {
     if (!condition) fail(message);
   };
@@ -383,6 +383,31 @@ function assertInvariants(cases, results) {
     "v2 with nothing matched must not print report-level signature_precedes_payment");
   expect(noMatch.debits[0].signing_order === "not_shown",
     "v2 with nothing matched must print not_shown per debit");
+
+  const twoBefore = get("two-payment-order-v2-before");
+  expect(twoBefore.status === "no_difference_found" && twoBefore.totals.attributed_shown_total === "11",
+    "two-payment before-both case must match both nonces and total 11");
+  expect(twoBefore.signing.order === "signature_precedes_payment"
+    && twoBefore.signing.matched_debits === 2 && twoBefore.signing.unmatched_debits === 0
+    && twoBefore.debits.every((d) => d.signing_order === "signature_precedes_payment"),
+    "two-payment before-both case must print signature_precedes_payment on both debits");
+
+  const twoBetween = get("two-payment-order-v2-between");
+  expect(twoBetween.status === "could_not_be_checked" && twoBetween.codes.includes("NON_MANDATE_DEBITS_OPEN")
+    && twoBetween.totals.attributed_shown_total === "5",
+    "two-payment between case must keep the unmatched 6 open and count the matched 5");
+  expect(twoBetween.debits.find((d) => d.transactionId === "tx-pay-6").signing_order === "not_shown"
+    && twoBetween.debits.find((d) => d.transactionId === "tx-pay-5").signing_order === "signature_precedes_payment",
+    "two-payment between case must print 6 not_shown and 5 signature_precedes_payment");
+
+  const twoAfter = get("two-payment-order-v2-after");
+  expect(twoAfter.status === "could_not_be_checked" && twoAfter.signing.order === "not_shown"
+    && twoAfter.signing.order_proven_for_matched_debits === false
+    && twoAfter.signing.matched_debits === 0 && twoAfter.signing.unmatched_debits === 2
+    && twoAfter.totals.attributed_shown_total === "0",
+    "two-payment after-both case must show no order and count zero attributed");
+  expect(twoAfter.debits.every((d) => d.signing_order === "not_shown"),
+    "two-payment after-both case must print not_shown on both debits");
 
   const atExpiry = get("read-ends-at-expiry-not-final");
   expect(atExpiry.status === "no_difference_found", "read ending at expiry must not be refused");

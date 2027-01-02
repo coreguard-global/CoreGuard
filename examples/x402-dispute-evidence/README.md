@@ -77,7 +77,7 @@ cd examples/x402-dispute-evidence
 sha256sum -c MANIFEST.sha256
 ```
 
-The verifier checks `MANIFEST.sha256`, replays all 35 fixture cases against
+The verifier checks `MANIFEST.sha256`, replays all 38 fixture cases against
 the reference evaluator, compares every full result with
 `expected-results.json`, and asserts the boundary invariants. It uses Node
 standard-library primitives only: no network, no wallet, no chain access, no
@@ -112,6 +112,9 @@ payment.
 | `signing-order-v2-bound` | `no_difference_found` | v2 nonce hashes the signature digest; the matched debit prints `signature_precedes_payment`, `time: open`. |
 | `signing-order-v2-partial-match` | `could_not_be_checked` | Two payments: matched debit prints `signature_precedes_payment`, unmatched debit prints `not_shown`; `NON_MANDATE_DEBITS_OPEN`. |
 | `signing-order-v2-no-match` | `could_not_be_checked` | None matched: report-level order is `not_shown`, per-debit order is `not_shown`, `order_proven_for_matched_debits: false`. |
+| `two-payment-order-v2-before` | `no_difference_found` | Two payments 6 then 5 under a limit of 20, one v2 mandate signed before both: both print `signature_precedes_payment`, attributed total 11, `time: open`. |
+| `two-payment-order-v2-between` | `could_not_be_checked` | Same mandate signed between them: 6 prints `not_shown`, 5 prints `signature_precedes_payment`; `NON_MANDATE_DEBITS_OPEN`, attributed total 5. |
+| `two-payment-order-v2-after` | `could_not_be_checked` | Signed after both: both print `not_shown`, report-level order `not_shown`; `NON_MANDATE_DEBITS_OPEN`, attributed total 0. |
 | `read-ends-at-expiry-not-final` | `no_difference_found` | Read ends at expiry: not refused, `final: false`, `READ_NOT_FINAL`. |
 | `read-ends-before-expiry` | `could_not_be_checked` | `PAYMENTS_NOT_SHOWN`; the mandate period is not fully covered. |
 | `attested-claims-stay-separate` | `no_difference_found` | One admitted tier 2 claim, one short-window claim and one untrusted attestor stay separate from tier 1. |
@@ -132,6 +135,15 @@ payment.
 | `copies-equal-mandate-total-only` | `late-start-copies-equal-scope` and `late-start-shown-breach-stays-confirmed`: `copies.equal: true`, `copies_equal_effect: mandate_total_only_never_whole_account`. |
 | `after-period-named-never-breach` | `payment-after-period-end`: `PAYMENT_AFTER_PERIOD_END`, debit `after_period_end: true`, attributed total `0`, after-period total `3`, no difference entry. |
 | `disagreements published beside matches` | `nodes-disagree-agreed-over-cap`, `nodes-disagree-only-disputed-breaches`, `undeclared-empty-source-beside-breach`: agreed and disputed debits are both printed, and `THE_NODES_DISAGREE` rides in `also` beside a confirmed breach. |
+
+### Two-payment reading-order case (trucehq thread row)
+
+`trucehq` reported a mediator test with two payments of 6 then 5 under a
+limit of 20. `two-payment-order-v2-before`, `two-payment-order-v2-between` and
+`two-payment-order-v2-after` replay that shape with one signed v2 mandate and
+print the order on each debit: before both -> both
+`signature_precedes_payment`; between them -> 6 `not_shown`, 5
+`signature_precedes_payment`; after both -> both `not_shown`.
 
 ## Result shape
 
