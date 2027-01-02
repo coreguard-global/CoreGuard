@@ -86,7 +86,7 @@ function evaluateAll(cases) {
 }
 
 function assertInvariants(cases, results) {
-  if (cases.length !== 32) fail(`expected 32 fixture cases, found ${cases.length}`);
+  if (cases.length !== 35) fail(`expected 35 fixture cases, found ${cases.length}`);
   const expect = (condition, message) => {
     if (!condition) fail(message);
   };
@@ -137,6 +137,18 @@ function assertInvariants(cases, results) {
     let afterTotal = 0n;
     for (const debit of r.debits) {
       expect(typeof debit.after_period_end === "boolean", `${fixture.caseId}: debit must name after_period_end`);
+      expect(["signature_precedes_payment", "not_shown", "not_bound"].includes(debit.signing_order),
+        `${fixture.caseId}: debit must print signing_order per debit`);
+      if (r.signing.nonce_scheme === "signature_bound_v2") {
+        expect(debit.signing_order === (debit.attribution.purchase_matched ? "signature_precedes_payment" : "not_shown"),
+          `${fixture.caseId}: v2 signing_order must follow the debit match`);
+      } else {
+        expect(debit.signing_order === "not_bound", `${fixture.caseId}: non-v2 debit order must stay not_bound`);
+      }
+      if (debit.signing_order === "signature_precedes_payment") {
+        expect(r.signing.nonce_scheme === "signature_bound_v2" && debit.attribution.purchase_matched === true,
+          `${fixture.caseId}: signature_precedes_payment needs a matched v2 debit`);
+      }
       if (debit.shown && debit.attribution.purchase_matched) {
         if (debit.after_period_end) afterTotal += BigInt(debit.amount);
         else insideTotal += BigInt(debit.amount);
@@ -337,12 +349,40 @@ function assertInvariants(cases, results) {
   const v1 = get("signing-order-v1-open");
   expect(v1.signing.order === "not_bound" && v1.signing.time === "open" && v1.signing.order_proven_for_matched_debits === false,
     "v1 must report signing order not bound and time open");
+  expect(v1.signing.order_scope === "per_debit" && v1.signing.order_per_debit === true,
+    "v1 order must be scoped per debit");
+  expect(v1.debits.every((debit) => debit.signing_order === "not_bound"),
+    "v1 debits must print not_bound");
 
   const v2 = get("signing-order-v2-bound");
   expect(v2.status === "no_difference_found", "signature-bound case must verify its nonce");
   expect(v2.signing.order === "signature_precedes_payment" && v2.signing.time === "open"
     && v2.signing.order_proven_for_matched_debits === true,
     "v2 must bind order, never signing time");
+  expect(v2.signing.order_scope === "per_debit" && v2.signing.order_per_debit === true
+    && v2.signing.matched_debits === 1 && v2.signing.unmatched_debits === 0,
+    "v2 order must report per-debit counts");
+  expect(v2.debits[0].signing_order === "signature_precedes_payment",
+    "matched v2 debit must print signature_precedes_payment");
+
+  const partial = get("signing-order-v2-partial-match");
+  expect(partial.status === "could_not_be_checked" && partial.codes.includes("NON_MANDATE_DEBITS_OPEN"),
+    "partial-match case must leave the unmatched debit open");
+  expect(partial.signing.matched_debits === 1 && partial.signing.unmatched_debits === 1,
+    "partial-match must count one matched and one unmatched debit");
+  expect(partial.debits.find((d) => d.transactionId === "tx-v2-early").signing_order === "not_shown",
+    "unmatched v2 debit must print not_shown, not signature_precedes_payment");
+  expect(partial.debits.find((d) => d.transactionId === "tx-v2-order").signing_order === "signature_precedes_payment",
+    "matched v2 debit must print signature_precedes_payment beside the unmatched one");
+
+  const noMatch = get("signing-order-v2-no-match");
+  expect(noMatch.status === "could_not_be_checked" && noMatch.codes.includes("NON_MANDATE_DEBITS_OPEN"),
+    "v2 with nothing matched must stay open");
+  expect(noMatch.signing.order === "not_shown" && noMatch.signing.order_proven_for_matched_debits === false
+    && noMatch.signing.matched_debits === 0 && noMatch.signing.unmatched_debits === 1,
+    "v2 with nothing matched must not print report-level signature_precedes_payment");
+  expect(noMatch.debits[0].signing_order === "not_shown",
+    "v2 with nothing matched must print not_shown per debit");
 
   const atExpiry = get("read-ends-at-expiry-not-final");
   expect(atExpiry.status === "no_difference_found", "read ending at expiry must not be refused");
@@ -404,17 +444,33 @@ function assertInvariants(cases, results) {
     "unusable source must be listed and excluded from agreement");
   expect(foreignBreach.coverage.unusable_sources[0].sourceId === "node-b",
     "unusable source must be named node-b");
+  expect(foreignBreach.coverage.unusable_sources[0].reason === "declared_other_account"
+    && foreignBreach.coverage.unusable_sources[0].declared_account === "0x2222222222222222222222222222222222222222",
+    "declared other-account source must name its reason and declared account");
   expect(foreignBreach.totals.attributed_shown_total === "11",
     "usable source breach total must stay 11");
 
   const foreignOnly = get("other-account-statement-only");
   expect(foreignOnly.status === "could_not_be_checked",
-    "other-account statement alone must not yield a clean verdict");
+    "declared other-account statement alone must not yield a clean verdict");
   expect(foreignOnly.codes.includes("NO_USABLE_OBSERVATION_SOURCES")
     && foreignOnly.codes.includes("SOURCE_NOT_FOR_ACCOUNT"),
-    "other-account statement alone must name no usable source");
+    "declared other-account statement alone must name no usable source");
   expect(foreignOnly.coverage.usable_sources === 0 && foreignOnly.difference.entries.length === 0,
-    "other-account statement alone must report zero usable sources and no difference");
+    "declared other-account statement alone must report zero usable sources and no difference");
+  expect(foreignOnly.coverage.unusable_sources[0].reason === "declared_other_account",
+    "other-account statement alone must name the declared mismatch");
+
+  const undeclared = get("undeclared-empty-source-beside-breach");
+  expect(undeclared.status === "could_not_be_checked"
+    && undeclared.codes.includes("THE_NODES_DISAGREE"),
+    "unnamed source reporting no agent-account debits must stay in the comparison and contradict node-a");
+  expect(undeclared.coverage.usable_sources === 2 && undeclared.coverage.unusable_sources.length === 0,
+    "unnamed source must stay usable");
+  expect(undeclared.coverage.agreed_debits === 0 && undeclared.coverage.disputed_debits.length === 2,
+    "unnamed empty source must leave the two node-a debits disputed and agreed empty");
+  expect(undeclared.difference.entries.length === 0,
+    "unnamed empty source must not let a breach stand on the intersection");
 
   const attested = get("attested-claims-stay-separate");
   expect(attested.status === "no_difference_found",

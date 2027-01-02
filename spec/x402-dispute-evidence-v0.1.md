@@ -1,6 +1,6 @@
 # x402 agent-payment dispute scope profile v0.1
 
-**Status:** `DRAFT_FOR_REVIEW` · **Date:** 2026-12-30 · **Revision:** 2026-12-31 (both window ends, after-expiry naming, unusable-source exclusion, copies counts)
+**Status:** `DRAFT_FOR_REVIEW` · **Date:** 2026-12-30 · **Revision:** 2027-01-01 (both window ends, after-expiry naming, declared source scope, per-debit signing order, copies counts)
 **Spec id:** `CG-X402-DISPUTE-EVIDENCE/1` · **Issue:** x402 #3500
 **Follow-up:** x402 #3945
 **Implementation:** [`packages/x402/dispute-evidence.mjs`](../packages/x402/dispute-evidence.mjs)
@@ -86,11 +86,22 @@ A v1 nonce can only be computed after the purchase list exists, so a matching
 debit proves the purchase reference preceded the payment signature. It says
 nothing about when the principal signed or whether the principal signed before
 the payment. The result always prints `signing.time: "open"` and, for v1,
-`signing.order: "not_bound"`.
+`signing.order: "not_bound"` and `signing_order: "not_bound"` on every debit.
 
 A v2 nonce is unknowable until the mandate signature exists. A matching debit
-therefore binds signature-before-payment order: `signing.order:
-"signature_precedes_payment"` and `order_proven_for_matched_debits: true`.
+therefore binds signature-before-payment order. Order is printed per debit, not
+once for the pair: each debit row carries `signing_order`:
+
+- matched v2 debit -> `"signature_precedes_payment"`;
+- unmatched debit -> `"not_shown"` (no match does not prove the payment came
+  before the signature; the payment may be earlier or unrelated);
+- non-v2 debit -> `"not_bound"`.
+
+`signing` carries `order_scope: "per_debit"`, `order_per_debit: true`,
+`matched_debits` and `unmatched_debits` counts, and
+`order_proven_for_matched_debits: true` only when the scheme is v2 and at least
+one debit matched. The report-level `signing.order` is `"not_shown"` when a v2
+report has no matched debit, rather than claiming order for the whole report.
 It still does not establish wall-clock signing time, and a twice-signed
 mandate carries two different nonce sets. `signing.time` remains `"open"`.
 
@@ -102,6 +113,7 @@ live payment rail.
 `sources` is a non-empty list of independent observation records:
 
 - `sourceId`, optional `operator`;
+- optional `account`, `token`: the account and token this source says it read;
 - `coverage: { fromBlock, throughBlock, finalized, missingBlocks? }`;
 - `debits`: `{ transactionId, payer, nonce, token, amount, payee, block }`;
 - optional `received`: `{ transactionId, amount, from? }`.
@@ -109,6 +121,16 @@ live payment rail.
 Debits are matched across sources on `(payer, nonce)`, not on transaction
 hash alone. A debit for another payer or another token is ignored and listed
 in `ignored_debits` (`foreign_payer` or `other_token`).
+
+Source usability follows the declared scope, not the debits guessed from a
+list. A source that declares an `account` or `token` different from the
+mandate's is a statement about another account/token: it is unusable, listed in
+`unusable_sources` with reason `declared_other_account` or
+`declared_other_token`, and excluded from the agreement intersection. A source
+that names neither stays in the comparison: for the mandate's account/token an
+empty or foreign-only debit list is an empty statement, which contradicts any
+source that reports account debits. Listing a stranger's transfer therefore
+cannot turn a disagreement into a confirmed difference.
 
 If `submittedPayments` is supplied (transaction ids or nonces), the show set
 is the subset of agreed debits it names. An agreed mandate debit absent from
@@ -141,7 +163,9 @@ A nonce-matched debit is the mandate's. It stays in the attributed total even
 when the payee or amount is wrong, so it is flagged rather than dropped. A
 nonce-unmatched debit is not counted in mandate spend and is never folded into
 "the mandate was respected" while it stands: its presence adds
-`NON_MANDATE_DEBITS_OPEN` and prevents `no_difference_found`.
+`NON_MANDATE_DEBITS_OPEN` and prevents `no_difference_found`. Every debit row
+also prints `signing_order` as defined in 2.3; an unmatched debit prints
+`not_shown`, never `signature_precedes_payment`.
 
 ## 4. Agreement, completeness and finality
 
@@ -173,12 +197,16 @@ present in some sources only, or with differing fields, is listed in
   and has no missing block inside the mandate period.
 - Any missing block inside the mandate period in a usable source adds
   `MISSING_BLOCK_MAY_HOLD_PAYMENT`. It never produces an empty answer.
-- A source with raw debits but no debit left for the agent account and token
-  is unusable: it is listed in `coverage.unusable_sources` and excluded from
-  the agreement intersection. When ignored out-of-account debits cause it,
-  `SOURCE_NOT_FOR_ACCOUNT` rides in `also`; if no usable source remains,
-  `NO_USABLE_OBSERVATION_SOURCES` prevents any verdict on the total. An
-  unusable source never erases a breach proven by usable sources.
+- A source is unusable when it declares an `account` or `token` different
+  from the mandate's, or when every raw debit is malformed: it is listed in
+  `coverage.unusable_sources` and excluded from the agreement intersection.
+  When the mismatch is a declared account/token or ignored out-of-account
+  debits, `SOURCE_NOT_FOR_ACCOUNT` rides in `also`; if no usable source
+  remains, `NO_USABLE_OBSERVATION_SOURCES` prevents any verdict on the total.
+  An unnamed source stays usable and in the comparison even with an empty or
+  foreign-only debit list. An unusable source never erases a breach proven by
+  usable sources, and an unnamed source that reports nothing for the account
+  still contradicts one that does.
 - When every named copy nonce appears in the agreed debits, `coverage.copies`
   prints `named`, `paid` and `equal`. If the read misses the period start,
   `coverage.copies_equal_effect` is `mandate_total_only_never_whole_account`:

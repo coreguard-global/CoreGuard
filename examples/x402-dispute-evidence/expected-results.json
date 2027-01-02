@@ -49,6 +49,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -96,6 +98,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -126,6 +129,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -192,6 +199,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -239,6 +248,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -269,6 +279,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -349,6 +363,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -396,6 +412,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -426,6 +443,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -507,6 +528,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -554,6 +577,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -581,6 +605,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -611,6 +636,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -695,6 +724,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -749,6 +780,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -776,6 +808,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -803,6 +836,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -833,6 +867,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 3,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -903,6 +941,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -957,6 +997,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -984,6 +1025,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1011,6 +1053,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1041,6 +1084,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 3,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -1125,6 +1172,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1139,6 +1188,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1198,6 +1249,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1225,6 +1277,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1255,6 +1308,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -1325,6 +1382,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1339,6 +1398,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1398,6 +1459,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1428,6 +1490,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -1498,6 +1564,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1547,6 +1615,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1577,6 +1646,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -1661,6 +1734,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1710,6 +1785,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1737,6 +1813,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -1767,6 +1844,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -1847,6 +1928,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -1894,6 +1977,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "mismatch",
@@ -1924,6 +2008,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -2006,6 +2094,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -2053,6 +2143,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "mismatch",
@@ -2083,6 +2174,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -2163,6 +2258,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -2210,6 +2307,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "matched",
@@ -2240,6 +2338,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -2310,6 +2412,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -2357,6 +2461,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -2384,6 +2489,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_not_in_mandate_purchases"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": false,
             "payee_matched": "not_applicable",
@@ -2422,6 +2528,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 1,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -2506,6 +2616,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -2553,6 +2665,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -2580,6 +2693,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -2607,6 +2721,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_not_in_mandate_purchases"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": false,
             "payee_matched": "not_applicable",
@@ -2645,6 +2760,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 1,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -2729,6 +2848,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -2776,6 +2897,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -2803,6 +2925,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -2839,6 +2962,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -2909,6 +3036,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -2956,6 +3085,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -2986,6 +3116,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -3052,6 +3186,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -3099,6 +3235,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -3129,6 +3266,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -3200,6 +3341,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -3247,6 +3390,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_not_in_mandate_purchases"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": false,
             "payee_matched": "not_applicable",
@@ -3285,6 +3429,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": false,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 0,
+        "unmatched_debits": 1,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -3351,6 +3499,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -3398,6 +3548,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -3428,6 +3579,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -3512,6 +3667,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -3559,6 +3716,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -3586,6 +3744,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -3616,6 +3775,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -3682,6 +3845,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -3729,6 +3894,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -3759,6 +3925,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -3825,6 +3995,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -3872,6 +4044,7 @@
             "nonce_scheme": "signature_bound_v2",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "signature_precedes_payment",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -3902,9 +4075,13 @@
         "nonce_scheme": "signature_bound_v2",
         "purchase_reference_bound": true,
         "order": "signature_precedes_payment",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": true,
-        "note": "nonce hashes the principal signature digest: order is bound, wall-clock signing time is not"
+        "note": "nonce hashes the principal signature digest: read signing_order per debit; matched debits print signature_precedes_payment, unmatched debits print not_shown; wall-clock signing time stays open"
       },
       "guard": {
         "present": false,
@@ -3972,6 +4149,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -4019,6 +4198,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4049,6 +4229,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -4119,6 +4303,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": false,
             "covers_period": false,
@@ -4166,6 +4352,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4196,6 +4383,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -4264,6 +4455,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -4311,6 +4504,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4341,6 +4535,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -4454,6 +4652,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": false,
             "covers_period_end": true,
             "covers_period": false,
@@ -4501,6 +4701,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4531,6 +4732,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -4615,6 +4820,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": false,
             "covers_period_end": true,
             "covers_period": false,
@@ -4662,6 +4869,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4689,6 +4897,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4719,6 +4928,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -4789,6 +5002,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": false,
             "covers_period_end": true,
             "covers_period": false,
@@ -4836,6 +5051,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -4866,6 +5082,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -4936,6 +5156,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -4992,6 +5214,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -5022,6 +5245,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -5107,6 +5334,8 @@
             "finalized": true,
             "usable": true,
             "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -5120,7 +5349,9 @@
             "throughBlock": 1105,
             "finalized": true,
             "usable": false,
-            "usable_reason": "no_debits_for_agent_account_or_token",
+            "usable_reason": "declared_other_account",
+            "declared_account": "0x2222222222222222222222222222222222222222",
+            "declared_token": "USDC",
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -5133,7 +5364,9 @@
         "unusable_sources": [
           {
             "sourceId": "node-b",
-            "reason": "no_debits_for_agent_account_or_token",
+            "reason": "declared_other_account",
+            "declared_account": "0x2222222222222222222222222222222222222222",
+            "declared_token": "USDC",
             "ignored_debits": 1,
             "malformed_debits": 0
           }
@@ -5181,6 +5414,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -5208,6 +5442,7 @@
             "nonce_scheme": "mandate_bound_v1",
             "reason": "nonce_recomputed_from_mandate"
           },
+          "signing_order": "not_bound",
           "results": {
             "purchase_matched": true,
             "payee_matched": "not_stated",
@@ -5238,6 +5473,10 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 2,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
@@ -5309,7 +5548,9 @@
             "throughBlock": 1105,
             "finalized": true,
             "usable": false,
-            "usable_reason": "no_debits_for_agent_account_or_token",
+            "usable_reason": "declared_other_account",
+            "declared_account": "0x2222222222222222222222222222222222222222",
+            "declared_token": "USDC",
             "covers_period_start": true,
             "covers_period_end": true,
             "covers_period": true,
@@ -5322,7 +5563,9 @@
         "unusable_sources": [
           {
             "sourceId": "node-a",
-            "reason": "no_debits_for_agent_account_or_token",
+            "reason": "declared_other_account",
+            "declared_account": "0x2222222222222222222222222222222222222222",
+            "declared_token": "USDC",
             "ignored_debits": 1,
             "malformed_debits": 0
           }
@@ -5372,6 +5615,526 @@
         "nonce_scheme": "mandate_bound_v1",
         "purchase_reference_bound": true,
         "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 0,
+        "unmatched_debits": 0,
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "signing-order-v2-partial-match": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "signing-order-v2-partial-match",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "also": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-v2-order",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "39b613db9720ed91ea424fdf5957cb94ec782a2eec3bf278ff65228d297fa168",
+        "signature_digest": "49e0a3a02eb8e0321f777a59ef982f2e242ea59ecb0736656df9ab1d37f76e2f",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "usable": true,
+            "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
+            "covers_period_start": true,
+            "covers_period_end": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          }
+        ],
+        "usable_sources": 1,
+        "unusable_sources": [],
+        "agreed_debits": 2,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 2,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "payments_after_period": [],
+        "copies": {
+          "named": 1,
+          "paid": 1,
+          "equal": true
+        },
+        "copies_equal_effect": null,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-v2-early",
+          "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b707",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1009,
+          "shown": true,
+          "after_period_end": false,
+          "attribution": {
+            "purchase_matched": false,
+            "purchaseId": null,
+            "copyIndex": null,
+            "nonce_scheme": "signature_bound_v2",
+            "reason": "nonce_not_in_mandate_purchases"
+          },
+          "signing_order": "not_shown",
+          "results": {
+            "purchase_matched": false,
+            "payee_matched": "not_applicable",
+            "amount_grade": "not_applicable",
+            "amount_compared_to": "none"
+          },
+          "within_debit_constraints": null
+        },
+        {
+          "transactionId": "tx-v2-order",
+          "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b706",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "after_period_end": false,
+          "attribution": {
+            "purchase_matched": true,
+            "purchaseId": "map-tile-1",
+            "copyIndex": 0,
+            "nonce_scheme": "signature_bound_v2",
+            "reason": "nonce_recomputed_from_mandate"
+          },
+          "signing_order": "signature_precedes_payment",
+          "results": {
+            "purchase_matched": true,
+            "payee_matched": "not_stated",
+            "payee_rule_source": "not_stated",
+            "amount_grade": "under_per_action_cap",
+            "amount_compared_to": "per_action_cap",
+            "amount_authorized": "5"
+          },
+          "within_debit_constraints": true
+        }
+      ],
+      "unattributed_debits": [
+        {
+          "transactionId": "tx-v2-early",
+          "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b707",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "amount": "4",
+          "block": 1009,
+          "status": "open_not_attributed"
+        }
+      ],
+      "totals": {
+        "attributed_shown_total": "4",
+        "after_period_shown_total": "0",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "4",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "signature_bound_v2",
+        "purchase_reference_bound": true,
+        "order": "signature_precedes_payment",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 1,
+        "unmatched_debits": 1,
+        "time": "open",
+        "order_proven_for_matched_debits": true,
+        "note": "nonce hashes the principal signature digest: read signing_order per debit; matched debits print signature_precedes_payment, unmatched debits print not_shown; wall-clock signing time stays open"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "signing-order-v2-no-match": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "signing-order-v2-no-match",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "also": [
+        "NON_MANDATE_DEBITS_OPEN"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-v2-order",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "39b613db9720ed91ea424fdf5957cb94ec782a2eec3bf278ff65228d297fa168",
+        "signature_digest": "49e0a3a02eb8e0321f777a59ef982f2e242ea59ecb0736656df9ab1d37f76e2f",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "5",
+        "purchase_count": 1,
+        "expected_nonce_count": 1,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "usable": true,
+            "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
+            "covers_period_start": true,
+            "covers_period_end": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 1
+          }
+        ],
+        "usable_sources": 1,
+        "unusable_sources": [],
+        "agreed_debits": 1,
+        "disputed_debits": [],
+        "disagreement": false,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 1,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "payments_after_period": [],
+        "copies": {
+          "named": 1,
+          "paid": 0,
+          "equal": false
+        },
+        "copies_equal_effect": null,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [
+        {
+          "transactionId": "tx-v2-unmatched",
+          "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b707",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "token": "USDC",
+          "amount": "4",
+          "block": 1010,
+          "shown": true,
+          "after_period_end": false,
+          "attribution": {
+            "purchase_matched": false,
+            "purchaseId": null,
+            "copyIndex": null,
+            "nonce_scheme": "signature_bound_v2",
+            "reason": "nonce_not_in_mandate_purchases"
+          },
+          "signing_order": "not_shown",
+          "results": {
+            "purchase_matched": false,
+            "payee_matched": "not_applicable",
+            "amount_grade": "not_applicable",
+            "amount_compared_to": "none"
+          },
+          "within_debit_constraints": null
+        }
+      ],
+      "unattributed_debits": [
+        {
+          "transactionId": "tx-v2-unmatched",
+          "nonce": "0x1aa233fbad5322f23cc3a15f2fa7f96a95c383a15604785021d0f17a8cf9b707",
+          "payer": "0x1111111111111111111111111111111111111111",
+          "payee": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "amount": "4",
+          "block": 1010,
+          "status": "open_not_attributed"
+        }
+      ],
+      "totals": {
+        "attributed_shown_total": "0",
+        "after_period_shown_total": "0",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "0",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "signature_bound_v2",
+        "purchase_reference_bound": true,
+        "order": "not_shown",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 0,
+        "unmatched_debits": 1,
+        "time": "open",
+        "order_proven_for_matched_debits": false,
+        "note": "nonce hashes the principal signature digest: read signing_order per debit; matched debits print signature_precedes_payment, unmatched debits print not_shown; wall-clock signing time stays open"
+      },
+      "guard": {
+        "present": false,
+        "allowed": null,
+        "proves_within_total": false,
+        "note": null
+      },
+      "attested_claims": [],
+      "out_of_scope": {
+        "delivery": "NOT_CHECKED_OUT_OF_SCOPE",
+        "liability": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "recovery": "NOT_DETERMINED_OUT_OF_SCOPE",
+        "chain_independence": "CALLER_SUPPLIED_SOURCES_ONLY",
+        "principal_honesty": "NOT_VERIFIED_BY_THIS_PROFILE",
+        "source_honesty": "NOT_VERIFIED_BY_THIS_PROFILE"
+      }
+    },
+    "undeclared-empty-source-beside-breach": {
+      "spec": "CG-X402-DISPUTE-EVIDENCE/1",
+      "profile": "x402-dispute-evidence",
+      "caseId": "undeclared-empty-source-beside-breach",
+      "boundary": "Offline agent-payment dispute scope evidence only: no network, no wallet, no chain read, no payment and no resolver callbacks. Declared mandate, observed source records and computed difference stay separate; delivery, liability, refunds and recovery are out of scope. PASS != SAFE; VERIFIED != SAFE.",
+      "status": "could_not_be_checked",
+      "status_three_valued": true,
+      "difference_confirmed": false,
+      "codes": [
+        "THE_NODES_DISAGREE"
+      ],
+      "also": [
+        "THE_NODES_DISAGREE"
+      ],
+      "difference_reasons": [],
+      "difference": {
+        "computed_by": "resolver",
+        "claimed_delta_present": false,
+        "claimed_delta_used": false,
+        "claimed_delta_matches_computed": null,
+        "entries": []
+      },
+      "mandate": {
+        "present": true,
+        "mandate_id": "mnd-over-total",
+        "principal_id": "acct-principal-1",
+        "agent_account": "0x1111111111111111111111111111111111111111",
+        "network": "base-sepolia",
+        "token": "USDC",
+        "signature": "VALID",
+        "signature_detail": "Ed25519 mandate signature matches the signed body",
+        "content_digest": "1d96db48184a9db6848c6d37be89c245b8b044c9e62df3fd00b15133b826d25b",
+        "signature_digest": "755195e8b5d8610c336cf4c5a44df53ae73988bd2338eb16bdb53744b5a54916",
+        "budget_unit": "minor",
+        "budget_unit_source": "mandate",
+        "max_total": "10",
+        "max_per_action": "6",
+        "purchase_count": 1,
+        "expected_nonce_count": 2,
+        "purchases_valid": true
+      },
+      "coverage": {
+        "sources": [
+          {
+            "sourceId": "node-a",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "usable": true,
+            "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
+            "covers_period_start": true,
+            "covers_period_end": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 2
+          },
+          {
+            "sourceId": "node-b",
+            "fromBlock": 1000,
+            "throughBlock": 1105,
+            "finalized": true,
+            "usable": true,
+            "usable_reason": null,
+            "declared_account": null,
+            "declared_token": null,
+            "covers_period_start": true,
+            "covers_period_end": true,
+            "covers_period": true,
+            "final": true,
+            "missing_blocks_in_period": [],
+            "debit_count": 0
+          }
+        ],
+        "usable_sources": 2,
+        "unusable_sources": [],
+        "agreed_debits": 0,
+        "disputed_debits": [
+          {
+            "key": "0x1111111111111111111111111111111111111111|0x35002040c7e7e28d5ffdc7247b891f84307f65e0a89ba41649fe9e5913b73f06",
+            "transactionId": "tx-total-2",
+            "presentIn": [
+              "node-a"
+            ],
+            "missingIn": [
+              "node-b"
+            ],
+            "reason": "missing_from_source"
+          },
+          {
+            "key": "0x1111111111111111111111111111111111111111|0x75baf1a6a97e7c5efff0968941be4dfe09347721df8e8ed0b51f1fb28e29e8e3",
+            "transactionId": "tx-total-1",
+            "presentIn": [
+              "node-a"
+            ],
+            "missingIn": [
+              "node-b"
+            ],
+            "reason": "missing_from_source"
+          }
+        ],
+        "disagreement": true,
+        "covers_period": true,
+        "final": true,
+        "submitted_payments_provided": false,
+        "shown_debits": 0,
+        "payments_not_shown": [],
+        "not_shown_asserted": false,
+        "payments_after_period": [],
+        "copies": {
+          "named": 2,
+          "paid": 0,
+          "equal": false
+        },
+        "copies_equal_effect": null,
+        "ignored_debits": [],
+        "malformed_debits": []
+      },
+      "debits": [],
+      "unattributed_debits": [],
+      "totals": {
+        "attributed_shown_total": "0",
+        "after_period_shown_total": "0",
+        "max_total": "10",
+        "unit": "minor",
+        "within_total": true,
+        "amount_comparisons_run": true,
+        "gross_total": "0",
+        "received": [],
+        "received_total": null,
+        "net_total": null,
+        "netting_applied": false,
+        "received_not_netted": false
+      },
+      "signing": {
+        "nonce_scheme": "mandate_bound_v1",
+        "purchase_reference_bound": true,
+        "order": "not_bound",
+        "order_scope": "per_debit",
+        "order_per_debit": true,
+        "matched_debits": 0,
+        "unmatched_debits": 0,
         "time": "open",
         "order_proven_for_matched_debits": false,
         "note": "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound"

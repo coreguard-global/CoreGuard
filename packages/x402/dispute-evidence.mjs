@@ -18,7 +18,12 @@
  *   - both ends of a read window are checked; a late-start read is never final
  *     and copies-equal closes only the mandate-total question;
  *   - a nonce-matched debit after period end is named, not called a breach;
- *   - an out-of-account source is unusable and never erases a proven breach;
+ *   - a source may name the account and token it read; a declared other-account
+ *     or other-token source is unusable and never erases a proven breach, while
+ *     an unnamed source stays in the comparison even when it reports no
+ *     agent-account debits;
+ *   - signing order is printed per debit: matched v2 debits print
+ *     signature_precedes_payment, unmatched debits print not_shown;
  *   - two disagreeing sources are counted on their intersection;
  *   - received amounts are listed, never netted;
  *   - mandate-fixed nonces (v1) attribute a debit but do not bind signing
@@ -283,6 +288,14 @@ function normaliseSources(input, mandate, codes) {
       codes.push("DUPLICATE_SOURCE_ID");
     }
     seenIds.add(sourceId);
+    // A source may name the account and token it read. A declared mismatch
+    // makes it a statement about another account/token and sets it aside.
+    // When it names none, its debits stay in the comparison: an empty or
+    // foreign-only list then contradicts a source that reports account debits.
+    const declaredAccount = isNonEmptyString(raw.account) ? normalizeAddress(raw.account) : null;
+    const declaredToken = isNonEmptyString(raw.token) ? raw.token : null;
+    const declaredOtherAccount = declaredAccount !== null && Boolean(agentAccount) && declaredAccount !== agentAccount;
+    const declaredOtherToken = declaredToken !== null && Boolean(token) && declaredToken !== token;
     const cov = isObject(raw.coverage) ? raw.coverage : {};
     const coverage = {
       fromBlock: isBlockNumber(cov.fromBlock) ? cov.fromBlock : null,
@@ -324,15 +337,28 @@ function normaliseSources(input, mandate, codes) {
       }
       map.set(debit.key, debit);
     });
-    // A source with raw debits but no debit left for the agent account/token is
-    // not a statement about this mandate's account. An empty debits list stays
-    // a usable empty statement.
-    const usable = rawDebits.length === 0 ? true : map.size > 0;
-    const unusableReason = usable
-      ? null
-      : ignoredCount > 0
-        ? "no_debits_for_agent_account_or_token"
-        : "all_debits_malformed";
+    // Unnamed sources stay in the comparison even when only foreign debits
+    // are reported: for the mandate's account/token they are an empty
+    // statement, which contradicts a source that reports account debits.
+    // Only a declared other-account/other-token mismatch or an all-malformed
+    // list is unusable.
+    let usable;
+    let unusableReason = null;
+    if (declaredOtherAccount) {
+      usable = false;
+      unusableReason = "declared_other_account";
+    } else if (declaredOtherToken) {
+      usable = false;
+      unusableReason = "declared_other_token";
+    } else if (rawDebits.length === 0 || map.size > 0) {
+      usable = true;
+    } else if (ignoredCount > 0 && malformedCount === 0) {
+      usable = true;
+    } else {
+      usable = false;
+      unusableReason = "all_debits_malformed";
+    }
+    const notForAccount = declaredOtherAccount || declaredOtherToken || ignoredCount > 0;
     sources.push({
       sourceId,
       coverage,
@@ -343,6 +369,9 @@ function normaliseSources(input, mandate, codes) {
       unusableReason,
       ignoredCount,
       malformedCount,
+      declaredAccount,
+      declaredToken,
+      notForAccount,
     });
   }
   if (malformed.length > 0) codes.push("DEBIT_MALFORMED");
@@ -544,7 +573,7 @@ export function evaluateDisputeEvidence(input = {}) {
   const sourceInfo = normaliseSources(input, mandate, codes);
   const usableSources = sourceInfo.sources.filter((source) => source.usable);
   const unusableSources = sourceInfo.sources.filter((source) => !source.usable);
-  if (unusableSources.some((source) => source.ignoredCount > 0)) codes.push("SOURCE_NOT_FOR_ACCOUNT");
+  if (unusableSources.some((source) => source.notForAccount)) codes.push("SOURCE_NOT_FOR_ACCOUNT");
   if (sourceInfo.sources.length > 0 && usableSources.length === 0) codes.push("NO_USABLE_OBSERVATION_SOURCES");
   const { agreed: agreedDebits, disputed: disputedDebits, disagreement } = compareSources(usableSources, codes);
   const matcher = submittedKeyMatcher(input);
@@ -590,6 +619,8 @@ export function evaluateDisputeEvidence(input = {}) {
         finalized: cov.finalized,
         usable: source.usable,
         usable_reason: source.unusableReason,
+        declared_account: source.declaredAccount,
+        declared_token: source.declaredToken,
         covers_period_start: coversStart,
         covers_period_end: coversEnd,
         covers_period: covers,
@@ -654,6 +685,7 @@ export function evaluateDisputeEvidence(input = {}) {
           nonce_scheme: schemeValid ? scheme : null,
           reason: "nonce_not_in_mandate_purchases",
         },
+        signing_order: scheme === "signature_bound_v2" ? "not_shown" : "not_bound",
         results: {
           purchase_matched: false,
           payee_matched: "not_applicable",
@@ -757,6 +789,7 @@ export function evaluateDisputeEvidence(input = {}) {
         nonce_scheme: schemeValid ? scheme : null,
         reason: "nonce_recomputed_from_mandate",
       },
+      signing_order: scheme === "signature_bound_v2" ? "signature_precedes_payment" : "not_bound",
       results: {
         purchase_matched: true,
         payee_matched: payeeMatched,
@@ -901,17 +934,23 @@ export function evaluateDisputeEvidence(input = {}) {
     && c !== "RECEIVED_AMOUNTS_NOT_NETTED")) status = "could_not_be_checked";
   else status = "no_difference_found";
 
-  const signingOrder = scheme === "signature_bound_v2" && expectedMap.size > 0
-    ? "signature_precedes_payment"
+  const matchedDebitCount = perDebit.filter((debit) => debit.attribution.purchase_matched).length;
+  const unmatchedDebitCount = perDebit.length - matchedDebitCount;
+  const signingOrder = scheme === "signature_bound_v2"
+    ? (matchedDebitCount > 0 ? "signature_precedes_payment" : "not_shown")
     : "not_bound";
   const signing = {
     nonce_scheme: schemeValid ? scheme : null,
     purchase_reference_bound: schemeValid && expectedMap.size > 0,
     order: signingOrder,
+    order_scope: "per_debit",
+    order_per_debit: true,
+    matched_debits: matchedDebitCount,
+    unmatched_debits: unmatchedDebitCount,
     time: "open",
-    order_proven_for_matched_debits: scheme === "signature_bound_v2",
+    order_proven_for_matched_debits: scheme === "signature_bound_v2" && matchedDebitCount > 0,
     note: scheme === "signature_bound_v2"
-      ? "nonce hashes the principal signature digest: order is bound, wall-clock signing time is not"
+      ? "nonce hashes the principal signature digest: read signing_order per debit; matched debits print signature_precedes_payment, unmatched debits print not_shown; wall-clock signing time stays open"
       : "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound",
   };
 
@@ -967,6 +1006,8 @@ export function evaluateDisputeEvidence(input = {}) {
       unusable_sources: unusableSources.map((source) => ({
         sourceId: source.sourceId,
         reason: source.unusableReason,
+        declared_account: source.declaredAccount,
+        declared_token: source.declaredToken,
         ignored_debits: source.ignoredCount,
         malformed_debits: source.malformedCount,
       })),

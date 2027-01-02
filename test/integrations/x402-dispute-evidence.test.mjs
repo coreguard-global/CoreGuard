@@ -30,8 +30,8 @@ function resultById(id) {
 test("dispute evidence fixture packet replays every case exactly", () => {
   assert.equal(CASES.spec, DE_SPEC);
   assert.equal(EXPECTED.spec, DE_SPEC);
-  assert.equal(CASES.cases.length, 32);
-  assert.equal(Object.keys(EXPECTED.results).length, 32);
+  assert.equal(CASES.cases.length, 35);
+  assert.equal(Object.keys(EXPECTED.results).length, 35);
   for (const fixture of CASES.cases) {
     const actual = JSON.parse(JSON.stringify(evaluateDisputeEvidence(fixture)));
     assert.deepEqual(actual, EXPECTED.results[fixture.caseId], `exact replay: ${fixture.caseId}`);
@@ -45,6 +45,10 @@ test("dispute evidence fixture packet replays every case exactly", () => {
     assert.equal(actual.out_of_scope.chain_independence, "CALLER_SUPPLIED_SOURCES_ONLY");
     assert.equal(actual.guard.proves_within_total, false);
     assert.equal(actual.signing.time, "open");
+    assert.equal(actual.signing.order_scope, "per_debit");
+    for (const debit of actual.debits) {
+      assert.ok(["signature_precedes_payment", "not_shown", "not_bound"].includes(debit.signing_order));
+    }
   }
 });
 
@@ -82,18 +86,43 @@ test("each debit reports purchase, payee and amount separately with distinct equ
   assert.equal(price.debits[0].attribution.purchase_matched, true);
 });
 
-test("v1 attributes purchases without binding order; v2 binds order but never wall-clock time", () => {
+test("v1 attributes purchases without binding order; v2 binds order per debit but never wall-clock time", () => {
   const v1 = resultById("signing-order-v1-open");
   assert.equal(v1.status, "no_difference_found");
   assert.equal(v1.signing.order, "not_bound");
   assert.equal(v1.signing.order_proven_for_matched_debits, false);
   assert.equal(v1.signing.time, "open");
+  assert.equal(v1.signing.order_scope, "per_debit");
+  assert.equal(v1.debits[0].signing_order, "not_bound");
 
   const v2 = resultById("signing-order-v2-bound");
   assert.equal(v2.status, "no_difference_found");
   assert.equal(v2.signing.order, "signature_precedes_payment");
   assert.equal(v2.signing.order_proven_for_matched_debits, true);
   assert.equal(v2.signing.time, "open");
+  assert.equal(v2.signing.order_scope, "per_debit");
+  assert.equal(v2.signing.matched_debits, 1);
+  assert.equal(v2.signing.unmatched_debits, 0);
+  assert.equal(v2.debits[0].signing_order, "signature_precedes_payment");
+
+  const partial = resultById("signing-order-v2-partial-match");
+  assert.equal(partial.status, "could_not_be_checked");
+  assert.ok(partial.codes.includes("NON_MANDATE_DEBITS_OPEN"));
+  assert.equal(partial.signing.matched_debits, 1);
+  assert.equal(partial.signing.unmatched_debits, 1);
+  const early = partial.debits.find((d) => d.transactionId === "tx-v2-early");
+  const matched = partial.debits.find((d) => d.transactionId === "tx-v2-order");
+  assert.equal(early.attribution.purchase_matched, false);
+  assert.equal(early.signing_order, "not_shown");
+  assert.equal(matched.attribution.purchase_matched, true);
+  assert.equal(matched.signing_order, "signature_precedes_payment");
+
+  const noMatch = resultById("signing-order-v2-no-match");
+  assert.equal(noMatch.status, "could_not_be_checked");
+  assert.equal(noMatch.signing.order, "not_shown");
+  assert.equal(noMatch.signing.order_proven_for_matched_debits, false);
+  assert.equal(noMatch.signing.matched_debits, 0);
+  assert.equal(noMatch.debits[0].signing_order, "not_shown");
 });
 
 test("a missing payment blocks respected when under cap and stays beside a shown breach", () => {
@@ -132,6 +161,8 @@ test("disagreeing sources are counted on their intersection only", () => {
   assert.equal(foreignBreach.coverage.usable_sources, 1);
   assert.equal(foreignBreach.coverage.unusable_sources.length, 1);
   assert.equal(foreignBreach.coverage.unusable_sources[0].sourceId, "node-b");
+  assert.equal(foreignBreach.coverage.unusable_sources[0].reason, "declared_other_account");
+  assert.equal(foreignBreach.coverage.unusable_sources[0].declared_account, "0x2222222222222222222222222222222222222222");
   assert.equal(foreignBreach.totals.attributed_shown_total, "11");
 
   const foreignOnly = resultById("other-account-statement-only");
@@ -139,7 +170,42 @@ test("disagreeing sources are counted on their intersection only", () => {
   assert.ok(foreignOnly.codes.includes("NO_USABLE_OBSERVATION_SOURCES"));
   assert.ok(foreignOnly.codes.includes("SOURCE_NOT_FOR_ACCOUNT"));
   assert.equal(foreignOnly.coverage.usable_sources, 0);
+  assert.equal(foreignOnly.coverage.unusable_sources[0].reason, "declared_other_account");
   assert.equal(foreignOnly.difference.entries.length, 0);
+
+  const undeclared = resultById("undeclared-empty-source-beside-breach");
+  assert.equal(undeclared.status, "could_not_be_checked");
+  assert.ok(undeclared.codes.includes("THE_NODES_DISAGREE"));
+  assert.equal(undeclared.coverage.usable_sources, 2);
+  assert.equal(undeclared.coverage.agreed_debits, 0);
+  assert.equal(undeclared.coverage.disputed_debits.length, 2);
+  assert.equal(undeclared.difference.entries.length, 0);
+
+  const fixture = caseById("undeclared-empty-source-beside-breach");
+  const stranger = {
+    transactionId: "tx-other-account",
+    payer: "0x2222222222222222222222222222222222222222",
+    nonce: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    token: "USDC",
+    amount: "4",
+    payee: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    block: 1005,
+  };
+  const withStranger = JSON.parse(JSON.stringify(fixture));
+  withStranger.sources.find((s) => s.sourceId === "node-b").debits = [stranger];
+  const strangerResult = evaluateDisputeEvidence(withStranger);
+  assert.equal(strangerResult.status, "could_not_be_checked");
+  assert.ok(strangerResult.codes.includes("THE_NODES_DISAGREE"));
+  assert.equal(strangerResult.difference.entries.length, 0);
+  assert.equal(strangerResult.coverage.usable_sources, 2);
+
+  const declared = JSON.parse(JSON.stringify(withStranger));
+  declared.sources.find((s) => s.sourceId === "node-b").account = "0x2222222222222222222222222222222222222222";
+  const declaredResult = evaluateDisputeEvidence(declared);
+  assert.equal(declaredResult.status, "difference_confirmed");
+  assert.ok(declaredResult.also.includes("SOURCE_NOT_FOR_ACCOUNT"));
+  assert.equal(declaredResult.coverage.usable_sources, 1);
+  assert.equal(declaredResult.totals.attributed_shown_total, "11");
 });
 
 test("a missing block gives no empty answer and cannot un-prove a shown breach", () => {
