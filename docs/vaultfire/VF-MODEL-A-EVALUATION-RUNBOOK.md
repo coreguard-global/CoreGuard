@@ -262,13 +262,21 @@ node examples/vaultfire-model-a-r2-fixture/verify-r2-set.mjs
 It checks all four raw-byte pins before parsing, all 23 upstream manifest
 files, the unchanged baseline/mapping/original receiver, R2 identity, issuer
 and replay separation, A07/A07b digests, signer-contract issuer/key/hash
-bindings, and the worksheet bytes. The code-derived 33-entry worksheet is
+bindings, the worksheet bytes, the canonical payload commitment, and it
+regenerates the worksheet from the pinned `pipeline.mjs` and requires
+byte-identical output. The code-derived 33-entry worksheet is
 `examples/vaultfire-model-a-r2-fixture/unsigned-payload-worksheet.json`
 (21,982 bytes, pin
 `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`),
-with all 33 entries `READY` and `A13` intentionally unsigned. The freeze record
-is `freeze-set.json` (pin
-`sha256:7978e436ab889ca33dfc673dec14dfc5a70eddd8d99f6fe915cec10041b3b9b7`).
+with all 33 entries `READY` and `A13` intentionally unsigned. The payload
+commitment is `payload-commitment.json` (5,468 bytes, pin
+`sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171`;
+set digest
+`sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89`).
+The freeze record is `freeze-set.json` (3,044 bytes, pin
+`sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a`).
+`examples/vaultfire-model-a-r2-fixture/STATUS.md` tracks the separate
+Ready / Signed / Evaluated / Compared / Frozen layers and the commit lineage.
 Vaultfire's signed fictional attestation bytes have not been supplied yet; the
 files under `r2/reference/` remain CoreGuard synthetic contract examples, not
 Vaultfire data. See `examples/vaultfire-model-a-r2-fixture/README.md` and

@@ -45,7 +45,17 @@
     "bytes": 21982,
     "entries": 33,
     "ready": 33,
-    "a13_unsigned": true
+    "a13_unsigned": true,
+    "regenerated_byte_identical": true
+  },
+  "payload_commitment": {
+    "path": "payload-commitment.json",
+    "sha256": "sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171",
+    "bytes": 5468,
+    "canonicalization": "Compact UTF-8 JSON with lexicographically sorted keys; identical to RFC 8785 (JCS) for these payloads (strings and integers only).",
+    "a13_status": "UNSIGNED_BY_DESIGN",
+    "payload_set_sha256": "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89",
+    "per_case_digests": 33
   },
   "boundary": [
     "Offline synthetic/offline reference only; not a Vaultfire approval, audit, integration or production deployment.",

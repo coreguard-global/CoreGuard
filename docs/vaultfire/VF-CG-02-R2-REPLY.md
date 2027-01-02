@@ -7,28 +7,36 @@ partnership, investment, endorsement, funding or customer relationship.
 
 Hi Big Homie,
 
-Happy New Year. I checked all four files exactly as you sent them, raw bytes first, before parsing anything. All four pins match:
+Happy New Year. I went through all four files exactly as you sent them — raw bytes first, before parsing anything. All four pins match:
 
 - `receiver-expectations.json` (2,035 bytes) — `881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527`
 - `a07-supplement.json` (605 bytes) — `b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966`
 - `r2-run-manifest.json` (1,083 bytes) — `d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1`
 - `signer-contract.json` (1,213 bytes) — `d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d`
 
-I also checked the upstream revision manifest at commit `670c5c9a1eacb851ee0b2377360e47f69fb1ca65` (`sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61`) and all 23 files it lists, plus the frozen baseline, the 34-case mapping and the original receiver. The baseline, mapping and original receiver are unchanged, and the original evaluation stays `NOT_EVALUATED`. The R2 fixture identity, issuer/key and consumed replay digest are distinct from the original.
+I also rechecked the upstream revision manifest at commit `670c5c9a1eacb851ee0b2377360e47f69fb1ca65` (`sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61`) and all 23 files it lists, along with the frozen baseline, the 34-case mapping and the original receiver. Those three stay byte-identical, and the original evaluation stays `NOT_EVALUATED`. The R2 fixture identity, issuer/key and consumed replay digest are cleanly separate from the original.
 
-A07, A07b and the signer contract also check out independently:
+A07, A07b and the signer contract check out independently:
 
-- `vf-r2-fictional-consumed-handoff-831` hashes to `sha256:a92da161328d8e0f71d538eaca30773e5aad37aa7b1c811f221aafedc8124c50`, exactly the consumed replay entry in your R2 receiver.
-- A07b uses `vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831` and hashes to `sha256:0020e5e1036d6ad8f36b4f08b8e4f4689099ad4dfa7ec97677431fe8d39328dc`, distinct and outside the consumed set.
+- `vf-r2-fictional-consumed-handoff-831` hashes to `sha256:a92da161328d8e0f71d538eaca30773e5aad37aa7b1c811f221aafedc8124c50`, which is exactly the consumed replay entry in your R2 receiver.
+- A07b uses `vf-r2-synthetic-reviewer-17|VF-CG-R2-RX-5821|4|vf-r2-fictional-consumed-handoff-831` and hashes to `sha256:0020e5e1036d6ad8f36b4f08b8e4f4689099ad4dfa7ec97677431fe8d39328dc` — distinct, and outside the consumed set.
 - The signer contract matches your active receiver issuer and raw Ed25519 key (`public_key_raw_sha256` = `sha256:0ad2ca8a9c8d33e9d062b4906ff00411c6cc9e1be2002700f173f64f4e0aca76`), with `private_key_transfer: false`.
 
-The four-file set is frozen from my side. The exact bytes, the freeze record and the validation code are on `main` under [`examples/vaultfire-model-a-r2-fixture/`](https://github.com/coreguard-global/CoreGuard/tree/main/examples/vaultfire-model-a-r2-fixture). Freeze record pin: `sha256:7978e436ab889ca33dfc673dec14dfc5a70eddd8d99f6fe915cec10041b3b9b7`. Nothing changed in the `/4` receiver schema, the evaluators, the mapping, the baseline, the original receiver or the 23-file upstream manifest.
+One commit is the final reference, so there is nothing ambiguous to track: `c862ead689539cde95f131a29984376482d5ddff` on `main` (PR #394). The earlier commits you may have seen are simply its ancestors — `71ed32a5` (PR #388, worksheet command and strict Base64 checks) and `670c5c9a` (R2 sidecar layer and fixture contract). Nothing was rewritten, and the worksheet pin below has not moved.
 
-Our 33-entry worksheet is already derived from code, with all 33 entries `READY` and `A13` intentionally unsigned. To keep your derivation independent, I am not attaching the payloads in this message yet. I commit to its exact raw-byte SHA-256 now: `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc` (21,982 bytes).
+Everything is on `main` under [`examples/vaultfire-model-a-r2-fixture/`](https://github.com/coreguard-global/CoreGuard/tree/main/examples/vaultfire-model-a-r2-fixture), with a short status page in `STATUS.md`. The four-file set is frozen from my side:
 
-Once you confirm this freeze and that you have privately derived, signed and committed to your withheld signature bundle, I will send the full worksheet. You can then verify its hash and canonical payloads against your own derivation and sign the exact 33 payloads. Return the signed fictional attestation file with its raw-byte SHA-256, and I will run the evidence build, freeze, JavaScript/Python/Go parity and independent reproduction. If anything mismatches, we stop the handoff as agreed.
+- Freeze record: `sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a`
+- Worksheet: 21,982 bytes, `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`
+- Payload set digest: `sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89`
 
-I appreciate the discipline on your side. This is the cleanest way to make the result survive an independent look.
+Two things I added so you can check my derivation without waiting for the payloads. First, the verifier does not just trust the worksheet hash — it re-runs the pinned `pipeline.mjs` from your four inputs in a clean temp directory and requires byte-identical output. Second, `payload-commitment.json` carries one canonical digest per payload (compact sorted-key UTF-8 JSON, same bytes you will sign under RFC 8785) plus the set digest above. Compare those 33 digests against your withheld derivation whenever you are ready. `A13` is marked `UNSIGNED_BY_DESIGN` and is not in the list; it will still appear as `NOT_EVALUATED` with its reason in the final 34-case record.
+
+To be precise about where we stand: the inputs are frozen, the worksheet is derived and committed, and that is all. Nothing is signed yet, nothing is evaluated, and there is no comparison until you supply the signed file. I am deliberately not attaching the payloads in this message, so your derivation stays independent. Once you confirm this freeze and that you have privately derived, signed and committed to your withheld signature bundle, I will send the full worksheet. You verify the hash and the 33 canonical digests against your own derivation, sign the exact payloads, and return the signed fictional attestation JSON plus its raw-byte SHA-256. Then I run the evidence build, the freeze, JavaScript/Python/Go parity and independent reproduction. If anything mismatches, we stop the handoff, as agreed.
+
+And if R2 comes back clean and reproducible, I would like to use that result as the base for a written pilot scope with your team: one outcome, acceptance criteria, and a named owner on each side, so your founder has something concrete to approve instead of a vague proposal. No commitment from you on that today — first let's finish R2 the disciplined way.
+
+I appreciate the care on your side. This is the cleanest way to make the result hold up when someone else looks at it.
 
 Best,
 Eslam Hesham

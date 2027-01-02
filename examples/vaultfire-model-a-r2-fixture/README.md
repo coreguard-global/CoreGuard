@@ -36,8 +36,21 @@ decisions, and no `A13` entry (A13 stays intentionally unsigned).
 - Bytes: 21,982
 - SHA-256: `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`
 
-`FREEZE_SET` record: `freeze-set.json` (2,500 bytes, pin
-`sha256:7978e436ab889ca33dfc673dec14dfc5a70eddd8d99f6fe915cec10041b3b9b7`).
+`payload-commitment.json` holds the canonical commitment to the 33 payloads
+without releasing them: one SHA-256 per payload over its compact sorted-key
+UTF-8 JSON (identical to RFC 8785 JCS for these string/integer payloads), plus
+one set digest over the ordered `{case_id, payload}` array. Vaultfire can
+compare its withheld derivation against these digests before the worksheet is
+released.
+
+- Payload set digest: `sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89`
+- `payload-commitment.json`: 5,468 bytes, pin
+  `sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171`
+- `A13`: `UNSIGNED_BY_DESIGN` (no entry in the commitment list)
+
+`FREEZE_SET` record: `freeze-set.json` (3,044 bytes, pin
+`sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a`).
+It records `regenerated_byte_identical: true` and pins the commitment file.
 
 ## Re-verify the set
 
@@ -48,11 +61,17 @@ node examples/vaultfire-model-a-r2-fixture/verify-r2-set.mjs
 It checks all four raw-byte pins before any JSON parse, verifies the upstream
 manifest pin and every listed file, the baseline, mapping, original receiver,
 issuer/key separation, A07/A07b replay distinctness, signer-contract bindings,
-and the worksheet raw bytes. It prints:
+the worksheet raw bytes, the payload commitment digests, and it regenerates
+the worksheet from the pinned `pipeline.mjs` in a temporary directory and
+requires byte-identical output. It prints:
 
 ```text
-R2 FREEZE SET: OK (4 inputs; upstream 23 files; 33 READY payloads; worksheet=sha256:a377...)
+R2 FREEZE SET: OK (4 inputs; upstream 23 files; 33 READY payloads; worksheet=sha256:a377...; payload_set=sha256:d69e...; reproducible=true)
 ```
+
+Optional flags: `--write-freeze-set <new path>` and
+`--write-payload-commitment <new path>` write fresh copies of the two pinned
+artifacts and refuse to overwrite an existing file.
 
 The verifier lives outside `examples/vaultfire-model-a-eval-v1/manifest.json`
 so the upstream manifest pin that Vaultfire froze stays unchanged.
@@ -62,7 +81,8 @@ so the upstream manifest pin that Vaultfire froze stays unchanged.
 1. Vaultfire confirms this four-file freeze and privately derives, signs, and
    commits to its withheld signature bundle.
 2. CoreGuard releases the 33-entry worksheet; Vaultfire verifies its SHA-256
-   and canonical payloads against its independent derivation.
+   and compares the per-payload JCS digests and the payload set digest in
+   `payload-commitment.json` against its independent derivation.
 3. Vaultfire signs the 33 exact payloads (A13 excluded) and returns the signed
    fictional attestation JSON with its raw-byte SHA-256.
 4. CoreGuard verifies the signature bundle with `pipeline.mjs evidence` using

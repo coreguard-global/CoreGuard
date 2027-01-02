@@ -25,7 +25,9 @@ const FILES = {
   "signer-contract.json": { sha256: "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d", bytes: 1213 },
 };
 const WORKSHEET_PIN = "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc";
-const FREEZE_SET_PIN = "sha256:7978e436ab889ca33dfc673dec14dfc5a70eddd8d99f6fe915cec10041b3b9b7";
+const COMMITMENT_PIN = "sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171";
+const PAYLOAD_SET_PIN = "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89";
+const FREEZE_SET_PIN = "sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a";
 const UPSTREAM_PIN = "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61";
 
 function runVerify(args) {
@@ -68,6 +70,19 @@ test("R2 four-file freeze set matches Vaultfire raw-byte pins and wraps the unch
   assert.deepEqual(sheet.entries.map((e) => e.case_id), expectedIds);
   assert.equal(sha(fs.readFileSync(path.join(FIXTURE_DIR, "unsigned-payload-worksheet.json"))), WORKSHEET_PIN);
 
+  const commitmentBytes = fs.readFileSync(path.join(FIXTURE_DIR, "payload-commitment.json"));
+  assert.equal(sha(commitmentBytes), COMMITMENT_PIN);
+  assert.equal(commitmentBytes.length, 5468);
+  const commitment = JSON.parse(commitmentBytes.toString("utf8"));
+  assert.equal(commitment.schema, "coreguard.vf-model-a.r2-payload-commitment/1");
+  assert.equal(commitment.worksheet_sha256, WORKSHEET_PIN);
+  assert.equal(commitment.a13_status, "UNSIGNED_BY_DESIGN");
+  assert.equal(commitment.entry_count, 33);
+  assert.equal(commitment.payload_set_sha256, PAYLOAD_SET_PIN);
+  assert.equal(commitment.payloads.length, 33);
+  assert.deepEqual(commitment.payloads.map((p) => p.case_id), expectedIds);
+  assert.equal(commitment.payloads.some((p) => p.case_id === "A13"), false);
+
   const freeze = readJson(path.join(FIXTURE_DIR, "freeze-set.json"));
   assert.equal(freeze.schema, "coreguard.vf-model-a.r2-freeze-set/1");
   assert.equal(freeze.original_receiver_sha256, "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6");
@@ -75,6 +90,11 @@ test("R2 four-file freeze set matches Vaultfire raw-byte pins and wraps the unch
   assert.equal(freeze.upstream_revision_file_count, 23);
   assert.equal(freeze.worksheet.sha256, WORKSHEET_PIN);
   assert.equal(freeze.files["signer-contract.json"].sha256, FILES["signer-contract.json"].sha256);
+  assert.equal(freeze.worksheet.regenerated_byte_identical, true);
+  assert.equal(freeze.payload_commitment.sha256, COMMITMENT_PIN);
+  assert.equal(freeze.payload_commitment.payload_set_sha256, PAYLOAD_SET_PIN);
+  assert.equal(freeze.payload_commitment.a13_status, "UNSIGNED_BY_DESIGN");
+  assert.equal(freeze.payload_commitment.per_case_digests, 33);
   assert.equal(sha(fs.readFileSync(path.join(FIXTURE_DIR, "freeze-set.json"))), FREEZE_SET_PIN);
 });
 
@@ -82,13 +102,19 @@ test("R2 verifier succeeds and writes the same freeze record, refusing to overwr
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-set-"));
   try {
     const out = path.join(root, "freeze-set.json");
-    const r = runVerify(["--write-freeze-set", out]);
+    const out2 = path.join(root, "payload-commitment.json");
+    const r = runVerify(["--write-freeze-set", out, "--write-payload-commitment", out2]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /R2 FREEZE SET: OK \(4 inputs; upstream 23 files; 33 READY payloads;/);
+    assert.match(r.stdout, /payload_set=sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89; reproducible=true/);
     assert.ok(fs.readFileSync(out).equals(fs.readFileSync(path.join(FIXTURE_DIR, "freeze-set.json"))));
+    assert.ok(fs.readFileSync(out2).equals(fs.readFileSync(path.join(FIXTURE_DIR, "payload-commitment.json"))));
     const again = runVerify(["--write-freeze-set", out]);
     assert.equal(again.status, 2);
     assert.match(again.stderr, /R2_FREEZE_SET_EXISTS/);
+    const again2 = runVerify(["--write-payload-commitment", out2]);
+    assert.equal(again2.status, 2);
+    assert.match(again2.stderr, /R2_PAYLOAD_COMMITMENT_EXISTS/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -110,6 +136,26 @@ test("R2 verifier checks raw-byte pins before parsing and rejects a changed inpu
     const r2 = runVerify(["--fixture-dir", copy2]);
     assert.equal(r2.status, 2);
     assert.match(r2.stderr, /R2_WORKSHEET_PIN_MISMATCH/);
+
+    const copy3 = path.join(root, "fixture3");
+    fs.cpSync(FIXTURE_DIR, copy3, { recursive: true });
+    fs.writeFileSync(path.join(copy3, "payload-commitment.json"), "{not json");
+    const r3 = runVerify(["--fixture-dir", copy3]);
+    assert.equal(r3.status, 2);
+    assert.match(r3.stderr, /R2_PAYLOAD_COMMITMENT_PIN_MISMATCH/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 verifier accepts a byte-identical copy of the fixture dir and fails closed on a tampered commitment entry", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-copy-"));
+  try {
+    const copy = path.join(root, "fixture");
+    fs.cpSync(FIXTURE_DIR, copy, { recursive: true });
+    const ok = runVerify(["--fixture-dir", copy]);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /reproducible=true/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

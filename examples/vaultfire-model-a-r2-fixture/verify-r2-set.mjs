@@ -2,8 +2,10 @@
 // unsigned worksheet. Raw-byte SHA-256 pins are checked BEFORE any JSON parse.
 // This verifier lives outside the pinned eval-v1 manifest so the upstream
 // revision manifest pin (and all 23 files it lists) stays unchanged.
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { strictParseBuffer } from "../vaultfire-model-a-eval-v1/evaluate.mjs";
@@ -12,6 +14,7 @@ import { validateSchema } from "../vaultfire-model-a-eval-v1/schema-validate.mjs
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
 const EVAL_DIR = path.join(ROOT, "examples", "vaultfire-model-a-eval-v1");
+const PIPELINE = path.join(EVAL_DIR, "pipeline.mjs");
 const ORIGINAL_RECEIVER = path.join(ROOT, "examples", "vaultfire-model-a-receiver-fixture", "receiver-expectations.json");
 const BASELINE_MANIFEST = path.join(ROOT, "examples", "vaultfire-model-a", "manifest.json");
 const REVISION_MANIFEST = path.join(EVAL_DIR, "manifest.json");
@@ -50,6 +53,8 @@ const EXPECTED = {
     "signer-contract.json": { sha256: "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d", bytes: 1213, role: "r2_signer_contract" },
   },
   worksheet: { sha256: "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc", bytes: 21982 },
+  payloadCommitment: { sha256: "sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171", bytes: 5468 },
+  payloadSetSha256: "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89",
 };
 
 class VerifyError extends Error {
@@ -121,7 +126,46 @@ function validateUpstreamRevision() {
   return { bytes, manifest, pin: sha256Hex(bytes), fileCount: names.length };
 }
 
-function verify({ fixtureDir, worksheetPath }) {
+function regenerateWorksheet(fixtureDir) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-regen-"));
+  try {
+    const out = path.join(tmp, "worksheet.json");
+    const args = [
+      PIPELINE, "worksheet",
+      "--receiver", path.join(fixtureDir, "receiver-expectations.json"),
+      "--receiver-sha256", EXPECTED.files["receiver-expectations.json"].sha256,
+      "--case-mapping", MAPPING,
+      "--case-mapping-sha256", EXPECTED.caseMappingSha256,
+      "--expected-baseline-manifest-sha256", EXPECTED.baselineManifestPin,
+      "--expected-revision-manifest-sha256", EXPECTED.upstreamRevisionManifestPin,
+      "--r2-manifest", path.join(fixtureDir, "r2-run-manifest.json"),
+      "--r2-manifest-sha256", EXPECTED.files["r2-run-manifest.json"].sha256,
+      "--a07-supplement", path.join(fixtureDir, "a07-supplement.json"),
+      "--a07-supplement-sha256", EXPECTED.files["a07-supplement.json"].sha256,
+      "--original-receiver", ORIGINAL_RECEIVER,
+      "--original-receiver-sha256", EXPECTED.originalReceiver.sha256,
+      "--out", out,
+    ];
+    const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", timeout: 60000 });
+    if (r.error || r.status !== 0) fail("R2_WORKSHEET_NOT_REPRODUCIBLE", (r.stderr || (r.error && r.error.message) || "pipeline failed").trim().replace(/^PIPELINE: FAIL /, ""));
+    let regenerated;
+    try { regenerated = fs.readFileSync(out); } catch { fail("R2_WORKSHEET_NOT_REPRODUCIBLE", "regenerated worksheet unreadable"); }
+    return regenerated;
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function payloadCommitmentFromWorksheet(worksheet) {
+  const payloads = worksheet.entries.map((e) => ({
+    case_id: e.case_id,
+    payload_jcs_sha256: sha256Hex(Buffer.from(canonicalJson(e.payload), "utf8")),
+  }));
+  const payloadSetSha256 = sha256Hex(Buffer.from(canonicalJson(worksheet.entries.map((e) => ({ case_id: e.case_id, payload: e.payload }))), "utf8"));
+  return { payloads, payloadSetSha256 };
+}
+
+function verify({ fixtureDir, worksheetPath, commitmentPath }) {
   const upstream = validateUpstreamRevision();
   const originalBytes = readPinned(ORIGINAL_RECEIVER, EXPECTED.originalReceiver, "R2_ORIGINAL_RECEIVER_PIN_MISMATCH");
   const mappingBytes = readPinned(MAPPING, { sha256: EXPECTED.caseMappingSha256, bytes: fs.statSync(MAPPING).size }, "R2_MAPPING_PIN_MISMATCH");
@@ -210,6 +254,8 @@ function verify({ fixtureDir, worksheetPath }) {
   // The worksheet must be the exact code-derived artifact with 33 READY payloads.
   const worksheetExpected = EXPECTED.worksheet;
   const worksheetBytes = readPinned(worksheetPath, worksheetExpected, "R2_WORKSHEET_PIN_MISMATCH");
+  const regenerated = regenerateWorksheet(fixtureDir);
+  if (!regenerated.equals(worksheetBytes)) fail("R2_WORKSHEET_NOT_REPRODUCIBLE", "checked-in worksheet differs from the pinned pipeline output");
   const worksheet = parseStrict(worksheetBytes, "R2_WORKSHEET_INVALID");
   if (worksheet.schema !== "coreguard.vf-model-a.unsigned-payload-worksheet/1") fail("R2_WORKSHEET_SCHEMA_INVALID");
   if (worksheet.complete !== true) fail("R2_WORKSHEET_INCOMPLETE");
@@ -227,6 +273,18 @@ function verify({ fixtureDir, worksheetPath }) {
   if (byId.A07b.handoff_id !== expectedA07b) fail("R2_WORKSHEET_A07B_MISMATCH");
   if (byId.A10.handoff_id !== "") fail("R2_WORKSHEET_A10_MISMATCH");
   if (byId.A13) fail("R2_WORKSHEET_A13_PRESENT");
+
+  // Canonical payload commitment: per-payload JCS digests and one set digest,
+  // so Vaultfire can compare its withheld derivation before payloads are sent.
+  const commitmentBytes = readPinned(commitmentPath, EXPECTED.payloadCommitment, "R2_PAYLOAD_COMMITMENT_PIN_MISMATCH");
+  const commitment = parseStrict(commitmentBytes, "R2_PAYLOAD_COMMITMENT_INVALID");
+  if (commitment.schema !== "coreguard.vf-model-a.r2-payload-commitment/1" || commitment.experiment !== "VF-CG-02-R2") fail("R2_PAYLOAD_COMMITMENT_SCHEMA_INVALID");
+  if (commitment.worksheet_sha256 !== worksheetExpected.sha256 || commitment.worksheet_bytes !== worksheetExpected.bytes) fail("R2_PAYLOAD_COMMITMENT_WORKSHEET_MISMATCH");
+  if (commitment.receiver_fixture_sha256 !== manifest.r2_receiver_sha256 || commitment.case_mapping_sha256 !== EXPECTED.caseMappingSha256 || commitment.revision_manifest_pin !== upstream.pin) fail("R2_PAYLOAD_COMMITMENT_BINDING_MISMATCH");
+  if (commitment.a13_status !== "UNSIGNED_BY_DESIGN" || commitment.entry_count !== 33) fail("R2_PAYLOAD_COMMITMENT_A13_MISMATCH");
+  const computed = payloadCommitmentFromWorksheet(worksheet);
+  if (commitment.payload_set_sha256 !== computed.payloadSetSha256 || commitment.payload_set_sha256 !== EXPECTED.payloadSetSha256) fail("R2_PAYLOAD_SET_DIGEST_MISMATCH");
+  if (!Array.isArray(commitment.payloads) || JSON.stringify(commitment.payloads) !== JSON.stringify(computed.payloads)) fail("R2_PAYLOAD_PER_CASE_DIGEST_MISMATCH");
 
   return {
     schema: "coreguard.vf-model-a.r2-freeze-set/1",
@@ -255,6 +313,16 @@ function verify({ fixtureDir, worksheetPath }) {
       entries: worksheet.entries.length,
       ready: worksheet.entries.length,
       a13_unsigned: true,
+      regenerated_byte_identical: true,
+    },
+    payload_commitment: {
+      path: "payload-commitment.json",
+      sha256: EXPECTED.payloadCommitment.sha256,
+      bytes: EXPECTED.payloadCommitment.bytes,
+      canonicalization: commitment.canonicalization,
+      a13_status: commitment.a13_status,
+      payload_set_sha256: EXPECTED.payloadSetSha256,
+      per_case_digests: commitment.payloads.length,
     },
     boundary: [
       "Offline synthetic/offline reference only; not a Vaultfire approval, audit, integration or production deployment.",
@@ -266,6 +334,7 @@ function verify({ fixtureDir, worksheetPath }) {
 }
 
 function parseArgs(argv) {
+  // Flags: --fixture-dir, --worksheet, --write-freeze-set, --write-payload-commitment.
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -278,18 +347,25 @@ function parseArgs(argv) {
 try {
   const args = parseArgs(process.argv.slice(2));
   for (const k of Object.keys(args)) {
-    if (!["fixture-dir", "worksheet", "write-freeze-set"].includes(k)) throw new VerifyError("ARGS_INVALID", `unknown flag --${k}`);
+    if (!["worksheet", "write-freeze-set", "write-payload-commitment"].includes(k) && k !== "fixture-dir") throw new VerifyError("ARGS_INVALID", `unknown flag --${k}`);
   }
   const fixtureDir = path.resolve(args["fixture-dir"] || HERE);
   const worksheetPath = path.resolve(args.worksheet || path.join(fixtureDir, "unsigned-payload-worksheet.json"));
-  const record = verify({ fixtureDir, worksheetPath });
+  const commitmentPath = path.join(fixtureDir, "payload-commitment.json");
+  const record = verify({ fixtureDir, worksheetPath, commitmentPath });
+  if (args["write-payload-commitment"]) {
+    const target = path.resolve(args["write-payload-commitment"]);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    try { fs.writeFileSync(target, fs.readFileSync(commitmentPath), { flag: "wx" }); }
+    catch (e) { if (e && e.code === "EEXIST") fail("R2_PAYLOAD_COMMITMENT_EXISTS", target); fail("R2_PAYLOAD_COMMITMENT_UNWRITABLE", target); }
+  }
   if (args["write-freeze-set"]) {
     const target = path.resolve(args["write-freeze-set"]);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     try { fs.writeFileSync(target, Buffer.from(JSON.stringify(record, null, 2) + "\n", "utf8"), { flag: "wx" }); }
     catch (e) { if (e && e.code === "EEXIST") fail("R2_FREEZE_SET_EXISTS", target); fail("R2_FREEZE_SET_UNWRITABLE", target); }
   }
-  console.log(`R2 FREEZE SET: OK (4 inputs; upstream ${record.upstream_revision_file_count} files; ${record.worksheet.ready} READY payloads; worksheet=${record.worksheet.sha256})`);
+  console.log(`R2 FREEZE SET: OK (4 inputs; upstream ${record.upstream_revision_file_count} files; ${record.worksheet.ready} READY payloads; worksheet=${record.worksheet.sha256}; payload_set=${record.payload_commitment.payload_set_sha256}; reproducible=true)`);
 } catch (e) {
   if (e instanceof VerifyError) {
     console.error(`R2 VERIFY: FAIL (${e.code})${e.detail ? ` — ${e.detail}` : ""}`);

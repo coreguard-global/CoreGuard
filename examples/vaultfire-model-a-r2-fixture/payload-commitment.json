@@ -1,0 +1,147 @@
+{
+  "schema": "coreguard.vf-model-a.r2-payload-commitment/1",
+  "experiment": "VF-CG-02-R2",
+  "worksheet_sha256": "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc",
+  "worksheet_bytes": 21982,
+  "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+  "case_mapping_sha256": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb",
+  "revision_manifest_pin": "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61",
+  "canonicalization": "Compact UTF-8 JSON with lexicographically sorted keys; identical to RFC 8785 (JCS) for these payloads (strings and integers only).",
+  "a13_status": "UNSIGNED_BY_DESIGN",
+  "entry_count": 33,
+  "payload_set_sha256": "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89",
+  "payloads": [
+    {
+      "case_id": "A01",
+      "payload_jcs_sha256": "sha256:2128914331988f630b4e135c675de8da153a3d2986297f50d3835fd0a7b5d598"
+    },
+    {
+      "case_id": "A02",
+      "payload_jcs_sha256": "sha256:e3351f957b98a182cb9892be1135cade0283b947abe0592769470e60ca70f7a3"
+    },
+    {
+      "case_id": "A03a",
+      "payload_jcs_sha256": "sha256:ff0331aa74fbda77296622d45893b6cf4ce789d96ec6f5b73e54b4797809de48"
+    },
+    {
+      "case_id": "A03b",
+      "payload_jcs_sha256": "sha256:09c5642b82cc19a35054201e274eb4f7a8ea318e49dade8352869cff9bc060a0"
+    },
+    {
+      "case_id": "A04",
+      "payload_jcs_sha256": "sha256:c44c79525732a8583e23aec894af50c7f02d6f955fe7e6d75025fa2a0056a10d"
+    },
+    {
+      "case_id": "A05",
+      "payload_jcs_sha256": "sha256:e6bc78ef243397185edd490fc5ba7731f9fda7058d0750fbd092e6da9d27ca5d"
+    },
+    {
+      "case_id": "A05b",
+      "payload_jcs_sha256": "sha256:0363cff132d633ef16cd936793f09699840fab07e08b5a0b052ed542d688b2e3"
+    },
+    {
+      "case_id": "A06a",
+      "payload_jcs_sha256": "sha256:6ac610df9d99c9e62b192c3ba3c61691f11c1756cb17e4826de3a29e0c192da4"
+    },
+    {
+      "case_id": "A06b",
+      "payload_jcs_sha256": "sha256:38bd6bf449bfc4df202aa9f2567bee038e3d8a70c5261bb143107a35f3c85c04"
+    },
+    {
+      "case_id": "A06c",
+      "payload_jcs_sha256": "sha256:b0d77268b5919e8e14541ef4c14ddb1d9b4fb83d326bbb618a201333dc07c469"
+    },
+    {
+      "case_id": "A06d",
+      "payload_jcs_sha256": "sha256:a1e4841fa9bbe994ba76b87f6eb3d8b6ae15fb774a89a66a27832a0a5c63509b"
+    },
+    {
+      "case_id": "A06e",
+      "payload_jcs_sha256": "sha256:7fe67193ea03d0aab24f15a918e9a08a52bc510335c854a2ed46190a9fefa5ea"
+    },
+    {
+      "case_id": "A06f",
+      "payload_jcs_sha256": "sha256:ed7f101aae9adc51e5e577882eb56329e7b6779a04d2f163ee4d994bd749c54e"
+    },
+    {
+      "case_id": "A06g",
+      "payload_jcs_sha256": "sha256:85f55cac32e0145c0486d688ec74020e40843cdfa741f31fccb5ec9ac1ef7090"
+    },
+    {
+      "case_id": "A06h",
+      "payload_jcs_sha256": "sha256:68a33ab016ec80e551d7e8b3fa8ff03ce1cf2c7573b760e54ddc299c27148262"
+    },
+    {
+      "case_id": "A06i",
+      "payload_jcs_sha256": "sha256:fc45154a02ee68fda9654fcffa637d91af678bccdf8d4864ecb3d14c6cbf4fa4"
+    },
+    {
+      "case_id": "A06j",
+      "payload_jcs_sha256": "sha256:f2d55ce4c542c4bfef9fe12aa0d361aeb87d2bdffcd70cde14e930b8f98a2bde"
+    },
+    {
+      "case_id": "A06k",
+      "payload_jcs_sha256": "sha256:ef65f43185ce61e575e005412ed1a556e6de0083d7f981f13a027c33977b34f3"
+    },
+    {
+      "case_id": "A07",
+      "payload_jcs_sha256": "sha256:41fa8893a9a84724157b39341fe0f031a97ee39bbce1e0c79f9feaed859ce676"
+    },
+    {
+      "case_id": "A07b",
+      "payload_jcs_sha256": "sha256:3402200c2f05c0413e8a345292c7809653da8eab84ebdce48d23ba84e1d1f1bb"
+    },
+    {
+      "case_id": "A08",
+      "payload_jcs_sha256": "sha256:19a0f7db941041e4510f6d16157da0b1146a691726b4e2c28731a4947c316f53"
+    },
+    {
+      "case_id": "A08b",
+      "payload_jcs_sha256": "sha256:5baa04d7b9febad32140b5e99e15f4261a022c1d2729e7b0991331503aaae2e9"
+    },
+    {
+      "case_id": "A09",
+      "payload_jcs_sha256": "sha256:ee8a56f59e91b95520389244016d0a667564c83d611deef137c8c7397ccd38b0"
+    },
+    {
+      "case_id": "A09b",
+      "payload_jcs_sha256": "sha256:d13dd013924746e7d323430eed714ec554cdbda688f0bc1794fd5e30b01a9b70"
+    },
+    {
+      "case_id": "A09c",
+      "payload_jcs_sha256": "sha256:0af12e6d6ea29962ad882ab7ca9b4accfe422c7e334b1600fa2cda27e4f1395c"
+    },
+    {
+      "case_id": "A10",
+      "payload_jcs_sha256": "sha256:41f13b49dd10bb8b6282d7da36697bd34231e1abf973cbe99cda979bf66894fe"
+    },
+    {
+      "case_id": "A11",
+      "payload_jcs_sha256": "sha256:7e5642048344100f58d3555d6fc95b7707bcb81ef1e684db66c14516907493e7"
+    },
+    {
+      "case_id": "A11b",
+      "payload_jcs_sha256": "sha256:d2d6a7d15143e796eea3130b8c94b872a9c15054670a05c377eee4b8c3eb2e5c"
+    },
+    {
+      "case_id": "A13b",
+      "payload_jcs_sha256": "sha256:dbf7a6bcf80b99058ad706571fca5586a05dc4cf461d21e856dfbce3abfbd605"
+    },
+    {
+      "case_id": "A13c",
+      "payload_jcs_sha256": "sha256:eba0ca8d97d15fe03f613472792091e084da10b6aad6808699f5fbe8d7fba4b0"
+    },
+    {
+      "case_id": "A13d",
+      "payload_jcs_sha256": "sha256:bd85c52bdc12d9d8df64058a6585b8847297050580ad86fb606eaa64327f22cd"
+    },
+    {
+      "case_id": "A12",
+      "payload_jcs_sha256": "sha256:8b160ab0c9350dd488076bbb4f2983b59a3c8ba5ad3cd1827ec2f8560468cbcc"
+    },
+    {
+      "case_id": "A14",
+      "payload_jcs_sha256": "sha256:0441a1049e964906c3065a52fc89240904257744fd04477766155d3c972fdb42"
+    }
+  ]
+}
