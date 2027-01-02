@@ -1,6 +1,6 @@
 # x402 agent-payment dispute scope profile v0.1
 
-**Status:** `DRAFT_FOR_REVIEW` · **Date:** 2026-12-30
+**Status:** `DRAFT_FOR_REVIEW` · **Date:** 2026-12-30 · **Revision:** 2027-01-01 (both window ends, after-expiry naming, declared source scope, per-debit signing order, copies counts)
 **Spec id:** `CG-X402-DISPUTE-EVIDENCE/1` · **Issue:** x402 #3500
 **Follow-up:** x402 #3945
 **Implementation:** [`packages/x402/dispute-evidence.mjs`](../packages/x402/dispute-evidence.mjs)
@@ -86,11 +86,22 @@ A v1 nonce can only be computed after the purchase list exists, so a matching
 debit proves the purchase reference preceded the payment signature. It says
 nothing about when the principal signed or whether the principal signed before
 the payment. The result always prints `signing.time: "open"` and, for v1,
-`signing.order: "not_bound"`.
+`signing.order: "not_bound"` and `signing_order: "not_bound"` on every debit.
 
 A v2 nonce is unknowable until the mandate signature exists. A matching debit
-therefore binds signature-before-payment order: `signing.order:
-"signature_precedes_payment"` and `order_proven_for_matched_debits: true`.
+therefore binds signature-before-payment order. Order is printed per debit, not
+once for the pair: each debit row carries `signing_order`:
+
+- matched v2 debit -> `"signature_precedes_payment"`;
+- unmatched debit -> `"not_shown"` (no match does not prove the payment came
+  before the signature; the payment may be earlier or unrelated);
+- non-v2 debit -> `"not_bound"`.
+
+`signing` carries `order_scope: "per_debit"`, `order_per_debit: true`,
+`matched_debits` and `unmatched_debits` counts, and
+`order_proven_for_matched_debits: true` only when the scheme is v2 and at least
+one debit matched. The report-level `signing.order` is `"not_shown"` when a v2
+report has no matched debit, rather than claiming order for the whole report.
 It still does not establish wall-clock signing time, and a twice-signed
 mandate carries two different nonce sets. `signing.time` remains `"open"`.
 
@@ -102,6 +113,7 @@ live payment rail.
 `sources` is a non-empty list of independent observation records:
 
 - `sourceId`, optional `operator`;
+- optional `account`, `token`: the account and token this source says it read;
 - `coverage: { fromBlock, throughBlock, finalized, missingBlocks? }`;
 - `debits`: `{ transactionId, payer, nonce, token, amount, payee, block }`;
 - optional `received`: `{ transactionId, amount, from? }`.
@@ -109,6 +121,16 @@ live payment rail.
 Debits are matched across sources on `(payer, nonce)`, not on transaction
 hash alone. A debit for another payer or another token is ignored and listed
 in `ignored_debits` (`foreign_payer` or `other_token`).
+
+Source usability follows the declared scope, not the debits guessed from a
+list. A source that declares an `account` or `token` different from the
+mandate's is a statement about another account/token: it is unusable, listed in
+`unusable_sources` with reason `declared_other_account` or
+`declared_other_token`, and excluded from the agreement intersection. A source
+that names neither stays in the comparison: for the mandate's account/token an
+empty or foreign-only debit list is an empty statement, which contradicts any
+source that reports account debits. Listing a stranger's transfer therefore
+cannot turn a disagreement into a confirmed difference.
 
 If `submittedPayments` is supplied (transaction ids or nonces), the show set
 is the subset of agreed debits it names. An agreed mandate debit absent from
@@ -141,7 +163,9 @@ A nonce-matched debit is the mandate's. It stays in the attributed total even
 when the payee or amount is wrong, so it is flagged rather than dropped. A
 nonce-unmatched debit is not counted in mandate spend and is never folded into
 "the mandate was respected" while it stands: its presence adds
-`NON_MANDATE_DEBITS_OPEN` and prevents `no_difference_found`.
+`NON_MANDATE_DEBITS_OPEN` and prevents `no_difference_found`. Every debit row
+also prints `signing_order` as defined in 2.3; an unmatched debit prints
+`not_shown`, never `signature_precedes_payment`.
 
 ## 4. Agreement, completeness and finality
 
@@ -156,27 +180,56 @@ present in some sources only, or with differing fields, is listed in
 - Otherwise disagreement yields `could_not_be_checked`; there is no verdict on
   the total.
 
-### 4.2 Missing payments and short reads
+### 4.2 Read window, missing payments and usability
 
-- A read whose `throughBlock` is before `mandate.period.toBlock` does not
-  cover the period: `PAYMENTS_NOT_SHOWN`.
+- A usable read covers the period only when `coverage.fromBlock <=
+  period.fromBlock` and `coverage.throughBlock >= period.toBlock`. A short
+  read at either end does not cover the period: `PAYMENTS_NOT_SHOWN` and
+  `coverage.final: false`. A late-start read is never final: the unread start
+  can hold mandate or non-mandate account debits. If the shown subset already
+  proves a breach, the breach stays confirmed and `PAYMENTS_NOT_SHOWN` travels
+  in `also`.
 - A read whose `throughBlock` equals the expiry is not refused, but
   `coverage.final` is `false`, `READ_NOT_FINAL` travels in `also`, and the
   result can still report `no_difference_found` when the checks pass.
-- `coverage.final` is `true` only when every source reports `finalized: true`,
-  has `throughBlock > period.toBlock`, and has no missing block inside the
-  mandate period.
-- Any missing block inside the mandate period adds
+- `coverage.final` is `true` only when every usable source reports
+  `finalized: true`, covers both ends, has `throughBlock > period.toBlock`,
+  and has no missing block inside the mandate period.
+- Any missing block inside the mandate period in a usable source adds
   `MISSING_BLOCK_MAY_HOLD_PAYMENT`. It never produces an empty answer.
-- If shown debits already prove a breach, missing payments, missing blocks and
-  node disagreement stay in `also`; they do not downgrade the confirmed
-  difference.
+- A source is unusable when it declares an `account` or `token` different
+  from the mandate's, or when every raw debit is malformed: it is listed in
+  `coverage.unusable_sources` and excluded from the agreement intersection.
+  When the mismatch is a declared account/token or ignored out-of-account
+  debits, `SOURCE_NOT_FOR_ACCOUNT` rides in `also`; if no usable source
+  remains, `NO_USABLE_OBSERVATION_SOURCES` prevents any verdict on the total.
+  An unnamed source stays usable and in the comparison even with an empty or
+  foreign-only debit list. An unusable source never erases a breach proven by
+  usable sources, and an unnamed source that reports nothing for the account
+  still contradicts one that does.
+- When every named copy nonce appears in the agreed debits, `coverage.copies`
+  prints `named`, `paid` and `equal`. If the read misses the period start,
+  `coverage.copies_equal_effect` is `mandate_total_only_never_whole_account`:
+  under token nonce-reuse refusal an earlier block cannot hold another copy
+  payment, but it can still hold non-mandate account debits, so the read
+  stays not final.
+- If shown debits already prove a breach, missing payments, missing blocks,
+  node disagreement, after-period debits and unusable sources stay in `also`;
+  they do not downgrade the confirmed difference.
 
 ## 5. Aggregate checks and verdicts
 
 The attributed total sums only shown debits whose nonce matched a mandate
-purchase. It does not sum missing payments or non-mandate debits. When the
-budget unit is stated and a `maxTotal` exists:
+purchase and whose `block` is not after `period.toBlock`. It does not sum
+missing payments, non-mandate debits or after-period debits. A nonce-matched
+debit whose block is after `period.toBlock` is listed in
+`coverage.payments_after_period` with its transaction, block and
+`period_to_block`, prints `after_period_end: true` on its debit row, adds
+`PAYMENT_AFTER_PERIOD_END`, and is summed separately as
+`totals.after_period_shown_total`. The date alone is not a difference entry
+and never becomes a breach; a proven breach from in-period debits stays
+confirmed with the code in `also`. When the budget unit is stated and a
+`maxTotal` exists:
 
 - `attributed_shown_total > maxTotal` adds a `budget_exceeded` difference
   entry with authorized cap, actual total and unit;

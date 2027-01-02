@@ -15,6 +15,15 @@
  *     never "under" for equal);
  *   - a missing payment or missing block blocks "respected", never un-proves
  *     a breach already shown;
+ *   - both ends of a read window are checked; a late-start read is never final
+ *     and copies-equal closes only the mandate-total question;
+ *   - a nonce-matched debit after period end is named, not called a breach;
+ *   - a source may name the account and token it read; a declared other-account
+ *     or other-token source is unusable and never erases a proven breach, while
+ *     an unnamed source stays in the comparison even when it reports no
+ *     agent-account debits;
+ *   - signing order is printed per debit: matched v2 debits print
+ *     signature_precedes_payment, unmatched debits print not_shown;
  *   - two disagreeing sources are counted on their intersection;
  *   - received amounts are listed, never netted;
  *   - mandate-fixed nonces (v1) attribute a debit but do not bind signing
@@ -279,6 +288,14 @@ function normaliseSources(input, mandate, codes) {
       codes.push("DUPLICATE_SOURCE_ID");
     }
     seenIds.add(sourceId);
+    // A source may name the account and token it read. A declared mismatch
+    // makes it a statement about another account/token and sets it aside.
+    // When it names none, its debits stay in the comparison: an empty or
+    // foreign-only list then contradicts a source that reports account debits.
+    const declaredAccount = isNonEmptyString(raw.account) ? normalizeAddress(raw.account) : null;
+    const declaredToken = isNonEmptyString(raw.token) ? raw.token : null;
+    const declaredOtherAccount = declaredAccount !== null && Boolean(agentAccount) && declaredAccount !== agentAccount;
+    const declaredOtherToken = declaredToken !== null && Boolean(token) && declaredToken !== token;
     const cov = isObject(raw.coverage) ? raw.coverage : {};
     const coverage = {
       fromBlock: isBlockNumber(cov.fromBlock) ? cov.fromBlock : null,
@@ -291,18 +308,23 @@ function normaliseSources(input, mandate, codes) {
     const map = new Map();
     const conflictedKeys = new Set();
     const rawDebits = Array.isArray(raw.debits) ? raw.debits : [];
+    let malformedCount = 0;
+    let ignoredCount = 0;
     rawDebits.forEach((rawDebit, index) => {
       const parsed = normalizeDebit(rawDebit, sourceId, index);
       if (!parsed.ok) {
+        malformedCount += 1;
         malformed.push({ sourceId, index, reason: parsed.reason });
         return;
       }
       const debit = parsed.debit;
       if (agentAccount && debit.payer !== agentAccount) {
+        ignoredCount += 1;
         ignored.push({ sourceId, transactionId: debit.transactionId, reason: "foreign_payer" });
         return;
       }
       if (token && debit.token !== token) {
+        ignoredCount += 1;
         ignored.push({ sourceId, transactionId: debit.transactionId, reason: "other_token" });
         return;
       }
@@ -315,12 +337,41 @@ function normaliseSources(input, mandate, codes) {
       }
       map.set(debit.key, debit);
     });
+    // Unnamed sources stay in the comparison even when only foreign debits
+    // are reported: for the mandate's account/token they are an empty
+    // statement, which contradicts a source that reports account debits.
+    // Only a declared other-account/other-token mismatch or an all-malformed
+    // list is unusable.
+    let usable;
+    let unusableReason = null;
+    if (declaredOtherAccount) {
+      usable = false;
+      unusableReason = "declared_other_account";
+    } else if (declaredOtherToken) {
+      usable = false;
+      unusableReason = "declared_other_token";
+    } else if (rawDebits.length === 0 || map.size > 0) {
+      usable = true;
+    } else if (ignoredCount > 0 && malformedCount === 0) {
+      usable = true;
+    } else {
+      usable = false;
+      unusableReason = "all_debits_malformed";
+    }
+    const notForAccount = declaredOtherAccount || declaredOtherToken || ignoredCount > 0;
     sources.push({
       sourceId,
       coverage,
       map,
       conflictedKeys,
       receivedRaw: Array.isArray(raw.received) ? raw.received : [],
+      usable,
+      unusableReason,
+      ignoredCount,
+      malformedCount,
+      declaredAccount,
+      declaredToken,
+      notForAccount,
     });
   }
   if (malformed.length > 0) codes.push("DEBIT_MALFORMED");
@@ -520,7 +571,11 @@ export function evaluateDisputeEvidence(input = {}) {
   }
 
   const sourceInfo = normaliseSources(input, mandate, codes);
-  const { agreed: agreedDebits, disputed: disputedDebits, disagreement } = compareSources(sourceInfo.sources, codes);
+  const usableSources = sourceInfo.sources.filter((source) => source.usable);
+  const unusableSources = sourceInfo.sources.filter((source) => !source.usable);
+  if (unusableSources.some((source) => source.notForAccount)) codes.push("SOURCE_NOT_FOR_ACCOUNT");
+  if (sourceInfo.sources.length > 0 && usableSources.length === 0) codes.push("NO_USABLE_OBSERVATION_SOURCES");
+  const { agreed: agreedDebits, disputed: disputedDebits, disagreement } = compareSources(usableSources, codes);
   const matcher = submittedKeyMatcher(input);
   const shownKeys = new Set(
     matcher.provided ? agreedDebits.filter(matcher.matches).map((d) => d.key) : agreedDebits.map((d) => d.key),
@@ -535,29 +590,39 @@ export function evaluateDisputeEvidence(input = {}) {
   const period = isObject(mandate.period) ? mandate.period : {};
   const coverageRows = [];
   const missingBlockCodes = [];
-  let coversPeriod = sourceInfo.sources.length > 0;
-  let final = sourceInfo.sources.length > 0;
+  let coversPeriod = usableSources.length > 0;
+  let final = usableSources.length > 0;
   if (sourceInfo.sources.length > 0) {
     for (const source of sourceInfo.sources) {
       const cov = source.coverage;
-      const covers = isBlockNumber(period.toBlock) && isBlockNumber(cov.throughBlock) && cov.throughBlock >= period.toBlock;
-      if (!covers) coversPeriod = false;
+      const coversStart = isBlockNumber(period.fromBlock) && isBlockNumber(cov.fromBlock)
+        && cov.fromBlock <= period.fromBlock;
+      const coversEnd = isBlockNumber(period.toBlock) && isBlockNumber(cov.throughBlock)
+        && cov.throughBlock >= period.toBlock;
+      const covers = coversStart && coversEnd;
+      if (source.usable && !covers) coversPeriod = false;
       const relevantMissing = cov.missingBlocks.filter((b) => isBlockNumber(period.fromBlock)
         && isBlockNumber(period.toBlock) && b >= period.fromBlock && b <= period.toBlock);
-      if (relevantMissing.length > 0) {
+      if (source.usable && relevantMissing.length > 0) {
         missingBlockCodes.push("MISSING_BLOCK_MAY_HOLD_PAYMENT");
       }
-      const sourceFinal = covers
+      const sourceFinal = source.usable && covers
         && isBlockNumber(period.toBlock)
         && cov.throughBlock > period.toBlock
         && cov.finalized === true
         && relevantMissing.length === 0;
-      if (!sourceFinal) final = false;
+      if (source.usable && !sourceFinal) final = false;
       coverageRows.push({
         sourceId: source.sourceId,
         fromBlock: cov.fromBlock,
         throughBlock: cov.throughBlock,
         finalized: cov.finalized,
+        usable: source.usable,
+        usable_reason: source.unusableReason,
+        declared_account: source.declaredAccount,
+        declared_token: source.declaredToken,
+        covers_period_start: coversStart,
+        covers_period_end: coversEnd,
         covers_period: covers,
         final: sourceFinal,
         missing_blocks_in_period: relevantMissing,
@@ -569,7 +634,7 @@ export function evaluateDisputeEvidence(input = {}) {
       }
     }
   }
-  if (!coversPeriod && sourceInfo.sources.length > 0) paymentsNotShown = true;
+  if (!coversPeriod && usableSources.length > 0) paymentsNotShown = true;
   if (paymentsNotShown) codes.push("PAYMENTS_NOT_SHOWN");
   for (const code of missingBlockCodes) codes.push(code);
   const readNotFinal = coversPeriod && !final && missingBlockCodes.length === 0;
@@ -582,7 +647,11 @@ export function evaluateDisputeEvidence(input = {}) {
   const differenceEntries = [];
   const perDebit = [];
   const unattributed = [];
+  const paidCopyNonces = new Set();
+  const paymentsAfterPeriod = [];
   let attributedShownTotal = 0n;
+  let afterPeriodShownTotal = 0n;
+  const periodToBlock = isBlockNumber(period.toBlock) ? period.toBlock : null;
 
   for (const debit of [...agreedDebits].sort((a, b) => (a.block - b.block)
     || a.transactionId.localeCompare(b.transactionId)
@@ -608,6 +677,7 @@ export function evaluateDisputeEvidence(input = {}) {
         amount: debit.amount,
         block: debit.block,
         shown,
+        after_period_end: periodToBlock !== null && debit.block > periodToBlock,
         attribution: {
           purchase_matched: false,
           purchaseId: null,
@@ -615,6 +685,7 @@ export function evaluateDisputeEvidence(input = {}) {
           nonce_scheme: schemeValid ? scheme : null,
           reason: "nonce_not_in_mandate_purchases",
         },
+        signing_order: scheme === "signature_bound_v2" ? "not_shown" : "not_bound",
         results: {
           purchase_matched: false,
           payee_matched: "not_applicable",
@@ -624,6 +695,19 @@ export function evaluateDisputeEvidence(input = {}) {
         within_debit_constraints: null,
       });
       continue;
+    }
+
+    paidCopyNonces.add(debit.nonce);
+    const afterPeriodEnd = periodToBlock !== null && debit.block > periodToBlock;
+    if (afterPeriodEnd) {
+      paymentsAfterPeriod.push({
+        transactionId: debit.transactionId,
+        nonce: debit.nonce,
+        amount: debit.amount,
+        block: debit.block,
+        shown,
+        period_to_block: periodToBlock,
+      });
     }
 
     const payeeRule = allowedPayeesFor(mandate, match);
@@ -681,7 +765,8 @@ export function evaluateDisputeEvidence(input = {}) {
       });
     }
     if (shown && violations.length > 0) differenceEntries.push(...violations);
-    if (shown) attributedShownTotal += big(debit.amount);
+    if (shown && !afterPeriodEnd) attributedShownTotal += big(debit.amount);
+    if (shown && afterPeriodEnd) afterPeriodShownTotal += big(debit.amount);
     let withinDebit = null;
     if (violations.length > 0) withinDebit = false;
     else if (amountGrade === "not_checked") withinDebit = null;
@@ -696,6 +781,7 @@ export function evaluateDisputeEvidence(input = {}) {
       amount: debit.amount,
       block: debit.block,
       shown,
+      after_period_end: afterPeriodEnd,
       attribution: {
         purchase_matched: true,
         purchaseId: match.purchaseId,
@@ -703,6 +789,7 @@ export function evaluateDisputeEvidence(input = {}) {
         nonce_scheme: schemeValid ? scheme : null,
         reason: "nonce_recomputed_from_mandate",
       },
+      signing_order: scheme === "signature_bound_v2" ? "signature_precedes_payment" : "not_bound",
       results: {
         purchase_matched: true,
         payee_matched: payeeMatched,
@@ -716,6 +803,8 @@ export function evaluateDisputeEvidence(input = {}) {
   }
 
   if (unattributed.length > 0) codes.push("NON_MANDATE_DEBITS_OPEN");
+  if (paymentsAfterPeriod.length > 0) codes.push("PAYMENT_AFTER_PERIOD_END");
+  const copiesEqual = expectedMap.size > 0 && paidCopyNonces.size === expectedMap.size;
 
   let withinTotal = null;
   const totalsCheckable = maxTotal !== null && amountComparable && signature.result === "VALID" && schemeValid;
@@ -817,6 +906,8 @@ export function evaluateDisputeEvidence(input = {}) {
     "THE_NODES_DISAGREE",
     "MISSING_BLOCK_MAY_HOLD_PAYMENT",
     "NON_MANDATE_DEBITS_OPEN",
+    "PAYMENT_AFTER_PERIOD_END",
+    "SOURCE_NOT_FOR_ACCOUNT",
     "READ_NOT_FINAL",
     "BUDGET_UNIT_AMBIGUOUS",
     "BUDGET_UNIT_CONFLICT",
@@ -843,17 +934,23 @@ export function evaluateDisputeEvidence(input = {}) {
     && c !== "RECEIVED_AMOUNTS_NOT_NETTED")) status = "could_not_be_checked";
   else status = "no_difference_found";
 
-  const signingOrder = scheme === "signature_bound_v2" && expectedMap.size > 0
-    ? "signature_precedes_payment"
+  const matchedDebitCount = perDebit.filter((debit) => debit.attribution.purchase_matched).length;
+  const unmatchedDebitCount = perDebit.length - matchedDebitCount;
+  const signingOrder = scheme === "signature_bound_v2"
+    ? (matchedDebitCount > 0 ? "signature_precedes_payment" : "not_shown")
     : "not_bound";
   const signing = {
     nonce_scheme: schemeValid ? scheme : null,
     purchase_reference_bound: schemeValid && expectedMap.size > 0,
     order: signingOrder,
+    order_scope: "per_debit",
+    order_per_debit: true,
+    matched_debits: matchedDebitCount,
+    unmatched_debits: unmatchedDebitCount,
     time: "open",
-    order_proven_for_matched_debits: scheme === "signature_bound_v2",
+    order_proven_for_matched_debits: scheme === "signature_bound_v2" && matchedDebitCount > 0,
     note: scheme === "signature_bound_v2"
-      ? "nonce hashes the principal signature digest: order is bound, wall-clock signing time is not"
+      ? "nonce hashes the principal signature digest: read signing_order per debit; matched debits print signature_precedes_payment, unmatched debits print not_shown; wall-clock signing time stays open"
       : "nonce does not include the signature: purchase list precedes payment signature, signing order/time not bound",
   };
 
@@ -905,6 +1002,15 @@ export function evaluateDisputeEvidence(input = {}) {
     },
     coverage: {
       sources: coverageRows,
+      usable_sources: usableSources.length,
+      unusable_sources: unusableSources.map((source) => ({
+        sourceId: source.sourceId,
+        reason: source.unusableReason,
+        declared_account: source.declaredAccount,
+        declared_token: source.declaredToken,
+        ignored_debits: source.ignoredCount,
+        malformed_debits: source.malformedCount,
+      })),
       agreed_debits: agreedDebits.length,
       disputed_debits: disputedDebits,
       disagreement,
@@ -919,6 +1025,15 @@ export function evaluateDisputeEvidence(input = {}) {
         block: d.block,
       })),
       not_shown_asserted: paymentsNotShown,
+      payments_after_period: paymentsAfterPeriod,
+      copies: {
+        named: expectedMap.size,
+        paid: paidCopyNonces.size,
+        equal: copiesEqual,
+      },
+      copies_equal_effect: copiesEqual && !coversPeriod
+        ? "mandate_total_only_never_whole_account"
+        : null,
       ignored_debits: sourceInfo.ignored,
       malformed_debits: sourceInfo.malformed,
     },
@@ -926,6 +1041,7 @@ export function evaluateDisputeEvidence(input = {}) {
     unattributed_debits: unattributed,
     totals: {
       attributed_shown_total: attributedShownTotal.toString(),
+      after_period_shown_total: afterPeriodShownTotal.toString(),
       max_total: maxTotal,
       unit: budgetUnit,
       within_total: withinTotal,
