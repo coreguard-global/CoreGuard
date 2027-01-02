@@ -15,17 +15,19 @@ regressed. The frozen 62-row v0.3 packet is untouched.
 true**. So did `"eip155:"` with a canonical `0x…` hash. The family branch tested a
 prefix, and a prefix is not a network.
 
-Fix (tightened again on 2026-12-31, see the update below): a network must be a
-valid CAIP-2 identifier:
+Fix (tightened on 2026-12-31; grammar corrected 2027-01-01, see the update below):
+a network must be a valid CAIP-2 identifier:
 
 ```
-^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$
+^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$
 ```
 
-A bare prefix, whitespace, a second colon, an underscore, an overlong reference or a
-non-CAIP-2 namespace holds **malformed** as `network_reference_invalid` with
-`hold: true` and `actionable: false`, on every `SettleResponse` that carries a network
-(reference present or omitted, any reference type). The check runs before the pending
+CAIP-2's reference class includes underscore (ChainAgnostic/CAIPs CAIP-2, commit
+`cbee09d28850` "Support underscores in reference"). A bare prefix with an empty
+reference, whitespace, a second colon, an overlong reference, or a non-CAIP-2
+namespace holds **malformed** as `network_reference_invalid` with `hold: true` and
+`actionable: false`, on every `SettleResponse` that carries a network (reference
+present or omitted, any reference type). The check runs before the pending
 MUST and before reference handling, so it is not tx_hash-only: a commitment whose value
 matches its scheme pattern also holds malformed on an empty-reference network. A valid
 CAIP-2 identifier in a recognized family whose network defines no canonical form for
@@ -80,10 +82,11 @@ Source: minia2auk's review at
 Three gaps were named and are closed in code and pinned rows:
 
 1. **CAIP-2 grammar alignment.** The earlier `^(eip155|solana|hedera):[^\s:]+$`
-   accepted `solana:main_net` and a 33-character reference and graded them `typed`.
-   The check is now the CAIP-2 identifier grammar
-   `^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$`, applied to every network. Rows:
-   `solana-caip2-reference-underscore-malformed`,
+   accepted a 33-character reference and graded it `typed`. The check is now the
+   CAIP-2 identifier grammar `^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$`, applied to
+   every network. `solana:main_net` is valid CAIP-2 and is graded rule 7 `unknown`
+   (see the 2027-01-01 correction below). Rows:
+   `solana-caip2-reference-underscore-unknown`,
    `solana-caip2-reference-overlong-malformed`, and
    `cosmos-empty-caip2-reference-malformed` (invalid identifier in another family).
    A 32-character reference is the valid boundary; the valid identifier
@@ -103,18 +106,58 @@ Three gaps were named and are closed in code and pinned rows:
 ### Spec-ready sentences for §5.3.3 (shared grading rules)
 
 - **Network validity.** "A `SettleResponse` whose `network` is not a valid CAIP-2
-  identifier (`namespace:reference`, namespace of 3-8 lowercase alphanumeric or hyphen
-  characters, reference of 1-32 alphanumeric or hyphen characters) MUST be held as
-  malformed before the reference is typed. This applies to every `SettleResponse` that
-  carries a `network`, whether or not `reference` is present. A valid CAIP-2 identifier
-  in a recognized family whose network defines no canonical form for `reference.type`
-  is graded unknown under rule 7."
+  identifier (`namespace:reference`; namespace `[-a-z0-9]{3,8}`, reference
+  `[-_a-zA-Z0-9]{1,32}` per CAIP-2 commit `cbee09d28850`, so underscore is valid) MUST
+  be held as malformed before the reference is typed. This applies to every
+  `SettleResponse` that carries a `network`, whether or not `reference` is present. A
+  valid CAIP-2 identifier in a recognized family whose network defines no canonical
+  form for `reference.type` is graded unknown under rule 7; `solana:main_net` is
+  well-formed CAIP-2, but Solana cluster references are base58 and contain no `_`, so
+  it has no canonical form for `tx_hash` and grades unknown, not malformed. If x402
+  chooses to reject `_` for Solana, that restriction must be stated as x402's own
+  profile rule or a Solana-namespace check, never attributed to CAIP-2."
 - **Empty vs blank.** "Throughout this section, a `transaction` is *empty* only when it
   is the exact string `\"\"`, and is *blank* when it is empty or contains only
   whitespace. `settlement_pending` requires a non-blank transaction (§9), and an omitted
   reference beside a blank transaction uses the omitted-on-empty diagnostic; rule 4's
   empty-transaction condition for `none` and rule 5's allowance for `commitment` apply
   only to the exact empty string, never to a whitespace-only value."
+
+## Update 2027-01-01 — underscore belongs to CAIP-2; `solana:main_net` is rule-7 unknown
+
+Source: minia2auk's correction at
+[PR #4913 comment 8242142221](https://github.com/x402-foundation/x402/pull/4913#issuecomment-8242142221)
+and minikwave's confirmation at
+[comment 8258187241](https://github.com/x402-foundation/x402/pull/4913#issuecomment-8258187241).
+CAIP-2's reference class is `[-_a-zA-Z0-9]{1,32}` (ChainAgnostic/CAIPs CAIP-2,
+commit `cbee09d28850` "Support underscores in reference"). The previous gate and
+description attributed a narrower `[-a-zA-Z0-9]{1,32}` alphabet to CAIP-2; that was
+wrong.
+
+What changed:
+
+- `CAIP2_RE` is now `^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$`. Underscore is accepted by
+  the generic identifier gate on every network, for every reference type, whether or
+  not `reference` is present.
+- `solana:main_net` is re-graded from `malformed` to rule 7 `unknown`
+  (`recognized_network_without_canonical_form`, `hold: false`, `actionable: false`).
+  It is a well-formed CAIP-2 identifier, but Solana cluster/genesis references are
+  base58 and contain no underscore; `main_net` is not a Solana cluster reference, so
+  that network defines no canonical form for `tx_hash`. This is the same rule-7 bucket
+  as `cosmos:cosmoshub-4`; the row id is now
+  `solana-caip2-reference-underscore-unknown`.
+- No row is added or removed: the hardening packet stays 18/18. The frozen 62-row v0.3
+  packet is untouched (62/62, same bytes and report digest). `solana:mainnet` with an
+  88-`5` signature still grades `typed`; a 32-character reference is still the valid
+  boundary; a 33-character reference still holds `malformed`; bare `solana:` still
+  holds `malformed` even with the reference omitted or `none`.
+- If x402 later chooses to reject `_` for Solana, that needs its own explicit
+  sentence (x402 profile restriction or Solana-namespace check) and the row grade
+  follows that sentence. The generic CAIP-2 gate does not carry a narrower alphabet.
+
+The spec-ready network-validity sentence above is updated to the CAIP-2 class and
+states the `solana:main_net` rule-7 example. The empty-vs-blank sentence is unchanged
+and still matches the grader.
 
 ### Mapping to §5.3.3 vocabulary (for shared conformance rows)
 
@@ -156,14 +199,14 @@ rows, 18/18 pass.
 | `commitment-beside-whitespace-transaction-malformed` | malformed · noncanonical_transaction · hold |
 | `settlement-pending-with-transaction-stays-pending` | pending · typed · non-terminal · not actionable · no hold |
 | `settlement-pending-whitespace-transaction-valid-reference-malformed` | pending · malformed · settlement_pending_without_transaction · hold |
-| `solana-caip2-reference-underscore-malformed` | malformed · network_reference_invalid · hold |
+| `solana-caip2-reference-underscore-unknown` | unknown · recognized_network_without_canonical_form · no hold |
 | `solana-caip2-reference-overlong-malformed` | malformed · network_reference_invalid · hold |
 | `cosmos-empty-caip2-reference-malformed` | malformed · network_reference_invalid · hold |
 | `solana-invalid-caip2-reference-omitted-reference-malformed` | malformed · network_reference_invalid · hold |
 | `solana-invalid-caip2-reference-none-malformed` | malformed · network_reference_invalid · hold |
 
-Pins: packet `23973` bytes / sha256 `90720e96…`; report `6175` bytes / sha256
-`5600d5b9…`.
+Pins: packet `24918` bytes / sha256 `e22cc7f2…`; report `6188` bytes / sha256
+`cbb1f9ab…`.
 
 ```bash
 node packages/x402/settlement-reference-v03.mjs --packet spec/x402-settlement-reference-v0.3-hardening.json

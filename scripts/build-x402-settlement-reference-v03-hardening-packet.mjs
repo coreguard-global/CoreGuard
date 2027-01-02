@@ -17,11 +17,16 @@
  *      (still unknown, no hold). Only the exact empty string satisfies rule
  *      4 for none, so none or commitment beside whitespace holds malformed
  *      rather than being stripped into "".
- *   4. Review (PR #4913 comment 8208829173): network validation now follows
- *      CAIP-2's own grammar (namespace 3-8 lowercase alphanumeric/hyphen,
- *      reference 1-32 alphanumeric/hyphen), applies to every SettleResponse
- *      that carries a network (present or omitted reference, any type), and
- *      gains the uncovered settlement_pending + " " + valid reference row.
+ *   4. Review (PR #4913 comment 8208829173) and grammar correction (comments
+ *      8242142221 and 8258187241): network validation now follows CAIP-2's own
+ *      grammar (namespace [-a-z0-9]{3,8}; reference [-_a-zA-Z0-9]{1,32},
+ *      underscore included per CAIP-2 commit cbee09d28850), applies to every
+ *      SettleResponse that carries a network (present or omitted reference,
+ *      any type), and gains the uncovered settlement_pending + " " + valid
+ *      reference row. solana:main_net is well-formed CAIP-2, but Solana
+ *      cluster references are base58 (no underscore), so that network defines
+ *      no canonical form for tx_hash and rule 7 grades it unknown, not
+ *      malformed.
  *
  * The frozen 62-row v0.3 packet is NOT touched. Its bytes, report bytes and
  * report digest stay pinned because neither fix changes a row it contains.
@@ -205,9 +210,9 @@ const vectors = [
     }),
   },
   {
-    id: "solana-caip2-reference-underscore-malformed",
+    id: "solana-caip2-reference-underscore-unknown",
     description:
-      "CAIP-2's reference grammar is [-a-zA-Z0-9]{1,32}; 'solana:main_net' has an underscore and is not a valid CAIP-2 identifier. It used to pass the looser [^\\s:]+ check and grade typed; it now holds malformed before typing.",
+      "CAIP-2's reference class is [-_a-zA-Z0-9]{1,32} (ChainAgnostic/CAIPs CAIP-2, commit cbee09d28850). 'solana:main_net' is a well-formed CAIP-2 identifier, not malformed; Solana cluster references are base58 and contain no underscore, so this network defines no canonical form for tx_hash and rule 7 grades unknown with hold false. A narrower [-a-zA-Z0-9]{1,32} gate wrongly held it malformed.",
     input: settle({
       success: true,
       transaction: SOLANA_88,
@@ -282,7 +287,7 @@ const packet = {
   spec: SPEC,
   extends: "x402-settlement-reference-v0.3",
   scope:
-    "Additive hardening rows for two seams found in the v0.3 settlement-reference grader at PR #4913 comment 8135501474: (1) a bare CAIP-2 prefix (\"solana:\", \"eip155:\", \"hedera:\") reached the family branch and graded typed, and a known family now requires a non-empty CAIP-2 reference; (2) a settlement_pending envelope with an empty transaction graded pending, and section 9's non-empty-transaction MUST is now in scope, so that envelope holds malformed. Follow-up from PR #4913 comment 8166530378 pins the adjacent blank-transaction classification: omitted reference beside a blank transaction reports reference_omitted_on_empty_transaction (still unknown, no hold), while none or commitment beside whitespace holds malformed because only the exact empty string is accepted; whitespace is never stripped into \"\". Review at PR #4913 comment 8208829173 aligns network validation with CAIP-2's own grammar (namespace 3-8 lowercase alphanumeric/hyphen, reference 1-32 alphanumeric/hyphen), scopes the gate to every SettleResponse that carries a network whether or not reference is present, and adds the uncovered settlement_pending + \" \" + valid-reference row. The frozen 62-row v0.3 packet is untouched: none of these changes touches a row it contains, and its bytes and report digest stay pinned.",
+    "Additive hardening rows for two seams found in the v0.3 settlement-reference grader at PR #4913 comment 8135501474: (1) a bare CAIP-2 prefix (\"solana:\", \"eip155:\", \"hedera:\") reached the family branch and graded typed, and a known family now requires a non-empty CAIP-2 reference; (2) a settlement_pending envelope with an empty transaction graded pending, and section 9's non-empty-transaction MUST is now in scope, so that envelope holds malformed. Follow-up from PR #4913 comment 8166530378 pins the adjacent blank-transaction classification: omitted reference beside a blank transaction reports reference_omitted_on_empty_transaction (still unknown, no hold), while none or commitment beside whitespace holds malformed because only the exact empty string is accepted; whitespace is never stripped into \"\". Review at PR #4913 comment 8208829173 aligns network validation with CAIP-2's own grammar (namespace [-a-z0-9]{3,8}, reference [-_a-zA-Z0-9]{1,32}; underscore included per CAIP-2 commit cbee09d28850), scopes the gate to every SettleResponse that carries a network whether or not reference is present, and adds the uncovered settlement_pending + \" \" + valid-reference row. Grammar correction at PR #4913 comments 8242142221 and 8258187241: solana:main_net is well-formed CAIP-2, not malformed; because Solana cluster references are base58 and contain no underscore, that network defines no canonical form for tx_hash and rule 7 grades unknown with hold false. The frozen 62-row v0.3 packet is untouched: none of these changes touches a row it contains, and its bytes and report digest stay pinned.",
   source: {
     pr: "https://github.com/x402-foundation/x402/pull/4913",
     commit: "e3dc7aaa",
@@ -294,15 +299,15 @@ const packet = {
   },
   claimBoundary: CLAIM_BOUNDARY,
   rules: [
-    "A network must be a valid CAIP-2 identifier: namespace:reference with a namespace of 3-8 lowercase alphanumeric or hyphen characters and a reference of 1-32 alphanumeric or hyphen characters. Any other value (bare prefix, whitespace, second colon, underscore, overlong reference, non-CAIP-2 namespace) holds malformed as network_reference_invalid before any reference is typed, on every SettleResponse that carries a network, whether or not reference is present.",
+    "A network must be a valid CAIP-2 identifier: namespace:reference with a namespace of [-a-z0-9]{3,8} and a reference of [-_a-zA-Z0-9]{1,32} (underscore is in CAIP-2's reference class per CAIP-2 commit cbee09d28850). Any other value (bare prefix with an empty reference, whitespace, second colon, overlong reference, non-CAIP-2 namespace) holds malformed as network_reference_invalid before any reference is typed, on every SettleResponse that carries a network, whether or not reference is present.",
     "Section 9 envelope MUSTs are in scope: a settlement_pending SettleResponse must carry a non-empty transaction. Pending beside an empty or whitespace-only transaction holds malformed (hold true, actionable false) instead of grading pending, even when a valid reference is present; a pending envelope that carries a transaction still grades pending and stays non-terminal.",
     "Blank means no carried transaction for the pending MUST and for the omitted-reference diagnostic, but never for acceptance: only the exact empty string satisfies rule 4 for none or the commitment allowance in rule 5. A whitespace-only transaction beside none or commitment holds malformed, never typed.",
-    "The network validity gate does not collapse rule 7's unknown bucket: a valid CAIP-2 identifier in a recognized family whose network defines no canonical form for the reference type still grades unknown, not malformed.",
+    "The network validity gate does not collapse rule 7's unknown bucket: a valid CAIP-2 identifier in a recognized family whose network defines no canonical form for the reference type still grades unknown, not malformed. solana:main_net is well-formed CAIP-2; Solana cluster references are base58 (no underscore), so this network defines no canonical form for tx_hash and grades unknown with hold false.",
     "Neither rule normalizes or repairs anything: the value, transaction and network are graded as sent, and a refusal never becomes a payment decision.",
   ],
   canonicalForms: {
     network:
-      "CAIP-2 identifier grammar ^[-a-z0-9]{3,8}:[-a-zA-Z0-9]{1,32}$; absent network holds network_missing, any non-CAIP-2 value holds network_reference_invalid as malformed before the reference is typed, on every SettleResponse whether or not reference is present",
+      "CAIP-2 identifier grammar ^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$ (reference class includes underscore per CAIP-2 commit cbee09d28850); absent network holds network_missing, any non-CAIP-2 value holds network_reference_invalid as malformed before the reference is typed, on every SettleResponse whether or not reference is present",
     tx_hash: "unchanged from v0.3 (see spec/x402-settlement-reference-v0.3.json)",
   },
   settleVectors: vectors.map((v) => ({ ...v, expect: summarizeSettle(gradeSettleResponse(v.input)) })),
