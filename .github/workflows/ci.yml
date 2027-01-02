@@ -189,6 +189,45 @@ jobs:
       - name: Model A evaluation revision v1 regression (JS + Python + Go, Go mandatory)
         run: REQUIRE_GO=1 GO=go node examples/vaultfire-model-a-eval-v1/run.mjs
 
+  r2-validate:
+    name: Vaultfire R2 validate (frozen set, check-set, R2 tests, Go mandatory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/ci-guards
+        with:
+          node-version: 22
+          python: "true"
+          require-python: "true"
+          install: "true"
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.22.x'
+      - name: Verify frozen R2 four-file set and worksheet reproducibility
+        run: node examples/vaultfire-model-a-r2-fixture/verify-r2-set.mjs
+      - name: R2 runner check-set (pinned checklist)
+        run: node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs --check-set
+      - name: R2 fixture, JCS commitment and runner tests (Go mandatory)
+        env:
+          REQUIRE_GO: "1"
+          GO: go
+        run: |
+          go version
+          node --test test/integrations/vaultfire-model-a-r2-fixture.test.mjs test/integrations/vaultfire-model-a-eval-v1-r2.test.mjs
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Vaultfire R2 validate"
+            echo "- verify-r2-set: raw-byte pins, 23-file upstream manifest, worksheet reproducibility"
+            echo "- run-r2-evaluation --check-set: pinned checklist"
+            echo "- R2 tests with REQUIRE_GO=1 (JS + Python + Go parity)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   contracts:
     name: Contracts (foundry)
     runs-on: ubuntu-latest

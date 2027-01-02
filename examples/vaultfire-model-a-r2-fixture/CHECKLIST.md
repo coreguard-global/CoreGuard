@@ -79,6 +79,10 @@ The script stops on the first failure and records what completed. It writes:
 - `comparison-report.json` (only if compare ran)
 - `r2-evaluation-run.json` (pins, layers, artifact hashes; no expected-outcome content)
 
+CI runs this shape in `.github/workflows/ci.yml` job `r2-validate`: set verify,
+`--check-set`, and both R2 test files with Go installed and `REQUIRE_GO=1`, so
+a missing Go toolchain fails the job instead of being skipped.
+
 ## 7. What must be true at the end
 
 - [ ] Every hash above matched before parsing.

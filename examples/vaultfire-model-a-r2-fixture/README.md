@@ -76,6 +76,10 @@ artifacts and refuse to overwrite an existing file.
 The verifier lives outside `examples/vaultfire-model-a-eval-v1/manifest.json`
 so the upstream manifest pin that Vaultfire froze stays unchanged.
 
+CI runs this validation in `.github/workflows/ci.yml` job `r2-validate`:
+`verify-r2-set.mjs`, `run-r2-evaluation.mjs --check-set`, then the two R2 test
+files with Go installed and `REQUIRE_GO=1` (Go parity mandatory).
+
 ## Ready run script (incoming signatures)
 
 `run-r2-evaluation.mjs` drives the full R2 path on Vaultfire's incoming
