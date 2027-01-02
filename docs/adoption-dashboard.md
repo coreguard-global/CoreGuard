@@ -52,7 +52,7 @@ default.
 
 | Metric | Value |
 |---|---|
-| Test suite | 3546 |
+| Test suite | 3547 |
 | Boundary audit | 3229 files / 0 violations |
 | Docs-node contract | 167 executed · 94 skip-listed · 57 covered |
 | Live-submission harness | PEOPLES_COURT_HARNESS_READY |

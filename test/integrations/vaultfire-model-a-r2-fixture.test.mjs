@@ -1,6 +1,7 @@
 // Vaultfire VF-CG-02-R2 four-file freeze set: raw-byte pins before parsing,
 // cross-file bindings, unchanged upstream 23-file manifest, and the code-derived
-// 33-entry READY worksheet (A13 intentionally unsigned).
+// 33-entry READY worksheet (A13 unsigned by design, no attestation or commitment
+// entry; stays in the 34-case report and comparison as HOLD / ISSUER_ATTESTATION_MISSING).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -293,4 +294,85 @@ test("R2 payload commitment follows RFC 8785 (JCS) reference vectors and is inde
     assert.equal(canonicalizeJcs(e.payload), simple(e.payload), e.case_id);
     assert.equal(Buffer.byteLength(simple(e.payload), "utf8"), Buffer.byteLength(canonicalizeJcs(e.payload), "utf8"));
   }
+});
+
+function walkFiles(dir, re) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full, re));
+    else if (re.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+test("R2 docs, README and CI contain no stale pins or old A13 wording", () => {
+  const docsRoot = path.join(ROOT, "docs");
+  const files = [
+    path.join(ROOT, "README.md"),
+    path.join(ROOT, "docs", "AER1-MILESTONE3-CI-EVIDENCE.md"),
+    ...walkFiles(path.join(docsRoot, "vaultfire"), /\.md$/),
+    ...walkFiles(path.join(ROOT, "examples", "vaultfire-model-a-r2-fixture"), /\.md$/),
+    ...walkFiles(path.join(ROOT, "examples", "vaultfire-model-a-eval-v1"), /\.md$/),
+    ...walkFiles(path.join(ROOT, ".github"), /\.ya?ml$/),
+  ].filter((p) => fs.existsSync(p));
+
+  const stalePins = [
+    ["old payload commitment pin", "229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171"],
+    ["old freeze-set pin", "0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a"],
+    ["old payload set digest", "d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89"],
+    ["old payload commitment schema", "coreguard.vf-model-a.r2-payload-commitment/1"],
+    ["old payload-commitment byte size", "5,468"],
+    ["old freeze-set byte size", "3,044"],
+    ["old incomplete A13 commitment wording", "no entry in the commitment list"],
+  ];
+  const staleA13 = [
+    /A13[^.]{0,140}\bNOT_EVALUATED\b|\bNOT_EVALUATED\b[^.]{0,140}A13/i,
+    /`?A13`?[^.]{0,100}\bintentionally unsigned\b/i,
+    /`?A13`?[^.]{0,100}\bremains unsigned\b/i,
+    /`?A13`?[^.]{0,100}\bintentionally absent\b/i,
+  ];
+
+  for (const file of files) {
+    const rel = path.relative(ROOT, file);
+    const text = fs.readFileSync(file, "utf8").replace(/\s+/g, " ");
+    for (const [label, token] of stalePins) {
+      assert.equal(text.includes(token), false, `${rel}: stale ${label} (${token})`);
+    }
+    for (const re of staleA13) {
+      assert.equal(re.test(text), false, `${rel}: old A13 wording matches ${re}`);
+    }
+  }
+
+  // Every active R2 summary doc must carry the current pins and the corrected
+  // A13 status, so a future re-pin or wording drift fails this test.
+  const activeDocs = [
+    "examples/vaultfire-model-a-r2-fixture/README.md",
+    "examples/vaultfire-model-a-r2-fixture/STATUS.md",
+    "examples/vaultfire-model-a-r2-fixture/CHECKLIST.md",
+    "examples/vaultfire-model-a-r2-fixture/COMMITMENT.md",
+    "docs/vaultfire/VF-MODEL-A-EVALUATION-RUNBOOK.md",
+    "docs/vaultfire/VF-CG-02-R2-REPLY.md",
+  ];
+  const currentPins = [
+    ["worksheet", WORKSHEET_PIN],
+    ["payload commitment", COMMITMENT_PIN],
+    ["payload set", PAYLOAD_SET_PIN],
+    ["freeze set", FREEZE_SET_PIN],
+  ];
+  for (const rel of activeDocs) {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\s+/g, " ");
+    assert.ok(text.includes("ISSUER_ATTESTATION_MISSING"), `${rel}: missing A13 HOLD / ISSUER_ATTESTATION_MISSING`);
+    assert.ok(text.includes("34-case report and comparison"), `${rel}: missing A13 visibility in the 34-case report and comparison`);
+    if (rel.endsWith("COMMITMENT.md")) continue;
+    for (const [label, pin] of currentPins) {
+      assert.ok(text.includes(pin), `${rel}: missing current ${label} pin ${pin}`);
+    }
+  }
+
+  const ci = fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  assert.match(ci, /^  r2-validate:/m, "ci.yml must keep the r2-validate job");
+  assert.ok(ci.includes("verify-r2-set.mjs"), "r2-validate must run verify-r2-set.mjs");
+  assert.ok(ci.includes("run-r2-evaluation.mjs --check-set"), "r2-validate must run --check-set");
+  assert.match(ci, /REQUIRE_GO: "1"/, "r2-validate must make Go mandatory");
 });

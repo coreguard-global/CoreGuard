@@ -34,10 +34,10 @@ latest follow-up.
 | Compared to expected outcomes | NO | Expected-outcome table stays with Vaultfire until after freeze. |
 | Final freeze reproduced | NO | `evaluate` + `verify --rerun` run after evaluation. |
 
-`A13` has no attestation entry by design. It stays visible in the 34-case
-report as the missing-attestation negative case (evaluated `HOLD` with reason
-`ISSUER_ATTESTATION_MISSING` in the ephemeral fixture run); it is never deleted
-from the report.
+`A13` has no attestation entry and no commitment entry by design. It stays
+visible in the 34-case report and comparison as the missing-attestation
+negative case (evaluated `HOLD` with reason `ISSUER_ATTESTATION_MISSING` in the
+ephemeral fixture run); it is never deleted from either.
 
 ## Artifacts
 

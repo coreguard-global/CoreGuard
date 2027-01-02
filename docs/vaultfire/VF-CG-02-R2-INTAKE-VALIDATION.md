@@ -46,7 +46,10 @@ bytes.
   `sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb`;
   the mapping contains all 34 unique case IDs.
 - Unsigned payload worksheet generated with `pipeline.mjs worksheet` and the
-  R2 flags: 33 entries, all `READY`, no `A13`, `complete: true`.
+  R2 flags: 33 entries, all `READY`, no `A13` entry, `complete: true`. A13 has
+  no attestation entry and no commitment entry; it stays in the 34-case report
+  and comparison as the missing-attestation negative case (evaluated `HOLD` /
+  `ISSUER_ATTESTATION_MISSING`).
   Worksheet SHA-256:
   `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`.
 - Regression test:
@@ -64,7 +67,7 @@ bytes.
 | 5 | Verify replay separation from the original experiment | DONE |
 | 6 | Verify issuer, public key and role | DONE |
 | 7 | Verify baseline and 34-case mapping | DONE |
-| 8 | Create worksheet from 33 READY entries with A13 unsigned | DONE |
+| 8 | Create worksheet from 33 READY entries with A13 unsigned (no attestation or commitment entry; stays in the 34-case report and comparison as `HOLD` / `ISSUER_ATTESTATION_MISSING`) | DONE |
 | 9 | Compare canonical bytes and SHA-256 with the other side | PARTIAL — CoreGuard's computed pins match the four stated pins; the worksheet pin above is ready for Vaultfire to compare |
 | 10 | Receive and verify signatures without transferring the private key | BLOCKED — no signed attestation file has been supplied |
 | 11 | Run JavaScript, Python and Go | BLOCKED — requires signed attestations for the evidence package; this environment also has no Go toolchain |

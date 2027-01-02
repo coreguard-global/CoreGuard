@@ -39,8 +39,10 @@ I also checked the R2 contract and the bindings across the files:
   lineage pins all match. The original evaluation stays `NOT_EVALUATED`.
 
 Using those exact inputs, CoreGuard generated the unsigned 33-entry payload
-worksheet: all 33 entries are `READY`, A13 is intentionally absent, and
-`complete` is `true`. The worksheet SHA-256 is
+worksheet: all 33 entries are `READY`, A13 is not in the worksheet, and
+`complete` is `true`. A13 has no attestation entry and no commitment entry; it
+stays in the 34-case report and comparison as the missing-attestation negative
+case (evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`), never dropped. The worksheet SHA-256 is
 `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`.
 Please compare the canonical bytes and that hash on your side before either
 of us moves to payload derivation or signing.
@@ -50,7 +52,9 @@ so I have not run the evaluators, frozen evidence or compared decisions. The
 remaining gate items stay open until those inputs exist and the commands
 actually run. If the worksheet matches, the next step is for you to derive
 and sign the 33 fictional payloads and return the signed-attestations file
-with its raw-byte SHA-256; A13 remains unsigned.
+with its raw-byte SHA-256; A13 has no attestation entry and no commitment entry,
+and stays in the 34-case report and comparison as the missing-attestation
+negative case (evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`), never dropped.
 
 Best,
 Eslam

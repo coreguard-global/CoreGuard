@@ -235,8 +235,11 @@ node examples/vaultfire-model-a-eval-v1/pipeline.mjs worksheet \
 ```
 
 With R2 flags, `worksheet` takes the A07 preimage from the pinned supplement and
-must produce all 33 entries `READY` (A13 stays intentionally unsigned). The
-supplement preimage and its A07b derived id must stay distinct. `evaluate`
+must produce all 33 entries `READY`. A13 is unsigned by design: it has no
+attestation entry and no commitment entry, and it stays in the 34-case report
+and comparison as the missing-attestation negative case (evaluated `HOLD` /
+`ISSUER_ATTESTATION_MISSING`), never dropped. The supplement preimage and its
+A07b derived id must stay distinct. `evaluate`
 froze the supplement, run manifest and original receiver (lineage) into the
 freeze manifest and records an `r2` block; `verify --rerun` checks them again.
 
@@ -270,7 +273,10 @@ byte-identical output. The code-derived 33-entry worksheet is
 `examples/vaultfire-model-a-r2-fixture/unsigned-payload-worksheet.json`
 (21,982 bytes, pin
 `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`),
-with all 33 entries `READY` and `A13` intentionally unsigned. The payload
+with all 33 entries `READY`; `A13` has no attestation entry and no commitment
+entry and stays in the 34-case report and comparison as the missing-attestation
+negative case (evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`), never dropped.
+The payload
 commitment is `payload-commitment.json` (6,092 bytes, pin
 `sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755`;
 set digest

@@ -31,9 +31,10 @@ pinned in `freeze-set.json` and checked by `verify-r2-set.mjs`.
 | `payload-commitment.json` | 6,092 | `sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755` |
 | Payload set digest (33 payloads) | — | `sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330` |
 
-A13 is `UNSIGNED_BY_DESIGN`: it has no attestation entry and is not in the
-payload list or set entries. It stays in the 34-case report and comparison as
-the missing-attestation negative case; never delete its row. The exact
+A13 is `UNSIGNED_BY_DESIGN`: it has no attestation entry and no commitment
+entry, and it is not in the payload list or set entries. It stays in the
+34-case report and comparison as the missing-attestation negative case
+(evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`); never delete its row. The exact
 derivation of both digest levels is in `COMMITMENT.md` (RFC 8785 JCS,
 domain-separated schema `coreguard.vf-model-a.r2-payload-set/1`, worksheet
 order, no digest concatenation).
@@ -87,7 +88,7 @@ a missing Go toolchain fails the job instead of being skipped.
 
 - [ ] Every hash above matched before parsing.
 - [ ] `verify-r2-set.mjs` printed `R2 FREEZE SET: OK ... reproducible=true`.
-- [ ] Evidence has 34 cases; A13 present with no attestation and stays visible in the 34-case report and comparison (never dropped).
+- [ ] Evidence has 34 cases; A13 present with no attestation and no commitment entry, evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`, and stays visible in the 34-case report and comparison (never dropped).
 - [ ] Freeze parity executed `javascript+python+go` (Go mandatory for the external run).
 - [ ] `verify --rerun` printed `REPRODUCED: report bytes identical (parity javascript+python+go)` and `FREEZE VERIFIED`.
 - [ ] Compare ran only after `freeze-share.json` was written.

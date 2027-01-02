@@ -26,7 +26,9 @@ the sorted-key compact JSON used by the pinned signature verifier.
 Entries are taken from `unsigned-payload-worksheet.json` in worksheet order.
 That order equals `case-mapping-v1.json` order with `A13` removed: 33 entries,
 no duplicates, no `A13`. The verifier rejects any other count, order, repeat or
-member.
+member. `A13` has no attestation entry and no commitment entry; it stays in the
+34-case report and comparison as the missing-attestation negative case
+(evaluated `HOLD` / `ISSUER_ATTESTATION_MISSING`), never dropped.
 
 ## 3. Per-payload digest
 
