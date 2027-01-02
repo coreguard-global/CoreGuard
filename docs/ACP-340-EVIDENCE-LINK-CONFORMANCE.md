@@ -3,8 +3,11 @@
 Status: discussion draft for
 `agentic-commerce-protocol/agentic-commerce-protocol#340`, following StevenMih's
 five planned changes in comment `8073859010`, 1OF1Research's request for
-conformance wording in comment `8075152837`, and taheri-h's review in comment
-`8077479703`.
+conformance wording in comment `8075152837`, taheri-h's review in comment
+`8077479703`, taheri-h's signature-boundary note in comment `8213095446`, and
+taheri-h's agreement in comment `8252349512` that `NOT_CLAIMED` stays
+`ok: null` and that the SEP text itself must say a signature counts as verified
+only under a key pinned separately from the bytes being checked.
 
 The goal is wording a SEP can adopt without naming a record format, a clock or a
 witness service. The extension stays format-neutral; profiles carry the
@@ -64,7 +67,37 @@ Conformance
    This extension defines evidence.record_digest, evidence.deal_id,
    evidence.terms_digest, and the optional event_seq and prev_record_digest
    fields. It does not name a record format, a clock or a witness service.
+
+7. Record signatures and key pinning
+   evidence.record_digest does not claim a signature, and a record signature does
+   not claim a digest link. A signature counts as verified only under a key
+   pinned separately from the bytes being checked. A key match alone is not a
+   pin: a key carried by the record or export, or taken from the bytes under
+   check, MUST NOT be reported as verified. The signature claim is KEY_NOT_PINNED
+   (or the profile's equivalent) until a separately pinned key matches. When a
+   record or export carries a signature claim, a verifier MUST evaluate it
+   separately from evidence.record_digest. A digest mismatch MUST be rejected
+   even when the signature is valid under a separately pinned key, and a key-pin
+   failure MUST reject the signature claim even when evidence.record_digest
+   matches. A matching digest MUST NOT be reported as proof that a signature
+   claim is valid.
 ```
+
+## Sentence to keep in the SEP text
+
+Following taheri-h's note in comment `8252349512`, keep this line in the SEP
+text itself, not only in a profile:
+
+> A signature counts as verified only under a key pinned separately from the bytes being checked.
+
+"Separately" is provenance, not key inequality: a legitimate pin often names the
+same key the record carries. What fails is a pin whose source is the bytes being
+checked. The checker now requires `pinSource: { kind, sha256 }` whose digest
+differs from the carried bytes. A pin from the export bytes returns
+`KEY_NOT_PINNED` with `key_pin: "NOT_SEPARATE"`, never `VALID`, even when the key
+value matches the export's `server`. The runner includes this as
+`signature:refid-chain-signed:pin_from_same_bytes` and
+`independence:signed_pin_from_same_bytes`.
 
 ## Why this shape
 
@@ -78,7 +111,13 @@ Paragraph 3 uses the omission statement from babyblueviper1 that StevenMih
 planned to adopt nearly as written: the fields reveal a gap, never completeness.
 Paragraph 2 keeps refused attempts tied to the deal while keeping "no order"
 distinct from "settled". Paragraph 5 keeps key-validity checks with the record
-format instead of turning a digest link into a time claim.
+format instead of turning a digest link into a time claim. Paragraph 7 turns
+taheri-h's two highlighted rows into a MUST: a signature valid under a key the
+file brings with it is not verified until a separate pin matches, and a valid
+signature never excuses a `record_digest` mismatch (or the reverse). taheri-h's
+comment `8252349512` settled that unsigned records stay `NOT_CLAIMED` with
+`ok: null`, never a failure, and asked for the separate-key-pin line in the SEP
+text itself; that sentence is quoted above verbatim.
 
 ## Worked profile and runnable check
 
@@ -135,7 +174,18 @@ that separation visible on the same two chain records:
   proof over JCS(body without proof);
 - the same signed bytes checked against the unsigned companion's digest are
   `digest_mismatch` with signature status `VALID`;
+- the same signed bytes checked with no pin at all report `VALID_UNPINNED`
+  (`ok: false`, pin `UNPINNED`), so the file's self-asserted key is not enough;
+- the same signed bytes checked with the export's own `server` key as the pin,
+  sourced from those same bytes, report `KEY_NOT_PINNED` (`ok: false`, pin
+  `NOT_SEPARATE`) even though the key matches and the signature bytes verify;
 - a tampered signature is both `digest_mismatch` and `INVALID`.
+
+The runner now emits `independence.rows`: one row per pair of digest and
+signature observations, with `digest_verdict`, `digest_ok`, `signature_status`,
+`signature_ok`, `key_pin` and `pin_separate_from_checked_bytes` kept as separate
+fields. Seven rows cover unsigned, pinned, wrong-pin, unpinned,
+pin-from-same-bytes, digest-mismatch-with-valid-signature, and tampered pairs.
 
 See [`ACP-340-DIGEST-BASIS-ROWS.md`](./ACP-340-DIGEST-BASIS-ROWS.md) and
 `node examples/acp-evidence-link/run-digest-basis.mjs`. This does not change the

@@ -181,10 +181,16 @@ test("ACP #340 signature boundary: unsigned claim stays unverified and the signe
   assert.deepEqual(unsigned.record_signatures, []);
 
   const signedRow = sigRows["signature:refid-chain-signed:pinned_key"];
+  const signedVectorBytes = fs.readFileSync(path.join(CHAIN_DIR, "vector-refid-chain-signed.json"));
+  const signedVectorSha256 = crypto.createHash("sha256").update(signedVectorBytes).digest("hex");
   assert.equal(signedRow.signature_status, "VALID");
   assert.equal(signedRow.ok, true);
   assert.equal(signedRow.key_pin, "MATCH");
+  assert.equal(signedRow.key_pin_matches_server, true);
+  assert.equal(signedRow.pin_separate_from_checked_bytes, true);
+  assert.deepEqual(signedRow.pin_source, { kind: "separate_vector", sha256: signedVectorSha256 });
   assert.equal(signedRow.checks.key_pinned, true);
+  assert.equal(signedRow.checks.pin_separate_from_checked_bytes, true);
   assert.equal(signedRow.checks.record_hash, true);
   assert.equal(signedRow.checks.record_signature, true);
   assert.equal(signedRow.checks.export_proof, true);
@@ -204,6 +210,7 @@ test("ACP #340 signature boundary: unsigned claim stays unverified and the signe
   const wrongPin = sigRows["signature:refid-chain-signed:wrong_pinned_key"];
   assert.equal(wrongPin.signature_status, "KEY_NOT_PINNED");
   assert.equal(wrongPin.ok, false);
+  assert.equal(wrongPin.pin_separate_from_checked_bytes, true);
   assert.equal(wrongPin.checks.key_pinned, false);
   assert.equal(wrongPin.checks.record_signature, true);
 
@@ -212,6 +219,70 @@ test("ACP #340 signature boundary: unsigned claim stays unverified and the signe
   assert.equal(tampered.ok, false);
   assert.equal(tampered.checks.record_signature, false);
   assert.equal(tampered.checks.export_proof, false);
+
+  assert.equal(result.signed_chain.signature_rows.length, 6);
+  const unpinnedRow = sigRows["signature:refid-chain-signed:unpinned_key"];
+  assert.equal(unpinnedRow.signature_status, "VALID_UNPINNED");
+  assert.equal(unpinnedRow.ok, false);
+  assert.equal(unpinnedRow.key_pin, "UNPINNED");
+  assert.equal(unpinnedRow.key_pin_ok, null);
+  assert.equal(unpinnedRow.pin_separate_from_checked_bytes, null);
+  assert.equal(unpinnedRow.checks.key_pinned, null);
+  assert.equal(unpinnedRow.checks.record_signature, true);
+  assert.equal(unpinnedRow.checks.export_proof, true);
+
+  const sameBytesPin = sigRows["signature:refid-chain-signed:pin_from_same_bytes"];
+  assert.equal(sameBytesPin.signature_status, "KEY_NOT_PINNED");
+  assert.equal(sameBytesPin.ok, false);
+  assert.equal(sameBytesPin.key_pin, "NOT_SEPARATE");
+  assert.equal(sameBytesPin.key_pin_matches_server, true);
+  assert.equal(sameBytesPin.pin_separate_from_checked_bytes, false);
+  assert.equal(sameBytesPin.key_pin_ok, false);
+  assert.deepEqual(sameBytesPin.pin_source, {
+    kind: "export_bytes",
+    sha256: crypto.createHash("sha256").update(signedBytes).digest("hex"),
+  });
+  assert.equal(sameBytesPin.checks.key_pinned, false);
+  assert.equal(sameBytesPin.checks.pin_separate_from_checked_bytes, false);
+  assert.equal(sameBytesPin.checks.record_signature, true);
+  assert.equal(sameBytesPin.checks.export_proof, true);
+  assert.ok(sameBytesPin.issues.includes("PIN_NOT_SEPARATE_FROM_CHECKED_BYTES"));
+
+  // The two highlighted rows are explicit pairs: neither check implies the other.
+  assert.equal(result.independence.rule, "digest_check_and_signature_check_are_independent_axes");
+  assert.equal(result.independence.rows.length, 7);
+  for (const row of result.independence.rows) {
+    assert.equal(row.matches_expectation, true, JSON.stringify(row));
+  }
+  const independence = Object.fromEntries(result.independence.rows.map((r) => [r.scope, r]));
+  const keyNotPinned = independence["independence:signed_wrong_pin"];
+  assert.equal(keyNotPinned.digest_verdict, "match");
+  assert.equal(keyNotPinned.digest_ok, true);
+  assert.equal(keyNotPinned.signature_status, "KEY_NOT_PINNED");
+  assert.equal(keyNotPinned.signature_ok, false);
+  assert.equal(keyNotPinned.key_pin, "MISMATCH");
+  const signatureValidDigestMismatch = independence["independence:signed_digest_mismatch_signature_valid"];
+  assert.equal(signatureValidDigestMismatch.digest_verdict, "digest_mismatch");
+  assert.equal(signatureValidDigestMismatch.digest_ok, false);
+  assert.equal(signatureValidDigestMismatch.signature_status, "VALID");
+  assert.equal(signatureValidDigestMismatch.signature_ok, true);
+  assert.equal(signatureValidDigestMismatch.key_pin, "MATCH");
+  const unpinnedPair = independence["independence:signed_unpinned"];
+  assert.equal(unpinnedPair.digest_verdict, "match");
+  assert.equal(unpinnedPair.signature_status, "VALID_UNPINNED");
+  assert.equal(unpinnedPair.signature_ok, false);
+  assert.equal(unpinnedPair.key_pin, "UNPINNED");
+  const unsignedPair = independence["independence:unsigned_chain"];
+  assert.equal(unsignedPair.digest_verdict, "match");
+  assert.equal(unsignedPair.signature_status, "NOT_CLAIMED");
+  assert.equal(unsignedPair.signature_ok, null);
+  const sameBytesPair = independence["independence:signed_pin_from_same_bytes"];
+  assert.equal(sameBytesPair.digest_verdict, "match");
+  assert.equal(sameBytesPair.digest_ok, true);
+  assert.equal(sameBytesPair.signature_status, "KEY_NOT_PINNED");
+  assert.equal(sameBytesPair.signature_ok, false);
+  assert.equal(sameBytesPair.key_pin, "NOT_SEPARATE");
+  assert.equal(sameBytesPair.pin_separate_from_checked_bytes, false);
 
   const digestRows = Object.fromEntries(result.signed_chain.rows.map((r) => [r.scope, r]));
   assert.equal(digestRows["link:refid-chain-signed:record_digest"].verdict, "match");
@@ -230,6 +301,28 @@ test("ACP #340 signature boundary: unsigned claim stays unverified and the signe
   assert.equal(unpinned.status, "VALID_UNPINNED");
   assert.equal(unpinned.ok, false);
   assert.equal(unpinned.key_pin_ok, null);
+  assert.equal(unpinned.pin_separate_from_checked_bytes, null);
+
+  // A key match without separate pin provenance is not verified.
+  const docServer = JSON.parse(signedBytes.toString("utf8")).server;
+  const noPinSource = verifyChainSignaturePosture(signedBytes, { pinnedServer: docServer });
+  assert.equal(noPinSource.status, "KEY_NOT_PINNED");
+  assert.equal(noPinSource.ok, false);
+  assert.equal(noPinSource.key_pin, "NOT_SEPARATE");
+  assert.equal(noPinSource.key_pin_matches_server, true);
+  assert.equal(noPinSource.pin_separate_from_checked_bytes, false);
+  assert.ok(noPinSource.issues.includes("PIN_SOURCE_MISSING_OR_INVALID"));
+
+  // Even a differently labelled source is rejected when its digest is the checked bytes.
+  const sameShaSource = verifyChainSignaturePosture(signedBytes, {
+    pinnedServer: docServer,
+    pinSource: { kind: "separate_vector", sha256: crypto.createHash("sha256").update(signedBytes).digest("hex") },
+  });
+  assert.equal(sameShaSource.status, "KEY_NOT_PINNED");
+  assert.equal(sameShaSource.ok, false);
+  assert.equal(sameShaSource.key_pin, "NOT_SEPARATE");
+  assert.equal(sameShaSource.pin_separate_from_checked_bytes, false);
+  assert.ok(sameShaSource.issues.includes("PIN_NOT_SEPARATE_FROM_CHECKED_BYTES"));
 });
 
 test("ACP #340 digest basis: full run matches every expectation and surfaces nothing unexpected", () => {

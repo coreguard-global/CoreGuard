@@ -202,26 +202,38 @@ export function internalRecordHashRow(record, scope) {
  * Verify the record/export signature posture of a chain export, separately from
  * the link digest. No signature field, server key or export proof is treated as
  * a claim: that case returns `NOT_CLAIMED` with `ok: null`, never `VALID`.
- * A pinned key must match the export's `server` did:key; signatures are verified
- * over the raw 32-byte record `hash` and the export proof over JCS(body without
+ *
+ * A signature counts as verified only under a key pinned separately from the
+ * bytes being checked. A caller supplying `pinnedServer` MUST also supply
+ * `pinSource: { kind, sha256 }` naming the separate artifact the pin came from.
+ * A pin taken from the record or export bytes themselves (a same-bytes sha256,
+ * or kind `same_bytes`, `record`, `export` or `checked_bytes`) reports
+ * `KEY_NOT_PINNED` with `key_pin: "NOT_SEPARATE"`, never `VALID`, even when the
+ * key value matches the export's `server` did:key. Signatures are verified over
+ * the raw 32-byte record `hash` and the export proof over JCS(body without
  * proof). The fixture key is a throwaway TEST key; this checks no validity
  * window, rotation, revocation, mandate credential or gate.
  */
-export function verifyChainSignaturePosture(input, { pinnedServer = null } = {}) {
+export function verifyChainSignaturePosture(input, { pinnedServer = null, pinSource = null } = {}) {
   const bytes = asBuffer(input);
+  const checkedSha256 = sha256Hex(bytes);
   const base = {
     spec: DIGEST_BASIS_SPEC,
     signature_claimed: false,
     claimed: { server: false, record_signatures: 0, export_proof: false },
     server: null,
     pinned_server: pinnedServer ?? null,
+    pin_source: null,
+    pin_separate_from_checked_bytes: null,
     key_mode: "synthetic_test_key_only",
     key_pin: "NOT_CHECKED",
     key_pin_ok: null,
+    key_pin_matches_server: null,
     checks_run: false,
     checks: {
       server_key_parse: false,
       key_pinned: null,
+      pin_separate_from_checked_bytes: null,
       record_hash: false,
       record_signature: false,
       export_proof: false,
@@ -267,12 +279,32 @@ export function verifyChainSignaturePosture(input, { pinnedServer = null } = {})
 
   const serverKey = didKeyEd25519(doc.server);
   const pinned = pinnedServer !== null;
+  const source = pinned && isObj(pinSource) ? pinSource : null;
+  const sourceKind = source && typeof source.kind === "string" ? source.kind : null;
+  const sourceSha256 = source && typeof source.sha256 === "string" ? source.sha256 : null;
+  const pinFromSameBytes = pinned && (
+    sourceKind === "same_bytes"
+    || sourceKind === "record"
+    || sourceKind === "export"
+    || sourceKind === "checked_bytes"
+    || (sourceSha256 !== null && sourceSha256 === checkedSha256)
+  );
+  const pinSourceValid = pinned && sourceKind !== null
+    && sourceSha256 !== null && /^[0-9a-f]{64}$/.test(sourceSha256);
+  const pinSeparate = pinned ? (pinSourceValid && !pinFromSameBytes) : null;
   const pinOk = pinned
     ? typeof doc.server === "string" && typeof pinnedServer === "string" && bareDid(doc.server) === bareDid(pinnedServer)
+    : null;
+  const pinAccepted = pinned && pinSeparate === true && pinOk === true;
+  const pinSourceRecord = pinned
+    ? { kind: sourceKind, sha256: sourceSha256 }
     : null;
   const issues = [];
   if (!serverKey) issues.push("SERVER_KEY_UNSUPPORTED");
   if (!hasServer) issues.push("SERVER_FIELD_MISSING");
+  if (pinned && !pinSeparate) {
+    issues.push(pinFromSameBytes ? "PIN_NOT_SEPARATE_FROM_CHECKED_BYTES" : "PIN_SOURCE_MISSING_OR_INVALID");
+  }
   if (pinned && pinOk !== true) issues.push("SERVER_KEY_NOT_PINNED");
   if (records.length === 0) issues.push("EXPORT_RECORDS_MISSING");
 
@@ -337,22 +369,29 @@ export function verifyChainSignaturePosture(input, { pinnedServer = null } = {})
   const cryptoOk = serverKey !== null && allHashes && allSignatures && proofOk && proofMethodOk;
   let status = "INVALID";
   if (cryptoOk) {
-    if (pinned && pinOk === true) status = "VALID";
-    else if (pinned && pinOk === false) status = "KEY_NOT_PINNED";
-    else status = "VALID_UNPINNED";
+    if (!pinned) status = "VALID_UNPINNED";
+    else if (pinAccepted) status = "VALID";
+    else status = "KEY_NOT_PINNED";
   }
+  const keyPin = pinned
+    ? (pinOk !== true ? "MISMATCH" : pinSeparate === true ? "MATCH" : "NOT_SEPARATE")
+    : "UNPINNED";
   return {
     ...base,
     signature_claimed: true,
     claimed: { server: hasServer, record_signatures: recordSignatures, export_proof: hasProof },
     server: doc.server ?? null,
     pinned_server: pinnedServer ?? null,
-    key_pin: pinned ? (pinOk ? "MATCH" : "MISMATCH") : "UNPINNED",
-    key_pin_ok: pinOk,
+    pin_source: pinSourceRecord,
+    pin_separate_from_checked_bytes: pinSeparate,
+    key_pin: keyPin,
+    key_pin_ok: pinned ? pinAccepted : null,
+    key_pin_matches_server: pinOk,
     checks_run: true,
     checks: {
       server_key_parse: serverKey !== null,
-      key_pinned: pinOk,
+      key_pinned: pinned ? pinAccepted : null,
+      pin_separate_from_checked_bytes: pinSeparate,
       record_hash: allHashes,
       record_signature: allSignatures,
       export_proof: proofOk,
@@ -379,8 +418,11 @@ function signatureRow(scope, posture, expectedStatus) {
     signature_status: posture.status,
     signature_claimed: posture.signature_claimed,
     signature_checks_run: posture.checks_run,
+    pin_source: posture.pin_source,
+    pin_separate_from_checked_bytes: posture.pin_separate_from_checked_bytes,
     key_pin: posture.key_pin,
     key_pin_ok: posture.key_pin_ok,
+    key_pin_matches_server: posture.key_pin_matches_server,
     checks: posture.checks,
     record_signatures: posture.record_signatures,
     export_proof: posture.export_proof,
@@ -389,6 +431,35 @@ function signatureRow(scope, posture, expectedStatus) {
     matches_expectation: posture.status === expectedStatus,
     ok: posture.ok,
     boundary: posture.boundary,
+  };
+}
+
+function independenceRow(scope, digest, signature, expectation) {
+  const digestVerdict = digest ? digest.verdict : null;
+  const digestOk = digest ? digest.ok === true : null;
+  const signatureStatus = signature ? signature.signature_status : null;
+  const signatureOk = signature ? signature.ok : null;
+  const keyPin = signature ? signature.key_pin : null;
+  const pinSeparate = signature ? signature.pin_separate_from_checked_bytes : null;
+  return {
+    spec: DIGEST_BASIS_SPEC,
+    scope,
+    digest_verdict: digestVerdict,
+    digest_ok: digestOk,
+    signature_status: signatureStatus,
+    signature_ok: signatureOk,
+    key_pin: keyPin,
+    pin_separate_from_checked_bytes: pinSeparate,
+    expected_digest_verdict: expectation.digest,
+    expected_signature_status: expectation.signature,
+    expected_key_pin: expectation.key_pin,
+    expected_pin_separate: expectation.pin_separate,
+    matches_expectation:
+      digestVerdict === expectation.digest &&
+      signatureStatus === expectation.signature &&
+      keyPin === expectation.key_pin &&
+      pinSeparate === expectation.pin_separate,
+    boundary: SIGNATURE_BOUNDARY,
   };
 }
 
@@ -482,8 +553,11 @@ export function verifyDigestBasis({
   const chainVector = JSON.parse(fs.readFileSync(path.join(chainDir, "vector-refid-chain.json"), "utf8"));
   const chainDoc = JSON.parse(chainBytes.toString("utf8"));
   const signedChainBytes = fs.readFileSync(path.join(chainDir, SIGNED_CHAIN_FIXTURE_FILE));
-  const signedChainVector = JSON.parse(fs.readFileSync(path.join(chainDir, SIGNED_CHAIN_VECTOR_FILE), "utf8"));
+  const signedChainVectorBytes = fs.readFileSync(path.join(chainDir, SIGNED_CHAIN_VECTOR_FILE));
+  const signedChainVector = JSON.parse(signedChainVectorBytes.toString("utf8"));
   const signedChainDoc = JSON.parse(signedChainBytes.toString("utf8"));
+  const separatePinSource = { kind: "separate_vector", sha256: sha256Hex(signedChainVectorBytes) };
+  const sameBytesPinSource = { kind: "export_bytes", sha256: sha256Hex(signedChainBytes) };
   const citedChainDigest = chainVector.checkout_session.evidence.record_digest;
   const executionRecord = chainDoc.records.find((r) => r.kind === "execution") ?? null;
   const decisionRecord = chainDoc.records.find((r) => r.kind === "pay") ?? null;
@@ -546,25 +620,84 @@ export function verifyDigestBasis({
   ];
 
   const unsignedPosture = verifyChainSignaturePosture(chainBytes);
-  const signedPosture = verifyChainSignaturePosture(signedChainBytes, { pinnedServer: signedChainVector.server ?? null });
-  const wrongPinPosture = verifyChainSignaturePosture(signedChainBytes, { pinnedServer: prettyDoc.server ?? null });
+  const signedPosture = verifyChainSignaturePosture(signedChainBytes, {
+    pinnedServer: signedChainVector.server ?? null,
+    pinSource: separatePinSource,
+  });
+  const wrongPinPosture = verifyChainSignaturePosture(signedChainBytes, {
+    pinnedServer: prettyDoc.server ?? null,
+    pinSource: separatePinSource,
+  });
+  const unpinnedPosture = verifyChainSignaturePosture(signedChainBytes);
+  const selfPinPosture = verifyChainSignaturePosture(signedChainBytes, {
+    pinnedServer: signedChainDoc.server ?? null,
+    pinSource: sameBytesPinSource,
+  });
   const tamperedDoc = JSON.parse(signedChainBytes.toString("utf8"));
   const originalSignature = tamperedDoc.records[0].signature;
   tamperedDoc.records[0].signature = (originalSignature[0] === "A" ? "B" : "A") + originalSignature.slice(1);
   const tamperedBytes = Buffer.from(JSON.stringify(tamperedDoc, null, 2) + "\n", "utf8");
-  const tamperedPosture = verifyChainSignaturePosture(tamperedBytes, { pinnedServer: signedChainVector.server ?? null });
-  const signatureRows = [
-    signatureRow("signature:refid-chain-unsigned:claim", unsignedPosture, "NOT_CLAIMED"),
-    signatureRow("signature:refid-chain-signed:pinned_key", signedPosture, "VALID"),
-    signatureRow("signature:refid-chain-signed:wrong_pinned_key", wrongPinPosture, "KEY_NOT_PINNED"),
-    signatureRow("signature:refid-chain-signed:tampered_signature", tamperedPosture, "INVALID"),
-  ];
+  const tamperedPosture = verifyChainSignaturePosture(tamperedBytes, {
+    pinnedServer: signedChainVector.server ?? null,
+    pinSource: separatePinSource,
+  });
+  const sigUnsigned = signatureRow("signature:refid-chain-unsigned:claim", unsignedPosture, "NOT_CLAIMED");
+  const sigPinned = signatureRow("signature:refid-chain-signed:pinned_key", signedPosture, "VALID");
+  const sigWrongPin = signatureRow("signature:refid-chain-signed:wrong_pinned_key", wrongPinPosture, "KEY_NOT_PINNED");
+  const sigUnpinned = signatureRow("signature:refid-chain-signed:unpinned_key", unpinnedPosture, "VALID_UNPINNED");
+  const sigSelfPin = signatureRow("signature:refid-chain-signed:pin_from_same_bytes", selfPinPosture, "KEY_NOT_PINNED");
+  const sigTampered = signatureRow("signature:refid-chain-signed:tampered_signature", tamperedPosture, "INVALID");
+  const signatureRows = [sigUnsigned, sigPinned, sigWrongPin, sigUnpinned, sigSelfPin, sigTampered];
   const tamperedDigestRow = withExpectation({
     scope: "link:refid-chain-signed:tampered_signature_record_digest",
     representation: "exact-wire-bytes",
     digest: citedSignedDigest,
     expect: "digest_mismatch",
   }, tamperedBytes);
+  const independenceRows = [
+    independenceRow("independence:unsigned_chain", chainRows[0], sigUnsigned, {
+      digest: "match",
+      signature: "NOT_CLAIMED",
+      key_pin: "NOT_CHECKED",
+      pin_separate: null,
+    }),
+    independenceRow("independence:signed_pinned", signedRows[0], sigPinned, {
+      digest: "match",
+      signature: "VALID",
+      key_pin: "MATCH",
+      pin_separate: true,
+    }),
+    independenceRow("independence:signed_wrong_pin", signedRows[0], sigWrongPin, {
+      digest: "match",
+      signature: "KEY_NOT_PINNED",
+      key_pin: "MISMATCH",
+      pin_separate: true,
+    }),
+    independenceRow("independence:signed_unpinned", signedRows[0], sigUnpinned, {
+      digest: "match",
+      signature: "VALID_UNPINNED",
+      key_pin: "UNPINNED",
+      pin_separate: null,
+    }),
+    independenceRow("independence:signed_pin_from_same_bytes", signedRows[0], sigSelfPin, {
+      digest: "match",
+      signature: "KEY_NOT_PINNED",
+      key_pin: "NOT_SEPARATE",
+      pin_separate: false,
+    }),
+    independenceRow("independence:signed_digest_mismatch_signature_valid", signedRows[1], sigPinned, {
+      digest: "digest_mismatch",
+      signature: "VALID",
+      key_pin: "MATCH",
+      pin_separate: true,
+    }),
+    independenceRow("independence:signed_tampered", tamperedDigestRow, sigTampered, {
+      digest: "digest_mismatch",
+      signature: "INVALID",
+      key_pin: "MATCH",
+      pin_separate: true,
+    }),
+  ];
   const signedExpectations = {
     outcome: signedChainVector.expected?.outcome ?? null,
     observed_outcome: signedChainClassification.outcome,
@@ -592,6 +725,7 @@ export function verifyDigestBasis({
     ...internalRows.filter((r) => !r.ok).map((r) => ({ scope: r.scope, verdict: r.verdict })),
     ...signedRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.verdict, expected: r.expected_verdict })),
     ...signatureRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, verdict: r.signature_status, expected: r.expected_status })),
+    ...independenceRows.filter((r) => !r.matches_expectation).map((r) => ({ scope: r.scope, digest: r.digest_verdict, signature: r.signature_status, key_pin: r.key_pin, pin_separate: r.pin_separate_from_checked_bytes, expected_digest: r.expected_digest_verdict, expected_signature: r.expected_signature_status, expected_key_pin: r.expected_key_pin, expected_pin_separate: r.expected_pin_separate })),
   ];
   if (!tamperedDigestRow.matches_expectation) unexpected.push({ scope: tamperedDigestRow.scope, verdict: tamperedDigestRow.verdict, expected: tamperedDigestRow.expected_verdict });
   if (!signedExpectations.outcome_matches) unexpected.push({ scope: "refid-chain-signed:outcome", verdict: signedExpectations.observed_outcome, expected: signedExpectations.outcome });
@@ -667,6 +801,10 @@ export function verifyDigestBasis({
         issues: tamperedPosture.issues,
       },
       rows: signedRows,
+    },
+    independence: {
+      rule: "digest_check_and_signature_check_are_independent_axes",
+      rows: independenceRows,
     },
     all_outcomes_as_expected: unexpected.length === 0,
     unexpected,
