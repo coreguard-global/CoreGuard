@@ -19,7 +19,9 @@ import {
   validateBiuEnvelope,
 } from "../packages/agent-commerce/x402-external-verifier.mjs";
 
-export const FREE_ENDPOINT = "https://api.444.loc.cc/v1/x402/verify";
+// BIU is retiring the legacy host api.444.loc.cc on 2027-01-05; the same free
+// endpoint now lives at api.usebiu.com (BIU notice, issue #146 comment 8216737908).
+export const FREE_ENDPOINT = "https://api.usebiu.com/v1/x402/verify";
 
 export const SEPOLIA_SAMPLE = Object.freeze({
   network: "eip155:84532",

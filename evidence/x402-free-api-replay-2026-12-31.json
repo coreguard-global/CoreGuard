@@ -1,0 +1,49 @@
+{
+  "schema": "CG-X402-FREE-API-REPLAY/1",
+  "recordedAtUtc": "2026-12-31T22:43:06Z",
+  "endpoint": "https://api.usebiu.com/v1/x402/verify",
+  "supersedesLegacyEndpoint": "https://api.444.loc.cc/v1/x402/verify",
+  "sourceThread": "https://github.com/coreguard-global/CoreGuard/issues/146#issuecomment-8113938499",
+  "migrationNotice": "https://github.com/coreguard-global/CoreGuard/issues/146#issuecomment-8216737908",
+  "boundary": "Third-party free read-only verifier response, requested by its maintainer on CoreGuard issue #146. No wallet, signature, registration or payment was used; the endpoint is not a CoreGuard service and no partnership or endorsement is claimed. Two serial calls only, no retry. fundsMoved:false is the endpoint response flag; this record does not re-read the chain itself.",
+  "runnerRun": {
+    "command": "node scripts/x402-free-api-replay.mjs",
+    "ranAtUtc": "2026-12-31T22:43:06Z",
+    "exitCode": 0,
+    "rawOutputSha256": "1f116c478586cca7a9f83cea33d96a125389daf98b2df6ea2618c50bdec30461",
+    "rawOutputLines": [
+      "{\"case\":\"exact-amount\",\"request\":{\"network\":\"eip155:84532\",\"transaction\":\"0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec\",\"payTo\":\"0x000000000000000000000000000000000000dEaD\",\"amount\":\"1000\",\"payer\":\"0x5c2ff2126359b7acdd73b49b744508d4672875af\",\"authorizationNonce\":\"0x5407983eab22706a4724b8e9b1eae89225404a3fb2f39eb1b169aa2833502863\"},\"expectedVerdict\":\"settled\",\"expectedCrossCheck\":\"AGREES_SETTLED\",\"startedAt\":\"2026-12-31T22:42:54.471Z\",\"finishedAt\":\"2026-12-31T22:42:54.933Z\",\"matched\":true,\"observation\":{\"checkedAt\":\"2026-12-31T22:42:54.472Z\",\"endpoint\":\"https://api.usebiu.com/v1/x402/verify\",\"httpStatus\":200,\"cfRay\":\"a72cccd32af32696-SEA\",\"retryAfter\":null,\"status\":\"checked\",\"result\":{\"ok\":true,\"schema\":\"biu-x402-settlement/v1\",\"service\":\"biu-agent-api\",\"apiVersion\":\"v1\",\"checkedAt\":\"2026-12-31T22:42:54.905Z\",\"fundsMoved\":false,\"network\":\"eip155:84532\",\"transaction\":\"0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec\",\"facilitatorClaimedSuccess\":null,\"readOnly\":true,\"stored\":false,\"verdict\":\"settled\",\"reason\":\"Finalized Circle USDC transfer matches the expected payment.\",\"evidence\":{\"transaction\":\"0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec\",\"blockNumber\":\"76304540\",\"blockHash\":\"0x908a847a45bc1a8e3ac3c39ab28f9d434fbda37c3a4a04fc4d9874047adf9c9b\",\"blockTimestamp\":\"1798182776\",\"token\":\"0x036cbd53842c5426634e7929541ec2318f3dcf7e\",\"from\":\"0x5c2ff2126359b7acdd73b49b744508d4672875af\",\"to\":\"0x000000000000000000000000000000000000dead\",\"amount\":\"1000\",\"logIndex\":\"0x25\",\"finalizedHeight\":\"79169603\",\"providers\":[\"https://sepolia.base.org\",\"https://base-sepolia-rpc.publicnode.com\"]},\"boundBy\":\"authorization\",\"facilitatorClaimContradicted\":false},\"error\":null},\"crossCheck\":{\"spec\":\"CG-X402-EXT/1\",\"type\":\"external_verifier_crosscheck\",\"externalVerdict\":\"settled\",\"externalBoundBy\":\"authorization\",\"externalReason\":\"Finalized Circle USDC transfer matches the expected payment.\",\"crossVerdict\":\"VERIFIED\",\"crossIssues\":[],\"evidenceSupplied\":true,\"rederived\":true,\"tokenPinned\":false,\"licensesFreshPayment\":false,\"checks\":[\"envelope_validated\",\"settled_evidence_present\",\"coreguard_pure_receipt_verified\",\"finality_depth_meets_minimum\",\"authorization_binding_present\"],\"boundary\":\"deterministic offline cross-check of a caller-supplied external verifier response against the evidence that response returned; no network call, no chain read, no key, no payment; a matching cross-check is consistency, not settlement confirmation, and never licenses a fresh payment; VERIFIED != SAFE.\",\"network\":\"eip155:84532\",\"chainId\":84532,\"transaction\":\"0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec\",\"payer\":\"0x5c2ff2126359b7acdd73b49b744508d4672875af\",\"amountBaseUnits\":\"1000\",\"tokenAddress\":\"0x036cbd53842c5426634e7929541ec2318f3dcf7e\",\"finality\":{\"assessed\":true,\"depth\":2865064,\"minConfirmations\":12},\"blockNumber\":\"76304540\",\"blockHash\":\"0x908a847a45bc1a8e3ac3c39ab28f9d434fbda37c3a4a04fc4d9874047adf9c9b\",\"blockTimestamp\":\"1798182776\",\"logIndex\":\"0x25\",\"finalizedHeight\":\"79169603\",\"verdict\":\"AGREES_SETTLED\",\"reason\":\"external_settled_and_returned_evidence_matches_request_under_coreguard_rules\",\"issues\":[]}}",
+      "{\"case\":\"amount-plus-one\",\"request\":{\"network\":\"eip155:84532\",\"transaction\":\"0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec\",\"payTo\":\"0x000000000000000000000000000000000000dEaD\",\"amount\":\"1001\",\"payer\":\"0x5c2ff2126359b7acdd73b49b744508d4672875af\",\"authorizationNonce\":\"0x5407983eab22706a4724b8e9b1eae89225404a3fb2f39eb1b169aa2833502863\"},\"expectedVerdict\":\"rejected\",\"expectedCrossCheck\":\"AGREES_REJECTED\",\"startedAt\":\"2026-12-31T22:42:54.936Z\",\"finishedAt\":\"2026-12-31T22:42:55.226Z\",\"matched\":true,\"observation\":{\"checkedAt\":\"2026-12-31T22:42:54.936Z\",\"endpoint\":\"https://api.usebiu.com/v1/x402/verify\",\"httpStatus\":200,\"cfRay\":\"a72cccd56c812696-SEA\",\"retryAfter\":null,\"status\":\"checked\",\"result\":{\"ok\":true,\"schema\":\"biu-x402-settlement/v1\",\"service\":\"biu-agent-api\",\"apiVersion\":\"v1\",\"checkedAt\":\"2026-12-31T22:42:55.215Z\",\"fundsMoved\":false,\"network\":\"eip155:84532\",\"transaction\":\"0x6bfdb4197b545999a38e90e02370c69d85d351f2e6fb558a0cc9a4e3c7336eec\",\"facilitatorClaimedSuccess\":null,\"readOnly\":true,\"stored\":false,\"verdict\":\"rejected\",\"reason\":\"Transferred 1000 units, less than the expected 1001.\",\"facilitatorClaimContradicted\":false},\"error\":null},\"crossCheck\":{\"spec\":\"CG-X402-EXT/1\",\"type\":\"external_verifier_crosscheck\",\"externalVerdict\":\"rejected\",\"externalBoundBy\":null,\"externalReason\":\"Transferred 1000 units, less than the expected 1001.\",\"crossVerdict\":\"NOT_ASSESSED\",\"crossIssues\":[],\"evidenceSupplied\":false,\"rederived\":false,\"tokenPinned\":false,\"licensesFreshPayment\":false,\"checks\":[\"envelope_validated\",\"external_verdict_rejected\",\"returned_evidence_absent\"],\"boundary\":\"deterministic offline cross-check of a caller-supplied external verifier response against the evidence that response returned; no network call, no chain read, no key, no payment; a matching cross-check is consistency, not settlement confirmation, and never licenses a fresh payment; VERIFIED != SAFE.\",\"verdict\":\"AGREES_REJECTED\",\"reason\":\"external_rejected_without_evidence_block\",\"note\":\"the rejected payload carried no evidence block, so the rejection was recorded as the external verdict and not independently re-derived here\"}}"
+    ],
+    "summary": [
+      {
+        "case": "exact-amount",
+        "amount": "1000",
+        "matched": true,
+        "httpStatus": 200,
+        "cfRay": "a72cccd32af32696-SEA",
+        "checkedAt": "2026-12-31T22:42:54.472Z",
+        "serverCheckedAtUtc": "2026-12-31T22:42:54.905Z",
+        "verdict": "settled",
+        "boundBy": "authorization",
+        "crossVerdict": "AGREES_SETTLED",
+        "licensesFreshPayment": false,
+        "endpoint": "https://api.usebiu.com/v1/x402/verify"
+      },
+      {
+        "case": "amount-plus-one",
+        "amount": "1001",
+        "matched": true,
+        "httpStatus": 200,
+        "cfRay": "a72cccd56c812696-SEA",
+        "checkedAt": "2026-12-31T22:42:54.936Z",
+        "serverCheckedAtUtc": "2026-12-31T22:42:55.215Z",
+        "verdict": "rejected",
+        "boundBy": null,
+        "crossVerdict": "AGREES_REJECTED",
+        "licensesFreshPayment": false,
+        "endpoint": "https://api.usebiu.com/v1/x402/verify"
+      }
+    ]
+  }
+}

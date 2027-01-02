@@ -21,6 +21,9 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RECORD = JSON.parse(readFileSync(join(HERE, "..", "..", "evidence", "x402-free-api-replay-2026-12-27.json"), "utf8"));
+const MIGRATION_RECORD = JSON.parse(readFileSync(join(HERE, "..", "..", "evidence", "x402-free-api-replay-2026-12-31.json"), "utf8"));
+const BIU_FROZEN = JSON.parse(readFileSync(join(HERE, "..", "..", "evidence", "x402-biu-frozen-rejection-2027-01-01.json"), "utf8"));
+const LEGACY_ENDPOINT = "https://api.444.loc.cc/v1/x402/verify";
 const POS_REQUEST = RECORD.requests.exactAmount;
 const NEG_REQUEST = RECORD.requests.amountPlusOne;
 const POS_RESPONSE = RECORD.observations[0].response;
@@ -36,7 +39,8 @@ const mockResponse = (body, { status = 200, headers = {}, rawBody } = {}) => ({
 
 test("recorded BIU replay evidence is pinned to the raw response bytes", () => {
   assert.equal(RECORD.schema, "CG-X402-FREE-API-REPLAY/1");
-  assert.equal(RECORD.endpoint, FREE_ENDPOINT);
+  assert.equal(RECORD.endpoint, LEGACY_ENDPOINT);
+  assert.equal(FREE_ENDPOINT, "https://api.usebiu.com/v1/x402/verify");
   assert.equal(RECORD.observations.length, 2);
   assert.equal(RECORD.observations[0].httpStatus, 200);
   assert.equal(RECORD.observations[1].httpStatus, 200);
@@ -68,6 +72,23 @@ test("recorded BIU replay evidence is pinned to the raw response bytes", () => {
   for (const s of RECORD.runnerRun.summary) {
     assert.equal(s.httpStatus, 200);
     assert.equal(s.serverCheckedAtUtc.startsWith("2026-12-27T12:22:34."), true);
+    assert.equal(s.licensesFreshPayment, false);
+  }
+
+  // Host migration 2026-12-31: same fixture, new host, pinned runner output.
+  assert.equal(MIGRATION_RECORD.endpoint, FREE_ENDPOINT);
+  assert.equal(MIGRATION_RECORD.supersedesLegacyEndpoint, LEGACY_ENDPOINT);
+  assert.equal(MIGRATION_RECORD.runnerRun.command, "node scripts/x402-free-api-replay.mjs");
+  assert.equal(MIGRATION_RECORD.runnerRun.exitCode, 0);
+  assert.equal(MIGRATION_RECORD.runnerRun.rawOutputLines.length, 2);
+  const migrationDigest = createHash("sha256").update(`${MIGRATION_RECORD.runnerRun.rawOutputLines.join("\n")}\n`).digest("hex");
+  assert.equal(MIGRATION_RECORD.runnerRun.rawOutputSha256, migrationDigest);
+  assert.deepEqual(MIGRATION_RECORD.runnerRun.summary.map((s) => [s.case, s.matched, s.verdict, s.boundBy, s.httpStatus, s.crossVerdict]), [
+    ["exact-amount", true, "settled", "authorization", 200, "AGREES_SETTLED"],
+    ["amount-plus-one", true, "rejected", null, 200, "AGREES_REJECTED"],
+  ]);
+  for (const s of MIGRATION_RECORD.runnerRun.summary) {
+    assert.equal(s.endpoint, FREE_ENDPOINT);
     assert.equal(s.licensesFreshPayment, false);
   }
 });
@@ -158,6 +179,63 @@ test("recorded amount-plus-one response agrees rejected and CoreGuard rejects th
   assert.equal(settledOnPlusOne.reason, "settled_but_crosscheck_failed");
   assert.ok(settledOnPlusOne.crossIssues.includes("TRANSFER_AMOUNT_MISMATCH"));
   assert.equal(settledOnPlusOne.licensesFreshPayment, false);
+
+  // Frozen rejection from biubrave (issue #146 comment 8297039680). The web
+  // render elides the long base64 string; the GitHub REST comment body keeps
+  // the full 1006-byte response, and its SHA-256 matches the pinned value.
+  assert.equal(BIU_FROZEN.schema, "CG-X402-BIU-FROZEN-REJECTION/1");
+  const frozenRaw = Buffer.from(BIU_FROZEN.rawBase64, "base64");
+  assert.equal(frozenRaw.length, 1006);
+  assert.equal(BIU_FROZEN.rawResponseBytes, frozenRaw.length);
+  const frozenDigest = createHash("sha256").update(frozenRaw).digest("hex");
+  assert.equal(frozenDigest, "d24d2a2e9d230c8896937789c5ac18676a1fe39fb8772f9fdce0d8555fb32303");
+  assert.equal(BIU_FROZEN.rawResponseSha256, frozenDigest);
+  const frozen = JSON.parse(frozenRaw.toString("utf8"));
+  assert.deepEqual(validateBiuEnvelope(frozen), { valid: true, issues: [] });
+  assert.equal(frozen.checkedAt, "2027-01-01T21:59:16.562Z");
+  assert.equal(frozen.verdict, "rejected");
+  assert.equal(frozen.reasonCode, "amount_mismatch");
+  assert.equal(frozen.boundBy, undefined);
+  assert.equal(frozen.fundsMoved, false);
+  assert.equal(frozen.readOnly, true);
+  assert.equal(frozen.stored, false);
+  const fe = frozen.evidence;
+  const fr = BIU_FROZEN.request;
+  const eq = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
+  assert.equal(frozen.network, fr.network);
+  assert.ok(eq(frozen.transaction, fr.transaction) && eq(fe.transaction, fr.transaction));
+  assert.ok(eq(fe.token, BIU_FROZEN.expected.tokenAddress) && eq(fe.from, fr.payer) && eq(fe.to, fr.payTo));
+  assert.equal(fe.amount, "1000");
+  assert.ok(BigInt(fe.amount) < BigInt(fr.amount));
+  assert.equal(fe.blockNumber, "76304540");
+  assert.ok(eq(fe.blockHash, BIU_FROZEN.expected.blockHash));
+  assert.equal(fe.logIndex, "0x25");
+  assert.ok(/^(0|[1-9][0-9]*)$/.test(fe.finalizedHeight));
+  assert.ok(BigInt(fe.finalizedHeight) >= BigInt(fe.blockNumber));
+  const frozenHosts = new Set(fe.providers.map((s) => {
+    const u = new URL(s);
+    assert.equal(u.protocol, "https:");
+    assert.equal(Boolean(u.username || u.password || u.search || u.hash), false);
+    return u.hostname;
+  }));
+  assert.ok(frozenHosts.size >= 2);
+  assert.deepEqual([...frozenHosts], BIU_FROZEN.expected.providerHosts);
+  const frozenCross = crossCheckExternalVerifierResponse({
+    request: fr,
+    response: frozen,
+    expectedTokenAddress: BIU_FROZEN.expected.tokenAddress,
+  });
+  assert.equal(frozenCross.verdict, BIU_FROZEN.expected.crossVerdict);
+  assert.equal(frozenCross.crossVerdict, BIU_FROZEN.expected.crossVerdictValue);
+  assert.equal(frozenCross.rederived, true);
+  assert.equal(frozenCross.evidenceSupplied, true);
+  assert.equal(frozenCross.tokenPinned, true);
+  assert.ok(frozenCross.crossIssues.includes("TRANSFER_AMOUNT_MISMATCH"));
+  assert.equal(frozenCross.licensesFreshPayment, false);
+  const unpinned = crossCheckExternalVerifierResponse({ request: fr, response: frozen });
+  assert.equal(unpinned.tokenPinned, false);
+  assert.equal(unpinned.verdict, "AGREES_REJECTED");
+  assert.equal(unpinned.licensesFreshPayment, false);
 });
 
 test("settled claims whose own evidence disagrees with the request grade contradictory", () => {
