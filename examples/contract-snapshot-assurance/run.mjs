@@ -177,7 +177,7 @@ function makeExecutor(keys, invocations, label, { mode = "normal", receiptOverri
     if (mode === "throw") throw new Error("synthetic executor failure");
     if (mode === "noReceipt") return { ok: true, status: "completed" };
     const receipt = signExecutionReceipt(keys, ctx.contract, ctx.operationDigest, receiptOverrides, ctx.now);
-    if (mode === "tamperedReceipt") return { executionReceipt: { ...receipt, signature: "A" + receipt.signature.slice(1) } };
+    if (mode === "tamperedReceipt") return { executionReceipt: { ...receipt, signature: (receipt.signature[0] === "A" ? "B" : "A") + receipt.signature.slice(1) } };
     return { executionReceipt: receipt };
   };
 }
@@ -317,7 +317,7 @@ async function main() {
   await scenario({
     id: "A6", group: "A_PAYMENT_EVIDENCE",
     title: "tampered payment signature fails closed",
-    input: baseInput({ evidence: [{ ...payment, signature: "B" + payment.signature.slice(1) }, settlement], idempotencyKey: "idem_A6" }),
+    input: baseInput({ evidence: [{ ...payment, signature: (payment.signature[0] === "B" ? "A" : "B") + payment.signature.slice(1) }, settlement], idempotencyKey: "idem_A6" }),
     expected: { status: STATUS.HOLD, code: CODE.HOLD_EVIDENCE_UNAUTHENTIC, executed: false, executorCalls: 0 },
   });
   await scenario({
@@ -583,7 +583,7 @@ async function main() {
               if (selector === "payment.confirmed") return payment;
               if (selector === "settlement.settled") return settlement;
               if (selector === "settlement.malformed") return signSettlement(keys, { settlementRef: 42, sourceId: "" });
-              if (selector === "payment.tampered") return { ...payment, signature: "C" + payment.signature.slice(1) };
+              if (selector === "payment.tampered") return { ...payment, signature: (payment.signature[0] === "C" ? "D" : "C") + payment.signature.slice(1) };
               if (selector === "payment.otherContract") return signPayment(keys, { contractId: "cs_contract_OTHER" });
               throw new Error(`unknown evidence selector: ${selector}`);
             })

@@ -1,0 +1,76 @@
+{
+  "schema": "coreguard.vf-model-a.r2-freeze-set/1",
+  "experiment": "VF-CG-02-R2",
+  "status": "FROZEN_INPUTS_AWAITING_SIGNATURES",
+  "upstream_commit": "670c5c9a1eacb851ee0b2377360e47f69fb1ca65",
+  "upstream_revision_manifest_pin": "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61",
+  "upstream_revision_file_count": 23,
+  "baseline_manifest_pin": "sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff",
+  "case_mapping_sha256": "sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb",
+  "original_receiver_sha256": "sha256:a89353aba4adf0ac1f540e0b0dcf4e542a7f3717152e5c1112498eece95845e6",
+  "original_receiver_bytes": 1996,
+  "files": {
+    "receiver-expectations.json": {
+      "sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+      "bytes": 2035,
+      "role": "r2_receiver_expectations"
+    },
+    "a07-supplement.json": {
+      "sha256": "sha256:b2b453b5e130fa36adc693ac54bd94e7b738b9cce37d8639a383fba307a9b966",
+      "bytes": 605,
+      "role": "r2_a07_supplement"
+    },
+    "r2-run-manifest.json": {
+      "sha256": "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1",
+      "bytes": 1083,
+      "role": "r2_run_manifest"
+    },
+    "signer-contract.json": {
+      "sha256": "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d",
+      "bytes": 1213,
+      "role": "r2_signer_contract"
+    }
+  },
+  "signer": {
+    "issuer_id": "vf-r2-synthetic-review-issuer-1",
+    "kid": "vf-r2-test-ed25519-1",
+    "algorithm": "Ed25519",
+    "public_key_raw_sha256": "sha256:0ad2ca8a9c8d33e9d062b4906ff00411c6cc9e1be2002700f173f64f4e0aca76",
+    "status": "ACTIVE for the frozen synthetic receiver only",
+    "private_key_transfer": false
+  },
+  "worksheet": {
+    "path": "unsigned-payload-worksheet.json",
+    "sha256": "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc",
+    "bytes": 21982,
+    "entries": 33,
+    "ready": 33,
+    "a13_unsigned": true,
+    "regenerated_byte_identical": true
+  },
+  "payload_commitment": {
+    "path": "payload-commitment.json",
+    "sha256": "sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755",
+    "bytes": 6092,
+    "canonicalization": "RFC 8785 (JCS), UTF-8, strict",
+    "payload_set_schema": "coreguard.vf-model-a.r2-payload-set/1",
+    "derivation": {
+      "canonicalizer": "RFC 8785 (JCS), UTF-8, strict",
+      "payload_digest": "per entry: lowercase hex SHA-256 over JCS(payload) UTF-8 bytes (the signed bytes), in worksheet order",
+      "payload_set_schema": "coreguard.vf-model-a.r2-payload-set/1",
+      "payload_set_digest": "lowercase hex SHA-256 over JCS of {schema, experiment, receiver_fixture_sha256, case_mapping_sha256, revision_manifest_pin, a13_status, entries:[{case_id, payload}]}; entries in worksheet order; A13 excluded; no digest concatenation",
+      "order": "case-mapping-v1.json order with A13 removed (same as worksheet entries)",
+      "a13": "excluded from entries; status UNSIGNED_BY_DESIGN",
+      "missing_or_duplicate": "rejected: exactly 33 entries, mapped order, no duplicates, no A13"
+    },
+    "a13_status": "UNSIGNED_BY_DESIGN",
+    "payload_set_sha256": "sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330",
+    "per_case_digests": 33
+  },
+  "boundary": [
+    "Offline synthetic/offline reference only; not a Vaultfire approval, audit, integration or production deployment.",
+    "No payment, approval, escrow, settlement or delivery authority is granted.",
+    "The file pins prove byte-level consistency against the supplied pins; they do not prove the synthetic inputs are truthful or independently held.",
+    "A13 stays unsigned by design. Vaultfire's signed attestation bytes have not been supplied yet."
+  ]
+}

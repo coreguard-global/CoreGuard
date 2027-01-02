@@ -1,0 +1,118 @@
+{
+  "schema": "coreguard.aer1-native-runtime-capture.report/1",
+  "generated_at": "2027-01-02T13:09:23Z",
+  "run_kind": "local runtime capture (operator machine, operator-generated local keys, local filesystem, no customer data)",
+  "request": {
+    "schema": "coreguard.aer1-native-runtime.request/1",
+    "file": "runtime-request.json",
+    "sha256": "sha256:42da924b30890c7e15aa636a17ee1963d2adea3df541b660ca7a19b908a63f1c",
+    "id": "b7c4d2a1-6e3f-4a5b-9c8d-1e2f3a4b5c6d",
+    "nonce": "nonce-runtime-local-2027-01-02-0001",
+    "issuer": "CoreGuard Local Runtime",
+    "subject": "agent:local-runtime-capture-operator-01",
+    "created_at": "2027-01-02T13:09:23Z",
+    "expires_at": "2027-01-02T14:09:23Z",
+    "outcome": "VERIFIED",
+    "policy": "strict",
+    "tool_call": {
+      "name": "local_file_sha256",
+      "arguments": {
+        "path": "sample.txt"
+      }
+    }
+  },
+  "emission": {
+    "module": "packages/agent-commerce/decision.mjs",
+    "function": "decidePayment",
+    "decision_version": "CG-DECIDE/1",
+    "decision_schema": "coreguard.decision/1",
+    "emission_path": "examples/aer1-milestone3/runtime-capture.mjs runNativeRuntimeCapture -> packages/agent-commerce/decision.mjs decidePayment",
+    "bytes": 928,
+    "sha256": "sha256:c1091d184fdab5fa9b1a430c93b9e152522dc2b53e234458690908b85a18e6bd",
+    "canonical": true,
+    "decision": "ALLOW",
+    "decision_code": null,
+    "outcome": "VERIFIED",
+    "policy": "strict",
+    "tool_call_hash": "sha256:2c842d6d223d4a89c53885ef9edf9f88dae299009d1287b9cf038c8e15d76f74",
+    "serialized_once_at_emission": true
+  },
+  "issuer_attribution": {
+    "key_id": "cg-local-issuer-1",
+    "public_key": "A_t-jd9_9TUDUJXFavplKHTU6YiPy3zvL34thqHq-nc",
+    "anchor_file": "anchor/trust-anchor.json",
+    "anchor_pin": "sha256:29fbed67bad8fc76b12e02df3514b4e444c8cb33cbf04c36651cbac32b4b846f",
+    "signature_verified_by_cold_verifier": true,
+    "trust_binding": "LOCAL ANCHOR PIN ONLY — pins the local public key out of band; no independent identity, certificate chain, KMS/HSM or external attestation"
+  },
+  "executor_attribution": {
+    "key_id": "aer1-local-executor-1",
+    "public_key": "9Zpw_t_oOyiloEf4N3X8d55cqCAfN9T8QkuRdN6DFjc",
+    "anchor_pin": "sha256:29fbed67bad8fc76b12e02df3514b4e444c8cb33cbf04c36651cbac32b4b846f",
+    "receipt_signature_verified_by_cold_verifier": true
+  },
+  "tool_execution": {
+    "name": "local_file_sha256",
+    "path": "sample.txt",
+    "root_boundary": "confined",
+    "executed_once": true,
+    "allowed_by_decision": "ALLOW",
+    "single_use_claim_key": "4d75b00b248aec0d591fa4357e4e5823d2db8b6755a53223df6e817ca2e0ffe5",
+    "single_use_claim_taken_before_execution": true,
+    "actual_result": {
+      "tool": "local_file_sha256",
+      "path": "sample.txt",
+      "bytes": 93,
+      "sha256": "sha256:19813f1eb2a34f85878667dc7644b2d4d2bea83b8b1abf0a26190c63a60ad657",
+      "root_boundary": "confined"
+    },
+    "input_copy_file": "tool-input/sample.txt",
+    "input_copy_bytes": 93,
+    "input_copy_sha256": "sha256:19813f1eb2a34f85878667dc7644b2d4d2bea83b8b1abf0a26190c63a60ad657",
+    "input_copy_matches_result": true
+  },
+  "receipt": {
+    "execution_id": "42000000-0000-4000-8000-000000000003",
+    "execution_output_hash": "sha256:7ead133f0881a875dcd00b94e0f3fdbf69afb45de7521464c1040e128dd5889e",
+    "execution_created_at": "2027-01-02T13:09:23Z",
+    "executor_key_id": "aer1-local-executor-1",
+    "result_equals_actual_tool_result": true
+  },
+  "pins": {
+    "trust_anchor_pin": "sha256:29fbed67bad8fc76b12e02df3514b4e444c8cb33cbf04c36651cbac32b4b846f",
+    "manifest_pin": "sha256:b9b40a3062b8fb38a7fa47bccb4068538cbbf13551a7dbe5da6b8e04ad8ccae1"
+  },
+  "cold_verify": {
+    "verifier": "verify.mjs (self-contained, Node built-ins only, copied into this bundle)",
+    "command": "node verify.mjs pack --trust-anchor anchor/trust-anchor.json --trust-anchor-pin <pin from expectations.json> --expected-manifest-sha256 <pin from expectations.json> --now 2027-01-02T13:09:23Z",
+    "exit_code": 0,
+    "outcome": "NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+    "exact_outcome_line": "OUTCOME: NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+    "expected_outcome": "NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+    "checks_passed": 43,
+    "checks_failed": 0,
+    "axes": "Binding=VERIFIED, Attribution=VERIFIED, Temporal=UNVERIFIED",
+    "trusted_time": "UNVERIFIED",
+    "replay": "NOT_CHECKED — no verifier-owned consumed-decision set supplied"
+  },
+  "matches_expected": true,
+  "completion_status": {
+    "local_runtime_capture": "PASS — native decision emitted at the local runtime point, exact bytes signed and preserved, one local tool call executed inside the root boundary after ALLOW, one execution receipt produced",
+    "single_use_claim": "PASS — atomic local filesystem claim taken before execution; a replay of the same decision is refused locally",
+    "production_runtime_capture": "OPEN — local operator machine and local keys; this is not a production CoreGuard service and not KMS/HSM",
+    "issuer_key_independent_trust_binding": "PARTIAL — the external anchor pins the local public key; there is no independent identity, certificate chain, HSM or external attestation",
+    "independent_external_reproduction": "PENDING — Brennan or another reviewer has not run and reported this bundle yet",
+    "trusted_time": "UNVERIFIED — no independent signed witness supplied; plain timestamps are consistency checks only"
+  },
+  "boundaries": [
+    "Local runtime capture on an operator machine; no customer data and no payment.",
+    "Native record bytes are emitted once at the runtime decision point and hashed from those exact bytes; the manifest pins every file.",
+    "Issuer and executor keys are operator-generated local Ed25519 keys pinned in an external trust anchor; there is no KMS/HSM, certificate chain or independent identity attestation.",
+    "Only an ALLOW decision may execute; HOLD, DECLINE and ALLOW_UNVERIFIED refuse before the single-use claim and before the tool call.",
+    "The single-use claim is an atomic local filesystem directory; it is not distributed consensus or a multi-region store.",
+    "The executed tool call is local_file_sha256 confined to a root directory; one decision covers one execution.",
+    "Signature attribution proves possession of the local pinned keys, not who operated them.",
+    "Trusted time is UNVERIFIED without an independent signed witness; plain record timestamps are consistency checks only.",
+    "Verification covers these records only; it does not prove or prevent effects in external execution systems."
+  ]
+}

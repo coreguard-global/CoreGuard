@@ -1,0 +1,15 @@
+{
+  "schema": "coreguard.aer1-native-record.expectations/1",
+  "statement": "Reviewer sheet: pins come from the pinned revision; the trust anchor lives outside the pack; evaluation time is explicit. Synthetic inputs and keys only.",
+  "evaluation_time": "2026-12-29T00:30:00Z",
+  "trust_anchor_file": "anchor/trust-anchor.json",
+  "pack_dir": "pack",
+  "trust_anchor_pin": "sha256:ce832a49abc1cb292eee6d4639f818938f421837af72e09994d792573a54f3dd",
+  "manifest_pin": "sha256:defdd4386436264a0cc15f273fbb4ff3ebd6cee1e9aefd464b58c0d856946884",
+  "expected_outcome": "NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+  "expected_exit_code": 0,
+  "decision_id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+  "decision_hash": "sha256:24f236614c5e7bed7b395c75efa67ce07895757ac88f56f5835d672c94bc7c2d",
+  "nonce": "nonce-aer1-m3-synthetic-0001",
+  "synthetic": true
+}

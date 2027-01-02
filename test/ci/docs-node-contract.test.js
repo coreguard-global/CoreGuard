@@ -162,6 +162,8 @@ const SKIP = [
   { re: /npm run release:dry/, reason: "heavy release planner — owned by test/ci/publish-gate.test.js (dry-run contract with the credential gate)" },
   { re: /npm run publish:check/, reason: "publish machinery (npm pack + tarball gate) — owned by test/ci/publish-gate.test.js" },
   { re: /node examples\/live\/live-verify\.js/, reason: "live Core Mainnet RPC (external network, non-deterministic block input)" },
+  { re: /softhsm-pkcs11-native-smoke\.mjs/, reason: "opt-in native PKCS#11 smoke run against a local SoftHSM2 software token (requires libsofthsm2 and the pkcs11js binding, not installed in CI); evidence recorded in docs/execution-trust/SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md" },
+  { re: /openbao-transit-smoke\.mjs/, reason: "opt-in live smoke run against a running OpenBao server (requires OPENBAO_ADDR and OPENBAO_TOKEN; no OpenBao server exists in CI); offline mock-HTTP tests cover the adapter and evidence is recorded in docs/execution-trust/OPENBAO-TRANSIT-RUN-2027-01-01.md" },
   { re: /verify-run --bundle.*--rpc/, reason: "live Testnet2 RPC on a committed bundle — the offline --bundle form below covers the contract" },
   { re: /verify-run .*--rpc/, reason: "live Testnet2 RPC on a synthetic receipt — external, non-deterministic and can hang when the endpoint is unreachable; the offline --bundle/--receipt forms cover the exit-code contract" },
   { re: /build-verifier\.mjs --update/, reason: "promotes the frozen wasm artifact (dev-only by its own header; the gate mode path stays frozen)" },

@@ -1,0 +1,2 @@
+CoreGuard AER-1 local runtime capture sample input.
+Public test data only; no customer data.

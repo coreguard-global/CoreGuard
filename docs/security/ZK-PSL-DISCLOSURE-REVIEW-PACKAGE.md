@@ -4,7 +4,7 @@
 
 **Pinned code commit under review:** `0457d6fd9f5d42c129d1e0b9834e545b2c80369c`
 
-**Delta note:** this package and its file hashes describe that earlier pinned snapshot. Circuit `0.3.0` replaced the verifier-side document SHA-256 binding with in-circuit algebraic document commitments (DEC-ZK-034); those changes require a delta review before any review-status claim changes.
+**Delta note:** this package and its file hashes describe that earlier pinned snapshot. Circuit `0.3.0` replaced the verifier-side document SHA-256 binding with in-circuit algebraic document commitments (DEC-ZK-034), and a later internal remediation pass addressed ZK-SR-04 through ZK-SR-07; those post-pin changes require a delta review before any review-status claim changes.
 
 **Repository:** `https://github.com/coreguard-global/CoreGuard`
 
@@ -36,7 +36,7 @@ All paths relative to the repository root. SHA-256 values are over the committed
 | `research/zk/psl-policy-measurements.json` | `9bcb6be4cf8a51f47dfaa166ce46634932de485e17138df6e2e57ae7c5cecdd4` | 3038 | Measured row and thresholds |
 | `spec/zk-circuit-requirements-v0.1.md` | `02d1ed47e7fa0f0f8b2250cbb9400fce3ff33cc9ffa89486c28ad50cea9dd886` | 5945 | Circuit requirements to review against |
 | `spec/zk-privacy-modes.md` | `cbab0345fe3d2d0e998cb2470afd34ca4ca3f5acc56416b90d33f32934226db2` | 6373 | Disclosure rules to review against |
-| `spec/zk-threat-model-v0.1.md` | `a377c10a9f9065da367525b2722f5e1edf8014a7b0c1243dfa427ac28b136afd` | 11187 | Threat model (see finding ZK-SR-07: parts predate the PSL circuit) |
+| `spec/zk-threat-model-v0.1.md` | `a377c10a9f9065da367525b2722f5e1edf8014a7b0c1243dfa427ac28b136afd` | 11187 | Threat model (pinned snapshot; later claims-consistency pass postdates this pin) |
 
 Pin rule: findings and the final report must name the reviewed commit. If code changes after the report, the changed code needs an explicit delta review; older evidence does not cover it.
 
@@ -78,6 +78,8 @@ These results were produced locally on the pinned code. The reviewer must reprod
 | Protocol claim | `RESEARCH`; `zkClaim: NONE`; independent review absent |
 
 Local environment: Linux x64, Node.js v24.22.1, 4.0 GiB RAM. CI status is not asserted here and does not replace reviewer reproduction.
+
+**Post-pin internal remediation:** ZK-SR-04 through ZK-SR-07 were addressed in a later internal remediation pass (subgroup membership checks, strict top-level proof fields, blinding documentation/tests, claims-consistency updates). Those changes postdate `0457d6fd`; the pinned hashes and the 13-test baseline above describe only the pinned snapshot. The current-tree focused PSL suite has 16 passing tests (self-reported, not independent review evidence). The committed benchmark row predates this hardening and was not re-timed; it remains `REJECT` for the earlier snapshot, not a measurement of the hardened tree.
 
 ## 6. Questions for the reviewer
 

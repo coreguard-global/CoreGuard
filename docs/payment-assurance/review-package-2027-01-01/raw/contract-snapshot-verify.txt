@@ -1,0 +1,8 @@
+Independent verification: /tmp/cg-review-cs-result.json
+  synthetic boundary: declared
+  records verified: 36
+  expected outcomes matched: 36/36
+  independently verified receipts: 36/36
+  external baseline: independent-baseline.sample.json (3/3)
+INDEPENDENT VERIFICATION: PASS
+Boundary: synthetic/offline reference evidence only; not a production integration, not BeyondGlobal's baseline, and UNKNOWN is never treated as success.

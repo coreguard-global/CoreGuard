@@ -7,7 +7,7 @@ Two files: `CGZK1.tla` (the model) and `CGZK1.cfg` (the constants and the invari
 - a **seal**: six domain fields (chain, network, protocol version, policy hash, receipt commitment, circuit version) collapse into one digest;
 - a **verify**: the digest is recomputed, and the expectation's named fields are compared one by one;
 - the **verdict**: `VERIFIED` exactly when the digest is consistent and every named field matches, otherwise `INVALID`;
-- the **proof axis**: a constant `NOT_PROVEN`, because no backend exists.
+- the **proof axis**: a constant `NOT_PROVEN`, because the envelope gate has no integrated backend (the scoped PSL circuit exists separately and is self-reviewed only).
 
 Digests are tuples and injectivity is stated as an invariant, which is the assumption the implementation makes about SHA-256. A collision is out of scope here and belongs to a hash assumption, not to the binding logic.
 
@@ -40,7 +40,7 @@ Complete, not sampled: TLC reported the queue empty and the search finished in f
 
 ## What the model does not prove
 
-- It does not prove the cryptography. There is none.
+- It does not prove the cryptography. The binding model contains none; the scoped PSL backend is outside this model.
 - It does not prove the canonicalisation matches another language's. That is what the conformance corpus is for.
 - It does not prove the receipt is authentic, the policy was applied, or the chain state exists. Those are outside the envelope.
 - It does not prove anything about timing, side channels or disclosure leakage.

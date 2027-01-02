@@ -70,6 +70,19 @@ const DDL = [
     count INTEGER NOT NULL,
     PRIMARY KEY(ip, window_start)
   )`,
+  `CREATE TABLE IF NOT EXISTS zk_api_audit_events(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tenant_id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    actor_key_id TEXT,
+    action TEXT NOT NULL,
+    target_key_id TEXT,
+    outcome TEXT NOT NULL,
+    code TEXT,
+    request_id TEXT,
+    detail_json TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_zk_api_audit_tenant_at ON zk_api_audit_events(tenant_id, id)`,
 ];
 
 export function openZkApiStore(path = ":memory:") {
@@ -226,6 +239,30 @@ export function openZkApiStore(path = ":memory:") {
       ).run(String(ip), windowStart, next);
       return next;
     },
+    insertAuditEvent(e) {
+      const info = db.prepare(
+        `INSERT INTO zk_api_audit_events(tenant_id,at,actor_key_id,action,target_key_id,outcome,code,request_id,detail_json)
+         VALUES(?,?,?,?,?,?,?,?,?)`,
+      ).run(
+        e.tenantId,
+        e.at,
+        e.actorKeyId ?? null,
+        e.action,
+        e.targetKeyId ?? null,
+        e.outcome,
+        e.code ?? null,
+        e.requestId ?? null,
+        JSON.stringify(e.detail ?? {}),
+      );
+      return this.getAuditEvent(Number(info.lastInsertRowid));
+    },
+    getAuditEvent(id) {
+      const r = db.prepare("SELECT * FROM zk_api_audit_events WHERE id=?").get(Number(id));
+      return r ? mapAuditEvent(r) : null;
+    },
+    listAuditEvents(tenantId, limit = 100) {
+      return db.prepare("SELECT * FROM zk_api_audit_events WHERE tenant_id=? ORDER BY id DESC LIMIT ?").all(tenantId, Number(limit)).map(mapAuditEvent);
+    },
   };
 }
 
@@ -262,6 +299,21 @@ function mapEnvelope(r) {
     deletedAt: r.deleted_at,
     deletionReason: r.deletion_reason,
     metadata: JSON.parse(r.metadata_json || "{}"),
+  };
+}
+
+function mapAuditEvent(r) {
+  return {
+    id: Number(r.id),
+    tenantId: r.tenant_id,
+    at: r.at,
+    actorKeyId: r.actor_key_id,
+    action: r.action,
+    targetKeyId: r.target_key_id,
+    outcome: r.outcome,
+    code: r.code,
+    requestId: r.request_id,
+    detail: JSON.parse(r.detail_json || "{}"),
   };
 }
 

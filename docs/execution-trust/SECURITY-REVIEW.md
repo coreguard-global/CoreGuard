@@ -4,7 +4,7 @@
 
 ## Scope
 
-This review covers the new offline reference package `packages/execution-trust`, its tests, the standalone verifier, the local API server, the pilot runner and the Foundry V4 tests. It does not cover unrelated repository surfaces or production infrastructure that does not exist in this package.
+This review covers the new offline reference package `packages/execution-trust` (including `timestamps.mjs`), its tests, the standalone verifier, the local API server, the pilot runner and the Foundry V4 tests. It does not cover unrelated repository surfaces or production infrastructure that does not exist in this package.
 
 ## Assets and trust boundaries
 
@@ -41,6 +41,10 @@ This review covers the new offline reference package `packages/execution-trust`,
 | Key rotation abuse | Old key accepted only before retirement; revoked key always refused; key validity checked at `issuedAt` | key rotation and revocation tests | Revocation propagation and key registry distribution are operational |
 | Key leakage in logs/bundles | Public key only exported; signing material stays in closure/KeyObject; boundary audit scans secrets | proof/bundle shape; boundary audit run in CI | Application code outside this package must follow same discipline |
 | HTTP body abuse | 1 MB body limit; invalid JSON returns 400; no stack traces | API test invalid JSON and 404 | No auth/rate limiting; not for public exposure |
+| Witness quorum spoofing (one operator fills the quorum) | `WitnessRegistry` rejects duplicate `witnessId`, `keyId` and `publicKey`; verification counts distinct accepted witnessIds and rejects duplicate receipts | `timestamps.test.mjs` duplicate-witness, duplicate-registry and duplicate-receipt tests | Witness independence remains an operational control |
+| Stale, future or expired timestamp proof | Proof and receipts bind `issuedAt`/`expiresAt`; verifier checks future skew, expiry and optional deadline | `timestamps.test.mjs` future, expired and missed-deadline tests | Verifier clock accuracy must be monitored |
+| Revoked, retired or expired witness key | Receipt signature is verified with key validity at receipt `issuedAt`; revoked keys always fail | `timestamps.test.mjs` revoked/retired/expired witness tests | Witness registry distribution and revocation propagation are operational |
+| Embedded witness registry substitution | Verifier accepts an external `witnessRegistry` / `--witness-registry` override; tampered receipts fail signature check | `timestamps.test.mjs` external registry and tamper tests | Verifier operator must pin the registry out of band for a strong trust root |
 | Claim inflation | Explicit `VERIFIED != SAFE` boundary; `networkCall: NOT_PERFORMED`; `NOT_DEPLOYED`; external audit status | boundary audit; documentation and report fields | Human review remains necessary for external materials |
 
 ## Security properties verified by tests
@@ -58,6 +62,7 @@ This review covers the new offline reference package `packages/execution-trust`,
 11. Signed request, resolution, schema, key-status, malformed-signature and duplicate-key bundle attacks are rejected by both package and standalone verifiers.
 12. `COREGUARD_REQUIRE_FLOCK=1` cannot silently fall back to directory locking; explicit fallback still serializes concurrent processes.
 13. Distributed replay fence rejects aliased shard paths, duplicate shard claims and corrupt shards.
+14. Threshold witness timestamp proofs bind the exact checkpoint digest, require distinct valid witnesses, and fail closed on duplicate, tampered, revoked, expired, future-dated or late proofs; package and standalone verifiers agree.
 
 ## Adversarial pass (internal, pre-audit)
 
@@ -68,7 +73,7 @@ An internal adversarial test pass on `test/execution-trust/adversarial.test.mjs`
 - Independent third-party security audit and remediation record. **NOT_PERFORMED.**
 - HSM/KMS-backed key custody, rotation ceremony and access-control policy. **NOT_BUILT.**
 - Production authentication, authorization, rate limiting and TLS for any hosted API. **NOT_BUILT.**
-- External checkpoint anchoring or transparency-log publication to strengthen freshness. **NOT_BUILT.**
+- Public transparency-log publication and a production distributed witness service. **NOT_BUILT.** Offline threshold-witness checkpoint timestamp verification is **IMPLEMENTED** as an offline reference in `timestamps.mjs`; external witness operation and registry pinning are operational responsibilities.
 - Load, soak and fault-injection testing on production filesystem and process model. **NOT_BUILT.**
 - Multi-organization distributed replay with Byzantine fault assumptions. **NOT_BUILT**; current fence is a local reference.
 - Formal verification of the atomic log state machine and contract invariants beyond tests. **NOT_PERFORMED.**

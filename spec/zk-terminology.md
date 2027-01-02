@@ -57,12 +57,12 @@ Missing evidence is never `VERIFIED`. A contradiction is never downgraded to `NO
 
 - "CG-ZK/1 is a research protocol for privacy-preserving execution verification."
 - "The proof envelope and commitment binding are implemented and tested."
-- "There is no circuit, prover or verifier; L4 is not claimable."
+- "The envelope gate consumes no circuit, prover or verifier; a scoped, self-reviewed PSL policy circuit exists for `PRIVATE_SPENDING_LIMITS` only; L4 is not claimable."
 - "The protocol is proof-system agnostic: Groth16, PLONK/Halo2 and STARK-based systems are reserved names, not capabilities."
 
 **Not allowed**
 
-- "CoreGuard supports zero-knowledge proofs." (no backend exists)
+- "CoreGuard supports zero-knowledge proofs." (no independent review; only a scoped self-reviewed PSL backend exists and `zkClaim` is `NONE`)
 - "Private execution" as a present-tense capability. (research only)
 - "Confidential" used as a synonym for "zero-knowledge".
 - "Quantum-resistant ZK" without naming the concrete hash/field instantiation.

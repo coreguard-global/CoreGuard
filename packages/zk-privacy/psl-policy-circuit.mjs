@@ -57,7 +57,11 @@
  * HOW
  *   Group: RFC 3526 2048-bit MODP group 14 (safe prime p, prime-order subgroup
  *   of order q = (p-1)/2). g = 4; h is derived by hash-to-group from a public
- *   seed (nobody knows log_g h). TRANSPARENT SETUP: no ceremony, no trapdoor.
+ *   seed (nobody knows log_g h). Every parsed group element is required to be
+ *   in the prime-order subgroup: for prime p, the Jacobi symbol (x/p) equals
+ *   x^q mod p, so checking (x/p) == 1 is equivalent to the Euler criterion
+ *   x^q mod p == 1 without an extra exponentiation per element.
+ *   TRANSPARENT SETUP: no ceremony, no trapdoor.
  *   Proof: Cramer-Damgård-Schoenmakers Fiat-Shamir OR proofs for every bit of
  *   each range, with one master challenge over the statement and all 192
  *   first-round messages, domain-separated per range and per bit.
@@ -234,7 +238,7 @@ export function normalizeCommitment(value) {
   const t = value.trim().toLowerCase();
   if (!PSL_COMMITMENT_RE.test(t)) return null;
   const x = BigInt("0x" + t.slice("pslcommit:".length));
-  if (x <= 0n || x >= P) return null;
+  if (!isSubgroupElement(x)) return null;
   return t;
 }
 
@@ -288,8 +292,7 @@ function receiptMetaScalar(receipt) {
 
 function isFieldHex(value) {
   if (typeof value !== "string" || !FIELD_HEX_RE.test(value)) return false;
-  const x = BigInt("0x" + value);
-  return x > 0n && x < P;
+  return isSubgroupElement(BigInt("0x" + value));
 }
 
 function randomScalar() {
@@ -297,6 +300,29 @@ function randomScalar() {
     const x = BigInt("0x" + randomBytes(32).toString("hex")) % Q;
     if (x > 0n) return x;
   }
+}
+
+/** Jacobi symbol (a/n) for odd positive n; agrees with a^((n-1)/2) mod n when n is prime. */
+function jacobiSymbol(a, n) {
+  let x = a % n;
+  let y = n;
+  let result = 1n;
+  while (x !== 0n) {
+    while ((x & 1n) === 0n) {
+      x >>= 1n;
+      const yMod8 = y & 7n;
+      if (yMod8 === 3n || yMod8 === 5n) result = -result;
+    }
+    [x, y] = [y, x];
+    if ((x & 3n) === 3n && (y & 3n) === 3n) result = -result;
+    x %= y;
+  }
+  return y === 1n ? result : 0n;
+}
+
+/** Prime-order subgroup membership for MODP-14; equivalent to x^q mod p == 1. */
+function isSubgroupElement(x) {
+  return x > 0n && x < P && jacobiSymbol(x, P) === 1n;
 }
 
 function parseAmountInput(value, label) {
@@ -332,6 +358,7 @@ function parseField(hex, label, code = "PROOF_MALFORMED") {
   }
   const x = BigInt("0x" + hex);
   if (x <= 0n || x >= P) throw new PslCircuitError(code, `${label} is not a valid group element`);
+  if (!isSubgroupElement(x)) throw new PslCircuitError(code, `${label} is not in the prime-order subgroup`);
   return x;
 }
 
@@ -683,8 +710,8 @@ function preparedHex(prepared) {
  *
  * @param {object} input.spend            witness spend (0 <= spend < 2^64)
  * @param {object} input.limit            witness limit (spend <= limit < 2^64)
- * @param {object} [input.spendBlinding]  opening of receipt.spendCommitment
- * @param {object} [input.limitBlinding]  opening of policy.limitCommitment
+ * @param {object} [input.spendBlinding]  opening of receipt.spendCommitment; must be a fresh 256-bit blinding per commitment in production (reuse links commitments and weakens privacy; deterministic values are test-only)
+ * @param {object} [input.limitBlinding]  opening of policy.limitCommitment; must be a fresh 256-bit blinding per commitment in production (reuse links commitments and weakens privacy; deterministic values are test-only)
  * @param {object} [input.policyBlinding] opening of the policy document commitment (default 1 for deterministic documents)
  * @param {object} [input.receiptBlinding] opening of the receipt document commitment (default 1 for deterministic documents)
  * @param {object} input.policy           PSL policy document (commits limitCommitment)
@@ -855,6 +882,15 @@ const PROOF_HEADER = Object.freeze({
   rangeBits: SIGMA_PSL_RANGE_BITS,
 });
 
+const PROOF_TOP_LEVEL_FIELDS = new Set([
+  ...Object.keys(PROOF_HEADER),
+  "statementDigest",
+  "documentBinding",
+  "challenge",
+  "commitmentDifference",
+  "ranges",
+]);
+
 function parseDocumentOpening(value, label) {
   if (!isPlainObject(value)) throw new PslCircuitError("DOCUMENT_BINDING_MALFORMED", `${label} must be an object`);
   const keys = Object.keys(value).sort();
@@ -991,6 +1027,9 @@ function verifyPolicyProofCore(proof, publicInputs, vk) {
     const statementDigest = statementDigestOf(statement);
 
     if (!isPlainObject(proof)) return fail("PROOF_MALFORMED", "proof must be an object");
+    for (const key of Object.keys(proof)) {
+      if (!PROOF_TOP_LEVEL_FIELDS.has(key)) return fail("PROOF_MALFORMED", `proof has unexpected field ${key}`);
+    }
     for (const [field, expected] of Object.entries(PROOF_HEADER)) {
       if (proof[field] !== expected) {
         return fail("PROOF_MALFORMED", `proof.${field} does not match the pinned ${expected}`);

@@ -10,7 +10,18 @@
   "gapReview": "OPEN",
   "requestedScopeName": "SIGMA_RANGE_MODP14",
   "actualBackendReviewed": "SIGMA_PSL_MODP14",
-  "namingNote": "SIGMA_RANGE_MODP14 was removed; the current backend is SIGMA_PSL_MODP14 (cgzk1/psl-policy/modp14/0.3.0, adapter cgzk1-sigma-psl/0.2). The pinned hashes and findings describe the earlier 0.2.0 snapshot; circuit 0.3.0 in-circuit document commitments need a delta review.",
+  "namingNote": "SIGMA_RANGE_MODP14 was removed; the current backend is SIGMA_PSL_MODP14 (cgzk1/psl-policy/modp14/0.3.0, adapter cgzk1-sigma-psl/0.2). The pinned hashes and original findings describe the earlier 0.2.0 snapshot; circuit 0.3.0 in-circuit document commitments and the later internal remediation of ZK-SR-04 through ZK-SR-07 need a delta review.",
+  "postReviewRemediation": {
+    "status": "INTERNAL_REMEDIATION_COMPLETED_NOT_INDEPENDENTLY_REVIEWED",
+    "coveredByPinnedReview": false,
+    "summary": "ZK-SR-04 through ZK-SR-07 were addressed in a later internal remediation pass. Subgroup membership checks, strict top-level proof fields, blinding documentation/tests and claims-consistency updates postdate the pinned commit; independent review remains NOT_PERFORMED and the committed benchmark row was not re-timed.",
+    "findingsAddressed": ["ZK-SR-04", "ZK-SR-05", "ZK-SR-06", "ZK-SR-07"],
+    "focusedChecks": [
+      { "command": "node --test --test-concurrency=1 test/zk/psl-policy-circuit.test.mjs", "passed": 16, "failed": 0 },
+      { "command": "node --test --test-concurrency=1 test/zk/disclosure-policy.test.mjs", "passed": 11, "failed": 0 }
+    ],
+    "benchmarkNote": "research/zk/psl-policy-measurements.json predates this post-review hardening and was not re-timed; its REJECT verdict remains a published measurement of the earlier snapshot, not of the hardened tree."
+  },
   "pinnedCodeCommit": "0457d6fd9f5d42c129d1e0b9834e545b2c80369c",
   "reviewPackage": "docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md",
   "selfReviewRecord": "docs/security/ZK-PSL-DISCLOSURE-SELF-REVIEW.md",
@@ -41,15 +52,16 @@
     { "id": "ZK-SR-01", "severity": "High", "status": "FIXED_IN_INTERNAL_PASS", "title": "Disclosure rule scope bypassed when operation.scope omitted", "file": "packages/zk-privacy/disclosure-policy.mjs" },
     { "id": "ZK-SR-02", "severity": "Medium", "status": "FIXED_IN_INTERNAL_PASS", "title": "Jurisdiction equal-form predicate or scope widening accepted", "file": "packages/zk-privacy/disclosure-policy.mjs" },
     { "id": "ZK-SR-03", "severity": "Low", "status": "FIXED_IN_INTERNAL_PASS", "title": "Case-variant duplicate role keys accepted", "file": "packages/zk-privacy/disclosure-policy.mjs" },
-    { "id": "ZK-SR-04", "severity": "Low", "status": "OPEN", "title": "PSL verifier does not check subgroup membership of parsed field elements", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
-    { "id": "ZK-SR-05", "severity": "Informational", "status": "OPEN_DESIGN_NOTE", "title": "Caller-supplied blindings can be reused and link proofs", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
-    { "id": "ZK-SR-06", "severity": "Informational", "status": "OPEN_HARDENING", "title": "Top-level proof object ignores unknown fields", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
-    { "id": "ZK-SR-07", "severity": "Informational", "status": "OPEN_CLAIMS_CONSISTENCY", "title": "Parts of threat model and auditor memo predate the PSL circuit", "file": "spec/zk-threat-model-v0.1.md" }
+    { "id": "ZK-SR-04", "severity": "Low", "status": "FIXED_IN_POST_REVIEW_INTERNAL_REMEDIATION", "title": "PSL verifier does not check subgroup membership of parsed field elements", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
+    { "id": "ZK-SR-05", "severity": "Informational", "status": "DOCUMENTED_IN_POST_REVIEW_INTERNAL_REMEDIATION", "title": "Caller-supplied blindings can be reused and link proofs", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
+    { "id": "ZK-SR-06", "severity": "Informational", "status": "FIXED_IN_POST_REVIEW_INTERNAL_REMEDIATION", "title": "Top-level proof object ignores unknown fields", "file": "packages/zk-privacy/psl-policy-circuit.mjs" },
+    { "id": "ZK-SR-07", "severity": "Informational", "status": "FIXED_IN_POST_REVIEW_INTERNAL_REMEDIATION", "title": "Parts of threat model and auditor memo predate the PSL circuit", "file": "spec/zk-threat-model-v0.1.md" }
   ],
   "claimsAllowed": [
     "Internal pre-audit self-review completed on the pinned commit; independent third-party security review not performed.",
     "Scoped PSL policy circuit exists for PRIVATE_SPENDING_LIMITS only; self-reviewed only; protocol status RESEARCH; zkClaim NONE.",
-    "Measured benchmark row is published and judged REJECT."
+    "Internal remediation addressed ZK-SR-04 through ZK-SR-07 after the pinned snapshot; independent review remains NOT PERFORMED and the pinned hashes do not cover post-pin changes.",
+    "Measured benchmark row is published and judged REJECT; it was not re-timed after the post-review hardening."
   ],
   "claimsProhibited": [
     "audited or third-party reviewed",

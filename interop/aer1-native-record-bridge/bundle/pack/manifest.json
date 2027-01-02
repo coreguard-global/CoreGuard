@@ -1,0 +1,36 @@
+{
+  "schema": "coreguard.aer1-native-record.manifest/1",
+  "profile": "CoreGuard AER-1 Native Record Bridge v1 (synthetic fixtures)",
+  "canonicalization": "SHA-256 over raw file bytes; native_decision.json bytes are serialized once at capture time",
+  "trust_anchor": "supplied out of band: --trust-anchor <path> --trust-anchor-pin <sha256:...>; the anchor is never read from inside this pack",
+  "files": {
+    "acceptance.json": {
+      "sha256": "sha256:cf27e9d885ee2c9d16864345745ae22d37f4bd9f7bcafb2605f47c38144e26a5",
+      "bytes": 1549
+    },
+    "execution.json": {
+      "sha256": "sha256:fd3367b2c0ed09872a0c94288f9105d0fc9c0c3214a3d343947b8f3e8257af60",
+      "bytes": 2041
+    },
+    "handover.json": {
+      "sha256": "sha256:f95efe2ca29463f4706e4c8e27fa812a2e85126ad4acb51b1fb288a7bf297050",
+      "bytes": 2045
+    },
+    "native_decision.json": {
+      "sha256": "sha256:24f236614c5e7bed7b395c75efa67ce07895757ac88f56f5835d672c94bc7c2d",
+      "bytes": 976
+    },
+    "native_decision.signature.json": {
+      "sha256": "sha256:40c39c7303a881f08bc0a2c925c903250af09a9636308ce844dd7aa0a68acca5",
+      "bytes": 329
+    },
+    "offer.json": {
+      "sha256": "sha256:585fcdea123c8dbe64788e7444c8553b4930adc196eb6633ca6179bd92d9e2f5",
+      "bytes": 1902
+    },
+    "scope.json": {
+      "sha256": "sha256:fb96b916e617fc50106ff18d789826d177a74aca23728abd4ad884c93ce9a822",
+      "bytes": 1159
+    }
+  }
+}

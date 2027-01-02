@@ -1,0 +1,25 @@
+{
+  "id": "42000000-0000-4000-8000-000000000002",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "respond_handover",
+    "version": "profile-1",
+    "scope": "handover"
+  },
+  "created_at": "2027-01-02T13:09:23Z",
+  "provenance_class": "EXECUTED BY LOCAL AER-1 EXECUTOR (LOCAL RUNTIME CAPTURE)",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsib2ZmZXIiOnsiaWQiOiI0MjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1Njo0ODRmYjYyN2M0OGU1OTFlNjk0ZDAzMDU3MmU2ODQ3Y2RiMmJhNTYxZWYyNjU5YmIyZDAwZjdhNTU0YjMxMDdlIn0sInJlc3BvbmRlciI6ImFnZW50OmxvY2FsLWV4ZWN1dG9yIn0sIm91dHB1dHMiOnsiam9iX2lkIjoiam9iLWFlcjEtcnVudGltZS1sb2NhbC0yMDI3LTAxLTAyIiwib2ZmZXIiOnsiaWQiOiI0MjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1Njo0ODRmYjYyN2M0OGU1OTFlNjk0ZDAzMDU3MmU2ODQ3Y2RiMmJhNTYxZWYyNjU5YmIyZDAwZjdhNTU0YjMxMDdlIn0sInZlcmRpY3QiOiJhY2NlcHRlZCJ9LCJ0b29sIjoicmVzcG9uZF9oYW5kb3ZlciJ9",
+  "canonical_byte_length": 435,
+  "output_hash": "sha256:ff1bbbb99ed911f5b474770db0e3be6988aa88cc84353708f084eb45668857ec",
+  "input_hash": "sha256:2d1fd1e43ba2c1fc1ae7caf94895efd064795c33a92bf95b9cdbcd7a585214fb",
+  "metadata_hash": "sha256:7b4162add8af69d6d5a144b96e70ce06e3733c33ac016a20d0327a1568ae8fa6",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "aer1-local-executor-1",
+    "value": "EruNZexGEcJktd0T2N-92T8jGKmYpwfyv6t_L4A8Q4EH-kMS27mI8HFZlkudaYl1jGPbEDLXD5Yqbe9ZzvS4DQ"
+  }
+}

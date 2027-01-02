@@ -81,7 +81,29 @@ receiver `consumed_replay_digests` entry, rejects any `expected` /
 signed payloads as untrusted-issuer, tampered-signature and mismatched-payload
 negative cases. Vaultfire's actual signed attestation bytes have not been
 supplied yet; tests use an ephemeral test-only key and never claim to be
-Vaultfire signatures.
+Vaultfire signatures. Strict key and signature Base64 is enforced by shape
+regex, exact decoded length and decode/re-encode round-trip equality, so
+non-canonical padding bits are rejected even when the decoded bytes match.
+
+`pipeline.mjs worksheet --receiver <file> --receiver-sha256 <pin> --expected-revision-manifest-sha256 <pin> --out <new file> [--a07-handoff-id <preimage>]`
+derives the unsigned payload worksheet (`coreguard.vf-model-a.unsigned-payload-worksheet/1`)
+from the same case plan as the evidence builder, using the pinned receiver
+fixture and case mapping. It emits 33 entries in mapping order (all cases
+except `A13`) with the nine-field `payload` for each `READY` entry. `A07` and
+`A07b` depend on the consumed handoff preimage held by Vaultfire: without
+`--a07-handoff-id` they are listed as `NEEDS_A07_HANDOFF_ID` with `payload:
+null` and `complete: false`; with the preimage (validated against the
+receiver's `consumed_replay_digests`) all 33 payloads are `READY` and
+`complete: true`. The worksheet contains no signatures and no expected
+decisions; Vaultfire signs the READY payloads without editing any field.
+
+For the separate VF-CG-02-R2 experiment, `worksheet`, `evidence` and
+`evaluate` also accept optional R2 sidecar flags (`--r2-manifest`,
+`--a07-supplement`, `--original-receiver` and their SHA-256 pins). They
+validate the distinct R2 receiver identity and issuer, the fresh consumed
+replay digest, the A07 supplement preimage and the unchanged baseline and
+mapping pins; the original evaluation stays `NOT_EVALUATED`. See
+[`r2/README.md`](r2/README.md).
 
 Keep the result layers separate: input acceptance, per-case decisions, JS /
 Python / Go report parity, comparison with Vaultfire's hidden expected-outcome

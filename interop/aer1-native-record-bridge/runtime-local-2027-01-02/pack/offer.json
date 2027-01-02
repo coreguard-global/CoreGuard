@@ -1,0 +1,25 @@
+{
+  "id": "42000000-0000-4000-8000-000000000001",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "propose_handover",
+    "version": "profile-1",
+    "scope": "handover"
+  },
+  "created_at": "2027-01-02T13:09:23Z",
+  "provenance_class": "CORE-GUARD LOCAL RUNTIME DECISION OFFER",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsiZGVjaXNpb24iOnsiZXhwaXJlc19hdCI6IjIwMjctMDEtMDJUMTQ6MDk6MjNaIiwiaWQiOiJiN2M0ZDJhMS02ZTNmLTRhNWItOWM4ZC0xZTJmM2E0YjVjNmQiLCJub25jZSI6Im5vbmNlLXJ1bnRpbWUtbG9jYWwtMjAyNy0wMS0wMi0wMDAxIiwib3V0cHV0X2hhc2giOiJzaGEyNTY6YzEwOTFkMTg0ZmRhYjVmYTliMWE0MzBjOTNiOWUxNTI1MjJkYzJiNTNlMjM0NDU4NjkwOTA4Yjg1YTE4ZTZiZCIsInRvb2xfY2FsbF9oYXNoIjoic2hhMjU2OjJjODQyZDZkMjIzZDRhODljNTM4ODVlZjllZGY5Zjg4ZGFlMjk5MDA5ZDEyODdiOWNmMDM4YzhlMTVkNzZmNzQifSwiam9iX2lkIjoiam9iLWFlcjEtcnVudGltZS1sb2NhbC0yMDI3LTAxLTAyIiwidGVybXMiOnsiZXhwaXJlc19hdCI6IjIwMjctMDEtMDJUMTQ6MDk6MjNaIn0sInRvIjoiYWdlbnQ6bG9jYWwtZXhlY3V0b3IiLCJ0b29sX2NhbGwiOnsiYXJndW1lbnRzIjp7InBhdGgiOiJzYW1wbGUudHh0In0sIm5hbWUiOiJsb2NhbF9maWxlX3NoYTI1NiJ9fSwib3V0cHV0cyI6eyJqb2JfaWQiOiJqb2ItYWVyMS1ydW50aW1lLWxvY2FsLTIwMjctMDEtMDIiLCJzdGF0ZSI6Im9mZmVyZWQifSwidG9vbCI6InByb3Bvc2VfaGFuZG92ZXIifQ==",
+  "canonical_byte_length": 625,
+  "output_hash": "sha256:484fb627c48e591e694d030572e6847cdb2ba561ef2659bb2d00f7a554b3107e",
+  "input_hash": "sha256:a8846d4c071a75c9b77210209346b4de5afc6fe487acea9f362008bc62bcdd4b",
+  "metadata_hash": "sha256:6ba71f48115876663e88e0c341d43b946e7a021fe22ca78a46192e60d25e3f9f",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "cg-local-issuer-1",
+    "value": "X_qh1ETlwd4DmL5KX0zpEdlcXgZ5WC1-5Xgq8iToAxbN6CiwbvUxuMgxA-qptKTozJ79P06ve9Y5zcqpwuUtDA"
+  }
+}

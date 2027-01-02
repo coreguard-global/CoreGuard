@@ -90,7 +90,7 @@ Note what the auditor gets: everything needed to check *that the claim is bound*
 
 - **Privacy** is delivered by this policy engine + public-input hygiene. It exists today at the envelope level, and its guarantees are those of *withholding*, not of cryptography.
 - **Confidentiality** is delivered by storage and transport controls outside this protocol. The policy engine never claims to encrypt anything.
-- **Zero knowledge** is delivered by a circuit + prover + verifier, and only for the specific statement the circuit encodes. Without a backend, a `PREDICATE` disclosure is a *claim*, not a proof.
+- **Zero knowledge** is delivered by a circuit + prover + verifier, and only for the specific statement the circuit encodes. The only backend is the self-reviewed PSL policy circuit for `PRIVATE_SPENDING_LIMITS`; no zero-knowledge claim is made (`zkClaim: NONE`) and other families have no backend. Without a reviewed backend for the operation's family, a `PREDICATE` disclosure is a *claim*, not a proof.
 
 That last sentence is the one to keep in mind in every sales conversation: **a predicate without a proof backend is an assertion by the data holder**, and the protocol says so.
 
@@ -117,4 +117,4 @@ That last sentence is the one to keep in mind in every sales conversation: **a p
 | `DEC-ZK-022` | Does Adaptive Privacy need a separate committee-approved policy, or one owner policy with role rules? |
 | `DEC-ZK-023` | How is a policy rotation announced so that old envelopes are refused predictably? |
 
-*End of Privacy Modes and Disclosure Policy v0.1 — SPECIFIED, engine not implemented.*
+*End of Privacy Modes and Disclosure Policy v0.1 — SPECIFIED; disclosure policy engine IMPLEMENTED; protocol status RESEARCH, zkClaim NONE.*

@@ -1,0 +1,16 @@
+{
+  "schema": "coreguard.aer1-native-record.scope/1",
+  "fixture": "SYNTHETIC — inputs and keys are test fixtures; the decision object is computed by the real CG-DECIDE/1 code path",
+  "decision_id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+  "decision_hash": "sha256:24f236614c5e7bed7b395c75efa67ce07895757ac88f56f5835d672c94bc7c2d",
+  "nonce": "nonce-aer1-m3-synthetic-0001",
+  "evaluation_time_hint": "2026-12-29T00:30:00Z",
+  "boundaries": [
+    "Synthetic inputs and test keys only; no customer data and no payment.",
+    "Native record bytes are serialized once by captureNativeDecision and hashed from those exact bytes; the manifest pins every file.",
+    "Signature attribution proves possession of the issuer key pinned in the external trust anchor; it does not prove who operated that key.",
+    "Tool-call binding covers the full canonical arguments object, not only the tool name.",
+    "Trusted time is UNVERIFIED without an independent signed witness; plain record timestamps are consistency checks only.",
+    "Single-use replay enforcement is an atomic local filesystem claim; it is not distributed consensus or a multi-region store."
+  ]
+}

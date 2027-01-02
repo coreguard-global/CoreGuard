@@ -12,6 +12,7 @@
     "./unknown": "./unknown.mjs",
     "./verifier": "./verifier.mjs",
     "./distributed-replay": "./distributed-replay.mjs",
+    "./timestamps": "./timestamps.mjs",
     "./engine": "./engine.mjs",
     "./server": "./server.mjs"
   },

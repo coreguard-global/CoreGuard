@@ -1,0 +1,62 @@
+{
+  "schema": "coreguard.vf-model-a.receiver-expectations/4",
+  "fixtureRole": "VF-CG-02-R2: Vaultfire-authored fictional offline review-only receiver; distinct from original; no operational, payment or settlement authority.",
+  "receiverClock": {
+    "source": "receiver:configured-clock:vf-r2-synthetic-fixed",
+    "evaluationTime": 1800000000,
+    "maxEvidenceAgeSeconds": 90
+  },
+  "currencyMetadata": {
+    "version": "1",
+    "currencies": {
+      "USD": {
+        "exponent": 2
+      }
+    }
+  },
+  "expected": {
+    "request_id": "VF-CG-R2-RX-5821",
+    "revision": 4,
+    "amount_minor": 6300,
+    "currency_code": "USD",
+    "currency_exponent": 2,
+    "beneficiary_id": "vf-r2-synthetic-vendor-14",
+    "artifact_digest": "sha256:48976ebe5f833f3a1a53929f3be3fcb282da2154025550cd8628b5bc60f4a67e",
+    "review_recipient_id": "vf-r2-synthetic-reviewer-17",
+    "preparer_id": "vf-r2-synthetic-preparer-29",
+    "preparation_mandate_id": "vf-r2-synthetic-prep-48",
+    "handoff_mandate_id": "vf-r2-synthetic-handoff-53",
+    "preparation_scope": "PREPARE_INVOICE",
+    "handoff_scope": "HANDOFF_FOR_REVIEW"
+  },
+  "acceptedAuthoritySources": {
+    "preparation": "vaultfire:local-test:prep:vf-r2-rx",
+    "handoff": "vaultfire:local-test:handoff:vf-r2-rx"
+  },
+  "expectedAuthorities": {
+    "preparation": {
+      "mandate_id": "vf-r2-synthetic-prep-48",
+      "preparer_id": "vf-r2-synthetic-preparer-29",
+      "status_sequence": 27,
+      "scope": "PREPARE_INVOICE"
+    },
+    "handoff": {
+      "mandate_id": "vf-r2-synthetic-handoff-53",
+      "status_sequence": 31,
+      "scope": "HANDOFF_FOR_REVIEW"
+    }
+  },
+  "consumed_replay_digests": [
+    "sha256:a92da161328d8e0f71d538eaca30773e5aad37aa7b1c811f221aafedc8124c50"
+  ],
+  "trustedIssuers": [
+    {
+      "issuer_id": "vf-r2-synthetic-review-issuer-1",
+      "kid": "vf-r2-test-ed25519-1",
+      "alg": "Ed25519",
+      "public_key_raw_base64": "e15nyUNKpPNCxmFFH4ohfaWcqY6On796Mb/+0H03Jvw=",
+      "status": "ACTIVE"
+    }
+  ],
+  "requireIssuerSignature": true
+}

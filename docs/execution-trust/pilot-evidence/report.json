@@ -190,7 +190,8 @@
         "continuity": true,
         "proofCarrying": true,
         "replayResistance": true,
-        "unknownSemantics": true
+        "unknownSemantics": true,
+        "trustAnchor": false
       },
       "errorCodes": []
     },

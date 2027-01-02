@@ -14,7 +14,7 @@ Three different properties are in scope, and they are not interchangeable:
 |---|---|---|
 | **Privacy** | Who may learn which fact about this execution, under whose authority? | the disclosure policy + the public-input discipline + the privacy mode |
 | **Confidentiality** | Are the underlying data kept secret at rest and in transit? | storage, transport and key management — **outside** the proof layer |
-| **Zero knowledge** | Is the claim proven without revealing the witness? | a real circuit + prover + verifier — **NOT IMPLEMENTED** |
+| **Zero knowledge** | Is the claim proven without revealing the witness? | a real circuit + prover + verifier — only for the scoped PSL statement (`SIGMA_PSL_MODP14`, self-reviewed); other families are **NOT IMPLEMENTED**, and no zero-knowledge claim (`zkClaim: NONE`) is made for this build |
 
 A proof layer cannot make a leaky system confidential, and a confidential system does not become zero-knowledge by adding proofs. CG-ZK/1 therefore refuses to describe itself as "private" without naming which of the three it means, and refuses to describe a selective-disclosure proof as zero-knowledge.
 
@@ -75,7 +75,7 @@ Each threat carries the control that must exist **before** the corresponding cla
 ### TM-05 Witness leakage through public inputs
 **Threat**: the prover puts a real value into public inputs "for convenience", so the proof discloses what it was meant to hide.
 **Control**: public-input hygiene — witness-class fields are only legal as commitments, hashes, digests, roots or ids; sealing refuses a violation, and the gate refuses a hand-built envelope that bypasses sealing.
-**Status**: **implemented** (`PUBLIC_INPUTS_LEAK`). Circuit-level enforcement is **NOT IMPLEMENTED**.
+**Status**: **implemented** at the envelope level (`PUBLIC_INPUTS_LEAK`); the scoped PSL prover emits commitment-only public inputs, while general circuit-level enforcement for other families is **NOT IMPLEMENTED**.
 
 ### TM-06 Witness leakage through logs, errors and metadata
 **Threat**: the envelope is clean but the pipeline prints the witness in a log line, an error message, a stack trace, a metric label or a receipt field.
@@ -105,7 +105,7 @@ Each threat carries the control that must exist **before** the corresponding cla
 ### TM-11 Prover/verifier collusion
 **Threat**: the party that generates the proof also asserts its validity, so nothing is independently checked.
 **Control**: the Three Verifiers Rule — an independent re-derivation must reproduce the verdict from public inputs and the envelope alone; divergence is HOLD, never reconciliation.
-**Status**: **NOT IMPLEMENTED** for ZK (there is nothing to verify yet); the rule itself is established practice in this repository (`spec/independent-verifier.md`).
+**Status**: **NOT IMPLEMENTED** for independent ZK verification — the only backend is the self-reviewed scoped PSL circuit, no independent verifier has reproduced it, and independent review remains `NOT_PERFORMED`; the rule itself is established practice in this repository (`spec/independent-verifier.md`).
 
 ### TM-12 Receipt/claim escalation
 **Threat**: a successful envelope test is reported as "CoreGuard supports ZK", which is a false capability claim.
@@ -140,6 +140,6 @@ Each threat carries the control that must exist **before** the corresponding cla
 
 ## 6. Residual risk statement
 
-With the envelope layer only, an attacker who controls the prover learns nothing new from this repository, because **no proof exists to attack**. The binding layer prevents a future integration from accepting a valid-but-unrelated proof. It does not prevent a false statement from being proven by a buggy or malicious circuit — that risk begins the moment a circuit exists, and it is why TM-04, TM-05, TM-07 and TM-11 are prerequisites, not follow-ups.
+The envelope gate itself still consumes no circuit, prover or verifier, and the binding layer prevents a future integration from accepting a valid-but-unrelated proof. A scoped, self-reviewed PSL policy circuit (`SIGMA_PSL_MODP14`) now exists for `PRIVATE_SPENDING_LIMITS` only, so that proof layer can be attacked and a buggy or malicious circuit could in principle prove a false statement; the binding layer does not prevent that. Independent review is not performed (`GAP-REVIEW` stays OPEN), the measured benchmark row is `REJECT`, timing side-channel resistance is `NOT_MEASURED`, and no claim above `RESEARCH` or zero-knowledge claim (`zkClaim: NONE`) is made. Controls relevant to unbuilt systems and independent verification remain prerequisites, not follow-ups.
 
 *End of CG-ZK/1 Threat Model v0.1 — RESEARCH.*

@@ -3,7 +3,7 @@
 // HONEST BOUNDARY: this is a local development/reference implementation. The
 // master key is supplied by the caller (for tests/demos, usually a local file).
 // It is NOT an HSM, NOT a certified KMS, and NOT production key custody.
-// SoftHSM2 / PKCS#11, OpenBao Transit and cloud KMS adapters are separate
+// SoftHSM2 / PKCS#11 and OpenBao Transit adapters are separate optional
 // production work and must document their own non-exportability limits.
 import {
   createCipheriv,

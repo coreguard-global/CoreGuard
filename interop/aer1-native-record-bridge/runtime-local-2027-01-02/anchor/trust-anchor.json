@@ -1,0 +1,27 @@
+{
+  "schema": "coreguard.execution-assurance.trust-anchor/1",
+  "anchor_id": "cg-local-runtime-anchor-1",
+  "statement": "Local runtime capture trust anchor. Pins operator-generated local public keys. Not a production trust root; no KMS/HSM or external identity attestation.",
+  "issued_at": "2027-01-02T13:09:23Z",
+  "keys": [
+    {
+      "key_id": "cg-local-issuer-1",
+      "role": "issuer",
+      "algorithm": "Ed25519",
+      "public_key": "A_t-jd9_9TUDUJXFavplKHTU6YiPy3zvL34thqHq-nc",
+      "status": "active",
+      "not_before": "2027-01-02T13:09:23Z",
+      "not_after": "2027-01-02T14:09:23Z"
+    },
+    {
+      "key_id": "aer1-local-executor-1",
+      "role": "executor",
+      "algorithm": "Ed25519",
+      "public_key": "9Zpw_t_oOyiloEf4N3X8d55cqCAfN9T8QkuRdN6DFjc",
+      "status": "active",
+      "not_before": "2027-01-02T13:09:23Z",
+      "not_after": "2027-01-02T14:09:23Z"
+    }
+  ],
+  "revoked_key_ids": []
+}

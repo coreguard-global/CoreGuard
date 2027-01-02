@@ -1,0 +1,25 @@
+{
+  "id": "42000000-0000-4000-8000-000000000004",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "handover",
+    "version": "profile-1",
+    "scope": "handover"
+  },
+  "created_at": "2027-01-02T13:09:23Z",
+  "provenance_class": "EXECUTED BY LOCAL AER-1 EXECUTOR (LOCAL RUNTIME CAPTURE)",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjQyMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OmZmMWJiYmI5OWVkOTExZjViNDc0NzcwZGIwZTNiZTY5ODhhYTg4Y2M4NDM1MzcwOGYwODRlYjQ1NjY4ODU3ZWMifSwiZGVjaXNpb24iOnsiaWQiOiJiN2M0ZDJhMS02ZTNmLTRhNWItOWM4ZC0xZTJmM2E0YjVjNmQiLCJvdXRwdXRfaGFzaCI6InNoYTI1NjpjMTA5MWQxODRmZGFiNWZhOWIxYTQzMGM5M2I5ZTE1MjUyMmRjMmI1M2UyMzQ0NTg2OTA5MDhiODVhMThlNmJkIn0sImV4ZWN1dGlvbl9yZWNlaXB0Ijp7ImlkIjoiNDIwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwib3V0cHV0X2hhc2giOiJzaGEyNTY6N2VhZDEzM2YwODgxYTg3NWRjZDAwYjk0ZTBmM2ZkYmY2OWFmYjQ1ZGU3NTIxNDY0YzEwNDBlMTI4ZGQ1ODg5ZSJ9LCJqb2JfaWQiOiJqb2ItYWVyMS1ydW50aW1lLWxvY2FsLTIwMjctMDEtMDIiLCJvZmZlciI6eyJpZCI6IjQyMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsIm91dHB1dF9oYXNoIjoic2hhMjU2OjQ4NGZiNjI3YzQ4ZTU5MWU2OTRkMDMwNTcyZTY4NDdjZGIyYmE1NjFlZjI2NTliYjJkMDBmN2E1NTRiMzEwN2UifX0sIm91dHB1dHMiOnsiY2hhaW4iOiJjb21wbGV0ZSIsImRlbGl2ZXJlZCI6eyJqb2JfaWQiOiJqb2ItYWVyMS1ydW50aW1lLWxvY2FsLTIwMjctMDEtMDIiLCJyZXN1bHQiOnsiYnl0ZXMiOjkzLCJwYXRoIjoic2FtcGxlLnR4dCIsInJvb3RfYm91bmRhcnkiOiJjb25maW5lZCIsInNoYTI1NiI6InNoYTI1NjoxOTgxM2YxZWIyYTM0Zjg1ODc4NjY3ZGM3NjQ0YjJkNGQyYmVhODNiOGIxYWJmMGEyNjE5MGM2M2E2MGFkNjU3IiwidG9vbCI6ImxvY2FsX2ZpbGVfc2hhMjU2In19fSwidG9vbCI6ImhhbmRvdmVyIn0=",
+  "canonical_byte_length": 932,
+  "output_hash": "sha256:197bc654864e3f769afac1e9ae9d733c9686da031c133f8a4165fa494e0a3928",
+  "input_hash": "sha256:108a58b193fcc48b4e27f057fda539c8926509be704dcc30fab79627a8971793",
+  "metadata_hash": "sha256:5a87ae038e47da303d982cdb9468801e98274c8e407205da210390908732d4e6",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "aer1-local-executor-1",
+    "value": "DcaGrosEATBVp4CJAC7MMfb7_ECY_wEJh7PogVgfuCV1WfGas2HhHitbVIs0HPBNp5dHZqUS-wUfHWMJqWA1Bg"
+  }
+}

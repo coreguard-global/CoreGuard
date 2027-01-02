@@ -1,0 +1,19 @@
+{
+  "schema": "coreguard.aer1-native-runtime.request/1",
+  "id": "b7c4d2a1-6e3f-4a5b-9c8d-1e2f3a4b5c6d",
+  "issuer": "CoreGuard Local Runtime",
+  "subject": "agent:local-runtime-capture-operator-01",
+  "nonce": "nonce-runtime-local-2027-01-02-0001",
+  "createdAt": "2027-01-02T13:09:23Z",
+  "expiresAt": "2027-01-02T14:09:23Z",
+  "outcome": "VERIFIED",
+  "policy": "strict",
+  "jobId": "job-aer1-runtime-local-2027-01-02",
+  "to": "agent:local-executor",
+  "toolCall": {
+    "name": "local_file_sha256",
+    "arguments": {
+      "path": "sample.txt"
+    }
+  }
+}

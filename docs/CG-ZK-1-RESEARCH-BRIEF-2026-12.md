@@ -1,9 +1,9 @@
 # CG-ZK/1 — Research Brief · December 2026
 # CG-ZK/1 — موجز بحثي · ديسمبر ٢٠٢٦
 
-> **Read this first / اقرأ هذا أولًا**: CG-ZK/1 is a **research protocol**. The proof envelope and commitment binding are implemented and tested. There is **no circuit, no prover and no verifier**, and L4 is **RESEARCH · NOT CLAIMABLE**. Anything stronger than that is not ours to say.
+> **Read this first / اقرأ هذا أولًا**: CG-ZK/1 is a **research protocol**. The proof envelope and commitment binding are implemented and tested. A scoped, self-reviewed PSL policy circuit (`SIGMA_PSL_MODP14`) exists for `PRIVATE_SPENDING_LIMITS` only; there is no backend for the other two families and no independent review, and L4 is **RESEARCH · NOT CLAIMABLE** with `zkClaim: NONE`. Anything stronger than that is not ours to say.
 >
-> **CG-ZK/1 بروتوكول بحثي**. المُنفَّذ والمُختبَر حتى الآن هو **مغلّف الإثبات وربط الالتزامات** فقط. **لا توجد دائرة، ولا مُولّد إثبات، ولا مُتحقّق**، والمستوى L4 حالته **بحث · غير قابل للادعاء**. أي كلام أقوى من كده مش بتاعنا نقوله.
+> **CG-ZK/1 بروتوكول بحثي**. المُنفَّذ والمُختبَر حتى الآن هو **مغلّف الإثبات وربط الالتزامات**، وتوجد دائرة سياسة PSL محدودة ومُراجَعة داخليًا (`SIGMA_PSL_MODP14`) لعائلة `PRIVATE_SPENDING_LIMITS` فقط؛ لا توجد دائرة للعائلتين الأخريين ولا مراجعة مستقلة، والمستوى L4 حالته **بحث · غير قابل للادعاء** مع `zkClaim: NONE`. أي كلام أقوى من كده مش بتاعنا نقوله.
 
 ---
 
@@ -43,10 +43,10 @@ A proof that is valid but not bound to *this* receipt, *this* policy version, *t
 | Commitment / policy / domain binding | **IMPLEMENTED** | `verifyEnvelope` |
 | Negative controls + leakage tests | **TESTED** | `test/zk/` |
 | Offline demonstration | **RUNNABLE** | `npm run zk:envelope` |
-| Real ZK circuit | **NOT IMPLEMENTED** | — |
-| Real prover | **NOT IMPLEMENTED** | — |
-| Real verifier | **NOT IMPLEMENTED** | — |
-| Benchmarks | **NOT IMPLEMENTED** (plan written) | `research/zk/circuit-benchmark-plan.md` |
+| Real ZK circuit | **PARTIAL** — PSL policy circuit for `PRIVATE_SPENDING_LIMITS` only; self-reviewed; other two families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
+| Real prover | **PARTIAL** — PSL prover only; other families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
+| Real verifier | **PARTIAL** — PSL verifier only; other families **NOT IMPLEMENTED** | `packages/zk-privacy/psl-policy-circuit.mjs` |
+| Benchmarks | **PARTIAL** — PSL measured and judged `REJECT` (proof size and verifier time over pre-registered thresholds); unbuilt systems **NOT_MEASURED** | `research/zk/psl-policy-measurements.json` |
 | L4 claim | **RESEARCH · NOT CLAIMABLE** | `scripts/ladder/verification-levels.mjs` |
 
 ---
@@ -69,9 +69,9 @@ A proof that is valid but not bound to *this* receipt, *this* policy version, *t
 |---|---|---|
 | **Privacy** | who may learn which fact? | disclosure policy + public-input hygiene (envelope level) |
 | **Confidentiality** | is the data secret at rest and in transit? | storage/transport controls, outside this protocol |
-| **Zero knowledge** | is the claim proven without the witness? | **nothing — no backend exists** |
+| **Zero knowledge** | is the claim proven without the witness? | scoped PSL backend only (`PRIVATE_SPENDING_LIMITS`, self-reviewed); no zero-knowledge claim for this build (`zkClaim: NONE`); other families have no backend |
 
-**EN** — A predicate without a proof backend is an assertion by the data holder, and this protocol says so out loud. That sentence is why a security reviewer will trust the rest of the document.
+**EN** — A predicate without a reviewed proof backend for its family is an assertion by the data holder, and this protocol says so out loud. That sentence is why a security reviewer will trust the rest of the document.
 
 **AR** — جملة "الشرط محقّق" بدون backend إثبات هي **ادعاء من حائز البيانات**، والبروتوكول بيقول كده صراحة. الجملة دي هي اللي بتخلي المراجع الأمني يثق في باقي الورقة.
 

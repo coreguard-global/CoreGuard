@@ -3,7 +3,7 @@
   "info": {
     "title": "CG-ZK/1 wire surface",
     "version": "0.1.0",
-    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, and read retained records/verifications. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry/rotation, per-key tenant isolation, per-key rate limits, subject deletion and optional in-process TLS (TLSv1.2+). zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
+    "description": "The HTTP surface for CG-ZK/1: seal an envelope, verify it against an expectation, read the scope, read retained records/verifications, and rotate API keys through an authenticated tenant-scoped admin route. Reference implementation: packages/zk-privacy/service/api.mjs with SQLite persistence, bearer API-key authentication (keys stored only as SHA-256 hashes), key scopes/revocation/expiry/rotation, tenant-scoped rotation audit events, per-key tenant isolation, per-key rate limits, subject deletion and optional in-process TLS (TLSv1.2+). API-key rotation is not signing-key rotation, SSO/RBAC, HSM/KMS custody, or an external audit anchor. zkClaim is NONE and proofBackend is NOT_BUILT on every response while independent review is ABSENT; no operation can raise a verdict above NOT_PROVEN for a proof.",
     "x-protocol": "CG-ZK/1",
     "x-status": "RESEARCH",
     "x-zkClaim": "NONE",
@@ -166,6 +166,67 @@
           },
           "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
+        }
+      }
+    },
+    "/v1/admin/keys/{keyId}/rotate": {
+      "post": {
+        "operationId": "rotateAdminKey",
+        "summary": "Rotate an API key in the caller's tenant (requires admin scope; writes a tenant-scoped audit event)",
+        "parameters": [{ "name": "keyId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": { "type": "string" },
+                  "graceSeconds": { "type": "integer", "minimum": 0, "maximum": 2592000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replacement key returned once; old key revoked or placed on a bounded grace window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok", "rotated", "rotatedAt", "graceSeconds", "tenantId", "previous", "replacement", "auditEventId", "zkClaim", "proofBackend", "l4Claimable"],
+                  "properties": {
+                    "ok": { "type": "boolean", "enum": [true] },
+                    "rotated": { "type": "boolean", "enum": [true] },
+                    "rotatedAt": { "type": "string" },
+                    "graceSeconds": { "type": "integer" },
+                    "tenantId": { "type": "string" },
+                    "previous": { "type": "object" },
+                    "replacement": {
+                      "type": "object",
+                      "required": ["keyId", "apiKey", "record"],
+                      "properties": {
+                        "keyId": { "type": "string" },
+                        "apiKey": { "type": "string", "description": "Returned once; only a tagged SHA-256 hash is stored." },
+                        "record": { "type": "object" }
+                      }
+                    },
+                    "auditEventId": { "type": "integer" },
+                    "zkClaim": { "type": "string", "enum": ["NONE"] },
+                    "proofBackend": { "type": "string", "enum": ["NOT_BUILT"] },
+                    "l4Claimable": { "type": "boolean", "enum": [false] }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "ROTATION_INVALID", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "403": { "description": "API key lacks the admin scope", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "404": { "description": "Unknown or other-tenant key", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
+          "409": { "description": "KEY_REVOKED or KEY_EXPIRED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } },
           "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Refusal" } } } }
         }
       }

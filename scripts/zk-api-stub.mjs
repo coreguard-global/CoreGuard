@@ -12,7 +12,7 @@
  * not signing keys: sealing binds a claim, it does not sign or prove one.
  *
  * Usage:
- *   node scripts/zk-api-stub.mjs --store ./zk-api.db --create-key --label ops [--tenant default] [--scopes seal,verify,read,delete] [--rate-limit 60] [--expires-days 90]
+ *   node scripts/zk-api-stub.mjs --store ./zk-api.db --create-key --label ops [--tenant default] [--scopes seal,verify,read,delete,admin] [--rate-limit 60] [--expires-days 90]
  *   node scripts/zk-api-stub.mjs --store ./zk-api.db --list-keys [--tenant default]
  *   node scripts/zk-api-stub.mjs --store ./zk-api.db --revoke-key <keyId> [--tenant default] [--reason ...]
  *   node scripts/zk-api-stub.mjs --store ./zk-api.db --rotate-key <keyId> [--tenant default] [--grace-seconds 0] [--reason rotated]

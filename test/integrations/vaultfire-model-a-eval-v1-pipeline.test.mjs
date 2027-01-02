@@ -102,12 +102,30 @@ test("Model A eval-v1 pipeline: base64 intake verifies raw-byte SHA-256 before p
     assert.match(wrong.stderr, /INTAKE_PIN_MISMATCH/);
     assert.equal(fs.existsSync(path.join(root, "wrong", "receiver-expectations.json")), false);
 
-    // Non-canonical / truncated base64 is rejected.
+    // Truncated base64 is rejected.
     const badB64 = path.join(root, "bad.b64");
     fs.writeFileSync(badB64, receiverBytes.toString("base64").replace(/=+$/, ""));
     const bad = runPipeline(["intake", "--role", "receiver-expectations", "--input", badB64, "--encoding", "base64", "--sha256", exp.receiver_fixture_sha256, "--out-dir", path.join(root, "bad")]);
     assert.equal(bad.status, 2);
     assert.match(bad.stderr, /BASE64_INVALID/);
+
+    // Non-canonical padding: regex and length are valid and the decoded bytes
+    // (and pin) are identical, but decode->re-encode differs, so it is rejected.
+    const canonical = receiverBytes.toString("base64");
+    assert.ok(canonical.endsWith("=="));
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const idx = canonical.length - 3;
+    const badPadChar = alphabet[(alphabet.indexOf(canonical[idx]) & ~0x0F) | 1];
+    const nonCanonical = canonical.slice(0, idx) + badPadChar + canonical.slice(idx + 1);
+    assert.notEqual(nonCanonical, canonical);
+    assert.ok(Buffer.from(nonCanonical, "base64").equals(receiverBytes), "decoded bytes stay identical");
+    const nonCanonicalB64 = path.join(root, "noncanonical.b64");
+    fs.writeFileSync(nonCanonicalB64, nonCanonical);
+    const nonCanonicalOut = path.join(root, "noncanonical");
+    const nc = runPipeline(["intake", "--role", "receiver-expectations", "--input", nonCanonicalB64, "--encoding", "base64", "--sha256", exp.receiver_fixture_sha256, "--out-dir", nonCanonicalOut]);
+    assert.equal(nc.status, 2);
+    assert.match(nc.stderr, /BASE64_INVALID/);
+    assert.equal(fs.existsSync(path.join(nonCanonicalOut, "receiver-expectations.json")), false);
 
     // Correct hash but schema-invalid content fails schema validation without touching the original bytes.
     const receiver = readJson(path.join(FIXTURE, "receiver-expectations.json"));

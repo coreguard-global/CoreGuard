@@ -1,0 +1,60 @@
+{
+  "schema": "coreguard.aer1-native-record-bridge.report/1",
+  "generated_from": "deterministic synthetic fixture (no wall clock, no network)",
+  "fixture": "SYNTHETIC — inputs and keys are test fixtures; decision computed by the real CG-DECIDE/1 code path",
+  "evaluation_time": "2026-12-29T00:30:00Z",
+  "native_decision": {
+    "id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+    "nonce": "nonce-aer1-m3-synthetic-0001",
+    "bytes": 976,
+    "sha256": "sha256:24f236614c5e7bed7b395c75efa67ce07895757ac88f56f5835d672c94bc7c2d",
+    "canonical": true,
+    "provenance_module": "packages/agent-commerce/decision.mjs",
+    "provenance_function": "decidePayment",
+    "decision_version": "CG-DECIDE/1",
+    "outcome": "VERIFIED",
+    "policy": "strict",
+    "decision": "ALLOW"
+  },
+  "signature": {
+    "schema": "coreguard.aer1-native-decision.signature/1",
+    "alg": "Ed25519",
+    "key_id": "cg-issuer-1",
+    "signed_bytes_sha256": "sha256:24f236614c5e7bed7b395c75efa67ce07895757ac88f56f5835d672c94bc7c2d",
+    "verified_by_cold_verifier": true
+  },
+  "pins": {
+    "trust_anchor_pin": "sha256:ce832a49abc1cb292eee6d4639f818938f421837af72e09994d792573a54f3dd",
+    "manifest_pin": "sha256:defdd4386436264a0cc15f273fbb4ff3ebd6cee1e9aefd464b58c0d856946884"
+  },
+  "cold_verify": {
+    "verifier": "verify.mjs (self-contained, Node built-ins only)",
+    "command": "node verify.mjs pack --trust-anchor anchor/trust-anchor.json --trust-anchor-pin <pin> --expected-manifest-sha256 <pin> --now <time>",
+    "exit_code": 0,
+    "outcome": "NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+    "expected_outcome": "NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+    "checks_passed": 43,
+    "checks_failed": 0,
+    "axes": "Binding=VERIFIED, Attribution=VERIFIED, Temporal=UNVERIFIED",
+    "trusted_time": "UNVERIFIED",
+    "replay": "NOT_CHECKED — no verifier-owned consumed-decision set supplied"
+  },
+  "matches_expected": true,
+  "completion_status": {
+    "synthetic_reference_bundle": "PASS — package bytes, signatures, chain binding and cold verifier checks",
+    "genuine_native_runtime_capture": "OPEN — needs a real CoreGuard runtime decision with real inputs; synthetic inputs and test keys are not presented as genuine",
+    "recorded_replay_refusal_run": "PASS — separate replay-report.json uses a verifier-owned consumed set and exits 2",
+    "independent_external_reproduction": "PENDING — Brennan or another reviewer has not run and reported this package yet",
+    "ci_evidence": "docs/AER1-MILESTONE3-CI-EVIDENCE.md lists verified GitHub run URLs; no claim is made for commits with no visible run"
+  },
+  "boundaries": [
+    "Synthetic inputs and test keys only; no customer data and no payment.",
+    "The native decision object is computed by packages/agent-commerce/decision.mjs (CG-DECIDE/1), then serialized once; exact bytes are hashed and pinned.",
+    "Signature attribution proves possession of the issuer key pinned in the external trust anchor, not who operated it.",
+    "Tool-call binding covers the full canonical arguments object, not only the tool name.",
+    "Trusted time is UNVERIFIED without an independent signed witness; plain timestamps are consistency checks only.",
+    "Replay enforcement is an atomic local filesystem claim or verifier-owned consumed set; not distributed consensus.",
+    "A passing run proves bytes, key possession and one covered chain; it does not prove the work was correct or the policy was fair.",
+    "Verification covers these records only; it does not prove or prevent effects in external execution systems."
+  ]
+}

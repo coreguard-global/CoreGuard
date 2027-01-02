@@ -1,0 +1,16 @@
+{
+  "schema": "coreguard.aer1-native-record.expectations/1",
+  "statement": "Runtime capture reviewer sheet: pins come from this local run; the trust anchor lives outside the pack; evaluation time is explicit. Local keys and local tool execution only, not production.",
+  "evaluation_time": "2027-01-02T13:09:23Z",
+  "trust_anchor_file": "anchor/trust-anchor.json",
+  "pack_dir": "pack",
+  "trust_anchor_pin": "sha256:29fbed67bad8fc76b12e02df3514b4e444c8cb33cbf04c36651cbac32b4b846f",
+  "manifest_pin": "sha256:b9b40a3062b8fb38a7fa47bccb4068538cbbf13551a7dbe5da6b8e04ad8ccae1",
+  "expected_outcome": "NATIVE RECORD VERIFIED (TRUSTED TIME UNVERIFIED)",
+  "expected_exit_code": 0,
+  "decision_id": "b7c4d2a1-6e3f-4a5b-9c8d-1e2f3a4b5c6d",
+  "decision_hash": "sha256:c1091d184fdab5fa9b1a430c93b9e152522dc2b53e234458690908b85a18e6bd",
+  "nonce": "nonce-runtime-local-2027-01-02-0001",
+  "synthetic": false,
+  "provenance_kind": "local_runtime_capture"
+}

@@ -40,6 +40,20 @@ import {
 import { PROOF_SYSTEM_IDS, getProofSystem, proofSystemConformance, proofSystemRegistry } from "../../packages/zk-privacy/proof-systems.mjs";
 import { scanForWitnessLeak, domainDigestOf, sealEnvelope } from "../../packages/zk-privacy/index.mjs";
 
+// RFC 3526 MODP-14 prime, duplicated here only to derive a non-subgroup element.
+const MODP14_P_HEX =
+  "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DD" +
+  "EF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED" +
+  "EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F" +
+  "83655D23DCA3AD961C62F356208552BB9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3B" +
+  "E39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF6955817183995497CEA956AE515D2261898FA0510" +
+  "15728E5A8AACAA68FFFFFFFFFFFFFFFF";
+const MODP14_P = BigInt("0x" + MODP14_P_HEX);
+const nonSubgroupHex = (hex) => {
+  const x = BigInt("0x" + hex);
+  return (MODP14_P - x).toString(16).padStart(512, "0");
+};
+
 const SPEND = 918273555;
 const LIMIT = 1876543213;
 const SPEND_BLINDING = "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809";
@@ -333,7 +347,7 @@ test("document commitments: custom blindings prove, and tampered opening proofs 
   tamperedPolicyOpening.documentBinding.policy.response = flipLastHex(tamperedPolicyOpening.documentBinding.policy.response);
   assert.equal(verifyPolicyProof(tamperedPolicyOpening, custom.publicInputs).code, "POLICY_COMMITMENT_OPENING_INVALID");
   const tamperedReceiptOpening = clone(custom.proof);
-  tamperedReceiptOpening.documentBinding.receipt.first = flipLastHex(tamperedReceiptOpening.documentBinding.receipt.first);
+  tamperedReceiptOpening.documentBinding.receipt.first = pslVerificationKey().h;
   assert.equal(verifyPolicyProof(tamperedReceiptOpening, custom.publicInputs).code, "RECEIPT_COMMITMENT_OPENING_INVALID");
   const missingBinding = clone(custom.proof);
   delete missingBinding.documentBinding;
@@ -408,6 +422,12 @@ test("soundness: malformed proofs, wrong key and tampered challenge are refused"
   extraRange.ranges.extra = { bits: [] };
   assert.equal(verifyPolicyProof(extraRange, inputs).code, "PROOF_MALFORMED");
 
+  const extraTopLevel = clone(proven.proof);
+  extraTopLevel.witness = "leak";
+  const extraTopLevelResult = verifyPolicyProof(extraTopLevel, inputs);
+  assert.equal(extraTopLevelResult.code, "PROOF_MALFORMED");
+  assert.match(extraTopLevelResult.reason, /unexpected field witness/);
+
   const badChallenge = clone(proven.proof);
   badChallenge.challenge = "0".repeat(512);
   assert.equal(verifyPolicyProof(badChallenge, inputs).code, "PROOF_INVALID");
@@ -464,6 +484,39 @@ test("prover refusals: false statements, wrap attempts and unbound inputs", () =
   assert.notEqual(a.commitment, b.commitment);
   assert.throws(() => commitAmount(-1, "33".repeat(32)), (e) => e instanceof PslCircuitError && e.code === "INPUT_INVALID");
   assert.throws(() => commitAmount(1, "00".repeat(32)), (e) => e instanceof PslCircuitError && e.code === "INPUT_INVALID");
+});
+
+test("subgroup membership: non-subgroup field elements are refused", () => {
+  const badBit = clone(proven.proof);
+  badBit.ranges.spendAmount.bits[0].c = nonSubgroupHex(badBit.ranges.spendAmount.bits[0].c);
+  const result = verifyPolicyProof(badBit, inputs);
+  assert.equal(result.accepted, false);
+  assert.equal(result.code, "PROOF_MALFORMED");
+  assert.match(result.reason, /prime-order subgroup/);
+
+  // Non-subgroup commitments are refused when building a policy document too.
+  assert.throws(
+    () => createPolicyDocument({ policyVersion: "v1", periodId: "2026-12", limitCommitment: nonSubgroupHex(limitCommitment) }),
+    (e) => e instanceof PslCircuitError && e.code === "POLICY_DOCUMENT_INVALID",
+  );
+});
+
+test("blinding handling: zero/out-of-range rejected, omitted blindings are fresh, reuse links commitments", () => {
+  assert.throws(() => commitAmount(7, "00".repeat(32)), (e) => e instanceof PslCircuitError && e.code === "INPUT_INVALID");
+  assert.throws(() => commitAmount(7, "f".repeat(512)), (e) => e instanceof PslCircuitError && e.code === "INPUT_INVALID");
+  assert.throws(() => proveSpendingPolicy({ ...witness, spendBlinding: "00".repeat(32) }), (e) => e instanceof PslCircuitError && e.code === "INPUT_INVALID");
+  assert.throws(() => proveSpendingPolicy({ ...witness, limitBlinding: "f".repeat(512) }), (e) => e instanceof PslCircuitError && e.code === "INPUT_INVALID");
+
+  const freshA = commitAmount(7);
+  const freshB = commitAmount(7);
+  assert.notEqual(freshA.blinding, freshB.blinding);
+  assert.notEqual(freshA.commitment, freshB.commitment);
+
+  // Caller-supplied deterministic blindings are supported for test vectors;
+  // reusing one produces the same commitment (linkability, not a privacy claim).
+  const reusedA = commitAmount(7, "11".repeat(32));
+  const reusedB = commitAmount(7, "11".repeat(32));
+  assert.equal(reusedA.commitment, reusedB.commitment);
 });
 
 test("zero-knowledge hygiene: the proof and public inputs carry no witness value or blinding", () => {

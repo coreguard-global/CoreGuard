@@ -155,6 +155,7 @@ test("malformed input is a 400 with a reason, and an unknown route is a 404 that
       "GET /v1/records/:id",
       "GET /v1/verifications/:id",
       "POST /v1/subjects/:id/delete",
+      "POST /v1/admin/keys/:keyId/rotate",
     ]);
     assert.equal(missing.body.zkClaim, "NONE");
   });

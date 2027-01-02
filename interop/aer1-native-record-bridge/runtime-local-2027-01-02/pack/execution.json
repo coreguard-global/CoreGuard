@@ -1,0 +1,25 @@
+{
+  "id": "42000000-0000-4000-8000-000000000003",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "local_file_sha256",
+    "version": "local-runtime-1",
+    "scope": "work"
+  },
+  "created_at": "2027-01-02T13:09:23Z",
+  "provenance_class": "EXECUTED BY LOCAL AER-1 EXECUTOR (LOCAL RUNTIME CAPTURE)",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjQyMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OmZmMWJiYmI5OWVkOTExZjViNDc0NzcwZGIwZTNiZTY5ODhhYTg4Y2M4NDM1MzcwOGYwODRlYjQ1NjY4ODU3ZWMifSwiZGVjaXNpb24iOnsiZXhwaXJlc19hdCI6IjIwMjctMDEtMDJUMTQ6MDk6MjNaIiwiaWQiOiJiN2M0ZDJhMS02ZTNmLTRhNWItOWM4ZC0xZTJmM2E0YjVjNmQiLCJub25jZSI6Im5vbmNlLXJ1bnRpbWUtbG9jYWwtMjAyNy0wMS0wMi0wMDAxIiwib3V0cHV0X2hhc2giOiJzaGEyNTY6YzEwOTFkMTg0ZmRhYjVmYTliMWE0MzBjOTNiOWUxNTI1MjJkYzJiNTNlMjM0NDU4NjkwOTA4Yjg1YTE4ZTZiZCIsInRvb2xfY2FsbF9oYXNoIjoic2hhMjU2OjJjODQyZDZkMjIzZDRhODljNTM4ODVlZjllZGY5Zjg4ZGFlMjk5MDA5ZDEyODdiOWNmMDM4YzhlMTVkNzZmNzQifSwiZXhlY3V0b3IiOiJhZ2VudDpsb2NhbC1leGVjdXRvciIsInRvb2xfY2FsbCI6eyJhcmd1bWVudHMiOnsicGF0aCI6InNhbXBsZS50eHQifSwibmFtZSI6ImxvY2FsX2ZpbGVfc2hhMjU2In19LCJvdXRwdXRzIjp7ImpvYl9pZCI6ImpvYi1hZXIxLXJ1bnRpbWUtbG9jYWwtMjAyNy0wMS0wMiIsInJlc3VsdCI6eyJieXRlcyI6OTMsInBhdGgiOiJzYW1wbGUudHh0Iiwicm9vdF9ib3VuZGFyeSI6ImNvbmZpbmVkIiwic2hhMjU2Ijoic2hhMjU2OjE5ODEzZjFlYjJhMzRmODU4Nzg2NjdkYzc2NDRiMmQ0ZDJiZWE4M2I4YjFhYmYwYTI2MTkwYzYzYTYwYWQ2NTciLCJ0b29sIjoibG9jYWxfZmlsZV9zaGEyNTYifX0sInRvb2wiOiJsb2NhbF9maWxlX3NoYTI1NiJ9",
+  "canonical_byte_length": 849,
+  "output_hash": "sha256:7ead133f0881a875dcd00b94e0f3fdbf69afb45de7521464c1040e128dd5889e",
+  "input_hash": "sha256:ae8f45390c63f94bac6530dd2d0dd907e707bda62d1d106cc3aa3610b10a4c64",
+  "metadata_hash": "sha256:8a402da5d0c442032f1e9ddb19c4e08009bb73341cde007b468dae741eb60b04",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "aer1-local-executor-1",
+    "value": "QnVXalcABTbNgZNKYVD8rQ6ovUgj4nLThEO8cvxQbumiWG7m6hc6YdQkQVAs8WBcxwj4aId4BX8BJliagJa7Aw"
+  }
+}

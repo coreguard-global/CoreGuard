@@ -28,7 +28,11 @@
  *     the authenticated key's tenant. Cross-tenant IDs behave as not found.
  *   - key rotation: rotateKey() issues a replacement with the same tenant,
  *     scopes, rate limit and expiry, then revokes the old key immediately or
- *     after a bounded grace window.
+ *     after a bounded grace window. The authenticated admin HTTP route is
+ *     POST /v1/admin/keys/:keyId/rotate and requires the admin scope. It is
+ *     scoped to the caller key's tenant and writes an audit event for every
+ *     attempt (success, refusal, or missing scope). Audit events never store
+ *     key plaintext or key hashes.
  *   - TLS: optional in-process HTTPS (cert/key, TLSv1.2+, optional mTLS).
  *     TLS can also be terminated at a reverse proxy; see deploy/zk-api-tls.conf.
  *
@@ -53,7 +57,7 @@ export const ZK_API_ZK_CLAIM = "NONE";
 export const ZK_API_PROOF_BACKEND = "NOT_BUILT";
 export const ZK_API_REVIEW_STATUS = "ABSENT";
 
-export const ZK_API_SCOPES = Object.freeze(["seal", "verify", "read", "delete"]);
+export const ZK_API_SCOPES = Object.freeze(["seal", "verify", "read", "delete", "admin"]);
 export const DEFAULT_RATE_LIMIT = Object.freeze({ windowMs: 60_000, maxRequests: 60 });
 export const DEFAULT_RETENTION_DAYS = 30;
 export const MAX_RETENTION_DAYS = 365;
@@ -70,6 +74,7 @@ export const OPERATIONS = Object.freeze([
   "GET /v1/records/:id",
   "GET /v1/verifications/:id",
   "POST /v1/subjects/:id/delete",
+  "POST /v1/admin/keys/:keyId/rotate",
 ]);
 
 const apiError = (code, message) => Object.assign(new Error(message), { code });
@@ -201,6 +206,29 @@ export function createZkApiService({
     retentionDays: rec.retentionDays,
   });
 
+  const writeAudit = ({
+    tenantId: eventTenant,
+    at = iso(now()),
+    actorKeyId = null,
+    action,
+    targetKeyId = null,
+    outcome,
+    code = null,
+    requestId = null,
+    detail = {},
+  }) =>
+    store.insertAuditEvent({
+      tenantId: normalizeTenantId(eventTenant),
+      at,
+      actorKeyId: actorKeyId === null || actorKeyId === undefined ? null : String(actorKeyId).slice(0, 128),
+      action: String(action).slice(0, 128),
+      targetKeyId: targetKeyId === null || targetKeyId === undefined ? null : String(targetKeyId).slice(0, 128),
+      outcome: String(outcome).slice(0, 32),
+      code: code === null || code === undefined ? null : String(code).slice(0, 64),
+      requestId: requestId === null || requestId === undefined ? null : String(requestId).slice(0, 128),
+      detail,
+    });
+
   const insertKey = (apiKey, opts = {}) => {
     const scopes = normalizeScopes(opts.scopes);
     const rateLimit = normalizeRateLimit(opts.rateLimit, defaultMaxRequests);
@@ -260,42 +288,78 @@ export function createZkApiService({
       rateLimit,
       expiresAt,
       tenantId: keyTenant = defaultTenantId,
+      actorKeyId = null,
+      requestId = null,
     } = {}) {
       const tenant = normalizeTenantId(keyTenant);
-      const current = store.getKeyById(keyId);
-      if (!current || current.tenantId !== tenant) throw apiError("KEY_NOT_FOUND", "api key not found");
-      if (current.revokedAt) throw apiError("KEY_REVOKED", "api key is already revoked");
-      const ts = now();
-      if (current.expiresAt && Date.parse(current.expiresAt) <= ts) {
-        throw apiError("KEY_EXPIRED", "api key is already expired");
-      }
-      const grace = graceSeconds === undefined || graceSeconds === null ? 0 : Number(graceSeconds);
-      if (!Number.isInteger(grace) || grace < 0 || grace > 30 * 24 * 60 * 60) {
-        throw apiError("ROTATION_INVALID", "graceSeconds must be an integer 0..2592000");
-      }
-      const replacement = insertKey(newApiKey().apiKey, {
-        label: label ?? current.label,
-        scopes: scopes ?? current.scopes,
-        rateLimit: rateLimit ?? current.rateLimit,
-        expiresAt: expiresAt !== undefined ? expiresAt : current.expiresAt,
-        tenantId: current.tenantId,
-      });
-      let previous;
-      if (grace > 0) {
-        const graceUntil = iso(ts + grace * 1000);
-        const effective = current.expiresAt && Date.parse(current.expiresAt) < Date.parse(graceUntil) ? current.expiresAt : graceUntil;
-        previous = publicKey(store.updateKeyExpiry(current.keyId, effective));
-      } else {
-        previous = publicKey(store.revokeKey(current.keyId, iso(ts), reason));
-      }
-      return {
-        rotated: true,
-        rotatedAt: iso(ts),
-        graceSeconds: grace,
-        tenantId: current.tenantId,
-        previous,
-        replacement: { keyId: replacement.keyId, apiKey: replacement.apiKey, record: replacement.record },
+      const auditReason = typeof reason === "string" ? reason.slice(0, 200) : null;
+      const auditBase = {
+        tenantId: tenant,
+        actorKeyId,
+        action: "key.rotate",
+        targetKeyId: keyId,
+        requestId,
       };
+      const ts = now();
+      try {
+        const current = store.getKeyById(keyId);
+        if (!current || current.tenantId !== tenant) throw apiError("KEY_NOT_FOUND", "api key not found");
+        if (current.revokedAt) throw apiError("KEY_REVOKED", "api key is already revoked");
+        if (current.expiresAt && Date.parse(current.expiresAt) <= ts) {
+          throw apiError("KEY_EXPIRED", "api key is already expired");
+        }
+        const grace = graceSeconds === undefined || graceSeconds === null ? 0 : Number(graceSeconds);
+        if (!Number.isInteger(grace) || grace < 0 || grace > 30 * 24 * 60 * 60) {
+          throw apiError("ROTATION_INVALID", "graceSeconds must be an integer 0..2592000");
+        }
+        const replacement = insertKey(newApiKey().apiKey, {
+          label: label ?? current.label,
+          scopes: scopes ?? current.scopes,
+          rateLimit: rateLimit ?? current.rateLimit,
+          expiresAt: expiresAt !== undefined ? expiresAt : current.expiresAt,
+          tenantId: current.tenantId,
+        });
+        let previous;
+        if (grace > 0) {
+          const graceUntil = iso(ts + grace * 1000);
+          const effective = current.expiresAt && Date.parse(current.expiresAt) < Date.parse(graceUntil) ? current.expiresAt : graceUntil;
+          previous = publicKey(store.updateKeyExpiry(current.keyId, effective));
+        } else {
+          previous = publicKey(store.revokeKey(current.keyId, iso(ts), reason));
+        }
+        const auditEvent = writeAudit({
+          ...auditBase,
+          at: iso(ts),
+          outcome: "allowed",
+          detail: { reason: auditReason, graceSeconds: grace, replacementKeyId: replacement.keyId },
+        });
+        return {
+          rotated: true,
+          rotatedAt: iso(ts),
+          graceSeconds: grace,
+          tenantId: current.tenantId,
+          previous,
+          replacement: { keyId: replacement.keyId, apiKey: replacement.apiKey, record: replacement.record },
+          auditEventId: auditEvent.id,
+        };
+      } catch (error) {
+        writeAudit({
+          ...auditBase,
+          at: iso(ts),
+          outcome: "denied",
+          code: error.code ?? "ERROR",
+          detail: { reason: auditReason },
+        });
+        throw error;
+      }
+    },
+    recordAuditEvent(event) {
+      return writeAudit(event);
+    },
+    listAuditEvents({ tenantId: eventTenant = defaultTenantId, limit = 100 } = {}) {
+      const n = Number(limit);
+      const bounded = Number.isInteger(n) && n > 0 ? Math.min(n, 500) : 100;
+      return store.listAuditEvents(normalizeTenantId(eventTenant), bounded);
     },
     listKeys({ tenantId: keyTenant = defaultTenantId } = {}) {
       return store.listKeys(normalizeTenantId(keyTenant)).map(publicKey);
@@ -523,7 +587,7 @@ export const healthOf = ({
     windowSeconds: Math.ceil(Number(rateLimit.windowMs ?? DEFAULT_RATE_LIMIT.windowMs) / 1000),
     maxRequestsPerKey: Number(rateLimit.maxRequests ?? DEFAULT_RATE_LIMIT.maxRequests),
   },
-  operations: ["POST /v1/seal", "POST /v1/verify"],
+  operations: ["POST /v1/seal", "POST /v1/verify", "POST /v1/admin/keys/:keyId/rotate"],
   families: [...PROOF_FAMILY_IDS],
   privacyModes: [...PRIVACY_MODE_IDS],
   proofSystems: [...PROOF_SYSTEM_IDS],
@@ -535,6 +599,7 @@ export const healthOf = ({
     "Tenant isolation is enforced by binding every API key to one tenant; it is not SSO, RBAC, or user identity.",
     "TLS is optional in-process (TLSv1.2+ with certificate/key) or terminated at a reverse proxy.",
     "Persistence stores envelopes and verdicts; storage does not raise a binding into a proof.",
+    "Key rotation is API-key rotation over an authenticated HTTP admin route with tenant scoping and audit events; it is not SSO/RBAC, HSM/KMS custody, or signing-key rotation.",
   ],
 });
 
@@ -611,6 +676,7 @@ function routeScope(method, pathname) {
   if (method === "GET" && /^\/v1\/records\/[^/]+$/.test(pathname)) return "read";
   if (method === "GET" && /^\/v1\/verifications\/[^/]+$/.test(pathname)) return "read";
   if (method === "POST" && /^\/v1\/subjects\/[^/]+\/delete$/.test(pathname)) return "delete";
+  if (method === "POST" && /^\/v1\/admin\/keys\/[^/]+\/rotate$/.test(pathname)) return "admin";
   return null;
 }
 
@@ -714,11 +780,28 @@ export function createZkApiServer(options = {}) {
       );
     }
 
+    const requestId = typeof req.headers["x-request-id"] === "string" ? req.headers["x-request-id"].slice(0, 128) : randomUUID();
+
     if (!auth.key.scopes.includes(scope)) {
+      if (scope === "admin") {
+        const forbiddenRotate = /^\/v1\/admin\/keys\/([^/]+)\/rotate$/.exec(pathname);
+        try {
+          service.recordAuditEvent({
+            tenantId: auth.key.tenantId,
+            actorKeyId: auth.key.keyId,
+            action: "key.rotate",
+            targetKeyId: forbiddenRotate ? decodeURIComponent(forbiddenRotate[1]) : null,
+            outcome: "denied",
+            code: "FORBIDDEN",
+            requestId,
+            detail: {},
+          });
+        } catch {
+          // Audit failure must not turn a refusal into a different answer.
+        }
+      }
       return deny(res, 403, "FORBIDDEN", `API key lacks required scope: ${scope}`);
     }
-
-    const requestId = typeof req.headers["x-request-id"] === "string" ? req.headers["x-request-id"].slice(0, 128) : randomUUID();
     const finish = (routed) =>
       json(
         res,
@@ -759,12 +842,29 @@ export function createZkApiServer(options = {}) {
         const deletedCount = service.deleteSubject(decodeURIComponent(deleteMatch[1]), body.reason ?? "subject_request", auth.key);
         return finish({ status: 200, payload: { ok: true, subjectId: decodeURIComponent(deleteMatch[1]), deletedCount } });
       }
+      const rotateMatch = /^\/v1\/admin\/keys\/([^/]+)\/rotate$/.exec(pathname);
+      if (method === "POST" && rotateMatch) {
+        const body = await readBody(req);
+        const rotated = service.rotateKey(decodeURIComponent(rotateMatch[1]), {
+          reason: body.reason ?? "admin_http",
+          graceSeconds: body.graceSeconds ?? 0,
+          tenantId: auth.key.tenantId,
+          actorKeyId: auth.key.keyId,
+          requestId,
+        });
+        return finish({ status: 200, payload: { ok: true, ...rotated } });
+      }
       return deny(res, 404, "NOT_FOUND", "route not found");
     } catch (error) {
       if (error.code === "REQUEST_TOO_LARGE") return deny(res, 413, "REQUEST_TOO_LARGE", error.message);
       if (error.code === "ENVELOPE_INVALID" || error.code === "SUBJECT_INVALID") {
         return deny(res, 400, error.code, error.message);
       }
+      if (error.code === "KEY_NOT_FOUND") return deny(res, 404, "NOT_FOUND", "api key not found");
+      if (error.code === "KEY_REVOKED" || error.code === "KEY_EXPIRED") {
+        return deny(res, 409, error.code, error.message);
+      }
+      if (error.code === "ROTATION_INVALID") return deny(res, 400, error.code, error.message);
       return deny(res, 500, "INTERNAL_ERROR", "internal error");
     }
   };

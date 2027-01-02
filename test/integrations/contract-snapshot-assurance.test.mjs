@@ -143,7 +143,7 @@ test("CG-CS/1 enforces authenticity, source authority, freshness, binding and in
   const settlement = settlementEnvelope(ctx.keys);
   const check = (evidence) => assessEvidence(evidence, { contract: { ...CONTRACT }, registry: ctx.registry, now: NOW });
 
-  assert.equal(check([{ ...payment, signature: "A" + payment.signature.slice(1) }, settlement]).code, CODE.HOLD_EVIDENCE_UNAUTHENTIC);
+  assert.equal(check([{ ...payment, signature: (payment.signature[0] === "A" ? "B" : "A") + payment.signature.slice(1) }, settlement]).code, CODE.HOLD_EVIDENCE_UNAUTHENTIC);
   assert.equal(check([payment, settlementEnvelope(ctx.keys, {}, NOW - 20, true)]).code, CODE.HOLD_EVIDENCE_AUTHORITY);
   assert.equal(check([paymentEnvelope(ctx.keys, {}, NOW - 900), settlement]).code, CODE.HOLD_EVIDENCE_STALE_OR_FUTURE);
   assert.equal(check([payment, settlementEnvelope(ctx.keys, { reportId: "other_report" })]).code, CODE.HOLD_EVIDENCE_BINDING_MISMATCH);
@@ -263,7 +263,7 @@ test("CG-CS/1 timeout, missing/tampered execution receipt, and exceptions stay U
     storePath: path.join(ctx.tmp, "tampered.json"),
     executor: async (callCtx) => {
       const receipt = executionReceipt(ctx.keys, callCtx.contract, callCtx.operationDigest);
-      return { executionReceipt: { ...receipt, signature: "B" + receipt.signature.slice(1) } };
+      return { executionReceipt: { ...receipt, signature: (receipt.signature[0] === "B" ? "A" : "B") + receipt.signature.slice(1) } };
     },
   });
   assert.equal(tampered.result.status, STATUS.UNKNOWN);

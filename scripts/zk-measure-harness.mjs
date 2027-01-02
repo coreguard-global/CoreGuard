@@ -165,7 +165,7 @@ if (isMain && args.includes("--template")) {
     proofBackend: "NOT_BUILT",
     thresholds: PREREGISTERED_THRESHOLDS,
     systems: proofSystemRegistry(),
-    note: "Every metric is null on purpose: there is no circuit, prover or verifier to measure. A filled row must carry its environment block and the command that produced it.",
+    note: "Every metric is null on purpose: this template carries no measured value. A filled row must carry its environment block and the command that produced it.",
     rows,
   };
   const text = `${JSON.stringify(corpus, null, 2)}\n`;

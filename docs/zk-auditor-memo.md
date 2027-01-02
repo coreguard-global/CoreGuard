@@ -62,4 +62,4 @@ That answer is the specification's next revision. It is not something this repos
 
 ## What this memo does not say
 
-It does not say a CG-ZK/1 deployment has been audited, reviewed or accepted by any firm. It does not say a predicate satisfies any particular standard. There is no circuit, prover or verifier in this build, so no cryptographic assertion is being made at all — the memo is about the shape of the evidence, which is the part that has to be designed before the cryptography is worth building.
+It does not say a CG-ZK/1 deployment has been audited, reviewed or accepted by any firm. It does not say a predicate satisfies any particular standard. The envelope gate itself consumes no circuit, prover or verifier; a scoped, self-reviewed PSL policy circuit (`PRIVATE_SPENDING_LIMITS` only) exists separately, with no independent review, protocol status `RESEARCH` and `zkClaim: NONE`. No cryptographic assurance claim is being made at all — the memo is about the shape of the evidence, which is the part that has to be designed before the cryptography is worth building.

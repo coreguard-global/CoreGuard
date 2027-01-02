@@ -58,7 +58,7 @@ A finding without a repro is a concern. A concern is welcome, but it cannot be t
 
 ## What is not in scope
 
-The envelope gate has no circuit, prover or verifier; the only backend is the self-reviewed scoped PSL policy circuit (`PRIVATE_SPENDING_LIMITS` only), and no independent review exists. The prepared external review request and the internal pre-audit findings (fixes and open items) are in `docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md` and `docs/security/ZK-PSL-DISCLOSURE-SELF-REVIEW.md`; independent review status stays `NOT_PERFORMED`. An attack on the proof layer is welcome as a design argument, and an attack on the PSL circuit is welcome as a concrete finding — everything else is still answered with "not built".
+The envelope gate has no circuit, prover or verifier; the only backend is the self-reviewed scoped PSL policy circuit (`PRIVATE_SPENDING_LIMITS` only), and no independent review exists. The prepared external review request and the internal pre-audit findings (including post-review remediation status) are in `docs/security/ZK-PSL-DISCLOSURE-REVIEW-PACKAGE.md` and `docs/security/ZK-PSL-DISCLOSURE-SELF-REVIEW.md`; independent review status stays `NOT_PERFORMED`. An attack on the proof layer is welcome as a design argument, and an attack on the PSL circuit is welcome as a concrete finding — everything else is still answered with "not built".
 
 ## Where to send it
 

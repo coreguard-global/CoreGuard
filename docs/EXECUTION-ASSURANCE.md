@@ -7,6 +7,10 @@ an independent security audit.
 
 Runnable pack: [`examples/execution-assurance/`](../examples/execution-assurance/README.md)
 
+Milestone 3 native-record bridge (exact CG-DECIDE/1 bytes, external anchor,
+full tool-call binding, replay, trusted-time honesty and a self-contained
+reproduction bundle): [`docs/AER1-COREGUARD-MILESTONE3.md`](AER1-COREGUARD-MILESTONE3.md).
+
 ## Baseline and change control
 
 - Assessment baseline: `8bd98d739f909d014850eeaf3b564c1f01188d18`, kept as the
@@ -45,7 +49,7 @@ Runnable pack: [`examples/execution-assurance/`](../examples/execution-assurance
 | Authorization-to-execution binding | Emitted CoreGuard decision -> signed attestation -> signed offer/acceptance/execution/packet chain -> independent verifier; decision hash, nonce, tool call, executor and expiry bound across layers. Adversarial case shows a re-signed execution for a different argument is REJECTED. | A real deployment with a CoreGuard-hosted authorization service and externally operated executor; keys here are synthetic. |
 | Signature authenticity | Ed25519 over the attestation and every record; trust anchor pins role keys, validity windows and revocations; unknown, wrong-role, revoked, out-of-window and corrupted signatures fail. | Production key custody (KMS/HSM), issuer key compromise response, certificate/PKI issuance, independent crypto review. |
 | Trust source outside the evidence pack | Anchor must live outside `pack/`; anchor pin and manifest pin are required and supplied out of band; anchor inside the pack, missing pins, wrong pins, extra files and hash mismatches fail closed. | Distributed pin distribution, transparency log, rotation ceremony, who the independent reviewer trusts as anchor owner. |
-| HOLD lifecycle and timing | Signed HOLD decision is REJECTED even with a complete chain; expired decision, execution after expiry, execution predating the decision, future records relative to evaluation time and missing evaluation time are rejected/failed. | A trusted time source (evaluation time is supplied by the verifier); durable HOLD workflow and operator escalation; clock-skew policy; multi-host lifecycle. |
+| HOLD lifecycle and timing | Signed HOLD decision is REJECTED even with a complete chain; expired decision, execution after expiry, execution predating the decision, future records relative to evaluation time and missing evaluation time are rejected/failed. The gated `flow.mjs` writes no offer/acceptance/execution/handover artifact on HOLD or DECLINE, records a terminal non-resumable state, and refuses resume (`FLOW_TERMINAL_BLOCKED`; tampered state still `FLOW_DECISION_NOT_ALLOWED` from the stored decision bytes). | A trusted time source (evaluation time is supplied by the verifier); production workflow engine and operator escalation beyond a local state file; clock-skew policy; multi-host lifecycle. |
 | Storage and distributed operation | Reference offline bundles and a verifier-side consumed-decision set demonstrate replay rejection per evaluation context. | Multi-node high availability, SQLite WAL remains single-node, shared durable replay ledger/consensus, backup and failover proof. |
 | Key management | Role-pinned keys, rotation-friendly anchor shape (multiple keys, validity windows, revocation list) exercised in tests. | Managed KMS/HSM integration, key ceremony, dual control, production incident procedures. |
 | Real payment integrations | Not implemented. The synthetic result is a price lookup fixture, not a payment. | Stripe or Base production integration, settlement finality, reconciliation against a real rail. |

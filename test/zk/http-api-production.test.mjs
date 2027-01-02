@@ -174,6 +174,118 @@ test("key rotation issues a replacement and revokes the old key immediately by d
   }
 });
 
+test("admin HTTP key rotation is authenticated, tenant-scoped, audited, and revokes the old key", async () => {
+  const app = await startZkApi({ bootstrapKey: true });
+  try {
+    const adminA = app.service.issueKey({ label: "admin-a", tenantId: "tenant-a", scopes: ["admin"] });
+    const readerA = app.service.issueKey({ label: "reader-a", tenantId: "tenant-a", scopes: ["seal"] });
+    const targetA = app.service.issueKey({ label: "target-a", tenantId: "tenant-a", scopes: ["seal"], rateLimit: 9 });
+    const targetB = app.service.issueKey({ label: "target-b", tenantId: "tenant-b", scopes: ["seal"] });
+
+    const noAuth = await call(app.origin, `/v1/admin/keys/${targetA.keyId}/rotate`, {}, undefined);
+    assert.equal(noAuth.status, 401);
+    assert.equal(noAuth.body.code, "UNAUTHORIZED");
+    assert.equal(noAuth.body.zkClaim, "NONE");
+
+    const noScope = await call(app.origin, `/v1/admin/keys/${targetA.keyId}/rotate`, { reason: "nope" }, readerA.apiKey);
+    assert.equal(noScope.status, 403);
+    assert.equal(noScope.body.code, "FORBIDDEN");
+    assert.equal(noScope.body.zkClaim, "NONE");
+
+    const auditAfterForbidden = app.service.listAuditEvents({ tenantId: "tenant-a" });
+    assert.equal(auditAfterForbidden.length, 1);
+    assert.equal(auditAfterForbidden[0].actorKeyId, readerA.keyId);
+    assert.equal(auditAfterForbidden[0].targetKeyId, targetA.keyId);
+    assert.equal(auditAfterForbidden[0].outcome, "denied");
+    assert.equal(auditAfterForbidden[0].code, "FORBIDDEN");
+
+    const rotated = await call(
+      app.origin,
+      `/v1/admin/keys/${targetA.keyId}/rotate`,
+      { reason: "http-test", graceSeconds: 0 },
+      adminA.apiKey,
+    );
+    assert.equal(rotated.status, 200);
+    assert.equal(rotated.body.ok, true);
+    assert.equal(rotated.body.rotated, true);
+    assert.equal(rotated.body.tenantId, "tenant-a");
+    assert.equal(rotated.body.graceSeconds, 0);
+    assert.equal(rotated.body.zkClaim, "NONE");
+    assert.equal(rotated.body.proofBackend, "NOT_BUILT");
+    assert.equal(rotated.body.l4Claimable, false);
+    assert.notEqual(rotated.body.replacement.apiKey, targetA.apiKey);
+    assert.deepEqual(rotated.body.replacement.record.scopes, ["seal"]);
+    assert.equal(rotated.body.replacement.record.rateLimit, 9);
+    assert.ok(rotated.body.previous.revokedAt);
+
+    assert.equal((await call(app.origin, "/v1/seal", sealBody(), targetA.apiKey)).status, 401);
+    const replacementSeal = await call(app.origin, "/v1/seal", sealBody(), rotated.body.replacement.apiKey);
+    assert.equal(replacementSeal.status, 201);
+    assert.equal(replacementSeal.body.record.tenantId, "tenant-a");
+
+    const auditA = app.service.listAuditEvents({ tenantId: "tenant-a" });
+    const allowed = auditA.find((e) => e.outcome === "allowed");
+    assert.ok(allowed);
+    assert.equal(allowed.actorKeyId, adminA.keyId);
+    assert.equal(allowed.targetKeyId, targetA.keyId);
+    assert.equal(allowed.action, "key.rotate");
+    assert.equal(allowed.requestId !== null, true);
+    assert.equal(allowed.detail.reason, "http-test");
+    assert.equal(allowed.detail.replacementKeyId, rotated.body.replacement.keyId);
+    const auditJson = JSON.stringify(auditA);
+    assert.equal(auditJson.includes(rotated.body.replacement.apiKey), false);
+    assert.equal(auditJson.includes("keyHash"), false);
+
+    const crossTenant = await call(app.origin, `/v1/admin/keys/${targetB.keyId}/rotate`, { reason: "cross" }, adminA.apiKey);
+    assert.equal(crossTenant.status, 404);
+    assert.equal(crossTenant.body.code, "NOT_FOUND");
+    assert.equal(crossTenant.body.zkClaim, "NONE");
+    assert.equal(app.service.listKeys({ tenantId: "tenant-b" }).some((k) => k.keyId === targetB.keyId && !k.revokedAt), true);
+    assert.equal(app.service.listAuditEvents({ tenantId: "tenant-b" }).length, 0);
+    const crossAudit = app.service.listAuditEvents({ tenantId: "tenant-a" }).find((e) => e.targetKeyId === targetB.keyId);
+    assert.ok(crossAudit);
+    assert.equal(crossAudit.outcome, "denied");
+    assert.equal(crossAudit.code, "KEY_NOT_FOUND");
+
+    const badGrace = await call(app.origin, `/v1/admin/keys/${readerA.keyId}/rotate`, { graceSeconds: 31 * 24 * 60 * 60 }, adminA.apiKey);
+    assert.equal(badGrace.status, 400);
+    assert.equal(badGrace.body.code, "ROTATION_INVALID");
+  } finally {
+    await app.close();
+  }
+});
+
+test("admin HTTP rotation audit events persist across restart", async () => {
+  const dir = tempDir("zk-api-audit-");
+  try {
+    const dbPath = path.join(dir, "api.db");
+    const first = await startZkApi({ storePath: dbPath, bootstrapKey: true });
+    let rotated;
+    try {
+      const admin = first.service.issueKey({ label: "admin", tenantId: "tenant-audit", scopes: ["admin"] });
+      const target = first.service.issueKey({ label: "target", tenantId: "tenant-audit", scopes: ["read"] });
+      rotated = await call(first.origin, `/v1/admin/keys/${target.keyId}/rotate`, { reason: "persist" }, admin.apiKey);
+      assert.equal(rotated.status, 200);
+      assert.equal(first.service.listAuditEvents({ tenantId: "tenant-audit" }).length, 1);
+    } finally {
+      await first.close();
+    }
+    const second = await startZkApi({ storePath: dbPath });
+    try {
+      const events = second.service.listAuditEvents({ tenantId: "tenant-audit" });
+      assert.equal(events.length, 1);
+      assert.equal(events[0].outcome, "allowed");
+      assert.equal(events[0].detail.reason, "persist");
+      assert.equal(events[0].detail.replacementKeyId, rotated.body.replacement.keyId);
+      assert.equal(JSON.stringify(events).includes(rotated.body.replacement.apiKey), false);
+    } finally {
+      await second.close();
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("key rotation supports a bounded overlap window, then the old key expires", async () => {
   let clock = Date.parse("2026-01-01T00:00:00.000Z");
   const app = await startZkApi({ bootstrapKey: true, now: () => clock });

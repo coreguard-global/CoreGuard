@@ -65,3 +65,7 @@ examples/acp-evidence-link/fixtures/** -text
 # Byte-exact preservation for the x402 receiver-bound expectation fixtures:
 # MANIFEST.sha256 pins raw bytes and a fresh clone must reproduce every hash.
 examples/x402-receiver-bound-expectation/** -text
+
+# Byte-exact preservation for the received VF-CG-02-R2 freeze set: raw-byte
+# SHA-256 pins are checked before parsing and a fresh clone must hash-match.
+examples/vaultfire-model-a-eval-v1/r2/intake/** -text

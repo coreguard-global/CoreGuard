@@ -1,0 +1,8 @@
+{
+  "schema": "coreguard.aer1-native-decision.signature/1",
+  "alg": "Ed25519",
+  "key_id": "cg-local-issuer-1",
+  "signed_bytes_sha256": "sha256:c1091d184fdab5fa9b1a430c93b9e152522dc2b53e234458690908b85a18e6bd",
+  "bytes": 928,
+  "signature": "PTog0ALsTk5obvgx1uRONBlhSF3Qk4G-nCOiHl9NSJOBOuduKPrvPiUaenvVse8rUKQ0emJ5snWMn7nf_K3QCQ"
+}
