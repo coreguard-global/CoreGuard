@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { strictParseBuffer } from "../vaultfire-model-a-eval-v1/evaluate.mjs";
+import { canonicalizeJcs } from "../var1-offline-assurance/rfc8785-jcs.mjs";
 import { validateSchema } from "../vaultfire-model-a-eval-v1/schema-validate.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,8 +54,8 @@ const EXPECTED = {
     "signer-contract.json": { sha256: "sha256:d276be31947b7b6bb36f4eb3aff6b7af28e02a07ade0a8d04bd85d6e6d8e090d", bytes: 1213, role: "r2_signer_contract" },
   },
   worksheet: { sha256: "sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc", bytes: 21982 },
-  payloadCommitment: { sha256: "sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171", bytes: 5468 },
-  payloadSetSha256: "sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89",
+  payloadCommitment: { sha256: "sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755", bytes: 6092 },
+  payloadSetSha256: "sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330",
 };
 
 class VerifyError extends Error {
@@ -70,16 +71,10 @@ function checkSchema(schema, value, code) {
   if (errors.length > 0) fail(code, errors.slice(0, 3).join("; "));
 }
 function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
-function canonicalJson(value) {
-  if (value === null) return "null";
-  if (value === true) return "true";
-  if (value === false) return "false";
-  if (typeof value === "number") return Object.is(value, -0) ? "0" : String(value);
-  if (typeof value === "string") return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
-  return "{" + Object.keys(value).sort().map((k) => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
-}
-function digestObject(obj) { return sha256Hex(Buffer.from(canonicalJson(obj), "utf8")); }
+// Canonicalization uses the repo's strict RFC 8785 (JCS) implementation:
+// UTF-16 code-unit key order, ECMAScript number serialization, minimal string
+// escaping, lone-surrogate and non-finite rejection, no whitespace.
+function digestObject(obj) { return sha256Hex(Buffer.from(canonicalizeJcs(obj), "utf8")); }
 function decodeStrictBase64(value, len, pattern) {
   if (typeof value !== "string" || !pattern.test(value)) return null;
   let buf;
@@ -156,12 +151,23 @@ function regenerateWorksheet(fixtureDir) {
   }
 }
 
+function payloadSetDocument(worksheet) {
+  return {
+    schema: "coreguard.vf-model-a.r2-payload-set/1",
+    experiment: "VF-CG-02-R2",
+    receiver_fixture_sha256: worksheet.receiver_fixture_sha256,
+    case_mapping_sha256: worksheet.case_mapping_sha256,
+    revision_manifest_pin: worksheet.revision_manifest_pin,
+    a13_status: "UNSIGNED_BY_DESIGN",
+    entries: worksheet.entries.map((e) => ({ case_id: e.case_id, payload: e.payload })),
+  };
+}
 function payloadCommitmentFromWorksheet(worksheet) {
   const payloads = worksheet.entries.map((e) => ({
     case_id: e.case_id,
-    payload_jcs_sha256: sha256Hex(Buffer.from(canonicalJson(e.payload), "utf8")),
+    payload_jcs_sha256: sha256Hex(Buffer.from(canonicalizeJcs(e.payload), "utf8")),
   }));
-  const payloadSetSha256 = sha256Hex(Buffer.from(canonicalJson(worksheet.entries.map((e) => ({ case_id: e.case_id, payload: e.payload }))), "utf8"));
+  const payloadSetSha256 = sha256Hex(Buffer.from(canonicalizeJcs(payloadSetDocument(worksheet)), "utf8"));
   return { payloads, payloadSetSha256 };
 }
 
@@ -278,7 +284,11 @@ function verify({ fixtureDir, worksheetPath, commitmentPath }) {
   // so Vaultfire can compare its withheld derivation before payloads are sent.
   const commitmentBytes = readPinned(commitmentPath, EXPECTED.payloadCommitment, "R2_PAYLOAD_COMMITMENT_PIN_MISMATCH");
   const commitment = parseStrict(commitmentBytes, "R2_PAYLOAD_COMMITMENT_INVALID");
-  if (commitment.schema !== "coreguard.vf-model-a.r2-payload-commitment/1" || commitment.experiment !== "VF-CG-02-R2") fail("R2_PAYLOAD_COMMITMENT_SCHEMA_INVALID");
+  if (commitment.schema !== "coreguard.vf-model-a.r2-payload-commitment/2" || commitment.experiment !== "VF-CG-02-R2") fail("R2_PAYLOAD_COMMITMENT_SCHEMA_INVALID");
+  if (!isObj(commitment.derivation)) fail("R2_PAYLOAD_COMMITMENT_DERIVATION_MISSING");
+  if (commitment.derivation.canonicalizer !== "RFC 8785 (JCS), UTF-8, strict" ||
+      commitment.derivation.payload_set_schema !== "coreguard.vf-model-a.r2-payload-set/1" ||
+      commitment.derivation.order !== "case-mapping-v1.json order with A13 removed (same as worksheet entries)") fail("R2_PAYLOAD_COMMITMENT_DERIVATION_INVALID");
   if (commitment.worksheet_sha256 !== worksheetExpected.sha256 || commitment.worksheet_bytes !== worksheetExpected.bytes) fail("R2_PAYLOAD_COMMITMENT_WORKSHEET_MISMATCH");
   if (commitment.receiver_fixture_sha256 !== manifest.r2_receiver_sha256 || commitment.case_mapping_sha256 !== EXPECTED.caseMappingSha256 || commitment.revision_manifest_pin !== upstream.pin) fail("R2_PAYLOAD_COMMITMENT_BINDING_MISMATCH");
   if (commitment.a13_status !== "UNSIGNED_BY_DESIGN" || commitment.entry_count !== 33) fail("R2_PAYLOAD_COMMITMENT_A13_MISMATCH");
@@ -319,7 +329,9 @@ function verify({ fixtureDir, worksheetPath, commitmentPath }) {
       path: "payload-commitment.json",
       sha256: EXPECTED.payloadCommitment.sha256,
       bytes: EXPECTED.payloadCommitment.bytes,
-      canonicalization: commitment.canonicalization,
+      canonicalization: commitment.derivation.canonicalizer,
+      payload_set_schema: commitment.derivation.payload_set_schema,
+      derivation: commitment.derivation,
       a13_status: commitment.a13_status,
       payload_set_sha256: EXPECTED.payloadSetSha256,
       per_case_digests: commitment.payloads.length,

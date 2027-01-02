@@ -37,19 +37,19 @@ decisions, and no `A13` entry (A13 stays intentionally unsigned).
 - SHA-256: `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc`
 
 `payload-commitment.json` holds the canonical commitment to the 33 payloads
-without releasing them: one SHA-256 per payload over its compact sorted-key
-UTF-8 JSON (identical to RFC 8785 JCS for these string/integer payloads), plus
-one set digest over the ordered `{case_id, payload}` array. Vaultfire can
-compare its withheld derivation against these digests before the worksheet is
-released.
+without releasing them. Per-payload digests use the strict RFC 8785 (JCS)
+canonicalizer over UTF-8; the set digest is one domain-separated SHA-256 over
+the JCS document `coreguard.vf-model-a.r2-payload-set/1` in worksheet order.
+The exact derivation, ordering, domain separation and missing/duplicate rules
+are in [`COMMITMENT.md`](COMMITMENT.md).
 
-- Payload set digest: `sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89`
-- `payload-commitment.json`: 5,468 bytes, pin
-  `sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171`
+- Payload set digest: `sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330`
+- `payload-commitment.json`: 6,092 bytes, pin
+  `sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755`
 - `A13`: `UNSIGNED_BY_DESIGN` (no entry in the commitment list)
 
-`FREEZE_SET` record: `freeze-set.json` (3,044 bytes, pin
-`sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a`).
+`FREEZE_SET` record: `freeze-set.json` (3,808 bytes, pin
+`sha256:9b3dae9211fdc4017395b7856532577b45168bf24c3b3db2809ed56e04afa30c`).
 It records `regenerated_byte_identical: true` and pins the commitment file.
 
 ## Re-verify the set
@@ -66,7 +66,7 @@ the worksheet from the pinned `pipeline.mjs` in a temporary directory and
 requires byte-identical output. It prints:
 
 ```text
-R2 FREEZE SET: OK (4 inputs; upstream 23 files; 33 READY payloads; worksheet=sha256:a377...; payload_set=sha256:d69e...; reproducible=true)
+R2 FREEZE SET: OK (4 inputs; upstream 23 files; 33 READY payloads; worksheet=sha256:a377...; payload_set=sha256:07ff...; reproducible=true)
 ```
 
 Optional flags: `--write-freeze-set <new path>` and
@@ -81,9 +81,12 @@ so the upstream manifest pin that Vaultfire froze stays unchanged.
 `run-r2-evaluation.mjs` drives the full R2 path on Vaultfire's incoming
 files: frozen-set verify, `evidence`, `evaluate`, `verify --rerun`, then
 `compare`. It checks the incoming raw-byte pins before parsing or writing,
-records the freeze share before the expected-outcome table is used, stops on
-the first failure, and writes a run record with all hashes. Required pins and
-conditions are listed in [`CHECKLIST.md`](CHECKLIST.md).
+records the freeze share before the expected-outcome table is parsed, then
+re-checks the expected-outcome pin, locks the verified bytes inside the run
+directory and compares only that locked copy. It stops on the first failure
+and writes a run record with all hashes (never copying expected-outcome
+content into logs or the run record). Required pins and conditions are in
+[`CHECKLIST.md`](CHECKLIST.md).
 
 ```text
 node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
@@ -95,8 +98,10 @@ node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
 ```
 
 `--check-set` validates the frozen set and prints the required pins without
-incoming files. Full end-to-end execution is not possible until Vaultfire
-supplies its signed attestations and expected-outcome table.
+incoming files. The full runner path is tested end-to-end on an ephemeral
+synthetic R2 fixture (signed with test keys) through compare and tamper
+detection; the frozen R2 run itself stays blocked until Vaultfire supplies its
+signed attestations and expected-outcome table.
 
 ## Signing sequence
 

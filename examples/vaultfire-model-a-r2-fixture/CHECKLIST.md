@@ -17,7 +17,7 @@ pinned in `freeze-set.json` and checked by `verify-r2-set.mjs`.
 
 | Item | SHA-256 |
 |---|---|
-| Freeze set record (3,044 B) | `sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a` |
+| Freeze set record (3,808 B) | `sha256:9b3dae9211fdc4017395b7856532577b45168bf24c3b3db2809ed56e04afa30c` |
 | Upstream revision manifest (23 files, commit `670c5c9a…`) | `sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce15d4f2a623e61` |
 | Frozen baseline manifest | `sha256:30a9d2dd525dc593f01ade5a300d1f3572990ea8d1dd49b88c38201f8412ffff` |
 | 34-case mapping | `sha256:6167cd0913dba378218247a9d48917f5ef967350f97a24c0adc14ceff721cebb` |
@@ -28,11 +28,15 @@ pinned in `freeze-set.json` and checked by `verify-r2-set.mjs`.
 | Item | Bytes | SHA-256 |
 |---|---:|---|
 | `unsigned-payload-worksheet.json` | 21,982 | `sha256:a377780b85e4065a2b6d56f317dc68f8be445954879b0fb2945732fa99739ecc` |
-| `payload-commitment.json` | 5,468 | `sha256:229d4beffacb86089daef974a8ae741ebbca400813ddc23c7b39fa1df65b4171` |
-| Payload set digest (33 payloads) | — | `sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89` |
+| `payload-commitment.json` | 6,092 | `sha256:fcc6ec2fd9786c51235258ce3792572f74e6bdc4f409616279bf117b0f046755` |
+| Payload set digest (33 payloads) | — | `sha256:07ff5c57379b5de3ab5f2be391781a8c00ebbf9f96abfe5f4c2155d401c5b330` |
 
-A13 is `UNSIGNED_BY_DESIGN`: no attestation entry, and it stays in the final
-34-case report as `NOT_EVALUATED` with its reason.
+A13 is `UNSIGNED_BY_DESIGN`: it has no attestation entry and is not in the
+payload list or set entries. It stays in the 34-case report and comparison as
+the missing-attestation negative case; never delete its row. The exact
+derivation of both digest levels is in `COMMITMENT.md` (RFC 8785 JCS,
+domain-separated schema `coreguard.vf-model-a.r2-payload-set/1`, worksheet
+order, no digest concatenation).
 
 ## 4. Signer binding
 
@@ -48,7 +52,7 @@ A13 is `UNSIGNED_BY_DESIGN`: no attestation entry, and it stays in the final
 
 - [ ] Signed fictional attestations JSON: **raw-byte SHA-256 received out of band** and matches the file byte-for-byte. Do not reserialize it.
 - [ ] Attestations contain exactly 33 entries (all mapped case IDs except `A13`), Ed25519, strict standard Base64 signatures, no expected-outcome keys.
-- [ ] Expected-outcome table JSON: raw-byte SHA-256 received out of band and matches. Use it **only** in the compare step, never before the freeze digest is recorded.
+- [ ] Expected-outcome table JSON: raw-byte SHA-256 received out of band and matches. Use it **only** in the compare step, never before the freeze digest is recorded. The runner hashes it at intake (no parse, no log), re-checks the pin immediately before compare, locks the verified bytes to `expected-outcomes.locked.json`, and compares only that copy.
 - [ ] `expected.receiver_fixture_sha256` equals `sha256:881ef97e…cb4527` (R2 receiver). The original receiver pin is not accepted.
 
 ## 6. Run the ready script
@@ -71,14 +75,15 @@ The script stops on the first failure and records what completed. It writes:
 - `evidence/evidence-package.json` + `.sha256`
 - `freeze/freeze-manifest.json` + `.sha256` and `freeze/outputs/report.json`
 - `freeze-share.json` (freeze digest, written before compare)
+- `expected-outcomes.locked.json` (pin-verified copy; compare reads only this)
 - `comparison-report.json` (only if compare ran)
-- `r2-evaluation-run.json` (pins, layers, artifact hashes)
+- `r2-evaluation-run.json` (pins, layers, artifact hashes; no expected-outcome content)
 
 ## 7. What must be true at the end
 
 - [ ] Every hash above matched before parsing.
 - [ ] `verify-r2-set.mjs` printed `R2 FREEZE SET: OK ... reproducible=true`.
-- [ ] Evidence has 34 cases; A13 present and `NOT_EVALUATED` with its reason.
+- [ ] Evidence has 34 cases; A13 present with no attestation and stays visible in the 34-case report and comparison (never dropped).
 - [ ] Freeze parity executed `javascript+python+go` (Go mandatory for the external run).
 - [ ] `verify --rerun` printed `REPRODUCED: report bytes identical (parity javascript+python+go)` and `FREEZE VERIFIED`.
 - [ ] Compare ran only after `freeze-share.json` was written.
