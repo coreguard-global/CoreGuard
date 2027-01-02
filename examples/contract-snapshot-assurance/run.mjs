@@ -177,7 +177,7 @@ function makeExecutor(keys, invocations, label, { mode = "normal", receiptOverri
     if (mode === "throw") throw new Error("synthetic executor failure");
     if (mode === "noReceipt") return { ok: true, status: "completed" };
     const receipt = signExecutionReceipt(keys, ctx.contract, ctx.operationDigest, receiptOverrides, ctx.now);
-    if (mode === "tamperedReceipt") return { executionReceipt: { ...receipt, signature: "A" + receipt.signature.slice(1) } };
+    if (mode === "tamperedReceipt") return { executionReceipt: { ...receipt, signature: (receipt.signature[0] === "A" ? "B" : "A") + receipt.signature.slice(1) } };
     return { executionReceipt: receipt };
   };
 }
@@ -205,7 +205,7 @@ async function main() {
   let storeCounter = 0;
   const newStore = (label) => path.join(workRoot, `${String(++storeCounter).padStart(3, "0")}-${label}.store.json`);
 
-  async function scenario({ id, group, title, input, expected, storePath = null, executorMode = "normal", revocations = [], liveContextProvider = null, timeoutMs = 40, postReconcile = null, receiptOverrides = {}, ownership = "SYNTHETIC_COREGUARD_REFERENCE" }) {
+  async function scenario({ id, group, title, input, expected, storePath = null, executorMode = "normal", revocations = [], liveContextProvider = null, timeoutMs = 2000, postReconcile = null, receiptOverrides = {}, ownership = "SYNTHETIC_COREGUARD_REFERENCE" }) {
     const store = storePath || newStore(id);
     const label = `${id}:primary`;
     let result = await runCase({
@@ -240,6 +240,7 @@ async function main() {
         executor: makeExecutor(keys, invocations, `${id}:retry`, { mode: "normal" }),
         now: NOW,
         receiptSigner,
+        timeoutMs: 2000,
       });
     }
     const observed = observedSummary(result, registry, NOW);
@@ -316,7 +317,7 @@ async function main() {
   await scenario({
     id: "A6", group: "A_PAYMENT_EVIDENCE",
     title: "tampered payment signature fails closed",
-    input: baseInput({ evidence: [{ ...payment, signature: "B" + payment.signature.slice(1) }, settlement], idempotencyKey: "idem_A6" }),
+    input: baseInput({ evidence: [{ ...payment, signature: (payment.signature[0] === "B" ? "A" : "B") + payment.signature.slice(1) }, settlement], idempotencyKey: "idem_A6" }),
     expected: { status: STATUS.HOLD, code: CODE.HOLD_EVIDENCE_UNAUTHENTIC, executed: false, executorCalls: 0 },
   });
   await scenario({
@@ -568,7 +569,11 @@ async function main() {
   if (args.baseline) {
     const raw = fs.readFileSync(args.baseline, "utf8");
     const parsed = JSON.parse(raw);
+    if (parsed.template === true) {
+      throw new Error("baseline template is not a frozen external baseline; copy it, have the external author fill and freeze it, and set template to false");
+    }
     if (!Array.isArray(parsed.cases)) throw new Error("baseline file must include a cases array");
+    if (parsed.cases.length === 0) throw new Error("baseline file must include at least one externally authored case");
     const baselineResults = [];
     for (const item of parsed.cases) {
       const itemInput = baseInput({
@@ -578,7 +583,7 @@ async function main() {
               if (selector === "payment.confirmed") return payment;
               if (selector === "settlement.settled") return settlement;
               if (selector === "settlement.malformed") return signSettlement(keys, { settlementRef: 42, sourceId: "" });
-              if (selector === "payment.tampered") return { ...payment, signature: "C" + payment.signature.slice(1) };
+              if (selector === "payment.tampered") return { ...payment, signature: (payment.signature[0] === "C" ? "D" : "C") + payment.signature.slice(1) };
               if (selector === "payment.otherContract") return signPayment(keys, { contractId: "cs_contract_OTHER" });
               throw new Error(`unknown evidence selector: ${selector}`);
             })

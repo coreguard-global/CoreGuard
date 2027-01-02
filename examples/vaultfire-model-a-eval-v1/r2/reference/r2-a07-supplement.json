@@ -1,0 +1,10 @@
+{
+  "schema": "coreguard.vf-model-a.a07-supplement/1",
+  "experiment": "VF-CG-02-R2",
+  "receiver_fixture_sha256": "sha256:7ebfd756d082990d9710aa142bacc178da5c7ab1364d223f3acb7f9f251d7b41",
+  "a07_handoff_preimage": "vf-r2-synthetic-consumed-handoff-01",
+  "structured_replay_digest": "sha256:3553af9cf8b701bbeb4cd72caf40cab81898039e8852fe09ed9702112770f4e8",
+  "a07b_handoff_id": "vf-r2-synthetic-reviewer-14|VF-CG-R2-4817|4|vf-r2-synthetic-consumed-handoff-01",
+  "a07b_structured_replay_digest": "sha256:953dc78842e8c38bbf6c9425d48b385302ff733083e2e16e16a308a30cf88ee1",
+  "a07b_distinct": true
+}

@@ -1,0 +1,25 @@
+{
+  "id": "41000000-0000-4000-8000-000000000003",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "live_price",
+    "version": "synthetic-1",
+    "scope": "work"
+  },
+  "created_at": "2026-12-29T00:12:00Z",
+  "provenance_class": "EXECUTED BY BRAVO (SYNTHETIC)",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjQxMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OmJmOTIxZGRmMTFjZmYwYmI2OWRkMDQ3YTUxYzhlMzcyYmM0ZmQzOWNiNjI5ZDRhZmQ5YWM0NmEyMWM3NGUzN2UifSwiZGVjaXNpb24iOnsiZXhwaXJlc19hdCI6IjIwMjYtMTItMjlUMDE6MDA6MDBaIiwiaWQiOiI3ZDNmNWExZS0yYjRjLTRkNWUtOGY2YS05YjBjMWQyZTNmNDAiLCJub25jZSI6Im5vbmNlLWFlcjEtbTMtc3ludGhldGljLTAwMDEiLCJvdXRwdXRfaGFzaCI6InNoYTI1NjoyNGYyMzY2MTRjNWU3YmVkN2IzOTVjNzVlZmE2N2NlMDc4OTU3NTdhYzg4ZjU2ZjU4MzVkNjcyYzk0YmM3YzJkIiwidG9vbF9jYWxsX2hhc2giOiJzaGEyNTY6NTZlM2I2YzM3MzIxZGExZWFhNjkxNDJhZWQxODYxZDUxZWQ1ZTlhNGY4Mjk3NmUwYzc5Y2U0ZjAyNThhMWE1NiJ9LCJleGVjdXRvciI6ImFnZW50OmJyYXZvIiwidG9vbF9jYWxsIjp7ImFyZ3VtZW50cyI6eyJhbW91bnQiOiIwLjAxMDAwMDAwIiwib3B0aW9ucyI6eyJkZXB0aCI6Miwic3RyaWN0Ijp0cnVlfSwicXVvdGVfY3VycmVuY3kiOiJVU0QiLCJzeW1ib2wiOiJCVEMiLCJ2ZW51ZSI6ImNvcmUtc3BvdCJ9LCJuYW1lIjoibGl2ZV9wcmljZSJ9fSwib3V0cHV0cyI6eyJqb2JfaWQiOiJqb2ItYWVyMS1uYXRpdmUtMSIsInJlc3VsdCI6eyJjdXJyZW5jeSI6IlVTRCIsInByaWNlX3VzZCI6IjQ4MjI5LjY1Iiwic3ltYm9sIjoiQlRDIn19LCJ0b29sIjoibGl2ZV9wcmljZSJ9",
+  "canonical_byte_length": 786,
+  "output_hash": "sha256:8c4bd6eb3ea433b926e4ac1736e262181ebf052540fba1d87a43f4053fdbfb3e",
+  "input_hash": "sha256:7c2f7ac5a4b10b896d0933df40044179e76929843250617c45b2e4c3a3b086ed",
+  "metadata_hash": "sha256:84e155c753f74d6ac2e697a497aa0a6425aca4206a5e9726bfb3c358bb3b1b39",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "zg-executor-1",
+    "value": "rykjmIasdHXHW1WVzYc4hy0-wFf2CRYpMezGRvmmG3VP3VfUwtWZ-uCZKkZCArtxb-wR2NoLmdTna_gMRKHJCQ"
+  }
+}

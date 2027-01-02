@@ -15,13 +15,18 @@ It answers that question with local code, local keys and simulated failure. It d
 |---|---|---|---|
 | Provider interface | `provider-interface.mjs` | Shared method contract, `KeyProvider`, `assertKeyProvider`, explicit error codes | Interface only; no vendor adapter |
 | Local key provider | `local-provider.mjs` | `createKey`, `getKey`, `getPublicKey`, `listKeys`, `rotateKey`, `revokeKey`, `sign`, `verify`, `wrapKey`, `unwrapKey`; AES-256-GCM encrypted local keystore | Software keys in a local file; master key comes from the caller; not an HSM |
-| SoftHSM2 / PKCS#11-shaped adapter | `softhsm-pkcs11-provider.mjs` | Same provider contract methods; PKCS#11-shaped backend port; in-process simulation backend; passes lifecycle tests | **SIMULATION only.** Not a physical HSM. No native PKCS#11 binding is bundled. A real SoftHSM2 token has not been executed here |
+| SoftHSM2 / PKCS#11-shaped adapter | `softhsm-pkcs11-provider.mjs`, `softhsm-pkcs11-native-backend.mjs` | Same provider contract methods; PKCS#11-shaped backend port; in-process simulation backend; passes lifecycle tests. An opt-in native backend was also smoke-tested against a real **SoftHSM2 2.6.1 software token** through `pkcs11js` (20/20 checks) | **SIMULATION only.** Not a physical HSM. No native PKCS#11 binding is bundled or required by CI. SoftHSM2 is software, not hardware. See [SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md](../../docs/execution-trust/SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md) |
+| OpenBao Transit adapter (optional production adapter) | `openbao-transit-provider.mjs` | Async same provider contract methods over a self-hosted OpenBao Transit HTTP API: Ed25519 sign/verify, aes256-gcm96 wrap/unwrap, rotation and revocation. 7 offline mock-HTTP tests pass; live dev-mode smoke against OpenBao 2.7.4 passed 18/18 checks | **Optional production adapter, not production-approved and not the default.** Requires a self-hosted OpenBao server; not an HSM. Process-local metadata; no TLS/policy/seal/unseal/HA/backup/audit-device validation. See [OPENBAO-TRANSIT-RUN-2027-01-01.md](../../docs/execution-trust/OPENBAO-TRANSIT-RUN-2027-01-01.md) |
+| Provider conformance runner | `provider-conformance.mjs` | Shared lifecycle scenarios any provider can run: create, sign/verify, tamper, rotate, historical verify, wrap/unwrap, revoke, invalid input | In-process contract check only; not a certification or external audit |
+| Sign-only service | `sign-only-service.mjs` | `signData` signs bytes through the provider and returns a signature record with key version and data digest; `verifySignature` fails closed on tamper, wrong version, revoked or unknown key | Local reference; not a hosted signing API, not an HSM, not production KMS |
+| KMS reference demo | `kms-key-provider-demo.mjs` | Runs the conformance suite plus sign, verify, rotate, revoke and tamper checks for the local provider and the simulated PKCS#11 provider | Offline synthetic demo only |
 | Envelope encryption | `envelope-encryption.mjs` | Per-message AES-256-GCM data key wrapped by the provider; context binding; tamper detection | Local reference; no key custody hardware |
 | Signing service | `signing-service.mjs` | Canonical JSON, SHA-256 payload digest, Ed25519 receipts with `keyId`, `keyVersion`, algorithm and verification metadata; strict verifier; fail-closed clock and audit | Local signed-receipt shape; not AIGov runtime integration |
 | Resilience | `resilience.mjs` | Region node, two-region gateway, replay fence over durable shards + anchor, stale-region detection, independent readback check | Simulated regions in local files; not consensus, not HA |
 | Cross-process worker | `region-worker.mjs` | Opens the encrypted keystore in a separate OS process, verifies an authorization, claims replay, signs an execution receipt | Local process test harness only |
-| Audit sink | `audit-log.mjs` | Append-only JSONL lifecycle/sign/wrap events without secret material | Local evidence file; not a tamper-evident audit service |
+| Audit sink | `audit-log.mjs` | Append-only JSONL lifecycle/sign/wrap events without secret material; validates event and appends under one same-inode POSIX flock lock (directory fallback elsewhere) | Local evidence file; not a tamper-evident audit service |
 | Offline demo | `demo.mjs` | Three-minute synthetic commercial story with 12 checks | Synthetic data only; no live funds, network or customer data |
+| Offline verifier | `verify.mjs` | One command that runs the demo and all three offline test files in a clean temporary directory | Local reference check only; not a production audit |
 
 ## Architecture
 
@@ -87,8 +92,8 @@ If one region is stale (its state was wiped) and would accept a duplicate while 
 | Control | Implemented here | Not implemented / not proven |
 |---|---|---|
 | Key non-exportability | No private export API; private material stays inside the provider object and encrypted keystore | Software keys still exist in process memory while in use; not hardware-protected |
-| HSM / PKCS#11 | PKCS#11-shaped adapter with an in-process simulation backend; passes the provider lifecycle tests | **No physical HSM. No real SoftHSM2 token was run.** SoftHSM2 is software simulation, not hardware; a native PKCS#11 binding is not bundled |
-| Cloud KMS / OpenBao | Provider contract can be implemented by an adapter | No OpenBao or cloud adapter shipped here |
+| HSM / PKCS#11 | PKCS#11-shaped adapter with an in-process simulation backend; passes the provider lifecycle tests. An opt-in native binding (`pkcs11js`) ran the adapter lifecycle against a SoftHSM2 2.6.1 software token (Ed25519 sign/verify, AES-256-GCM wrap/unwrap, rotation, revocation, `CKR_ATTRIBUTE_SENSITIVE` on key export) | **No physical HSM.** SoftHSM2 is software simulation, not hardware; native binding is not bundled and that smoke run is opt-in, not in CI. No production custody, token recovery or hardware protection |
+| Cloud KMS / OpenBao | Optional OpenBao Transit adapter (`openbao-transit-provider.mjs`) implements the provider contract asynchronously over a self-hosted OpenBao Transit API | **Optional production adapter, not production-approved.** OpenBao is not an HSM; live smoke used OpenBao 2.7.4 dev mode only. Not tested: TLS, ACL policies, seal/unseal, HA, backup/restore, audit device, token renewal, namespaces, multi-process metadata recovery. No cloud KMS adapter shipped here |
 | Key rotation | Versioned rotate with historical verification | No automated rotation schedule or cross-region propagation |
 | Key revocation | Fail-closed local revoke | No distributed revocation propagation or incident workflow |
 | Envelope encryption | AES-256-GCM data key wrapped by provider | Local software KEK; no attested hardware root |
@@ -140,27 +145,85 @@ Run the focused tests:
 ```text
 $ node --test test/integrations/key-management-resilience.test.mjs
 $ node --test test/integrations/key-management-softhsm-adapter.test.mjs
+$ node --test test/integrations/key-management-openbao-transit-adapter.test.mjs
 ```
+
+### Track 1: KMS key-provider reference
+
+The first Enterprise Readiness track is a small, reproducible KMS key-provider reference. It contains:
+
+- one provider contract (`provider-interface.mjs`);
+- one software provider (`local-provider.mjs`) and one simulated PKCS#11-shaped provider (`softhsm-pkcs11-provider.mjs`);
+- one shared lifecycle conformance suite (`provider-conformance.mjs`) that both providers pass;
+- one sign-only service (`sign-only-service.mjs`) with fail-closed verification;
+- an offline demo (`kms-key-provider-demo.mjs`) and tests (`test/integrations/kms-key-provider-reference.test.mjs`).
+
+Run it offline:
+
+```text
+$ node examples/key-management-resilience/kms-key-provider-demo.mjs
+$ node --test test/integrations/kms-key-provider-reference.test.mjs
+```
+
+### Optional native-binding run against a SoftHSM2 software token
+
+The default tests above use only the in-process simulator. To exercise the same adapter against a real **SoftHSM2 software token** through the native `pkcs11js` binding, prepare a local SoftHSM2 token and a `pkcs11js` install outside the repo, then run the opt-in smoke script. This is still **software simulation, not a physical HSM**; the native binding and SoftHSM2 are not bundled and are not needed by CI.
+
+```text
+$ SOFTHSM2_MODULE=/path/to/libsofthsm2.so \
+  SOFTHSM2_TOKEN_LABEL=coreguard-pkcs11-test \
+  SOFTHSM2_PIN='<test-pin-not-for-production>' \
+  PKCS11JS_PATH=/path/to/node_modules/pkcs11js \
+  node examples/key-management-resilience/softhsm-pkcs11-native-smoke.mjs
+```
+
+Observed 2027-01-01 result, limits and non-claims: [SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md](../../docs/execution-trust/SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md).
+
+### Optional OpenBao Transit adapter (self-hosted, optional production adapter)
+
+`openbao-transit-provider.mjs` is an optional production adapter for a self-hosted OpenBao server with the Transit secrets engine. It is **not** the default provider and **not** production-approved; OpenBao is not an HSM. The offline tests use an in-process HTTP mock of the Transit API, so CI does not need OpenBao. A live smoke script is available for a configured OpenBao instance; it fails closed when the address or token is missing. The adapter's key metadata is process-local and its verification requires OpenBao.
+
+```text
+$ node --test test/integrations/key-management-openbao-transit-adapter.test.mjs
+$ OPENBAO_ADDR=http://127.0.0.1:8200 \
+  OPENBAO_TOKEN='<test-token-not-for-production>' \
+  OPENBAO_TRANSIT_MOUNT=transit \
+  node examples/key-management-resilience/openbao-transit-smoke.mjs
+```
+
+Observed 2027-01-01 result, limits and non-claims: [OPENBAO-TRANSIT-RUN-2027-01-01.md](../../docs/execution-trust/OPENBAO-TRANSIT-RUN-2027-01-01.md).
 
 ## Re-run and verify
 
-All commands run offline from the repository root with Node built-ins; no network call, no paid service and no Go toolchain are needed for this package.
+For a one-command check from a clean checkout (Node 18 or newer; no `npm install`, external network, credentials or optional provider setup), run from any directory:
+
+```text
+$ node examples/key-management-resilience/verify.mjs
+```
+
+It runs the offline demo and all three offline test files in a fresh temporary directory, removes optional provider and secret environment variables from the child processes, cleans up the temporary directory, and prints a PASS/FAIL summary with a non-zero exit code on any failure.
+
+All commands run offline from the repository root with Node built-ins; no network call, no paid service and no Go toolchain are needed for this package. You can also run each command directly:
 
 ```text
 $ node examples/key-management-resilience/demo.mjs
 $ node --test test/integrations/key-management-resilience.test.mjs
+$ node --test test/integrations/key-management-softhsm-adapter.test.mjs
+$ node --test test/integrations/key-management-openbao-transit-adapter.test.mjs
 ```
 
-The demo prints 12 checks and ends with `Production approval: NOT_CLAIMED. Production status: HOLD.` The test file covers provider contract, lifecycle, rotation, revocation, non-exportability, encrypted persistence, wrong/tampered keystore, write failure, audit sink, envelope encryption, receipt metadata and tampering, non-ASCII signature regression, clock failure, payload binding, replay across restart and processes, duplicate across simulated regions, stale-region disagreement, state-store failure, readback missing/mismatch and cross-process worker behavior.
+The demo prints 12 checks and ends with `Production approval: NOT_CLAIMED. Production status: HOLD.` The test files cover provider contract, lifecycle, rotation, revocation, non-exportability, encrypted persistence, wrong/tampered keystore, write failure, audit sink, envelope encryption, receipt metadata and tampering, non-ASCII signature regression, clock failure, payload binding, replay across restart and processes, duplicate across simulated regions, stale-region disagreement, state-store failure, readback missing/mismatch, cross-process worker behavior, the SoftHSM2 simulation adapter and the OpenBao Transit mock-HTTP adapter.
 
 ## Production gaps (honest)
 
+See the dedicated page for the six production-readiness gaps and the work needed to close each one: [PRODUCTION-READINESS-GAPS.md](PRODUCTION-READINESS-GAPS.md) (HSM/KMS, real multi-region HA, SLA, monitoring, disaster recovery and independent audit).
+
 | Gap | Status | What would close it |
 |---|---|---|
-| Production KMS/HSM | Not production-ready | Real HSM or cloud KMS/OpenBao adapter, key ceremony, access controls, audit integration and independent review |
+| Production KMS/HSM | Not production-ready | Optional OpenBao Transit adapter exists, but production deployment work remains: real HSM or managed KMS, OpenBao production deployment (TLS, policies, seal/unseal, HA, backup, audit device), key ceremony, access controls and independent review |
 | Production multi-region HA | Not proven | Two independently operated regions, replication/consensus, failover drills, monitoring and SLA |
-| SoftHSM2 PKCS#11 adapter | Simulation adapter built and tested; real SoftHSM2 not executed | Run the adapter against a real SoftHSM2 token with a native PKCS#11 binding, then document token initialization, PIN handling, object attributes and non-exportability. SoftHSM2 is still software simulation, not a physical HSM |
-| OpenBao Transit adapter | Not built | Self-hosted OpenBao evaluation with policy, seal/unseal and backup tests; not an HSM guarantee |
+| SoftHSM2 PKCS#11 adapter | Simulation adapter built and tested; opt-in native-binding smoke run against a real SoftHSM2 2.6.1 software token completed (20/20 checks, software simulation only) | Documented in [SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md](../../docs/execution-trust/SOFTHSM2-PKCS11-NATIVE-RUN-2027-01-01.md). Still not a physical HSM: no hardware custody, token recovery/reload, PIN lifecycle, multi-process testing or independent audit. Production status remains HOLD |
+| OpenBao Transit adapter | Optional production adapter built; 7 offline mock-HTTP tests pass; live smoke against OpenBao 2.7.4 dev mode passed 18/18 checks | Documented in [OPENBAO-TRANSIT-RUN-2027-01-01.md](../../docs/execution-trust/OPENBAO-TRANSIT-RUN-2027-01-01.md). Still not production-approved and not an HSM. Next: real self-hosted OpenBao deployment with TLS, ACL policies, token renewal, seal/unseal, backup/restore, HA, audit-device delivery, multi-process metadata recovery, key ceremony and independent review |
 | Independent security audit | Not performed | Third-party review of code, key custody and operational controls |
 | Commercial traction | Not established | A paid pilot with agreed scope and acceptance criteria; this package is engineering evidence, not a customer or funding commitment |
 | Enterprise operations | Open work | SLA, monitoring, incident response, backups, disaster recovery, contracts and support |

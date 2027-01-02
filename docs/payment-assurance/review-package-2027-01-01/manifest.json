@@ -1,0 +1,150 @@
+{
+  "schema": "CG-REVIEW-PACKAGE/1",
+  "preparedFor": "Matthew Brace (BeyondGlobal / 0XCON) — review material only; nothing sent externally",
+  "preparedAtUtc": "2027-01-01T22:55:39Z",
+  "pinnedRevision": "e3b08f9899b40890bd10e9fa2e9b58f3e0054e63",
+  "branch": "main",
+  "revisionDate": "2027-01-01",
+  "referenceStatus": {
+    "synthetic": true,
+    "offline": true,
+    "productionStatus": "HOLD",
+    "beyondGlobalBaseline": false,
+    "liveIntegration": false,
+    "externalAudit": "NOT_PERFORMED",
+    "exactlyOnceClaimed": false,
+    "verifiedNotSafe": true
+  },
+  "fullSuiteAtPinnedRevision": {
+    "testsTotal": 3530,
+    "failures": 0,
+    "source": "docs/state-snapshot.json at pinned revision e3b08f98"
+  },
+  "runCommands": [
+    "node --test test/integrations/contract-snapshot-assurance.test.mjs",
+    "node examples/contract-snapshot-assurance/run.mjs --out /tmp/cs-result.json --baseline examples/contract-snapshot-assurance/fixtures/independent-baseline.sample.json",
+    "node examples/contract-snapshot-assurance/verify.mjs /tmp/cs-result.json",
+    "node scripts/state-repin.mjs --check"
+  ],
+  "observedSummary": {
+    "focusedTests": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0
+    },
+    "harness": {
+      "expectedOutcomesMatched": 36,
+      "cases": 36,
+      "mismatched": 0,
+      "invariantViolations": 0,
+      "allow": 4,
+      "hold": 14,
+      "deny": 9,
+      "unknown": 9
+    },
+    "externalBaselineSample": {
+      "file": "independent-baseline.sample.json",
+      "matched": 3,
+      "cases": 3,
+      "note": "CoreGuard placeholder, not BeyondGlobal's baseline"
+    },
+    "independentVerify": {
+      "verdict": "PASS",
+      "recordsVerified": 36,
+      "expectedOutcomesMatched": "36/36",
+      "receiptsVerified": "36/36"
+    }
+  },
+  "packageFiles": [
+    {
+      "path": "docs/payment-assurance/review-package-2027-01-01/README.md",
+      "bytes": 5245,
+      "sha256": "f0ba6bf675f9ddc61f746b563a1c44aef84b08426d226c2531fc3cd057922165"
+    },
+    {
+      "path": "docs/payment-assurance/review-package-2027-01-01/raw/contract-snapshot-tests.txt",
+      "bytes": 1652,
+      "sha256": "75a5e1ffb73a3f61992626b4c9f64b7c335f4dc47443acfdfc9cab2763151b8c"
+    },
+    {
+      "path": "docs/payment-assurance/review-package-2027-01-01/raw/contract-snapshot-run.txt",
+      "bytes": 254,
+      "sha256": "b5aecdf8a68db7e6281c72c68863c68330ff37cedb2b7defe94c4f86e9757868"
+    },
+    {
+      "path": "docs/payment-assurance/review-package-2027-01-01/raw/contract-snapshot-result.txt",
+      "bytes": 83277,
+      "sha256": "04ede10d82908e8509dbe319b8fcb0d72831bc6fc200ae14b13a9e2d2195b70b"
+    },
+    {
+      "path": "docs/payment-assurance/review-package-2027-01-01/raw/contract-snapshot-verify.txt",
+      "bytes": 430,
+      "sha256": "9481ae22a985f23fe0f5108cb670644e4fcd650e7f196ebb704eb63771c45105"
+    }
+  ],
+  "referenceInputs": [
+    {
+      "path": "examples/contract-snapshot-assurance/assurance.mjs",
+      "bytes": 46436,
+      "sha256": "3d4010a3fed021289892faa6a89096e5aba8f75e4011338a6b9c68f707a4aff7"
+    },
+    {
+      "path": "examples/contract-snapshot-assurance/run.mjs",
+      "bytes": 31878,
+      "sha256": "e8f84c5f7fe35a88b8015ac972f0a22249877be4dbaafc886fd9f8a2d7056b35"
+    },
+    {
+      "path": "examples/contract-snapshot-assurance/verify.mjs",
+      "bytes": 8303,
+      "sha256": "bd97fbaf95eb0b08e07a8be2f7c0abc231b54c13d2138fae122e5c81326a8f79"
+    },
+    {
+      "path": "examples/contract-snapshot-assurance/fixtures/independent-baseline.sample.json",
+      "bytes": 1892,
+      "sha256": "f05735fa34318f66e287a6b14ff3858689b203b730051ac3219237af2d48474a"
+    },
+    {
+      "path": "examples/contract-snapshot-assurance/fixtures/beyondglobal-baseline.template.json",
+      "bytes": 1544,
+      "sha256": "9b6cc1d292f0f37117e78b23b2fc292cf4f575b19ffb153beef450d6dc262a5e"
+    },
+    {
+      "path": "test/integrations/contract-snapshot-assurance.test.mjs",
+      "bytes": 27564,
+      "sha256": "e003f499f2c6c3179fe27a2e7631a5f819176a0bc69cb73a6d5bcd277f5e6c64"
+    },
+    {
+      "path": "docs/payment-assurance/ALLIANCE-002-CONTRACT-SNAPSHOT-SCOPE-PROPOSAL.md",
+      "bytes": 13378,
+      "sha256": "d2cfa4380db62b4c53832142cb1f394ef591cf52d86e8bd0404b2630684af17f"
+    },
+    {
+      "path": "docs/payment-assurance/ALLIANCE-002-REFERENCE-GAPS.md",
+      "bytes": 5018,
+      "sha256": "26f7c1950bcbaf9356fd57d8cb960621ff9ccf2ca5b20c2cb2ff189c2d8c2d94"
+    },
+    {
+      "path": "docs/payment-assurance/ALLIANCE-002-KMS-BOUNDARY.md",
+      "bytes": 3188,
+      "sha256": "440d3323d7e91784a12f29da1d709707728519c1bf839f8658db4957b15f0820"
+    }
+  ],
+  "knownLimits": {
+    "documents": [
+      "docs/payment-assurance/ALLIANCE-002-REFERENCE-GAPS.md",
+      "docs/payment-assurance/ALLIANCE-002-KMS-BOUNDARY.md",
+      "examples/contract-snapshot-assurance/README.md"
+    ],
+    "items": [
+      "Synthetic, offline, read-only reference; no real payment provider, settlement source, customer data, or live BeyondGlobal workflow.",
+      "Not BeyondGlobal's baseline or controls; the external baseline sample is a CoreGuard placeholder.",
+      "Payment confirmation is not settlement confirmation; signature is not authorization; decision is not execution proof.",
+      "Local filesystem store with an exclusive directory lock; not HA, distributed storage, or consensus.",
+      "Synthetic Ed25519 role keys and pinned registry; not production KMS/HSM.",
+      "No external penetration test, independent security audit, or production readiness assessment.",
+      "Exactly-once execution is not claimed across systems without required atomicity or idempotency.",
+      "VERIFIED is not SAFE; UNKNOWN is never treated as success."
+    ]
+  },
+  "note": "Package docs add no code or test changes. Later commits on main may change the full-suite total; reproduce the pinned revision with git checkout e3b08f98."
+}

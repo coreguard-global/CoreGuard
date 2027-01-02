@@ -1,0 +1,17 @@
+{
+  "schema": "vaultfire.vf-cg-02-r2.signer-contract/1",
+  "experiment": "VF-CG-02-R2",
+  "receiver_fixture_sha256": "sha256:881ef97ce8f63fe8a796b3ef2479ea740c08e214d8bc66c72abac7c555cb4527",
+  "r2_run_manifest_sha256": "sha256:d28756346c00533ec904f4e02b8ea1a8116c428050851d00cb2a91f502809ea1",
+  "issuer_id": "vf-r2-synthetic-review-issuer-1",
+  "kid": "vf-r2-test-ed25519-1",
+  "algorithm": "Ed25519",
+  "public_key_raw_base64": "e15nyUNKpPNCxmFFH4ohfaWcqY6On796Mb/+0H03Jvw=",
+  "public_key_raw_sha256": "sha256:0ad2ca8a9c8d33e9d062b4906ff00411c6cc9e1be2002700f173f64f4e0aca76",
+  "signer_role": "synthetic offline review-attestation evidence only; cannot authorize payment, custody, escrow, execution, or settlement",
+  "status": "ACTIVE for the frozen synthetic receiver only",
+  "validity": "receiver configured fictional clock and 90-second evidence freshness; no production credentials, certificate, or revocation service; status pinned in receiver",
+  "private_key_transfer": false,
+  "payload_derivation": "not started; wait for mutually frozen raw public inputs",
+  "signature_release": "withhold until independently derived worksheet matches canonical bytes and hashes, A13 unsigned; mismatch stops"
+}

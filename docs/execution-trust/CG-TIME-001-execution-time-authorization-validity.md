@@ -145,7 +145,46 @@ Focused run commands (text, not a promise that the full suite ran):
 ```text
 node --test test/integrations/hold-execution-boundary.test.mjs
 node --test test/integrations/hold-temporal-assurance.test.mjs
+node --test test/integrations/cg-time-001.test.mjs
 ```
+
+## Mas Boy requested-case map (CG-EXEC/1)
+
+This section maps each case Mas Boy requested to the exact test that asserts it
+and to a direct link pinned at revision `400eba86`. The links stay stable when
+`main` moves.
+
+| Mas Boy requested case | Test and what it asserts | Direct link |
+|---|---|---|
+| Direct approval: HOLD or DENY never reaches the executor; a refused `releaseHold` cannot become execution authority | HOLD/DENY negative evidence (`executorCalls=0`, `executed=false`, ledger balance/entry count unchanged, `partialWrites=0`) and direct-approval refusal (refused release leaves the executor and ledger untouched) | [HOLD/DENY test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L195), [direct refusal test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L224) |
+| Escalation quorum: independently enforced from direct approval | Pending conflict/quorum-not-met has zero effect; satisfied frozen quorum executes once with a separate executor; zero calls and unchanged ledger on refusal | [escalation-quorum test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L290) |
+| Race condition: state or context changes after verification and before execution | Context mutation returns `HELD` with `executorCalls=0`; expiry crossing mid-flight returns `HELD` with zero ledger effect and `partialWrites=0` | [context mutation test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L345), [expiry crossing test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L379) |
+| External executor timeout: must stay `UNKNOWN`, not success, and needs reconciliation | Timeout, throw, missing or tampered receipt returns `UNKNOWN` with `executed=false`, `reconciliationRequired=true`; late reply is ignored; explicit reconciliation is required | [UNKNOWN/reconciliation test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L459) |
+| Partial write: a refused action must leave no partial effect | Refusal and pre-execution store failure leave `executorCalls=0`, ledger balance and entries unchanged, `partialWrites=0`; pre-execution refusal releases the cross-process claim while an executed/UNKNOWN claim stays consumed | [HOLD/DENY test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L195), [store failure test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L575), [claim test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L926) |
+| Replay: repeated authorization must not execute twice | Shared file-backed record blocks replay against a second executor or after restart; four separate OS processes racing one authorization execute it exactly once | [replay/restart test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L407), [multi-process claim test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L821) |
+| Receipt and reconciliation evidence must be authenticated | Enforcement receipts and reconciliation evidence need trusted external Ed25519 keys; unsigned, forged, tampered, or wrong-role evidence stays `UNKNOWN` or `RECONCILIATION_EVIDENCE_UNVERIFIED` | [receipt signature test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L635), [reconciliation signature test](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs#L752) |
+
+Observed locally on `400eba86`:
+
+| Command | Observed result |
+|---|---|
+| `node --test test/integrations/hold-execution-boundary.test.mjs` | 13 tests, 13 pass, 0 fail |
+| `node --test test/integrations/hold-temporal-assurance.test.mjs` | 15 tests, 15 pass, 0 fail |
+| `node --test test/integrations/cg-time-001.test.mjs` | 7 tests, 7 pass, 0 fail |
+
+Reproduce the exact pinned revision:
+
+```text
+node --test test/integrations/hold-execution-boundary.test.mjs
+node --test test/integrations/hold-temporal-assurance.test.mjs
+node --test test/integrations/cg-time-001.test.mjs
+```
+
+Pinned test files:
+- [hold-execution-boundary.test.mjs @ 400eba86](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-execution-boundary.test.mjs)
+- [hold-temporal-assurance.test.mjs @ 400eba86](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/hold-temporal-assurance.test.mjs)
+- [cg-time-001.test.mjs @ 400eba86](https://github.com/coreguard-global/CoreGuard/blob/400eba86/test/integrations/cg-time-001.test.mjs)
+- [execution-boundary.mjs @ 400eba86](https://github.com/coreguard-global/CoreGuard/blob/400eba86/packages/hold-lifecycle/execution-boundary.mjs)
 
 ## Still open / not established
 
@@ -158,9 +197,11 @@ node --test test/integrations/hold-temporal-assurance.test.mjs
    and only shape/digest checked. Authenticating a statement from an external
    bank, ledger or executor is outside the reference.
 3. **Distributed replay and concurrency.** The replay store is a single JSON
-   file with atomic replace and in-process checks. It is not a distributed lock,
-   HA database or consensus protocol; concurrent writers in separate processes
-   are not coordinated.
+   file with atomic replace, plus an `O_EXCL` claim file per authorization digest
+   for cross-process races on the same host. This is a same-host filesystem
+   boundary, not a distributed lock, HA database or consensus protocol; separate
+   hosts or a shared filesystem without reliable `O_EXCL` semantics are not
+   covered.
 4. **Trusted time.** No live TSA, external timestamp authority or distributed
    ordering service exists. Local clock monotonicity is enforced only within one
    lifecycle/boundary instance; witness truthfulness and fresh receipt-time

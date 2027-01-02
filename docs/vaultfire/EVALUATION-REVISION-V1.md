@@ -22,7 +22,10 @@ This page points to the deliverables; it does not restate them.
   accounting. The `evidence` mode accepts Vaultfire signed fictional
   attestations, verifies them against the receiver trust registry, and builds
   the 34-case evidence package bound to the receiver digest without reading
-  any expected decisions. Vaultfire's real signed attestation bytes have not
+  any expected decisions. `pipeline.mjs worksheet` derives the unsigned
+  33-entry payload worksheet from the same case plan for Vaultfire to sign;
+  `A07`/`A07b` await Vaultfire's consumed handoff preimage
+  (`--a07-handoff-id`). Vaultfire's real signed attestation bytes have not
   yet been supplied; fail-closed tests use an ephemeral test-only key.
 
 The frozen baseline `examples/vaultfire-model-a/` (manifest pin
@@ -68,3 +71,18 @@ the evaluators directly.
 
 Status: synthetic/offline, PROPOSED, NOT JOINTLY APPROVED. No partnership,
 investment, approval, payment or publication is claimed or agreed.
+
+## Separate VF-CG-02-R2 fixture/sidecar layer
+
+The separate `VF-CG-02-R2` experiment is supported without changing the `/4`
+receiver schema, the 34-case mapping or the evaluators. `pipeline.mjs` accepts
+optional R2 sidecar flags on `worksheet`, `evidence` and `evaluate`
+(`--r2-manifest`, `--a07-supplement`, `--original-receiver` and their SHA-256
+pins); `verify` revalidates them from the frozen inputs. The layer checks a
+distinct R2 receiver identity and issuer, a fresh consumed replay digest,
+the A07 supplement preimage and its distinct A07b identity, and unchanged
+baseline and mapping pins. The original evaluation stays `NOT_EVALUATED`.
+The contract and the synthetic reference fixture are in
+`examples/vaultfire-model-a-eval-v1/r2/`. Vaultfire's final R2 receiver and
+supplement bytes have not been supplied yet, and no paid pilot or funding is
+implied.

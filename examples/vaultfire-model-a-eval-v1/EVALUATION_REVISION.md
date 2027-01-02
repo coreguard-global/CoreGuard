@@ -52,7 +52,10 @@ delivery authority. `REVIEW_ONLY` is presentation-for-review only.
 | `build-synthetic-fixture.mjs` | Builds the CoreGuard-side synthetic fixture for regression (derived from frozen baseline data; not Vaultfire's fictional invoice). |
 | `synthetic-fixture/` | CoreGuard regression fixture and its pins, clearly marked synthetic. |
 | `run.mjs` | Offline regression driver for the whole matrix. |
-| `pipeline.mjs` | Evaluation evidence pipeline: raw/base64 intake, hash-before-parse, schema validation, signed-attestation evidence builder, deterministic evaluator parity, evidence freeze manifest and verify/reproduce. |
+| `pipeline.mjs` | Evaluation evidence pipeline: raw/base64 intake, hash-before-parse, schema validation, signed-attestation evidence builder, deterministic evaluator parity, evidence freeze manifest and verify/reproduce; optional R2 sidecar flags bind a separate VF-CG-02-R2 fixture. |
+| `r2/r2-schemas-v1.json` | Schemas for the R2 A07 supplement and run manifest; the R2 receiver keeps the existing `/4` schema. |
+| `r2/build-reference-fixture.mjs`, `r2/reference/` | Deterministic synthetic R2 reference receiver, A07 supplement and run manifest (not Vaultfire data). `r2/reference/` is excluded from `manifest.json` because the R2 manifest pins the upstream revision manifest. |
+| `r2/README.md` | R2 fixture/sidecar contract, flags, fail-closed codes and boundaries. |
 | `schema-validate.mjs` | Offline JSON Schema (draft 2020-12 subset) validator used to check fixtures, the report example and every generated report against the contract schemas. It fails closed on unknown or malformed schema keywords (including `$ref`, `$defs`, `prefixItems` and typos) so an unsupported keyword can never be silently ignored. |
 
 `manifest.json` lists the revision code, contracts and fixtures. Generated
@@ -94,6 +97,10 @@ Full field names, types, required fields and JSON Schemas are in
   other length are rejected in JS, Python and Go with the same code
   (`RECEIVER_INVALID` during receiver validation, or
   `ISSUER_TRUST_REGISTRY_INVALID` if encountered at attestation time). The
+  pipeline's `decodeStrictBase64` enforces shape regex, exact decoded length
+  and decode/re-encode round-trip equality, and tests cover non-canonical
+  padding for both issuer keys and signatures even when regex and decoded
+  bytes match. The
   eight known small-order Ed25519 public-key encodings are rejected before
   verification. `issuer_attestation.signature` is strict standard base64 of
   exactly 64 raw Ed25519 signature bytes (`^[A-Za-z0-9+/]{86}==$`); malformed
@@ -211,6 +218,23 @@ altering the frozen v0.7 baseline or the evaluator semantics:
   `issued_at = evaluationTime - maxEvidenceAgeSeconds - 1`. Vaultfire's real
   signed fictional attestation bytes are not present in this repository; the
   fail-closed tests use an ephemeral test-only key.
+- **Unsigned payload worksheet:** `pipeline.mjs worksheet --receiver ... --receiver-sha256 ... --expected-revision-manifest-sha256 ... --out <new file> [--a07-handoff-id <preimage>]`.
+  It verifies the revision manifest pin, receiver pin and mapping pin before
+  parsing, validates the receiver and mapping schemas (`case mapping` must
+  cover all 34 evidence IDs once), and derives the 33 signable issuer payloads
+  (all mapped cases except `A13`) from the same deterministic case plan as the
+  evidence builder. The output has schema
+  `coreguard.vf-model-a.unsigned-payload-worksheet/1`, receiver and mapping
+  pins, `signing_instructions` (Ed25519, JCS canonical UTF-8, strict base64
+  signature, trusted `issuer_id`/`kid`, `a07_consumed_replay_digests`, entry
+  keys) and 33 ordered `entries`. `A07` and `A07b` depend on the consumed
+  handoff preimage that only Vaultfire holds: without `--a07-handoff-id` those
+  two entries are `NEEDS_A07_HANDOFF_ID` with `payload: null` and the file
+  says `complete: false`; with the preimage (checked against the receiver's
+  `consumed_replay_digests`, `A07_CONSUMED_HANDOFF_INVALID` otherwise) all 33
+  are `READY` and `complete: true`. The worksheet carries no signatures and
+  no expected decisions, and refuses to overwrite an existing `--out` file
+  (`OUT_FILE_EXISTS`).
 - **Evaluate and freeze:** `pipeline.mjs evaluate --receiver ... --receiver-sha256 ... --evidence ... --evidence-sha256 ... --expected-revision-manifest-sha256 ... --out-dir <new dir>`.
   It rejects `--replay-store` (`REPLAY_STORE_NOT_ALLOWED_IN_FREEZE`): the
   canonical freeze uses in-run replay state only, and cross-restart replay is
@@ -270,6 +294,36 @@ mismatches and `NOT_EVALUATED` cases. Go is mandatory in the dedicated CI
 jobs (`REQUIRE_GO=1`); locally, a missing Go toolchain prints `SKIP` unless
 `REQUIRE_GO=1` is set. See `REGRESSION.md` for explicit commands and the
 regression requirements.
+
+## VF-CG-02-R2 fixture/sidecar layer
+
+The separate `VF-CG-02-R2` evaluation keeps the `/4` receiver schema, the
+34-case mapping and all three evaluators unchanged. The original receiver,
+pins and expected outcomes are untouched and the original evaluation stays
+`NOT_EVALUATED`. The narrow R2 layer adds:
+
+- a distinct synthetic R2 receiver identity, distinct issuer/key set and a
+  fresh consumed replay digest that is disjoint from the original receiver;
+- an A07 supplement (`coreguard.vf-model-a.a07-supplement/1`) carrying the
+  fictional handoff preimage, R2 receiver pin, structured replay digest, and
+  the separate A07b handoff id and digest; the pipeline requires the computed
+  digest to equal the supplement and the receiver's consumed entry exactly,
+  and requires A07b to be distinct and outside the consumed set;
+- a run manifest (`coreguard.vf-model-a.r2-run-manifest/1`) pinning the R2
+  receiver, supplement, upstream revision manifest, frozen baseline and case
+  mapping, marking the original evaluation `NOT_EVALUATED` and naming the
+  original fixture for lineage only;
+- optional `--r2-manifest`, `--a07-supplement` and `--original-receiver`
+  flags (with their SHA-256 pins) on `worksheet`, `evidence` and `evaluate`;
+  `verify` revalidates the frozen R2 inputs when the freeze manifest carries
+  an `r2` block. `worksheet` takes the A07 preimage from the pinned
+  supplement and must yield all 33 `READY` entries.
+
+Details, flags, fail-closed codes and boundaries are in
+[`r2/README.md`](r2/README.md). The reference files under `r2/reference/`
+are synthetic CoreGuard fixtures, not Vaultfire's final R2 bytes; the exact
+artifacts still need to be agreed and frozen by both sides. R2 adds no paid
+pilot or funding commitment.
 
 ## Honest boundaries
 

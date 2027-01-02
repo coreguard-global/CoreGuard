@@ -1,0 +1,7 @@
+CG-CS/1 synthetic run: 36/36 expected outcomes matched, 0 mismatched, 0 invariant violations
+  ALLOW: 4
+  HOLD: 14
+  DENY: 9
+  UNKNOWN: 9
+  external baseline: independent-baseline.sample.json (3/3 matched)
+  result written: /tmp/cg-review-cs-result.json

@@ -1,0 +1,406 @@
+{
+  "auditSchema": "CG-X402-REPIN-AUDIT/1",
+  "issue": "https://github.com/x402-foundation/x402/issues/4293",
+  "repository": "a32116150-ctrl/verify402",
+  "notice": {
+    "declaredBy": "a32116150-ctrl",
+    "commentId": 8256306171,
+    "commentUrl": "https://github.com/x402-foundation/x402/issues/4293#issuecomment-8256306171",
+    "postedAtUtc": "2026-12-31T14:14:08Z",
+    "claimedScope": "website_and_docs_only",
+    "productionBefore": "3f64f4805647fab046e9efd90601b51564438e09",
+    "productionAfter": "df10aecc65c825660c44af7096bf4eb298ac0ac7",
+    "testBefore": "3f64f4805647fab046e9efd90601b51564438e09",
+    "testAfter": "3f64f4805647fab046e9efd90601b51564438e09",
+    "testInstanceStays": true,
+    "paidRoutePriceStatusVerdictPaymentRecoveryRulesChangedDeclared": false
+  },
+  "upstream": {
+    "branch": "master",
+    "compareStatus": "ahead",
+    "aheadBy": 4,
+    "behindBy": 0,
+    "mergeBase": "3f64f4805647fab046e9efd90601b51564438e09",
+    "baseCommit": "3f64f4805647fab046e9efd90601b51564438e09",
+    "headCommit": "df10aecc65c825660c44af7096bf4eb298ac0ac7",
+    "treeBefore": "be66afabe131abdb3c0f6ec63d3c9f3fb9e81fa8",
+    "treeAfter": "a2ba811b8d0bd9c23f8484044dd21aa87dc662f0",
+    "sourceQuery": {
+      "apiBase": "https://api.github.com/repos/a32116150-ctrl/verify402",
+      "compareUrl": "https://api.github.com/repos/a32116150-ctrl/verify402/compare/3f64f4805647fab046e9efd90601b51564438e09...df10aecc65c825660c44af7096bf4eb298ac0ac7",
+      "diffUrl": "https://github.com/a32116150-ctrl/verify402/compare/3f64f4805647fab046e9efd90601b51564438e09...df10aecc65c825660c44af7096bf4eb298ac0ac7.diff",
+      "capturedAtUtc": "2026-12-31T23:27:00Z"
+    },
+    "commits": [
+      {
+        "sha": "02a2f87d08e91e71bfcc2e3af752674a1c00d66a",
+        "parents": [
+          "3f64f4805647fab046e9efd90601b51564438e09"
+        ],
+        "committedAt": "2026-12-27T03:49:59Z",
+        "message": "3.8.0: the MCP package saves an unfinished payment on disk, so a restart continues it"
+      },
+      {
+        "sha": "70eb66aa1e33e7aeed10832f731aa78664a99df8",
+        "parents": [
+          "02a2f87d08e91e71bfcc2e3af752674a1c00d66a"
+        ],
+        "committedAt": "2026-12-31T13:39:01Z",
+        "message": "Feature the live LCX Liberty DEX swap and recipient check in the site menu"
+      },
+      {
+        "sha": "a558c155475fed16560ef1651292b62cc136cce1",
+        "parents": [
+          "70eb66aa1e33e7aeed10832f731aa78664a99df8"
+        ],
+        "committedAt": "2026-12-31T13:40:38Z",
+        "message": "Update the server lockfile to ws 8.23.4 for the production audit"
+      },
+      {
+        "sha": "df10aecc65c825660c44af7096bf4eb298ac0ac7",
+        "parents": [
+          "a558c155475fed16560ef1651292b62cc136cce1"
+        ],
+        "committedAt": "2026-12-31T14:11:08Z",
+        "message": "LCX demo: add a direct header button on every page and put verify402 first"
+      }
+    ],
+    "diffBytes": 70564,
+    "diffSha256": "3ec4a9725dd8592068bff38b1a2ea1a98c5572a9ed223c6ddb9db513f485d772",
+    "changedFileCount": 26,
+    "changedFiles": [
+      {
+        "path": "CHANGELOG.md",
+        "status": "modified",
+        "additions": 13,
+        "deletions": 5,
+        "blobBefore": "7d421a318a9e754e3cb6eae1ab003bea95df10c6",
+        "blobAfter": "d09aca238721bc011ee515a076f72e2f56d45216"
+      },
+      {
+        "path": "examples/ONBOARDING.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "blobBefore": "8067e83a5122f3bce9811299951594c81ff455e0",
+        "blobAfter": "e7fe3002a8332644ffc716877eb446b761c23388"
+      },
+      {
+        "path": "mcp-bridge/llms-install.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "blobBefore": "037d80c47efcc9d09bce015a511bf2115ef4b175",
+        "blobAfter": "3cb832abd84d59984cdd58dd8675f80c8636ac45"
+      },
+      {
+        "path": "mcp-bridge/package-lock.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "blobBefore": "b7522ab4886b8cfc95ddb4a5ad6ce05c931a4e51",
+        "blobAfter": "8465b3ecda0eaf4127e2396249156e66779312c3"
+      },
+      {
+        "path": "mcp-bridge/package.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "blobBefore": "e5af75d18329ca713c5e25541cd6ef2e43933044",
+        "blobAfter": "5789a5d4d5eac9b4db52ea19ffe67e2988c740b1"
+      },
+      {
+        "path": "mcp-bridge/README.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "blobBefore": "16f47f99762cfdfdcfefc73a1ab9e8f74db2868f",
+        "blobAfter": "af059a936c8731725bdca000cabb32f401f62f9c"
+      },
+      {
+        "path": "package-lock.json",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 5,
+        "blobBefore": "e7d557ba60a1c9f81674be648b5f77d63ac0104a",
+        "blobAfter": "9e9e730b8887200ea97a84cfa22ea2f6e46c80f7"
+      },
+      {
+        "path": "package.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "blobBefore": "14c9eb914a7bcf48c754cf6f266b99f43add6c1e",
+        "blobAfter": "4d2fc8f89014eb3faffa7724fde62d97384b53fa"
+      },
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "blobBefore": "abaddb1d7c8fbdf16850c780a602bd6899ddafe2",
+        "blobAfter": "66f00a2088174d83f9b2b7a790cc585b07b2128b"
+      },
+      {
+        "path": "server.json",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "blobBefore": "df80145ae66bb9fd31f04d109e33afd0d17ab789",
+        "blobAfter": "b7696c6865c04341629a24871f8ffa78119a6fea"
+      },
+      {
+        "path": "src/landing.html",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "blobBefore": "263ac030ea6638ed8f5e03969665f0fc82f0a2b2",
+        "blobAfter": "29de86428be729f4a4ca9fea4d6a8a41f9de0dae"
+      },
+      {
+        "path": "src/routers.mjs",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "blobBefore": "953c144f8e2d0a85a4b1cace3ca3d155fba22d01",
+        "blobAfter": "a5bb3d4dbeca5c0fe092829eb5214715f735edf8"
+      },
+      {
+        "path": "src/server.mjs",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 0,
+        "blobBefore": "1951ec062704cc5a391ff73e42709a224cb2dad2",
+        "blobAfter": "1551c9d7195587527762c595c11aa915d59d8028"
+      },
+      {
+        "path": "src/site-mode.mjs",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "blobBefore": "8abf6b89e4f305c904e8036296f1a14ce0be19dc",
+        "blobAfter": "645f25af3ff0662e9bf3aa07dd369774dcb0a23a"
+      },
+      {
+        "path": "src/site/assets/lcx-share.png",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "blobBefore": null,
+        "blobAfter": "bf4837761b3793c58d21a1daa073726ae91b1af3"
+      },
+      {
+        "path": "src/site/assets/lcx.css",
+        "status": "added",
+        "additions": 122,
+        "deletions": 0,
+        "blobBefore": null,
+        "blobAfter": "c52fa14fbe22174ea2ed286356093840e199ce03"
+      },
+      {
+        "path": "src/site/assets/lcx.js",
+        "status": "added",
+        "additions": 135,
+        "deletions": 0,
+        "blobBefore": null,
+        "blobAfter": "f48c4b0922b671612167323f463532e5fca16663"
+      },
+      {
+        "path": "src/site/assets/site.css",
+        "status": "modified",
+        "additions": 29,
+        "deletions": 1,
+        "blobBefore": "818ee35b784c2970cede01e1499714cd6cf617ea",
+        "blobAfter": "1518bd483a54fb1bb1696cff42e7042661a81116"
+      },
+      {
+        "path": "src/site/blog/testing-lcx-liberty-dex-swaps.html",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "blobBefore": "16831a72bd0490dd9a995c57d7bbce0ab117c066",
+        "blobAfter": "0a7c76ca95a029fbfc9edfba57a5d4ede67a6430"
+      },
+      {
+        "path": "src/site/docs.html",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "blobBefore": "051c1f01e9fba9e68ddc5d74e0e1f2120f1d36a5",
+        "blobAfter": "2492794d2125aa4a809ca0c9ef4eba6e760eb721"
+      },
+      {
+        "path": "src/site/lcx.html",
+        "status": "added",
+        "additions": 178,
+        "deletions": 0,
+        "blobBefore": null,
+        "blobAfter": "373a22125d6806538a808e94e56535fe254e6e3c"
+      },
+      {
+        "path": "src/site/mcp.html",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "blobBefore": "f69c22bcb3f2a4eb8e90d4a7e4549b0e7fa3db04",
+        "blobAfter": "c9e3875c4652c3b4368be27193e7a235a95fb8c5"
+      },
+      {
+        "path": "src/swap-example.mjs",
+        "status": "added",
+        "additions": 75,
+        "deletions": 0,
+        "blobBefore": null,
+        "blobAfter": "9e2b1a778de9255a35aafd3418b2e8d27f204b43"
+      },
+      {
+        "path": "src/version.mjs",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "blobBefore": "508faf57c10360185b6cea3946f64b5090d23af5",
+        "blobAfter": "4fa6e365a9a772b78e46bc341c05067db5e25bb9"
+      },
+      {
+        "path": "test/site-mode.test.mjs",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 0,
+        "blobBefore": "4333558ed9ac40ac373e21f0d1f472236694a135",
+        "blobAfter": "a9536830ff3b893b2f9a413fc7801875d9218ef5"
+      },
+      {
+        "path": "test/swap-example.test.mjs",
+        "status": "added",
+        "additions": 62,
+        "deletions": 0,
+        "blobBefore": null,
+        "blobAfter": "1d45bd1dcea1e63db3b5a704e4bed2993cf19a79"
+      }
+    ]
+  },
+  "frozenPacket": {
+    "packetId": "x402-auth-state-v0.2",
+    "packetSha256": "6aac0e01fdfddaeefdb83d5ca233a70d33730f1d68e58beb2bf7a658a8fe6d17",
+    "packetBytes": 77496
+  },
+  "protectedSurfaces": [
+    {
+      "path": "src/recovery.mjs",
+      "blobBefore": "314c160e86c98c7c93221dcd03ef939bfb25d185",
+      "blobAfter": "314c160e86c98c7c93221dcd03ef939bfb25d185"
+    },
+    {
+      "path": "src/recovery-store.mjs",
+      "blobBefore": "4694359ff68db43baca60d717eca7f0271040d53",
+      "blobAfter": "4694359ff68db43baca60d717eca7f0271040d53"
+    },
+    {
+      "path": "src/recovery-persistence.mjs",
+      "blobBefore": "0cc48078a9330ea6295e2d3fa3bc3352c7796312",
+      "blobAfter": "0cc48078a9330ea6295e2d3fa3bc3352c7796312"
+    },
+    {
+      "path": "src/settlement-recovery.mjs",
+      "blobBefore": "9cc7430525b75ed04334c6a2b7b863db2e8cb9b3",
+      "blobAfter": "9cc7430525b75ed04334c6a2b7b863db2e8cb9b3"
+    },
+    {
+      "path": "src/payment-mode.mjs",
+      "blobBefore": "e030185713d5ee60fc78ec524cc0c43323df886b",
+      "blobAfter": "e030185713d5ee60fc78ec524cc0c43323df886b"
+    },
+    {
+      "path": "src/payment-status.mjs",
+      "blobBefore": "900ab62010d018a7e2a4dfad2d75c677e1f0ee1c",
+      "blobAfter": "900ab62010d018a7e2a4dfad2d75c677e1f0ee1c"
+    },
+    {
+      "path": "src/evm-payment.mjs",
+      "blobBefore": "e1278562458067260a2ad84c85fef85477a70b40",
+      "blobAfter": "e1278562458067260a2ad84c85fef85477a70b40"
+    },
+    {
+      "path": "src/config.mjs",
+      "blobBefore": "67113778c77778dd3174cee6c7a3ca1de51f7fd2",
+      "blobAfter": "67113778c77778dd3174cee6c7a3ca1de51f7fd2"
+    },
+    {
+      "path": "src/openapi.mjs",
+      "blobBefore": "7a09b930a93a5c186bb3e07d0f43d8903a538d92",
+      "blobAfter": "7a09b930a93a5c186bb3e07d0f43d8903a538d92"
+    },
+    {
+      "path": "src/paid-engine.mjs",
+      "blobBefore": "6c31e1c4e6db8d21f433be094e0874c898554001",
+      "blobAfter": "6c31e1c4e6db8d21f433be094e0874c898554001"
+    },
+    {
+      "path": "src/facilitator-client.mjs",
+      "blobBefore": "2cc302c3f5b88de0291ab36e6a47e52d5df1fa70",
+      "blobAfter": "2cc302c3f5b88de0291ab36e6a47e52d5df1fa70"
+    },
+    {
+      "path": "src/preflight.mjs",
+      "blobBefore": "9f5cb43d9623e2c6cdce0bd5400a1eff50636886",
+      "blobAfter": "9f5cb43d9623e2c6cdce0bd5400a1eff50636886"
+    },
+    {
+      "path": "src/inspect.mjs",
+      "blobBefore": "da96deeb1fd8c559f4ae785ae15ed24744e6ea96",
+      "blobAfter": "da96deeb1fd8c559f4ae785ae15ed24744e6ea96"
+    },
+    {
+      "path": "mcp-bridge/paid-call.mjs",
+      "blobBefore": "3f345e9c1dc8c5fbc2ea39c54e2bae23cbecbae1",
+      "blobAfter": "3f345e9c1dc8c5fbc2ea39c54e2bae23cbecbae1"
+    },
+    {
+      "path": "mcp-bridge/payment-policy.mjs",
+      "blobBefore": "dc13f10502f0fa8ebecd4938187b78f73e24e726",
+      "blobAfter": "dc13f10502f0fa8ebecd4938187b78f73e24e726"
+    },
+    {
+      "path": "mcp-bridge/pending-store.mjs",
+      "blobBefore": "c796187f00e3cbf03ba530eb27d1573dece87044",
+      "blobAfter": "c796187f00e3cbf03ba530eb27d1573dece87044"
+    },
+    {
+      "path": "mcp-bridge/x402-client.mjs",
+      "blobBefore": "d59a671aec0cf161c0c832a258f0a53f5bd86718",
+      "blobAfter": "d59a671aec0cf161c0c832a258f0a53f5bd86718"
+    },
+    {
+      "path": "mcp-bridge/index.mjs",
+      "blobBefore": "da3eb86ee7298d6c09117d2bfdd693d6068493c6",
+      "blobAfter": "da3eb86ee7298d6c09117d2bfdd693d6068493c6"
+    }
+  ],
+  "sharedFilePatches": [
+    {
+      "path": "src/routers.mjs",
+      "patch": "diff --git a/src/routers.mjs b/src/routers.mjs\nindex 953c144..a5bb3d4 100644\n--- a/src/routers.mjs\n+++ b/src/routers.mjs\n@@ -198,3 +198,11 @@ export function bindQuote(quote, { to, decoded, value = null, nowMs, maxFloorGap\n   }\n   return { mismatches, problems, bound: mismatches.length === 0 };\n }\n+\n+// Only server-selected plug-ins can supply a worked example.\n+export async function routerExample(id) {\n+  await loadRouterPlugins();\n+  const router = registry.get(id);\n+  if (!router?.example) throw Error(\"Example unavailable\");\n+  return router.example();\n+}"
+    },
+    {
+      "path": "src/server.mjs",
+      "patch": "diff --git a/src/server.mjs b/src/server.mjs\nindex 1951ec0..1551c9d 100644\n--- a/src/server.mjs\n+++ b/src/server.mjs\n@@ -15,6 +15,7 @@ import { execFileSync } from \"node:child_process\";\n import { dirname, join } from \"node:path\";\n import { fileURLToPath, pathToFileURL } from \"node:url\";\n import { renderSiteHtml, withAssetFingerprint, withCanonical, withSiteHeader } from \"./site-mode.mjs\";\n+import { createExample } from \"./swap-example.mjs\";\n const LANDING_HTML = readFileSync(new URL(\"./landing.html\", import.meta.url), \"utf8\");\n const NOT_FOUND_HTML = readFileSync(new URL(\"./site/404.html\", import.meta.url), \"utf8\");\n const SITE_DIR = fileURLToPath(new URL(\"./site\", import.meta.url));\n@@ -1958,6 +1959,7 @@ app.get(\"/sitemap.xml\", (_req, res) => {\n   <url><loc>https://vex402.online/audit</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n   <url><loc>https://vex402.online/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>\n   <url><loc>https://vex402.online/blog/three-ways-a-paid-x402-call-goes-wrong</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n+  <url><loc>https://vex402.online/lcx</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>\n   <url><loc>https://vex402.online/blog/testing-lcx-liberty-dex-swaps</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n   <url><loc>https://vex402.online/blog/price-accuracy-vs-an-aggregator</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n   <url><loc>https://vex402.online/blog/x402-attack-shapes</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>\n@@ -3380,6 +3382,16 @@ const sendSitePage = (res, html, path) => {\n   res.set(\"Cache-Control\", \"public, max-age=300\");\n   res.type(\"text/html\").send(withCanonical(withAssetFingerprint(renderSiteHtml(html, { mode: MODE, path })), path));\n };\n+const lcxExample = createExample(\"lcx\");\n+app.get(\"/lcx/example\", async (_req, res) => {\n+  res.set(\"Cache-Control\", \"no-store\");\n+  try {\n+    res.json(await lcxExample());\n+  } catch {\n+    res.set(\"Retry-After\", \"30\").status(503).json({ error: \"example_unavailable\" });\n+  }\n+});\n+\n app.get(\"/aggregators\", (_req, res) => {\n   sendSitePage(res, renderIndexPage(aggregatorTemplate(), publicView(loadAggregators())), \"/aggregators\");\n });"
+    }
+  ],
+  "readOnlyExampleObservation": {
+    "url": "https://vex402.online/lcx/example",
+    "requestMethod": "GET",
+    "observedAtUtc": "2026-12-31T23:27:17Z",
+    "httpStatus": 200,
+    "paymentRequiredHeaderPresent": false,
+    "responseHeaders": {
+      "date": "Thu, 31 Dec 2026 23:27:17 GMT",
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "no-store",
+      "xRobotsTag": "noindex",
+      "server": "cloudflare"
+    },
+    "note": "Free read-only helper GET; no wallet, signing, payment or paid run.",
+    "responseBodyText": "{\"until\":1798759756000,\"blockNumber\":77846298,\"amount\":\"62701604912214129\",\"minimum\":\"62388096887653058\",\"paths\":[[{\"dex\":\"aerodrome-cl-3\",\"tokenIn\":\"USDC\",\"tokenOut\":\"USDT\",\"pool\":\"0xD448990883e3Bf9cDD8ebCA368A3ECF9D629aAf7\",\"poolId\":\"\"},{\"dex\":\"aerodrome-cl-3\",\"tokenIn\":\"USDT\",\"tokenOut\":\"WETH\",\"pool\":\"0x2DBe0E264C7C246e05c6614794899937f264cf7b\",\"poolId\":\"\"}]],\"router\":\"0x0000000000b1ae06c96aB73FF4360d7AeAaB56F0\",\"recipient\":\"0x1111111111111111111111111111111111111111\",\"original\":{\"verdict\":\"GO\",\"recipient\":\"0x1111111111111111111111111111111111111111\"},\"changed\":{\"verdict\":\"STOP\",\"recipient\":\"0x2222222222222222222222222222222222222222\"},\"remainingMs\":119026}",
+    "responseBodySha256": "98a9eecbc2949f14ed4f3dcf7ced0b3791c99e57f4f0e606f19ca593bc730fc7"
+  }
+}

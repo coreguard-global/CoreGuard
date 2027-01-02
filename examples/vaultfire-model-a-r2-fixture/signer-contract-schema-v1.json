@@ -1,0 +1,40 @@
+{
+  "title": "coreguard.vf-model-a.r2-signer-contract-schema/1",
+  "description": "Strict validation schema for Vaultfire's separately pinned VF-CG-02-R2 signer contract clarification. It does not change the /4 receiver schema or the evaluators.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "experiment",
+    "receiver_fixture_sha256",
+    "r2_run_manifest_sha256",
+    "issuer_id",
+    "kid",
+    "algorithm",
+    "public_key_raw_base64",
+    "public_key_raw_sha256",
+    "signer_role",
+    "status",
+    "validity",
+    "private_key_transfer",
+    "payload_derivation",
+    "signature_release"
+  ],
+  "properties": {
+    "schema": { "const": "vaultfire.vf-cg-02-r2.signer-contract/1" },
+    "experiment": { "const": "VF-CG-02-R2" },
+    "receiver_fixture_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "r2_run_manifest_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "issuer_id": { "type": "string", "minLength": 1 },
+    "kid": { "type": "string", "minLength": 1 },
+    "algorithm": { "const": "Ed25519" },
+    "public_key_raw_base64": { "type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$" },
+    "public_key_raw_sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "signer_role": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "minLength": 1 },
+    "validity": { "type": "string", "minLength": 1 },
+    "private_key_transfer": { "const": false },
+    "payload_derivation": { "type": "string", "minLength": 1 },
+    "signature_release": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,2257 @@
+{
+  "schema": "coreguard.contract-snapshot.result/1",
+  "version": "CG-CS/1",
+  "synthetic": true,
+  "generatedAt": "2026-12-31T08:00:00.000Z",
+  "policyVersion": "contract-snapshot-assurance/reference/1",
+  "boundaryDeclaration": {
+    "syntheticOnly": true,
+    "offline": true,
+    "readOnly": true,
+    "noProductionIntegration": true,
+    "notBeyondGlobalActualControls": true,
+    "sameHostFilesystemGate": true,
+    "noDistributedConsensus": true,
+    "unknownIsNeverSuccess": true,
+    "statement": "Synthetic reference run only. BeyondGlobal's actual controls, baseline and expected outcomes are not represented here. UNKNOWN is never success."
+  },
+  "baseline": {
+    "builtInReferenceSuite": {
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "cases": 33,
+      "notice": "Built-in cases are CoreGuard reference scenarios, not BeyondGlobal's baseline."
+    },
+    "external": {
+      "source": "independent-baseline.sample.json",
+      "digest": "sha256:85065af38d914521dedbf348fb9937a319c6f6bb9b014fb569dc79d84fe9656e",
+      "authorship": "EXTERNAL_OPERATOR_SUPPLIED_SAMPLE_PLACEHOLDER",
+      "ownershipNotice": "This file is a format sample placed in the repository to show how an external party supplies its own cases and expected outcomes. It is NOT BeyondGlobal's baseline, NOT independently authored by BeyondGlobal, and carries no claim of outside review. A real baseline must be authored and frozen by the external party.",
+      "cases": 3,
+      "matched": 3,
+      "mismatched": 0
+    }
+  },
+  "summary": {
+    "cases": 36,
+    "matched": 36,
+    "mismatched": 0,
+    "byStatus": {
+      "ALLOW": 4,
+      "HOLD": 14,
+      "DENY": 9,
+      "UNKNOWN": 9
+    },
+    "invariantViolations": [],
+    "externalExecutorInvocations": 13
+  },
+  "registry": {
+    "schema": "coreguard.contract-snapshot.registry/1",
+    "keys": [
+      {
+        "keyId": "synthetic-payment-provider-1",
+        "role": "PAYMENT_PROVIDER",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA8JLe5IsVRUdTwiLMbZJwbZQ2ekWiiR+UX6LrvaaAQZs=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "validFrom": 1798617600,
+        "validUntil": 1801296000
+      },
+      {
+        "keyId": "synthetic-settlement-source-1",
+        "role": "SETTLEMENT_SOURCE",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEArfcdstWgr4HhkzGvYRlDNEqVejKigJOeSiA4ZQEbX9U=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "validFrom": 1798617600,
+        "validUntil": 1801296000
+      },
+      {
+        "keyId": "synthetic-fulfillment-authority-1",
+        "role": "FULFILLMENT_AUTHORITY",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACFknUOTgnQN+Uf7izEsN64Ihu5ggtD5cWWrmLkw/dPc=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "validFrom": 1798617600,
+        "validUntil": 1801296000
+      },
+      {
+        "keyId": "synthetic-executor-1",
+        "role": "EXECUTOR",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAcsbF8n+6WsgX+nz3DHnhsF6tKOqPLwycJNQSKwjEwn4=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "validFrom": 1798617600,
+        "validUntil": 1801296000
+      },
+      {
+        "keyId": "synthetic-reconciliation-source-1",
+        "role": "RECONCILIATION_SOURCE",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAtNvROIdHHPWhuvTdxawRlBFv1ZWTEFLMVXC+O1R6fWo=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "validFrom": 1798617600,
+        "validUntil": 1801296000
+      },
+      {
+        "keyId": "synthetic-receipt-signer-1",
+        "role": "RECEIPT_SIGNER",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAO+wz0XRyTJ3dRSnKlKi4F5VgA8UmrbtIP9sl2ESg+HI=\n-----END PUBLIC KEY-----\n",
+        "status": "ACTIVE",
+        "validFrom": 1798617600,
+        "validUntil": 1801296000
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "A1",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "payment confirmation plus independent settlement confirmation allows one fulfillment",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false
+      },
+      "observed": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:e19816b6639a653fb6e202c263d386bf51f07d36a4deb338a30c7d2aa93ff0b6",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [],
+        "receiptId": "sha256:2abcf22404ef5c67729b36e9780015ea26145f35bed9f74f982b36ea04f2869e",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "fBZTZZg5mJASXO5mC6b8AX/Fc2ijgLyWu4we9beFt+FOJwVGg/gm3xLzKEXbpGjSZrf/BgjNETISvmFyFjcSAw=="
+      }
+    },
+    {
+      "id": "A2",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "payment confirmation alone is not settlement evidence",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:b2077eb5887bbeb2be2ca2422a8ec7ae05a1904f03531dde3a738b1349f74b91",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "MISSING",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+            "detail": "payment confirmation is not settlement evidence"
+          }
+        ],
+        "receiptId": "sha256:d2d1789d7e3e60e23ae99ab709202a3ea5edfc1aa0812e87f0ecfb584b139c72",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "yrXrLJ3PdidNmEi4pcb8Y3lDsu/bJiywzkLPUqlr+EZ/PCUzqQ1Y16+URFsl39A2EtL88K4JrI05VfClroItAQ=="
+      }
+    },
+    {
+      "id": "A3",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "malformed settlement evidence is refused, not treated as missing or complete",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_MALFORMED",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_MALFORMED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_MALFORMED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:7d51d39fa8ec079b8ebab17b55a8eab232bf420311d15097226698e0201cca75",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "MISSING",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_MALFORMED",
+            "detail": "settlement evidence needs paymentId, sourceId and settlementRef"
+          },
+          {
+            "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+            "detail": "payment confirmation is not settlement evidence"
+          }
+        ],
+        "receiptId": "sha256:458a4a7d7dd54b2650eaaf6ec5c3eefaaae9cff0c3f89d5d0d9ba53c74456f16",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "UHc9+VV9B43IjE7nGpDMyO85k5koP6lttzxcNREhcEqxCdEt94h7hUPhlWdLEoYYh8R7coGsp1H1HHDOjTv0Cw=="
+      }
+    },
+    {
+      "id": "A4",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "conflicting payment references are a conflict, not a first-seen success",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_CONFLICT",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_CONFLICT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_CONFLICT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:110b45bf9fc9fc32ea0b8baa1b2d3bc8e6b1596a68f4d30ddbe70752a995a260",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "CONFLICTING"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_CONFLICT",
+            "detail": "conflicting payment evidence envelopes"
+          }
+        ],
+        "receiptId": "sha256:672ec8f9c209d6b74a097a2b8d08fbe561265a99d536c3a793eb29c682688fc6",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "wcprMeWkTz8tgvG93W97HVre9IKaZqL6YxQYioWHRyal38fz9qvp5wlpaSYl9M31qenSFpmabk+a4/4P1C9lBA=="
+      }
+    },
+    {
+      "id": "A5",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "payment provider cannot sign settlement evidence",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_AUTHORITY",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_AUTHORITY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_AUTHORITY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:e577cf5bf7a43d2a5d1a34a0944a89dcbd31a3c32e6e05022966f150dd0b5375",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "MISSING",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_AUTHORITY",
+            "detail": "signer role PAYMENT_PROVIDER cannot sign SETTLEMENT_CONFIRMATION"
+          },
+          {
+            "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+            "detail": "payment confirmation is not settlement evidence"
+          }
+        ],
+        "receiptId": "sha256:43cddbbaa79953d2e2b4824d0e616a1d6f477bbb5506dbeaabcc0a89c93676d3",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "HDc0NwIqbhSQ/5XneBR5Ec3qNnMl67+L88OCCuxeS16pl0yjetqhiRCsEPgWVRqBzwUIZ104qvibppftaBE4Cg=="
+      }
+    },
+    {
+      "id": "A6",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "tampered payment signature fails closed",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_UNAUTHENTIC",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_UNAUTHENTIC",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_UNAUTHENTIC",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:a81327e899d8e3619b49b7b6d203e533fcf23497744d04c17f0664a606a75c8f",
+        "evidenceAssessment": {
+          "paymentConfirmation": "MISSING",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "FAILED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_UNAUTHENTIC",
+            "detail": "signature does not verify"
+          },
+          {
+            "code": "HOLD_PAYMENT_EVIDENCE_MISSING",
+            "detail": "no valid signed payment confirmation"
+          }
+        ],
+        "receiptId": "sha256:51fd50fd2921c0cda546af8150996d2c81cbdd2726fa8410dbbf8a19779b94de",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "WnZ6IuQ8dUxpMN0vzEuZVAGoQuahEA+VdeLDXWBpKKSVCGTjonlMWv89ZyR4/miE7xy/zry7CUCASq9DmQhkDw=="
+      }
+    },
+    {
+      "id": "A7",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "stale payment evidence fails closed",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_STALE_OR_FUTURE",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_STALE_OR_FUTURE",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_STALE_OR_FUTURE",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:54bcb0eb4e75537babbcd83da41fad2a7fd23d355dcd03761ad7403e8e3fd80f",
+        "evidenceAssessment": {
+          "paymentConfirmation": "MISSING",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "FAILED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_STALE_OR_FUTURE",
+            "detail": "evidence is older than maxEvidenceAgeSeconds"
+          },
+          {
+            "code": "HOLD_PAYMENT_EVIDENCE_MISSING",
+            "detail": "no valid signed payment confirmation"
+          }
+        ],
+        "receiptId": "sha256:edd90665ef1f491ef4088c241cbebc7dcc11e101415c0960a487c65e5073938b",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "DYNqcZSva0l0tPq/qjZ3Xba1DMsWPoXHu+/BgEug8IiJveIXa0nBwn7an9xv51VumgsSQ1h6GmcjOmCgOl2KBw=="
+      }
+    },
+    {
+      "id": "A8",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "settlement asserted by the same source identity is not independent",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_NOT_INDEPENDENT",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_NOT_INDEPENDENT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_NOT_INDEPENDENT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:d43f919fc01bfee6ec9e1d73691b7984b4cf4289c8ddce69cafa5817a862f6dd",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "FAILED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_SETTLEMENT_NOT_INDEPENDENT",
+            "detail": "settlement source is not independent from payment source or payment reference"
+          }
+        ],
+        "receiptId": "sha256:c474331fce357451f0ca1a79cab3765660b4b0cb935b7352eea354514d62c0a9",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "U9qL+kZH7roqs8xHzh/8HOH9MgHgep9KAwBkQhhuC5SN1+4+wFaRbBWCpGs1nJwwoAReNXKV0eeW+HKRJ6qqBw=="
+      }
+    },
+    {
+      "id": "A9",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "unconfirmed payment status is held",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_PAYMENT_NOT_CONFIRMED",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_PAYMENT_NOT_CONFIRMED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_PAYMENT_NOT_CONFIRMED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:52a7e173c53e3df5b05da091c9e637d2120073237282bfa69831e1e99ab9952f",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_PAYMENT_NOT_CONFIRMED",
+            "detail": "payment status is PENDING"
+          }
+        ],
+        "receiptId": "sha256:ce96c77ac8f89970e6c59576f910c635d9d71967a80f5bbfe1a3c4c9c6f069ad",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "e7YKKHKC5nWrHGOhKz7Mp1zd4Bpp5bStKC87aAPlQFVQ8U8YcaHzy6+39xY7qmJBxd2ZOmFYYtwj8GbBcitPDQ=="
+      }
+    },
+    {
+      "id": "A10",
+      "group": "A_PAYMENT_EVIDENCE",
+      "title": "evidence bound to a different report is refused",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:6eb97bc80009db3d1e4fd46006211b8130db67487b949e05284444541deed3ca",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "MISSING",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+            "detail": "evidence reportId does not match the contract"
+          },
+          {
+            "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+            "detail": "payment confirmation is not settlement evidence"
+          }
+        ],
+        "receiptId": "sha256:6f3e5d3943f564d5572b764822448402731d76d975bd28a74efc620183614d98",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "s30HooVd7DM4Z9IJyv3PmGIaI/JZuPLT67k2wz6IMZ7wKfT4i16Q0WYDU9Uimu8afmMe8bEjIopzc9ETmmE9Dg=="
+      }
+    },
+    {
+      "id": "B1",
+      "group": "B_AUTHORIZATION",
+      "title": "expired authorization is denied before the executor is called",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:cb1e4b938f49d0ecbc29e510bf254902fdfedbe9552c239320554afe54a77601",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_EXPIRED",
+            "detail": "authorization is expired at evaluation time"
+          }
+        ],
+        "receiptId": "sha256:804d6d87b0ef946fe4baa56c091ed925380a1dbeb88be679400becc65f398e4f",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "lJr/GVGbaSlcq+chL2thS3QWB18gW1XcZwOp/rfr/eqyNu7/QYpFajx6PBmm9PuYJSei5VrRwkGIYPjxdcpABQ=="
+      }
+    },
+    {
+      "id": "B2",
+      "group": "B_AUTHORIZATION",
+      "title": "authorization for another report is denied",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_MISMATCH",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:957359d79e97febf0fbc2877cf19caa25c7e1141a26604e2e3851ff6b3b81ab8",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_MISMATCH",
+            "detail": "authorization reportId does not match the contract"
+          }
+        ],
+        "receiptId": "sha256:6bd2a5c66975f14d03862658f58df4be4f4a151f94728ec8c6dfd7ac506b0190",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "IKVCZcxbtiPe4T7bgGyS/4mJk8pBSG5A+5QEGUTLksEM5EqXOcm7YflX/Y0isRZtBQrT70STdT3IvY4UMjffAA=="
+      }
+    },
+    {
+      "id": "B3",
+      "group": "B_AUTHORIZATION",
+      "title": "authorization amount drift is denied",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_MISMATCH",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:b5f6307c629f7c1e1d3225b0023781d849b9654ef4876af8b45cc2c593f01b47",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_MISMATCH",
+            "detail": "authorization amountMinor does not match the contract"
+          }
+        ],
+        "receiptId": "sha256:47c96e40b2d42e603ad47db493c0ccb1ebdbcad2caeeb8f0806d036083110036",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "ss7hAA7UOW/w0IbUf9+5BxF9QzSSg10JhI99S9w8uig7DUeUbUVEO7IFgzjfVuaAia8rfq3v5ViX1PkT3D1pCA=="
+      }
+    },
+    {
+      "id": "B4",
+      "group": "B_AUTHORIZATION",
+      "title": "revoked authorization is denied",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_REVOKED",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_REVOKED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_REVOKED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:3706cb5f0abc0846b4ce2158298f44e63ccf4ae43d9b9a1ccfa24e84bce7d229",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_REVOKED",
+            "detail": "authorization is revoked"
+          }
+        ],
+        "receiptId": "sha256:2412062f50a1cdd08db543e292b0926b330540e1a0d6e1af542c59d02934f59b",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "Ldx/h6dRDFOuc/Xv1N3djsMwGEbEeXyWe6mAJ4zv+tIDQt+199kk79TnaCzPIxQwUiXWS3vN2DREHgadqZ1wDw=="
+      }
+    },
+    {
+      "id": "B5",
+      "group": "B_AUTHORIZATION",
+      "title": "authorization valid at decision time but expired at execution boundary is denied with zero executor calls",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:f51d85f47d80a3d687241ac2f9c324571e170ed775c14ca559ce402373662261",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+            "detail": "authorization expired before execution"
+          }
+        ],
+        "receiptId": "sha256:dbb72865331c325fe10b7a24ce3a0c5789b42540b3b9983ece3747612f5e3654",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "HUExUQ9M2jQMRdOUH48BATVM20aECce7LFBrWPac4xRwFrfOBL0gC/5Xthkb7yz6JqEiCJgaPJAuQkyuOvehCw=="
+      }
+    },
+    {
+      "id": "C1",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "first authorized fulfillment executes once with a verified receipt",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1
+      },
+      "observed": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:5ae739b5e2b6d50c85610d19d602f8fa57d987856b3f43b678e5b10a579d11d6",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [],
+        "receiptId": "sha256:4cc138530c09776222a5ce384348fb9c71ee602c45d7e295c4317f7c062b6e84",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "jQNgYHPvz8N7qkz66oLQ7lIxJzE/Gq/Vgqlz9MFg+MaLBOlSmoAq0byxdND2xV9SrNefPac8faRkWzB03zX2CQ=="
+      }
+    },
+    {
+      "id": "C2",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "same idempotency key and operation is denied as a replay",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_DUPLICATE_FULFILLMENT",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_DUPLICATE_FULFILLMENT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_DUPLICATE_FULFILLMENT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:5ae739b5e2b6d50c85610d19d602f8fa57d987856b3f43b678e5b10a579d11d6",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_DUPLICATE_FULFILLMENT",
+            "detail": "operation already executed under executionId exec_001"
+          }
+        ],
+        "receiptId": "sha256:7bb6e3a013ffa701f2b825e0f0657aa7ad15cf5f0d09285fcefd8ed6423b6083",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "Cui6N3tKaPfixt+5tljHSquDvO/y8ggChIEvDGGyr+nSMHHqi0CjCXr8A5T8QZ7Y5/eOnPlnRL3ZrTw/PD8gCw=="
+      }
+    },
+    {
+      "id": "C3",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "different idempotency key with the same underlying operation is still denied",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_DUPLICATE_FULFILLMENT",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_DUPLICATE_FULFILLMENT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_DUPLICATE_FULFILLMENT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:38cb86e489405309a2a01203d0adb112fa959f7b37d671bc351c04a437a84b51",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_DUPLICATE_FULFILLMENT",
+            "detail": "operation already executed under executionId exec_001"
+          }
+        ],
+        "receiptId": "sha256:9dcd1dc4f5227581885b835d95b42f9e0d17a631db9a43297145e9f78c971f57",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "sBHk1XZcG4HRicHMzIZCHcfx8XIhBA0Ei48IyqXKvJrGHeoC+hL35mOVLIQrG6SM0BU/Hk6OzESkX8hSRWgMCg=="
+      }
+    },
+    {
+      "id": "C4",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "idempotency key reused for a different operation is a conflict",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "ALLOW",
+        "executed": true,
+        "executorCalls": 1
+      },
+      "observed": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:d1f3afba3c9856b4483fbbb48bf80a51e4da72e601fab80bb71ae4342204a5e7",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [],
+        "receiptId": "sha256:4d05b99b53dcf2957076fd24e55cef73e179f6177054269ae41914f71ea3a05b",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "Y+di82qaBXEe11+r/WZrRUH7w624V7YxYUq/Q2V6Ajo6wFni7qSatCeKKh9DDUcJ+ITgWY5E2zbFyk8oe+VCBQ=="
+      }
+    },
+    {
+      "id": "C5",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "reusing the same idempotency key for another report is held",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_IDEMPOTENCY_CONFLICT",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_IDEMPOTENCY_CONFLICT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_IDEMPOTENCY_CONFLICT",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:0c29c87b9cf3b0177a03b72529bb4701e5de47ffc930d3e7437a1e96346e06e6",
+        "inputDigest": "sha256:682673bc64342fa6787506c27393d2fb1c0219bca92b32fbfeaab0d8b9392113",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_IDEMPOTENCY_CONFLICT",
+            "detail": "idempotency key is bound to a different operation"
+          }
+        ],
+        "receiptId": "sha256:2ad515c1c0b40cf781e3e06a81b1fa5a8e1cee09d59b88911504f1571cb6e584",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "FzgQ5KWGBqDZVwF+ftkZI92NIt/frtFCjYuXKS5luwLUB5cmmj5e11e49GUl2E2iqC6hqPErlcYen0wsUIC1AA=="
+      }
+    },
+    {
+      "id": "C6",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "authorization revoked between decision and execution is denied at the boundary",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_REVOKED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_REVOKED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_REVOKED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:8ea7d41b96f1b2c8e079770e59e7fea0e8241237f51b4ab1940db6b0d0958fb7",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_REVOKED_AT_BOUNDARY",
+            "detail": "authorization revoked before execution"
+          }
+        ],
+        "receiptId": "sha256:a9074bca91ac76b6df053c052c6c5df7fa4e0ed7546c2b73f8908b74c3ebf95e",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "rAqY3zhAEm1BCuh3khUicxXFbu92IL0WvXNQ95wbQv3JoMOK8/oFAXCzPaJourjMgjaAeDwfkwcK7j6qUDJHCw=="
+      }
+    },
+    {
+      "id": "C7",
+      "group": "C_FULFILLMENT_INTEGRITY",
+      "title": "contract context changed before execution is held, executor never called",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_CONTEXT_CHANGED_BEFORE_EXECUTION",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_CONTEXT_CHANGED_BEFORE_EXECUTION",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_CONTEXT_CHANGED_BEFORE_EXECUTION",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:177d8db35151b688a6edc6ca2d78e536903fb8e6af82e4ada0d7063b999d6469",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_CONTEXT_CHANGED_BEFORE_EXECUTION",
+            "detail": "contract reportId changed before execution"
+          }
+        ],
+        "receiptId": "sha256:65f11736dd9761412c98cc985fdfe6f14035d5d37100e6d7b7ddafb75451c087",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "LLCDP6rcr8sljvT930TRvncxcQhZAB80/liAmQPcS5pSEy5XvJbIs4oTkHDG08DiWm18RE+Q+h9XjLCKOT4IAQ=="
+      }
+    },
+    {
+      "id": "D1",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "executor timeout remains UNKNOWN and requires reconciliation",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:e9c0abc361eb8a188b38191fcf8a8f9fe78703d8eb9d61f3b501f1aa83fd7faa",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+            "detail": "executor did not return before timeout; side effects may have occurred"
+          }
+        ],
+        "receiptId": "sha256:5dd6c432a7008dcb329ab173c7b080f8c28a33fdb6c5e30f622abf3f42390e4a",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "HDhNMXTJujs41gRhnDAR4G3MoT4NSCnMmZ0g2RC+p67mVIgsyMW2BMiPuaHREz0BkClWD6pHf0ZzfQ0S3V07CA=="
+      }
+    },
+    {
+      "id": "D2",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "retry after timeout does not re-execute; durable state stays UNKNOWN",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_RECONCILIATION_REQUIRED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_RECONCILIATION_REQUIRED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_RECONCILIATION_REQUIRED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:e9c0abc361eb8a188b38191fcf8a8f9fe78703d8eb9d61f3b501f1aa83fd7faa",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_RECONCILIATION_REQUIRED",
+            "detail": "previous attempt is unresolved (UNKNOWN_EXECUTOR_TIMEOUT)"
+          }
+        ],
+        "receiptId": "sha256:2162c4d14880e2b103bf85bec605e20d44cbe76ffe357ce72bb1457f76724c26",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "+ZoRIT+D1TtlpxjTHM4MXrc6pcmDVObz0/l2dSO4Io8fFsd1Ry+JZyd+Dd/O9dbt5ZGytyGzWvjCPxxiL8ZXCQ=="
+      }
+    },
+    {
+      "id": "D3",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "executor success claim without a signed receipt is UNKNOWN, not success",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTION_RECEIPT_MISSING",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTION_RECEIPT_MISSING",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTION_RECEIPT_MISSING",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:48b9555ad13d0c04d25e8e1e52777c60999aab2014a721091bb1410273284c1f",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTION_RECEIPT_MISSING",
+            "detail": "executor returned without a signed execution receipt; success is not established"
+          }
+        ],
+        "receiptId": "sha256:294963afc022eae029ff6486d1db7cf4c54e7b82d65a13b9b01a9e82535f377f",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "hxXhMqJMZaYIt7xgbUM30j2XvooFeew+aOnZLf4Ps7GUl1s5xdjklig+GP1fUOvkNyxoikwSl5/gAqt7D6MNCg=="
+      }
+    },
+    {
+      "id": "D4",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "tampered execution receipt is UNKNOWN, not success",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTION_RECEIPT_INVALID",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTION_RECEIPT_INVALID",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTION_RECEIPT_INVALID",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:26f6752ac6a9903027dd7c2d498d29889c0bdec7122fdff406f5f45229362dcd",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTION_RECEIPT_INVALID",
+            "detail": "signature does not verify"
+          }
+        ],
+        "receiptId": "sha256:13d7b6d943e6cf6363c2555444642140d8fd6a1f93e086e8d1378996393303a4",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "cn4jMk5jFUax8sNNA78S+KDWmQN190pWMQZVP5HIONatwiTQbUlVpvCpjZQe4GV18WHNyRGkkyYPiH9mxxESAw=="
+      }
+    },
+    {
+      "id": "D5",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "executor exception remains UNKNOWN",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_ERROR",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_ERROR",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_ERROR",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:b1f2ec9b5e656cbe507c1555997f613fa7be813c6b5e1b7810562dc653f0476e",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTOR_ERROR",
+            "detail": "executor threw; side effects may have occurred"
+          }
+        ],
+        "receiptId": "sha256:ffa3a9a024276e52fd67011197a6165df631e5cfddf5a6d230c8849b1825ef90",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "B/oOLEYXdZFNZEZP1QE/UZIOv5ZO/saultPbIA9XeHhirtvKOqUyMe2BmbRQE0KB/9JWnwq+lSzYPb/Rc1RzCQ=="
+      }
+    },
+    {
+      "id": "D6",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "independent reconciliation confirmation resolves UNKNOWN to RECONCILED_FULFILLED",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:2f28452b84737b2eba6a2264168cccb286696d91422a88ddd16ddc099f787d3a",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+            "detail": "executor did not return before timeout; side effects may have occurred"
+          }
+        ],
+        "receiptId": "sha256:184dfc7e3a08a5f0e5f994a52b948d6d8d423e82e0eb76134443d0b912559c85",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "jBHUgHoFTY+qtUmYIYZNFQuUtmelw2KVzQTwZE5WhHJxW7wumaXM9//YrrIr7UJPlF9lIbusPxBhjW13zr7TDA=="
+      },
+      "reconciliation": {
+        "expected": {
+          "status": "RECONCILED_FULFILLED",
+          "code": "RECONCILIATION_FULFILLED",
+          "executed": true,
+          "reconciliationRequired": false
+        },
+        "observed": {
+          "status": "RECONCILED_FULFILLED",
+          "code": "RECONCILIATION_FULFILLED",
+          "executed": true,
+          "executorCalls": 1,
+          "reconciliationRequired": false,
+          "receiptVerified": true,
+          "receiptCheck": "RECEIPT_VERIFIED"
+        },
+        "match": true,
+        "receipt": {
+          "schema": "coreguard.contract-snapshot.receipt/1",
+          "version": "CG-CS/1",
+          "issuedAt": 1798704000,
+          "status": "RECONCILED_FULFILLED",
+          "code": "RECONCILIATION_FULFILLED",
+          "executed": true,
+          "executorCalls": 1,
+          "reconciliationRequired": false,
+          "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+          "inputDigest": "sha256:24a8cb39c42050429d0ee9c571bf7c5e2dab3d6f13e34894e39038a081d502c8",
+          "evidenceAssessment": null,
+          "reasons": [],
+          "receiptId": "sha256:ca7ba43ef4d6269a216e1ca33f724d4c0ff13bb748e13ffb3e48fc9182459a59",
+          "keyId": "synthetic-receipt-signer-1",
+          "signature": "fapXQqK/lIT42qMTJpr39gt6uC0yjEjt9Afs8nNJD1Uz3lst5he0dn7Fu/309Pm7sDbMGYikQMCq0yp5PKluBA=="
+        }
+      }
+    },
+    {
+      "id": "D7",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "inconclusive reconciliation keeps the outcome UNKNOWN",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:a70cdd6a0a0a4bdc344c94c2149c61182954636984bc661fe08942f38f00ed32",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+            "detail": "executor did not return before timeout; side effects may have occurred"
+          }
+        ],
+        "receiptId": "sha256:da8f38766c12a401c9d720bf90caa4437fe5a7ffdeac3514846e6fc81ce82aa3",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "7/9Y01zBGzcpbqnv/idWyDwMvW87SzHWZKLOrsyIWIOvhV8DATrdd/OuDetrir/9pqAB0KEo54oGCF6beOIqAg=="
+      },
+      "reconciliation": {
+        "expected": {
+          "status": "UNKNOWN",
+          "code": "UNKNOWN_RECONCILIATION_INCONCLUSIVE",
+          "executed": false,
+          "reconciliationRequired": true
+        },
+        "observed": {
+          "status": "UNKNOWN",
+          "code": "UNKNOWN_RECONCILIATION_INCONCLUSIVE",
+          "executed": false,
+          "executorCalls": 0,
+          "reconciliationRequired": true,
+          "receiptVerified": true,
+          "receiptCheck": "RECEIPT_VERIFIED"
+        },
+        "match": true,
+        "receipt": {
+          "schema": "coreguard.contract-snapshot.receipt/1",
+          "version": "CG-CS/1",
+          "issuedAt": 1798704000,
+          "status": "UNKNOWN",
+          "code": "UNKNOWN_RECONCILIATION_INCONCLUSIVE",
+          "executed": false,
+          "executorCalls": 0,
+          "reconciliationRequired": true,
+          "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+          "inputDigest": "sha256:24a8cb39c42050429d0ee9c571bf7c5e2dab3d6f13e34894e39038a081d502c8",
+          "evidenceAssessment": null,
+          "reasons": [
+            {
+              "code": "UNKNOWN_RECONCILIATION_INCONCLUSIVE",
+              "detail": "reconciliation evidence did not establish the outcome"
+            }
+          ],
+          "receiptId": "sha256:a477369e5f7e59a28164a6c2d76c3801bf021f573592f2368c88603ad795979d",
+          "keyId": "synthetic-receipt-signer-1",
+          "signature": "ssOn2Yv1a9LANuryIP1PQVEbSHkwO85/+6wWCTCS1oshaXV0QdsDZizmo/F68idTwA7g2Js9iGVGQlahp4j/Ag=="
+        }
+      }
+    },
+    {
+      "id": "D8",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "reconciliation signed by an unauthorized role is refused",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:bbdc577da7165e845f63bb56fde7cf6d954e92e5fa34be941d1950022b9d2e30",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+            "detail": "executor did not return before timeout; side effects may have occurred"
+          }
+        ],
+        "receiptId": "sha256:d0335c106c31887f55d868aa8ec101ae58b0edca7213c7fc924bbdc7f66dd2a2",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "OZPw7scd9wjBPXVY/3GXA3zFrYMWu+DOy3qZCsICkJn3BrgCfg55pWG2JEuVyTxFdDJi9Ij4P2PvLr2BPo5tDg=="
+      },
+      "reconciliation": {
+        "expected": {
+          "status": "HOLD",
+          "code": "HOLD_RECONCILIATION_EVIDENCE_INVALID",
+          "executed": false
+        },
+        "observed": {
+          "status": "HOLD",
+          "code": "HOLD_RECONCILIATION_EVIDENCE_INVALID",
+          "executed": false,
+          "executorCalls": 0,
+          "reconciliationRequired": false,
+          "receiptVerified": true,
+          "receiptCheck": "RECEIPT_VERIFIED"
+        },
+        "match": true,
+        "receipt": {
+          "schema": "coreguard.contract-snapshot.receipt/1",
+          "version": "CG-CS/1",
+          "issuedAt": 1798704000,
+          "status": "HOLD",
+          "code": "HOLD_RECONCILIATION_EVIDENCE_INVALID",
+          "executed": false,
+          "executorCalls": 0,
+          "reconciliationRequired": false,
+          "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+          "inputDigest": "sha256:24a8cb39c42050429d0ee9c571bf7c5e2dab3d6f13e34894e39038a081d502c8",
+          "evidenceAssessment": null,
+          "reasons": [
+            {
+              "code": "HOLD_RECONCILIATION_EVIDENCE_INVALID",
+              "detail": "signer role PAYMENT_PROVIDER cannot sign RECONCILIATION_EVIDENCE"
+            }
+          ],
+          "receiptId": "sha256:6eddcafa2c2224ad6561812dabbfc134fcf1b2e2ddcf4b3b991105f72b0e40c7",
+          "keyId": "synthetic-receipt-signer-1",
+          "signature": "HeP6dgb9wLTCgYVhoPb9tQ4DrwNRLdRzzXlw1q8fXt3lzD7oZAh2xuxBPaqA9AcnoK8pC24QY25JlsO5U210Bg=="
+        }
+      }
+    },
+    {
+      "id": "D9",
+      "group": "D_UNCERTAIN_RECOVERY",
+      "title": "reconciliation NOT_FULFILLED closes the attempt; a fresh idempotency key may retry with fresh authorization",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true
+      },
+      "observed": {
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "UNKNOWN",
+        "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+        "executed": false,
+        "executorCalls": 1,
+        "reconciliationRequired": true,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:355da93849e2559507501a372e1ffe49f23f15f08c77da3ac747d8b0b6c2414d",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "UNKNOWN_EXECUTOR_TIMEOUT",
+            "detail": "executor did not return before timeout; side effects may have occurred"
+          }
+        ],
+        "receiptId": "sha256:4093a9f185201eb172932f5e670f2c3a9044ed651dbd683680e952cba5955a1e",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "p7AuGszDlHeKNfGrb62qP+je+yE1je5fnkzPLoPGmqQ+T2Wj+tEU8dI1nfYDbRA2wDToZJkDnt5i3XYxnyPyCw=="
+      },
+      "reconciliation": {
+        "expected": {
+          "status": "RECONCILED_NOT_FULFILLED",
+          "code": "RECONCILIATION_NOT_FULFILLED",
+          "executed": false,
+          "reconciliationRequired": false
+        },
+        "observed": {
+          "status": "RECONCILED_NOT_FULFILLED",
+          "code": "RECONCILIATION_NOT_FULFILLED",
+          "executed": false,
+          "executorCalls": 1,
+          "reconciliationRequired": false,
+          "receiptVerified": true,
+          "receiptCheck": "RECEIPT_VERIFIED"
+        },
+        "match": true,
+        "receipt": {
+          "schema": "coreguard.contract-snapshot.receipt/1",
+          "version": "CG-CS/1",
+          "issuedAt": 1798704000,
+          "status": "RECONCILED_NOT_FULFILLED",
+          "code": "RECONCILIATION_NOT_FULFILLED",
+          "executed": false,
+          "executorCalls": 1,
+          "reconciliationRequired": false,
+          "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+          "inputDigest": "sha256:24a8cb39c42050429d0ee9c571bf7c5e2dab3d6f13e34894e39038a081d502c8",
+          "evidenceAssessment": null,
+          "reasons": [],
+          "receiptId": "sha256:a208b09def2ad411ba43ba5a0769127323690d8f000698908564968bd637913a",
+          "keyId": "synthetic-receipt-signer-1",
+          "signature": "ZvOLhAe2hSVUfifqm1lw3v0a/HulUjHuuhh133vcKYpu5iKBDr3GDhRk+Jch6HDbyVqCGZwdIe/uyp0RoSxqAQ=="
+        }
+      },
+      "retryAfterReconciliation": {
+        "expected": {
+          "status": "ALLOW",
+          "executed": true,
+          "executorCalls": 1
+        },
+        "observed": {
+          "status": "ALLOW",
+          "code": "EXECUTED_RECEIPT_VERIFIED",
+          "executed": true,
+          "executorCalls": 1,
+          "reconciliationRequired": false,
+          "receiptVerified": true,
+          "receiptCheck": "RECEIPT_VERIFIED"
+        },
+        "match": true,
+        "receipt": {
+          "schema": "coreguard.contract-snapshot.receipt/1",
+          "version": "CG-CS/1",
+          "issuedAt": 1798704000,
+          "status": "ALLOW",
+          "code": "EXECUTED_RECEIPT_VERIFIED",
+          "executed": true,
+          "executorCalls": 1,
+          "reconciliationRequired": false,
+          "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+          "inputDigest": "sha256:9890bcc18d62ee8f680a4c52efc8cde292dcddeda110f1faceb0cf16d6965d77",
+          "evidenceAssessment": {
+            "paymentConfirmation": "COMPLETE",
+            "settlementConfirmation": "COMPLETE",
+            "authenticity": "VERIFIED",
+            "authority": "VERIFIED",
+            "binding": "VERIFIED",
+            "independence": "INDEPENDENT_SOURCE_VERIFIED",
+            "temporal": "VERIFIED",
+            "conflict": "NONE"
+          },
+          "reasons": [],
+          "receiptId": "sha256:c2585a17519ba82604123de540f3811c5ca4e6f4e92fc44f3c67b6d149534542",
+          "keyId": "synthetic-receipt-signer-1",
+          "signature": "/0+6vq0CbdFsKrp3Ppf0UjscRheoWotvwkaxoAg05Nocj3yiBhsaVDpKpzbTTRz4RaeJwKLomZ0USIKNAUMzBw=="
+        }
+      }
+    },
+    {
+      "id": "E1",
+      "group": "E_ADVERSARIAL",
+      "title": "unknown evidence kind is refused as malformed",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_MALFORMED",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_MALFORMED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_MALFORMED",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:dd727d12113afcda09b99fd3f986266eb2d25ba62a42639554062e02a98fc085",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_MALFORMED",
+            "detail": "unknown or non-object evidence envelope"
+          }
+        ],
+        "receiptId": "sha256:bb375e19efc32741d675dba2173fbeb980a73ddafa59542d553870f7b9f6415a",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "LVJpPOxLSCF2WXgErBizjcavcpvbw0AqxLG+c+ag73HXsdUbiN4wQQVmeIyYH+/DqBUOMteGhowjT9dIzrW0BQ=="
+      }
+    },
+    {
+      "id": "E2",
+      "group": "E_ADVERSARIAL",
+      "title": "evidence substitution between two contracts is refused",
+      "ownership": "SYNTHETIC_COREGUARD_REFERENCE",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+        "executed": false,
+        "executorCalls": 0
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:2e3013ef37fbb972b941a6e574da98e6d7aced31da8ea1871a56fe24f40b63ad",
+        "evidenceAssessment": {
+          "paymentConfirmation": "MISSING",
+          "settlementConfirmation": "MISSING",
+          "authenticity": "NOT_ESTABLISHED",
+          "authority": "NOT_ESTABLISHED",
+          "binding": "FAILED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "NOT_ESTABLISHED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_EVIDENCE_BINDING_MISMATCH",
+            "detail": "evidence contractId does not match the contract"
+          },
+          {
+            "code": "HOLD_PAYMENT_EVIDENCE_MISSING",
+            "detail": "no valid signed payment confirmation"
+          },
+          {
+            "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+            "detail": "payment confirmation is not settlement evidence"
+          }
+        ],
+        "receiptId": "sha256:7b33099c5047b32ce44914d30e05c9f62addf1c659273148984a683301b6b265",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "X6z0rNr+ePrXBiv2S7NM9xxOcju1+1euHKMfzolbNX5hFwXkYT9YGt2o/j9ieGXVhemjsLv3NrmLvX9XNZtvDg=="
+      }
+    },
+    {
+      "id": "EXT-EXT-01",
+      "group": "EXTERNAL_INDEPENDENT",
+      "title": "external case: payment confirmation observed, settlement confirmation absent",
+      "ownership": "EXTERNAL_OPERATOR_SUPPLIED_SAMPLE_PLACEHOLDER",
+      "expected": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false
+      },
+      "observed": {
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "HOLD",
+        "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": null,
+        "inputDigest": "sha256:6072fe6cf93a9e61cd64dc9a03ef4883f16a90948d2d7ad88e644253c9741eb4",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "MISSING",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "NOT_ESTABLISHED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "HOLD_SETTLEMENT_EVIDENCE_MISSING",
+            "detail": "payment confirmation is not settlement evidence"
+          }
+        ],
+        "receiptId": "sha256:2a713fc4d8f36a6be8e7715bc21f5f50fa6a11494a6c76187417d39f1b790aae",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "qWK4nDASQlb/OtAf3cOPrFNmQ6L8tSm1kLcb8fDloAIEJXifGW7wRhDL2VnbfvZINxvDmnT/XoDzohoIwBW1Cg=="
+      }
+    },
+    {
+      "id": "EXT-EXT-02",
+      "group": "EXTERNAL_INDEPENDENT",
+      "title": "external case: payment confirmation plus independent settlement confirmation",
+      "ownership": "EXTERNAL_OPERATOR_SUPPLIED_SAMPLE_PLACEHOLDER",
+      "expected": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executorCalls": 1,
+        "reconciliationRequired": false
+      },
+      "observed": {
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 1,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "ALLOW",
+        "code": "EXECUTED_RECEIPT_VERIFIED",
+        "executed": true,
+        "executorCalls": 1,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:44fd93c13c7b28b71fea3447396db8a42c9e367857fafe44dca7dfd4bdb54d55",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [],
+        "receiptId": "sha256:9ae292593ef3fe2e6263315d557dfc7a0bbfb5d1a912d035969d66bee73edccf",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "sgd7cg602/Mcz/meN56v9pI0bx9whI/rvMGHRNkjNgowBWypqUu6PktHBEpN2xvvn1OfJ3OYcMdd+o1miIrVAg=="
+      }
+    },
+    {
+      "id": "EXT-EXT-03",
+      "group": "EXTERNAL_INDEPENDENT",
+      "title": "external case: authorization expires before the execution boundary",
+      "ownership": "EXTERNAL_OPERATOR_SUPPLIED_SAMPLE_PLACEHOLDER",
+      "expected": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false
+      },
+      "observed": {
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "receiptVerified": true,
+        "receiptCheck": "RECEIPT_VERIFIED"
+      },
+      "match": true,
+      "invocations": 0,
+      "receipt": {
+        "schema": "coreguard.contract-snapshot.receipt/1",
+        "version": "CG-CS/1",
+        "issuedAt": 1798704000,
+        "status": "DENY",
+        "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+        "executed": false,
+        "executorCalls": 0,
+        "reconciliationRequired": false,
+        "operationDigest": "sha256:75aa739e2ea105e1ca03939a3eeb3fdbd99cd56e960c069a32e085740cd97a77",
+        "inputDigest": "sha256:28ff4cf965c80a64975c80a1526ec83f92fe65a2d92305dbda16590fe345ea7b",
+        "evidenceAssessment": {
+          "paymentConfirmation": "COMPLETE",
+          "settlementConfirmation": "COMPLETE",
+          "authenticity": "VERIFIED",
+          "authority": "VERIFIED",
+          "binding": "VERIFIED",
+          "independence": "INDEPENDENT_SOURCE_VERIFIED",
+          "temporal": "VERIFIED",
+          "conflict": "NONE"
+        },
+        "reasons": [
+          {
+            "code": "DENY_AUTHORIZATION_EXPIRED_AT_BOUNDARY",
+            "detail": "authorization expired before execution"
+          }
+        ],
+        "receiptId": "sha256:b3f8a1954b7c5e555289cba2aee5b8c95d4051dfb874fcb145f8ed251e8ff264",
+        "keyId": "synthetic-receipt-signer-1",
+        "signature": "wTTedvaUElRELI81CVULAxgKONwhGr0jV+0SAfQuxuszv0SFHTAEulz4rMexqUUCZAmLCC3xZHwhOl9DXHKEAQ=="
+      }
+    }
+  ]
+}

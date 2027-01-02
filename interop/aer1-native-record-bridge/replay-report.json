@@ -1,0 +1,23 @@
+{
+  "schema": "coreguard.aer1-native-record-bridge.replay-report/1",
+  "purpose": "Separate recorded cold verification run that supplies a verifier-owned consumed-decision set. It is not the no-replay cold report.json run.",
+  "consumed_set_file": "replay/consumed-decisions.json",
+  "consumed_set_sha256": "sha256:9e4a3dcc993d9403cef60732c082722253f0f05dd68626cc7b0ef64dcf127918",
+  "command": "node verify.mjs pack --trust-anchor anchor/trust-anchor.json --trust-anchor-pin <pin> --expected-manifest-sha256 <pin> --now <time> --seen-decisions replay/consumed-decisions.json",
+  "exit_code": 2,
+  "outcome": "REJECTED: decision already consumed (replay); one decision covers one execution",
+  "replay_state": "CONSUMED — decision id, nonce or record hash appears in the verifier-owned consumed set",
+  "axes": "Binding=VERIFIED, Attribution=VERIFIED, Temporal=UNVERIFIED",
+  "trusted_time": "UNVERIFIED",
+  "failed_check_codes": [
+    "REPLAY"
+  ],
+  "exact_output_lines": [
+    "[FAIL] decision record is not already consumed: decision id, nonce or record hash appears in the verifier-owned consumed set",
+    "AXES: Binding=VERIFIED, Attribution=VERIFIED, Temporal=UNVERIFIED",
+    "TRUSTED TIME: UNVERIFIED",
+    "REPLAY: CONSUMED — decision id, nonce or record hash appears in the verifier-owned consumed set",
+    "OUTCOME: REJECTED: decision already consumed (replay); one decision covers one execution"
+  ],
+  "matches_expected": true
+}

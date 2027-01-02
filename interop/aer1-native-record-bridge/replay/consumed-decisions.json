@@ -1,0 +1,9 @@
+{
+  "schema": "coreguard.aer1-native-record-bridge.consumed-set/1",
+  "consumed": [
+    {
+      "decision_id": "7d3f5a1e-2b4c-4d5e-8f6a-9b0c1d2e3f40",
+      "nonce": "nonce-aer1-m3-synthetic-0001"
+    }
+  ]
+}

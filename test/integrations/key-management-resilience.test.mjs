@@ -2,7 +2,7 @@
 // Local synthetic reference only: software keys, simulated regions, no HSM or
 // production multi-region HA claim.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -648,4 +648,52 @@ test("cross-process replay protection and encrypted keystore persistence", (t) =
   const events = readAuditLog(path.join(dir, "worker-audit.jsonl"));
   assert.ok(events.some((e) => e.type === "KEY_SIGNED"));
   assert.ok(events.some((e) => e.type === "RECEIPT_SIGNED"));
+});
+
+test("atomic audit append validates before writing and leaves the log unchanged on rejection", (t) => {
+  const dir = tmpDir(t);
+  const auditPath = path.join(dir, "audit.jsonl");
+  const audit = createJsonlAuditSink(auditPath, {
+    validate: (event, existing) => event.type !== "BLOCKED" && !existing.some((e) => e.id === event.id),
+  });
+  audit({ type: "KEY_CREATED", id: "a" });
+  assert.throws(() => audit({ type: "BLOCKED", id: "b" }), (e) => e?.code === "AUDIT_EVENT_REJECTED");
+  assert.throws(() => audit({ type: "KEY_CREATED", id: "a" }), (e) => e?.code === "AUDIT_EVENT_REJECTED");
+  assert.deepEqual(readAuditLog(auditPath), [{ type: "KEY_CREATED", id: "a" }]);
+  assert.equal(fs.existsSync(auditPath + ".lock"), true);
+});
+
+test("atomic audit append fails closed on a corrupt existing log and does not append", (t) => {
+  const dir = tmpDir(t);
+  const auditPath = path.join(dir, "audit.jsonl");
+  fs.writeFileSync(auditPath, "{broken\n", "utf8");
+  const audit = createJsonlAuditSink(auditPath);
+  assert.throws(() => audit({ type: "KEY_CREATED", id: "a" }), (e) => e?.code === "AUDIT_LOG_CORRUPT");
+  assert.equal(fs.readFileSync(auditPath, "utf8"), "{broken\n");
+});
+
+test("same-inode flock: concurrent processes append audit events without loss and keep one lock inode", async (t) => {
+  if (process.platform === "win32") return;
+  const dir = tmpDir(t);
+  const auditPath = path.join(dir, "audit.jsonl");
+  const audit = createJsonlAuditSink(auditPath, { timeoutMs: 15000 });
+  audit({ type: "SEED", id: "seed" });
+  const lockPath = auditPath + ".lock";
+  const inode = fs.statSync(lockPath).ino;
+  const moduleUrl = new URL("../../examples/key-management-resilience/audit-log.mjs", import.meta.url).href;
+  const runWorker = (workerId) => new Promise((resolve, reject) => {
+    const code = `import { createJsonlAuditSink } from ${JSON.stringify(moduleUrl)}; const sink = createJsonlAuditSink(${JSON.stringify(auditPath)}, { timeoutMs: 15000 }); for (let i = 0; i < 10; i++) sink({ type: "WORKER_EVENT", worker: ${workerId}, i });`;
+    const child = spawn(process.execPath, ["--input-type=module", "-e", code], { stdio: ["ignore", "pipe", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => { stderr += String(chunk); });
+    child.on("error", reject);
+    child.on("exit", (status) => (status === 0 ? resolve() : reject(new Error(stderr || `audit worker exited ${status}`))));
+  });
+  await Promise.all([0, 1, 2, 3].map(runWorker));
+  assert.equal(fs.statSync(lockPath).ino, inode);
+  const events = readAuditLog(auditPath);
+  assert.equal(events.length, 41);
+  assert.equal(events[0].type, "SEED");
+  const workerKeys = new Set(events.slice(1).map((e) => `${e.worker}:${e.i}`));
+  assert.equal(workerKeys.size, 40);
 });

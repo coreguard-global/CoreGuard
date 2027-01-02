@@ -1,0 +1,22 @@
+✔ CG-CS/1 separates payment confirmation from settlement evidence (39.446547ms)
+✔ CG-CS/1 enforces authenticity, source authority, freshness, binding and independence (5.343556ms)
+✔ CG-CS/1 authorization is bound to the contract and must be valid at decision and execution time (15.160385ms)
+✔ CG-CS/1 executes once, rejects same-key and different-key replay, and holds idempotency conflicts (16.242556ms)
+✔ CG-CS/1 concurrent claimers produce exactly one execution and one side effect (138.400135ms)
+✔ CG-CS/1 timeout, missing/tampered execution receipt, and exceptions stay UNKNOWN and never re-execute (57.441467ms)
+✔ CG-CS/1 boundary re-check stops authorization revocation and context swap before the executor (14.048739ms)
+✔ CG-CS/1 reconciliation requires an authorized source and keeps UNKNOWN when inconclusive (73.082808ms)
+✔ CG-CS/1 harness and independent verifier pass, and the verifier rejects tampering (718.004906ms)
+✔ CG-CS/1 BeyondGlobal baseline template is clearly marked and rejected until externally authored (462.248894ms)
+✔ CG-CS/1 crash recovery: IN_PROGRESS claim stays UNKNOWN and needs reconciliation before any retry executes (22.910466ms)
+✔ CG-CS/1 crash recovery: a NOT_FULFILLED reconciliation closes the key and allows only a fresh key to execute once (25.28337ms)
+✔ CG-CS/1 crash recovery: corrupt store fails closed and a stale crash lock is reclaimed safely (21.031214ms)
+✔ CG-CS/1 result is deterministic in decisions but receipts are signed and verifiable (23.987928ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1775.0673

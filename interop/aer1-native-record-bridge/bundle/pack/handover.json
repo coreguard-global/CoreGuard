@@ -1,0 +1,25 @@
+{
+  "id": "41000000-0000-4000-8000-000000000004",
+  "receipt_schema_version": "0.4",
+  "receipt_type": "execution",
+  "tool": {
+    "name": "handover",
+    "version": "profile-1",
+    "scope": "handover"
+  },
+  "created_at": "2026-12-29T00:13:00Z",
+  "provenance_class": "EXECUTED BY BRAVO (SYNTHETIC)",
+  "hash_algorithm": "sha256",
+  "canonical_bytes": "eyJpbnB1dHMiOnsiYWNjZXB0YW5jZSI6eyJpZCI6IjQxMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm91dHB1dF9oYXNoIjoic2hhMjU2OmJmOTIxZGRmMTFjZmYwYmI2OWRkMDQ3YTUxYzhlMzcyYmM0ZmQzOWNiNjI5ZDRhZmQ5YWM0NmEyMWM3NGUzN2UifSwiZGVjaXNpb24iOnsiaWQiOiI3ZDNmNWExZS0yYjRjLTRkNWUtOGY2YS05YjBjMWQyZTNmNDAiLCJvdXRwdXRfaGFzaCI6InNoYTI1NjoyNGYyMzY2MTRjNWU3YmVkN2IzOTVjNzVlZmE2N2NlMDc4OTU3NTdhYzg4ZjU2ZjU4MzVkNjcyYzk0YmM3YzJkIn0sImV4ZWN1dGlvbl9yZWNlaXB0Ijp7ImlkIjoiNDEwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwib3V0cHV0X2hhc2giOiJzaGEyNTY6OGM0YmQ2ZWIzZWE0MzNiOTI2ZTRhYzE3MzZlMjYyMTgxZWJmMDUyNTQwZmJhMWQ4N2E0M2Y0MDUzZmRiZmIzZSJ9LCJqb2JfaWQiOiJqb2ItYWVyMS1uYXRpdmUtMSIsIm9mZmVyIjp7ImlkIjoiNDEwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwib3V0cHV0X2hhc2giOiJzaGEyNTY6NTdmMTFmYmVmY2Q5OWZlNDgxZTE4YzdhMjQ0NDFiY2Y2ODU4ZWZhYmUwZDFmZmFhYzNkMDRkZGIxNmMwZWUxZSJ9fSwib3V0cHV0cyI6eyJjaGFpbiI6ImNvbXBsZXRlIiwiZGVsaXZlcmVkIjp7ImpvYl9pZCI6ImpvYi1hZXIxLW5hdGl2ZS0xIiwicmVzdWx0Ijp7ImN1cnJlbmN5IjoiVVNEIiwicHJpY2VfdXNkIjoiNDgyMjkuNjUiLCJzeW1ib2wiOiJCVEMifX19LCJ0b29sIjoiaGFuZG92ZXIifQ==",
+  "canonical_byte_length": 787,
+  "output_hash": "sha256:dd377b727fdadfba266833699fb1323cb2c52ac19affccba41b24c96c9007a37",
+  "input_hash": "sha256:320d74796bb7d857722031e730765272220140c17c915f1eb5cc11f88b9a0b93",
+  "metadata_hash": "sha256:3d850cc7c181500235782081296f6b7855447b0ac64046f21584aa18f7e217b2",
+  "metadata_layout": "canonical JSON (sorted keys, compact) of {created_at, id, provenance_class, tool}",
+  "verification_status": "not_verified",
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "zg-executor-1",
+    "value": "5OqghaNEdkawybCePR-wQAYz6mg8X_bBTKCUChCyDhQD8p36BbM-2YOT0MXuESc43HBgJZv33oDu14jNOANsBQ"
+  }
+}
