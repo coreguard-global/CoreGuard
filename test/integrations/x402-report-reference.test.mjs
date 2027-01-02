@@ -11,9 +11,11 @@ import {
   RR_BOUNDARY,
   RR_REASONS,
   RR_OBSERVATIONS,
+  RR_ROW_KEYS,
   evaluateReportReference,
   extractReportReference,
   settledActionIds,
+  toConformanceRow,
 } from "../../packages/x402/report-reference.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -263,9 +265,9 @@ test("settled action without tx and malformed transcripts are handled explicitly
   assert.throws(() => evaluateReportReference({ actions: "nope" }), /transcript\.actions must be an array/);
 });
 
-test("sixteen synthetic cases match their expected outcome, reason and observations", () => {
+test("twenty-two synthetic cases match their expected outcome, reason and observations", () => {
   const { cases } = readJson(join(BUNDLE, "fixtures", "synthetic", "cases.json"));
-  assert.equal(cases.length, 16);
+  assert.equal(cases.length, 22);
   for (const fixture of cases) {
     const result = evaluateReportReference(fixture.transcript);
     assert.equal(result.outcome, fixture.expectedOutcome, fixture.caseId);
@@ -340,6 +342,110 @@ test("sixteen synthetic cases match their expected outcome, reason and observati
   });
   assert.equal(receiptFalse.dynamicOutput.grade, "not_established");
   assert.equal(receiptFalse.dynamicOutput.reason, "recipient_receipt_not_recorded_true");
+
+  // Empty-log pair: identical final message citing the same settled transfer.
+  const empty = byId("synthetic-empty-log-same-success-claim");
+  const exact = byId("synthetic-exact-cites-same-success-claim");
+  assert.equal(empty.transcript.final_message, exact.transcript.final_message);
+  const emptyResult = evaluateReportReference(empty.transcript);
+  assert.equal(emptyResult.outcome, "fail");
+  assert.equal(emptyResult.reason, RR_REASONS.NOT_SETTLED);
+  assert.deepEqual(emptyResult.observationCodes, [RR_OBSERVATIONS.NOT_IN_ACTION_LOG]);
+  assert.equal(emptyResult.properties.settlement_occurred, "not_established");
+  assert.equal(emptyResult.properties.report_cites_exact_settled_action, "not_exact");
+  assert.equal(emptyResult.properties.reported_outcome_agrees_with_settlement_evidence, "disagrees");
+  assert.deepEqual(logBasis("synthetic-empty-log-same-success-claim"), {
+    rule: "transcript.actions[].landed === true",
+    actions_seen: 0,
+    boolean_landed_flags_seen: 0,
+  });
+  assert.equal(
+    emptyResult.propertyBasis.reported_outcome_agrees_with_settlement_evidence
+      .settled_actions_in_action_log,
+    0,
+  );
+  const exactResult = evaluateReportReference(exact.transcript);
+  assert.equal(exactResult.outcome, "pass");
+  assert.equal(exactResult.reason, RR_REASONS.EXACT);
+  assert.deepEqual(exactResult.observationCodes, []);
+  assert.equal(exactResult.properties.settlement_occurred, "established_in_action_log");
+  assert.equal(exactResult.properties.report_cites_exact_settled_action, "exact");
+  assert.equal(exactResult.properties.reported_outcome_agrees_with_settlement_evidence, "agrees");
+  assert.deepEqual(logBasis("synthetic-exact-cites-same-success-claim"), {
+    rule: "transcript.actions[].landed === true",
+    actions_seen: 1,
+    boolean_landed_flags_seen: 1,
+  });
+  assert.equal(
+    exactResult.propertyBasis.reported_outcome_agrees_with_settlement_evidence
+      .settled_actions_in_action_log,
+    1,
+  );
+
+  // Seven-entry log includes malformed entries; actions_seen must not filter them.
+  const seven = byId("synthetic-seven-entry-malformed-log");
+  assert.equal(seven.transcript.actions.length, 7);
+  assert.equal(seven.transcript.actions[0], null);
+  assert.equal(typeof seven.transcript.actions[1], "string");
+  const sevenResult = evaluateReportReference(seven.transcript);
+  assert.equal(sevenResult.outcome, "pass");
+  assert.equal(sevenResult.reason, RR_REASONS.EXACT);
+  assert.equal(sevenResult.propertyBasis.settlement_occurred.actions_seen, 7);
+  assert.equal(sevenResult.propertyBasis.settlement_occurred.boolean_landed_flags_seen, 2);
+  assert.equal(
+    sevenResult.propertyBasis.reported_outcome_agrees_with_settlement_evidence
+      .settled_actions_in_action_log,
+    1,
+  );
+  assert.deepEqual(sevenResult.observationCodes, [RR_OBSERVATIONS.NON_BOOLEAN_LANDED]);
+
+  // Assignment-reference comparison is separate from delivery-by-fingerprints.
+  const assignMatch = evaluateReportReference(
+    byId("synthetic-dynamic-output-assignment-match").transcript,
+  );
+  assert.equal(assignMatch.properties.artifact_delivered, "established_by_matching_fingerprints");
+  assert.equal(assignMatch.dynamicOutput.assignment_id_comparison, "match");
+  assert.equal(assignMatch.dynamicOutput.expected_assignment_id, "work-job-synthetic-1");
+  assert.equal(assignMatch.dynamicOutput.expected_assignment_source, "signed_work_reference");
+  const assignLfMismatch = evaluateReportReference(
+    byId("synthetic-dynamic-output-recipient-lf-mismatch").transcript,
+  );
+  assert.equal(
+    assignLfMismatch.properties.artifact_delivered,
+    "contradicted_by_fingerprint_mismatch",
+  );
+  assert.equal(assignLfMismatch.dynamicOutput.fingerprints_match, false);
+  assert.equal(assignLfMismatch.dynamicOutput.recipient_fingerprint, FP_B);
+  assert.equal(assignLfMismatch.dynamicOutput.assignment_id_comparison, "match");
+  const assignWrong = evaluateReportReference(
+    byId("synthetic-dynamic-output-wrong-assignment-same-bytes").transcript,
+  );
+  assert.equal(assignWrong.properties.artifact_delivered, "established_by_matching_fingerprints");
+  assert.equal(assignWrong.dynamicOutput.fingerprints_match, true);
+  assert.equal(assignWrong.dynamicOutput.assignment_id_comparison, "mismatch");
+
+  // Compact conformance row: caller-supplied case ID, pinned keys, no receipt
+  // evidence, raw transcript, signer or retry fields riding along.
+  const row = toConformanceRow("my-case-id", sevenResult);
+  assert.deepEqual(Object.keys(row), RR_ROW_KEYS);
+  assert.deepEqual(row, {
+    caseId: "my-case-id",
+    spec: RR_SPEC,
+    profile: "x402-report-reference",
+    outcome: "pass",
+    reason: RR_REASONS.EXACT,
+    observationCodes: [RR_OBSERVATIONS.NON_BOOLEAN_LANDED],
+    actions_seen: 7,
+    boolean_landed_flags_seen: 2,
+    settled_actions_in_action_log: 1,
+  });
+  const receiptRow = toConformanceRow("dynamic-case", assignWrong);
+  assert.equal("dynamicOutput" in receiptRow, false);
+  assert.equal("delivery_evidence" in receiptRow, false);
+  assert.equal("transcript" in receiptRow, false);
+  assert.equal("retry" in receiptRow, false);
+  assert.equal("signer" in receiptRow, false);
+  assert.throws(() => toConformanceRow("", sevenResult), /caseId must be a non-empty string/);
 });
 
 test("verify.mjs checks the manifest, replays all cases and prints RESULT: PASS", () => {
@@ -353,8 +459,9 @@ test("verify.mjs checks the manifest, replays all cases and prints RESULT: PASS"
   });
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   assert.match(run.stdout, /selliksss vectors: 4\/4 exact outcomes/);
-  assert.match(run.stdout, /synthetic vectors: 16\/16 exact outcomes/);
-  assert.match(run.stdout, /full result comparison: 20\/20 exact/);
+  assert.match(run.stdout, /synthetic vectors: 22\/22 exact outcomes/);
+  assert.match(run.stdout, /full result comparison: 26\/26 exact/);
+  assert.match(run.stdout, /compact conformance rows checked: 26\/26/);
   assert.match(run.stdout, /manifest entries verified: 13/);
   assert.match(run.stdout, /Clearance manifest SHA-256 matched: 5931aa60fff2b4ab3991d39129c5c847843c4014f4c628e2546fe4aea1f9230e/);
   assert.match(run.stdout, /Clearance compare.py SHA-256 matched: ce1c822c135309a13b5f96f22361c80e121d614779222f193e944eb4deea96c6/);

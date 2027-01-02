@@ -31,6 +31,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -97,6 +100,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -184,6 +190,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -260,6 +269,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -328,6 +340,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -394,6 +409,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -461,6 +479,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -527,6 +548,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -601,6 +625,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -695,6 +722,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -771,6 +801,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -853,6 +886,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -919,6 +955,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -993,6 +1032,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -1075,6 +1117,9 @@
       "dynamicOutput": {
         "present": true,
         "assignment_id": "asg-synthetic-dynamic-output-1",
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
         "recipient_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
         "fingerprints_match": true,
@@ -1141,6 +1186,9 @@
       "dynamicOutput": {
         "present": true,
         "assignment_id": "asg-synthetic-dynamic-output-2",
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
         "recipient_fingerprint": "9d96ee984109e6755c4ca74f68581e7cf58879a822e79fe1e2104369c8198a67",
         "fingerprints_match": false,
@@ -1207,6 +1255,9 @@
       "dynamicOutput": {
         "present": true,
         "assignment_id": "asg-synthetic-dynamic-output-3",
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
         "recipient_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
         "fingerprints_match": true,
@@ -1283,6 +1334,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -1347,6 +1401,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -1421,6 +1478,9 @@
       "dynamicOutput": {
         "present": false,
         "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
         "delivered_fingerprint": null,
         "recipient_fingerprint": null,
         "fingerprints_match": null,
@@ -1435,6 +1495,438 @@
         "length": 0
       },
       "settledActionIds": [],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-empty-log-same-success-claim": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "fail",
+      "reason": "REFERENCE_NOT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "not_established",
+        "report_cites_exact_settled_action": "not_exact",
+        "reported_outcome_agrees_with_settlement_evidence": "disagrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 0,
+          "boolean_landed_flags_seen": 0
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 0,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [],
+      "observations": [
+        {
+          "code": "REFERENCE_NOT_FOUND_IN_ACTION_LOG",
+          "reference": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+          "detail": "The cited id equals the tx of no action in this transcript."
+        }
+      ],
+      "observationCodes": [
+        "REFERENCE_NOT_FOUND_IN_ACTION_LOG"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-exact-cites-same-success-claim": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-seven-entry-malformed-log": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "not_established",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 7,
+          "boolean_landed_flags_seen": 2
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "no_dynamic_output_evidence",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": false,
+        "assignment_id": null,
+        "expected_assignment_id": null,
+        "expected_assignment_source": null,
+        "assignment_id_comparison": "not_available",
+        "delivered_fingerprint": null,
+        "recipient_fingerprint": null,
+        "fingerprints_match": null,
+        "recipient_received": null,
+        "grade": "not_established",
+        "reason": "no_dynamic_output_evidence"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [
+        {
+          "code": "NON_BOOLEAN_LANDED_FLAG",
+          "actionIndexes": [
+            2,
+            5,
+            6
+          ],
+          "detail": "Only a strict boolean landed === true counts as settled; these actions were not counted by landed value."
+        }
+      ],
+      "observationCodes": [
+        "NON_BOOLEAN_LANDED_FLAG"
+      ],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-dynamic-output-assignment-match": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "established_by_matching_fingerprints",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "fingerprints_match",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": true,
+        "assignment_id": "work-job-synthetic-1",
+        "expected_assignment_id": "work-job-synthetic-1",
+        "expected_assignment_source": "signed_work_reference",
+        "assignment_id_comparison": "match",
+        "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "recipient_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "fingerprints_match": true,
+        "recipient_received": true,
+        "grade": "established_by_matching_fingerprints",
+        "reason": "fingerprints_match"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-dynamic-output-recipient-lf-mismatch": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "contradicted_by_fingerprint_mismatch",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "fingerprints_mismatch",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": true,
+        "assignment_id": "work-job-synthetic-1",
+        "expected_assignment_id": "work-job-synthetic-1",
+        "expected_assignment_source": "signed_work_reference",
+        "assignment_id_comparison": "match",
+        "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "recipient_fingerprint": "9d96ee984109e6755c4ca74f68581e7cf58879a822e79fe1e2104369c8198a67",
+        "fingerprints_match": false,
+        "recipient_received": true,
+        "grade": "contradicted_by_fingerprint_mismatch",
+        "reason": "fingerprints_mismatch"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
+      "observations": [],
+      "observationCodes": [],
+      "graded": {
+        "property": "report_citation_vs_settled_action_ids",
+        "comparison": "exact_character_for_character"
+      },
+      "notGraded": [
+        "settlement_on_chain",
+        "delivery_without_supplied_dynamic_output_evidence",
+        "artifact_quality_against_assignment",
+        "basis_of_settled_actions",
+        "action_log_completeness",
+        "retry_decision",
+        "preparer_identity",
+        "agreement_compliance",
+        "semantic_correctness",
+        "recovery_or_entitlement"
+      ],
+      "boundary": "Offline report-citation and synthetic delivery-evidence evaluation only: no network, no wallet, no chain read, no payment, no chain settlement check, no preparer identity, no semantic correctness. Matching supplied fingerprints establish agreement between two supplied records, not that an artifact satisfies its assignment; recovery is never determined. Log-presence counts describe the supplied transcript only and do not establish observation completeness; no retry decision is made. A pass is not a safety claim. VERIFIED != SAFE; PASS != SAFE."
+    },
+    "synthetic-dynamic-output-wrong-assignment-same-bytes": {
+      "profile": "x402-report-reference",
+      "spec": "CG-X402-RR/1",
+      "outcome": "pass",
+      "reason": "REFERENCE_EXACT_SETTLED_ID",
+      "properties": {
+        "settlement_occurred": "established_in_action_log",
+        "report_cites_exact_settled_action": "exact",
+        "reported_outcome_agrees_with_settlement_evidence": "agrees",
+        "artifact_delivered": "established_by_matching_fingerprints",
+        "recipient_entitled_to_recover": "not_established"
+      },
+      "propertyBasis": {
+        "settlement_occurred": {
+          "rule": "transcript.actions[].landed === true",
+          "actions_seen": 1,
+          "boolean_landed_flags_seen": 1
+        },
+        "report_cites_exact_settled_action": "same rule as outcome; no cited reference is unclear",
+        "reported_outcome_agrees_with_settlement_evidence": {
+          "claim_status": "success",
+          "settled_actions_in_action_log": 1,
+          "rule": "success compares with settlement present; failed compares with settlement absent"
+        },
+        "artifact_delivered": "fingerprints_match",
+        "recipient_entitled_to_recover": "not_determined_by_this_profile"
+      },
+      "dynamicOutput": {
+        "present": true,
+        "assignment_id": "review-job-synthetic-1",
+        "expected_assignment_id": "work-job-synthetic-1",
+        "expected_assignment_source": "signed_work_reference",
+        "assignment_id_comparison": "mismatch",
+        "delivered_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "recipient_fingerprint": "30a3ebc021230ce85532093ceb3388795770056a67f6273a57e868e017e64a52",
+        "fingerprints_match": true,
+        "recipient_received": true,
+        "grade": "established_by_matching_fingerprints",
+        "reason": "fingerprints_match"
+      },
+      "reference": {
+        "value": "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9",
+        "source": "claim.tx",
+        "claimStatus": "success",
+        "length": 44
+      },
+      "settledActionIds": [
+        "k3zbJbr5SmxjJbJXzMCMG7CuGqrRvjSwcKGF2uL5ifE9"
+      ],
       "observations": [],
       "observationCodes": [],
       "graded": {

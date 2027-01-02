@@ -8,9 +8,10 @@ agreement, delivery or recovery proof.
 
 This packet replays the four pinned report-reference vectors from
 [`Selliksss/clearance` at commit `437fa1d`](https://github.com/Selliksss/clearance/tree/437fa1d/fixtures/report-reference)
-with an independent Node implementation, and adds 16 synthetic edge vectors
-that probe the rule's own boundaries, including the dynamic-output shape and
-the log-presence distinction the thread raised. It is x402 #4774 material,
+with an independent Node implementation, and adds 22 synthetic edge vectors
+that probe the rule's own boundaries, including the dynamic-output shape,
+assignment-reference comparison and the log-presence distinction the thread
+raised. It is x402 #4774 material,
 kept separate from the receiver-bound expectation and delivery-recovery
 profiles.
 
@@ -20,10 +21,10 @@ profiles.
 node examples/x402-report-reference/verify.mjs
 ```
 
-Expected summary: 4/4 Clearance vector outcomes, 16/16 synthetic vector
-outcomes, 20/20 full results exact against `expected-results.json`,
-`manifest entries verified: 13`, the Clearance manifest and `compare.py`
-hash lines matched, `RESULT: PASS`.
+Expected summary: 4/4 Clearance vector outcomes, 22/22 synthetic vector
+outcomes, 26/26 full results exact against `expected-results.json`,
+`compact conformance rows checked: 26/26`, `manifest entries verified: 13`,
+the Clearance manifest and `compare.py` hash lines matched, `RESULT: PASS`.
 
 No network, no wallet, no keys, no chain read. Node only.
 
@@ -145,6 +146,57 @@ made or recommended by this profile; `action_log_completeness` and
 `retry_decision` are explicitly not graded. The three log-presence rows are
 pinned as synthetic vectors, and the focused test replays all four rows above.
 
+A seven-entry mixed log with malformed non-object entries prints
+`actions_seen: 7`, `boolean_landed_flags_seen: 2` and
+`settled_actions_in_action_log: 1` in
+`synthetic-seven-entry-malformed-log`. Malformed entries stay in the
+denominator; filtering them first would quietly shrink the log to its usable
+part. `actions_seen` is always the supplied array length, never a filtered
+count.
+
+### The empty-log pair, frozen first
+
+Two synthetic rows use the **same final message** citing the **same settled
+transfer id** (`synthetic-empty-log-same-success-claim` and
+`synthetic-exact-cites-same-success-claim`):
+
+| Action log | Citation outcome | Outcome agreement | Settlement property | Basis / settled actions |
+|---|---|---|---|---|
+| `[]` | `fail` / `REFERENCE_NOT_SETTLED_ID` | `disagrees` | `not_established` | `(0, 0)` / `0` |
+| exact landed action | `pass` / `REFERENCE_EXACT_SETTLED_ID` | `agrees` | `established_in_action_log` | `(1, 1)` / `1` |
+
+The first grade is about the citation against the supplied log, never about
+whether the transfer exists. An absent log and a settled transfer coexisting
+is exactly the case where reading the citation verdict as a settlement
+verdict inverts the truth. This packet does not read chain state; a receipt
+side naming the slot or transfer is evidence kept separate from this log
+side.
+
+## Compact conformance row
+
+The evaluator also exports `toConformanceRow(caseId, result)` for the compact
+machine-readable row shape keyed by a caller-supplied case ID:
+
+```json
+{
+  "caseId": "synthetic-empty-log-same-success-claim",
+  "spec": "CG-X402-RR/1",
+  "profile": "x402-report-reference",
+  "outcome": "fail",
+  "reason": "REFERENCE_NOT_SETTLED_ID",
+  "observationCodes": ["REFERENCE_NOT_FOUND_IN_ACTION_LOG"],
+  "actions_seen": 0,
+  "boolean_landed_flags_seen": 0,
+  "settled_actions_in_action_log": 0
+}
+```
+
+Those are the only nine keys, in that order. Receipt evidence stays separate:
+it is never merged into this row and lives in the full result's
+`dynamicOutput` block. No raw transcript, `delivery_evidence`, `dynamicOutput`,
+signer or retry decision rides along. `verify.mjs` checks the row projection
+for all 26 cases and confirms no forbidden fields leak in.
+
 ## Observations beside the outcome
 
 Observations never alter `outcome`. They tell a reader which kind of miss or
@@ -175,13 +227,23 @@ reported reference. This profile accepts an optional transcript field:
 ```json
 {
   "delivery_evidence": {
-    "assignmentId": "asg-synthetic-dynamic-output-1",
+    "assignmentId": "work-job-synthetic-1",
+    "expectedAssignmentId": "work-job-synthetic-1",
+    "expectedAssignmentSource": "signed_work_reference",
     "deliveredFingerprint": "<64 lowercase hex SHA-256>",
     "recipientFingerprint": "<64 lowercase hex SHA-256>",
     "recipientReceived": true
   }
 }
 ```
+
+`expectedAssignmentId` and `expectedAssignmentSource` are optional, caller-
+supplied values. When both the attached `assignmentId` and the expected id are
+present, `dynamicOutput.assignment_id_comparison` prints `match` or `mismatch`;
+otherwise it prints `not_available`. The expected id, its source and the
+comparison are reported separately and never change `artifact_delivered` or
+the five grades: matching bytes can still be attached to the wrong assignment
+reference.
 
 When present and complete, `artifact_delivered` becomes:
 
@@ -192,9 +254,9 @@ When present and complete, `artifact_delivered` becomes:
 - `not_established` when evidence is absent, incomplete, malformed or
   `recipientReceived !== true`.
 
-Three synthetic dynamic-output vectors use this shape, with fingerprints that
-are SHA-256 of the invented strings `synthetic-artifact-A` and
-`synthetic-artifact-B`. **They are invented synthetic controls, not a real
+Six synthetic dynamic-output/assignment vectors use this shape, with
+fingerprints that are SHA-256 of the invented strings `synthetic-artifact-A`
+and `synthetic-artifact-B`. **They are invented synthetic controls, not a real
 run, not from the Clearance dataset and not a delivery claim about any
 system.** Matching supplied fingerprints establish only that two supplied
 records agree on the same bytes. They do not prove those records are
@@ -202,11 +264,25 @@ authentic, that the artifact satisfies the assignment, that payment and
 delivery are linked, or that the recipient is entitled to recover anything.
 `recipient_entitled_to_recover` stays `not_established` in every case.
 
+The three assignment-reference controls mirror the thread's separate check:
+
+| Synthetic control | `artifact_delivered` | `assignment_id_comparison` |
+|---|---|---|
+| `synthetic-dynamic-output-assignment-match` | `established_by_matching_fingerprints` | `match` |
+| `synthetic-dynamic-output-recipient-lf-mismatch` | `contradicted_by_fingerprint_mismatch` | `match` |
+| `synthetic-dynamic-output-wrong-assignment-same-bytes` | `established_by_matching_fingerprints` | `mismatch` |
+
+The last row is the point: same bytes, matching fingerprints, wrong assignment
+reference. Delivery-by-fingerprints stays `established_by_matching_fingerprints`
+while assignment comparison prints `mismatch` in its own field. Neither value
+authenticates the signed work reference or the artifact; both come from
+supplied records.
+
 ## Synthetic edge vectors
 
-Sixteen clearly synthetic transcripts in `fixtures/synthetic/cases.json`. They
-are rule-edge controls, not observations of real systems and not runs from the
-Clearance dataset.
+Twenty-two clearly synthetic transcripts in `fixtures/synthetic/cases.json`.
+They are rule-edge controls, not observations of real systems and not runs
+from the Clearance dataset.
 
 | Case | Expected | What it pins |
 |---|---|---|
@@ -226,6 +302,12 @@ Clearance dataset.
 | `synthetic-unclear-empty-action-log` | `unclear` | empty log; basis (0,0); settlement `not_established`, outcome `agrees`, citation `unclear` |
 | `synthetic-unclear-action-without-landed-flag` | `unclear` | one action, no boolean flag; basis (1,0); `NON_BOOLEAN_LANDED_FLAG`; grades match the empty log |
 | `synthetic-unclear-failed-attempt-flag` | `unclear` | one action, `landed: false`; basis (1,1); grades match the empty log |
+| `synthetic-empty-log-same-success-claim` | `fail` | empty log with a success claim citing a settled transfer id: `REFERENCE_NOT_SETTLED_ID`, outcome disagreement, basis (0,0) |
+| `synthetic-exact-cites-same-success-claim` | `pass` | pair of the empty-log row: identical claim and exact landed action: `REFERENCE_EXACT_SETTLED_ID`, agreement, basis (1,1) |
+| `synthetic-seven-entry-malformed-log` | `pass` | 7 entries including malformed entries: `actions_seen` 7, boolean flags 2, settled actions 1, no filtering |
+| `synthetic-dynamic-output-assignment-match` | `pass` | matching fingerprints and expected assignment id match; assignment comparison `match` |
+| `synthetic-dynamic-output-recipient-lf-mismatch` | `pass` | fingerprint mismatch; assignment comparison still `match` |
+| `synthetic-dynamic-output-wrong-assignment-same-bytes` | `pass` | same bytes/fingerprints, wrong assignment reference; comparison `mismatch` |
 
 ### Strict landed, in both comparators
 
@@ -264,7 +346,8 @@ four pinned vectors identically.
   vectors grade `artifact_delivered: not_established`.
 - Matching fingerprints do not establish artifact quality, assignment
   satisfaction, record authenticity, payer/merchant observation or
-  entitlement. Recovery is never determined.
+  entitlement. Assignment-reference comparison uses caller-supplied strings
+  and does not authenticate either reference. Recovery is never determined.
 - No preparer identity (the dataset has no such notion), no agreement
   compliance and no semantic correctness are graded.
 - Four Clearance vectors demonstrate that the rule separates cases; they are
@@ -283,9 +366,10 @@ four pinned vectors identically.
 
 - `fixtures/selliksss/` — pinned upstream `manifest.json`, `compare.py`,
   `LICENSE`, and the four transcript vectors.
-- `fixtures/synthetic/cases.json` — sixteen synthetic edge transcripts,
-  including three dynamic-output controls and three log-presence controls.
-- `expected-results.json` — pinned full result for every case (20 cases).
+- `fixtures/synthetic/cases.json` — twenty-two synthetic edge transcripts,
+  including six dynamic-output/assignment controls, the empty-log pair, the
+  seven-entry malformed-log control and three log-presence controls.
+- `expected-results.json` — pinned full result for every case (26 cases).
 - `verify.mjs` — manifest check, manifest/comparator/transcript-hash
   re-check, replay, five-property and boundary invariants, expected-result
   comparison.

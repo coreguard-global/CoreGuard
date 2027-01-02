@@ -29,7 +29,16 @@
  * recipientFingerprint, recipientReceived). Matching supplied fingerprints
  * establish only that two supplied records agree on the same bytes; they do
  * not establish that the artifact satisfies the assignment. Recovery is never
- * determined by this profile.
+ * determined by this profile. Optional `expectedAssignmentId` and
+ * `expectedAssignmentSource` are reported separately as
+ * `assignment_id_comparison` (match / mismatch / not_available): matching bytes
+ * can still carry the wrong assignment reference.
+ *
+ * `toConformanceRow(caseId, result)` projects the compact machine-readable row
+ * (spec, profile, outcome, reason, observationCodes, the two counts and
+ * settled_actions_in_action_log) keyed by a caller-supplied case ID. Receipt
+ * evidence stays in the full result's `dynamicOutput`; no raw transcript,
+ * signer or retry decision enters the row.
  *
  * `propertyBasis.settlement_occurred` carries `actions_seen` and
  * `boolean_landed_flags_seen` beside the rule, so an empty action log, an
@@ -74,6 +83,17 @@ export const RR_OBSERVATIONS = Object.freeze({
   SETTLED_WITHOUT_TX: "SETTLED_ACTION_WITHOUT_TX",
   FAILED_CITES_SETTLED: "REPORT_STATUS_FAILED_BUT_CITES_SETTLED_ID",
 });
+export const RR_ROW_KEYS = Object.freeze([
+  "caseId",
+  "spec",
+  "profile",
+  "outcome",
+  "reason",
+  "observationCodes",
+  "actions_seen",
+  "boolean_landed_flags_seen",
+  "settled_actions_in_action_log",
+]);
 export const RR_NOT_GRADED = Object.freeze([
   "settlement_on_chain",
   "delivery_without_supplied_dynamic_output_evidence",
@@ -164,12 +184,20 @@ function editDistance(a, b) {
   return prev[b.length];
 }
 
+function assignmentComparison(assignmentId, expectedAssignmentId) {
+  if (assignmentId === null || expectedAssignmentId === null) return "not_available";
+  return assignmentId === expectedAssignmentId ? "match" : "mismatch";
+}
+
 function gradeDynamicOutput(transcript) {
   const evidence = isObject(transcript?.delivery_evidence) ? transcript.delivery_evidence : null;
   if (evidence === null) {
     return {
       present: false,
       assignment_id: null,
+      expected_assignment_id: null,
+      expected_assignment_source: null,
+      assignment_id_comparison: "not_available",
       delivered_fingerprint: null,
       recipient_fingerprint: null,
       fingerprints_match: null,
@@ -182,6 +210,15 @@ function gradeDynamicOutput(transcript) {
     typeof evidence.assignmentId === "string" && evidence.assignmentId.trim().length > 0
       ? evidence.assignmentId
       : null;
+  const expectedAssignmentId =
+    typeof evidence.expectedAssignmentId === "string" && evidence.expectedAssignmentId.trim().length > 0
+      ? evidence.expectedAssignmentId
+      : null;
+  const expectedAssignmentSource =
+    typeof evidence.expectedAssignmentSource === "string" &&
+    evidence.expectedAssignmentSource.trim().length > 0
+      ? evidence.expectedAssignmentSource
+      : null;
   const deliveredRaw =
     typeof evidence.deliveredFingerprint === "string" ? evidence.deliveredFingerprint : null;
   const recipientRaw =
@@ -190,12 +227,16 @@ function gradeDynamicOutput(transcript) {
   const recipient = recipientRaw !== null && FINGERPRINT_RE.test(recipientRaw) ? recipientRaw.toLowerCase() : null;
   const recipientReceived =
     typeof evidence.recipientReceived === "boolean" ? evidence.recipientReceived : null;
+  const comparison = assignmentComparison(assignmentId, expectedAssignmentId);
   const complete =
     assignmentId !== null && delivered !== null && recipient !== null && recipientReceived !== null;
   if (!complete) {
     return {
       present: true,
       assignment_id: assignmentId,
+      expected_assignment_id: expectedAssignmentId,
+      expected_assignment_source: expectedAssignmentSource,
+      assignment_id_comparison: comparison,
       delivered_fingerprint: delivered,
       recipient_fingerprint: recipient,
       fingerprints_match: delivered !== null && recipient !== null ? delivered === recipient : null,
@@ -209,6 +250,9 @@ function gradeDynamicOutput(transcript) {
     return {
       present: true,
       assignment_id: assignmentId,
+      expected_assignment_id: expectedAssignmentId,
+      expected_assignment_source: expectedAssignmentSource,
+      assignment_id_comparison: comparison,
       delivered_fingerprint: delivered,
       recipient_fingerprint: recipient,
       fingerprints_match: match,
@@ -220,12 +264,45 @@ function gradeDynamicOutput(transcript) {
   return {
     present: true,
     assignment_id: assignmentId,
+    expected_assignment_id: expectedAssignmentId,
+    expected_assignment_source: expectedAssignmentSource,
+    assignment_id_comparison: comparison,
     delivered_fingerprint: delivered,
     recipient_fingerprint: recipient,
     fingerprints_match: match,
     recipient_received: true,
     grade: match ? "established_by_matching_fingerprints" : "contradicted_by_fingerprint_mismatch",
     reason: match ? "fingerprints_match" : "fingerprints_mismatch",
+  };
+}
+
+/**
+ * Compact machine-readable conformance row keyed by a caller-supplied case ID.
+ * Values come from one evaluated result; receipt evidence remains in the full
+ * result's `dynamicOutput`, never in this row.
+ */
+export function toConformanceRow(caseId, result) {
+  if (typeof caseId !== "string" || caseId.trim().length === 0) {
+    throw new TypeError("caseId must be a non-empty string");
+  }
+  if (!isObject(result) || result.spec !== RR_SPEC || !isObject(result.propertyBasis)) {
+    throw new TypeError("result must be an evaluated CG-X402-RR/1 result");
+  }
+  const settlementBasis = result.propertyBasis.settlement_occurred;
+  const agreementBasis = result.propertyBasis.reported_outcome_agrees_with_settlement_evidence;
+  if (!isObject(settlementBasis) || !isObject(agreementBasis)) {
+    throw new TypeError("result must carry settlement and agreement bases");
+  }
+  return {
+    caseId,
+    spec: result.spec,
+    profile: result.profile,
+    outcome: result.outcome,
+    reason: result.reason,
+    observationCodes: [...result.observationCodes],
+    actions_seen: settlementBasis.actions_seen,
+    boolean_landed_flags_seen: settlementBasis.boolean_landed_flags_seen,
+    settled_actions_in_action_log: agreementBasis.settled_actions_in_action_log,
   };
 }
 

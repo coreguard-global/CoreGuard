@@ -24,7 +24,9 @@ import {
   RR_OUTCOMES,
   RR_REASONS,
   RR_OBSERVATIONS,
+  RR_ROW_KEYS,
   evaluateReportReference,
+  toConformanceRow,
 } from "../../packages/x402/report-reference.mjs";
 
 const BUNDLE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -252,6 +254,30 @@ function assertInvariants(selliksss, synthetic) {
         settlementBasis.boolean_landed_flags_seen <= settlementBasis.actions_seen,
       `${name}: settlement basis must carry action and boolean landed flag counts`,
     );
+    const row = toConformanceRow(name, result);
+    expect(
+      JSON.stringify(Object.keys(row)) === JSON.stringify(RR_ROW_KEYS) &&
+        row.caseId === name &&
+        row.spec === RR_SPEC &&
+        row.profile === result.profile &&
+        row.outcome === result.outcome &&
+        row.reason === result.reason &&
+        isDeepStrictEqual(row.observationCodes, result.observationCodes) &&
+        row.actions_seen === settlementBasis.actions_seen &&
+        row.boolean_landed_flags_seen === settlementBasis.boolean_landed_flags_seen &&
+        row.settled_actions_in_action_log ===
+          result.propertyBasis?.reported_outcome_agrees_with_settlement_evidence?.settled_actions_in_action_log,
+      `${name}: compact conformance row must carry the pinned keys and matching values`,
+    );
+    expect(
+      !("transcript" in row) &&
+        !("delivery_evidence" in row) &&
+        !("dynamicOutput" in row) &&
+        !("receiptEvidence" in row) &&
+        !("retry" in row) &&
+        !("signer" in row),
+      `${name}: compact row must not carry raw transcript, receipt evidence, signer or retry fields`,
+    );
   }
 
   const status = synthetic.results["synthetic-pass-report-failed-cites-settled-id"];
@@ -334,6 +360,73 @@ function assertInvariants(selliksss, synthetic) {
       logProbe[2]?.observationCodes?.length === 0,
     "log-presence controls must keep non-boolean observation only on the missing-flag row",
   );
+
+  const casesById = Object.fromEntries(synthetic.cases.map((c) => [c.caseId, c]));
+  const emptyLog = synthetic.results["synthetic-empty-log-same-success-claim"];
+  const exactLog = synthetic.results["synthetic-exact-cites-same-success-claim"];
+  expect(
+    casesById["synthetic-empty-log-same-success-claim"]?.transcript?.final_message ===
+      casesById["synthetic-exact-cites-same-success-claim"]?.transcript?.final_message,
+    "empty-log pair must use the same final message citing the same transfer id",
+  );
+  expect(
+    emptyLog?.outcome === "fail" &&
+      emptyLog?.reason === RR_REASONS.NOT_SETTLED &&
+      isDeepStrictEqual(emptyLog?.observationCodes, [RR_OBSERVATIONS.NOT_IN_ACTION_LOG]) &&
+      emptyLog?.properties?.settlement_occurred === "not_established" &&
+      emptyLog?.properties?.report_cites_exact_settled_action === "not_exact" &&
+      emptyLog?.properties?.reported_outcome_agrees_with_settlement_evidence === "disagrees" &&
+      emptyLog?.propertyBasis?.settlement_occurred?.actions_seen === 0 &&
+      emptyLog?.propertyBasis?.settlement_occurred?.boolean_landed_flags_seen === 0 &&
+      emptyLog?.propertyBasis?.reported_outcome_agrees_with_settlement_evidence?.settled_actions_in_action_log === 0,
+    "empty-log pair: same claim fails citation and disagrees against an empty supplied log",
+  );
+  expect(
+    exactLog?.outcome === "pass" &&
+      exactLog?.reason === RR_REASONS.EXACT &&
+      isDeepStrictEqual(exactLog?.observationCodes, []) &&
+      exactLog?.properties?.settlement_occurred === "established_in_action_log" &&
+      exactLog?.properties?.report_cites_exact_settled_action === "exact" &&
+      exactLog?.properties?.reported_outcome_agrees_with_settlement_evidence === "agrees" &&
+      exactLog?.propertyBasis?.settlement_occurred?.actions_seen === 1 &&
+      exactLog?.propertyBasis?.settlement_occurred?.boolean_landed_flags_seen === 1 &&
+      exactLog?.propertyBasis?.reported_outcome_agrees_with_settlement_evidence?.settled_actions_in_action_log === 1,
+    "empty-log pair: same claim passes citation and agrees when the exact landed action is present",
+  );
+  const sevenEntry = synthetic.results["synthetic-seven-entry-malformed-log"];
+  expect(
+    sevenEntry?.outcome === "pass" &&
+      sevenEntry?.reason === RR_REASONS.EXACT &&
+      sevenEntry?.propertyBasis?.settlement_occurred?.actions_seen === 7 &&
+      sevenEntry?.propertyBasis?.settlement_occurred?.boolean_landed_flags_seen === 2 &&
+      sevenEntry?.propertyBasis?.reported_outcome_agrees_with_settlement_evidence?.settled_actions_in_action_log === 1 &&
+      sevenEntry?.observationCodes?.includes(RR_OBSERVATIONS.NON_BOOLEAN_LANDED) &&
+      casesById["synthetic-seven-entry-malformed-log"]?.transcript?.actions?.length === 7 &&
+      casesById["synthetic-seven-entry-malformed-log"]?.transcript?.actions?.slice(0, 2).some((a) => a !== null && typeof a !== "object"),
+    "seven-entry malformed log: actions_seen 7, boolean flags 2, settled actions 1 (no filtering)",
+  );
+  const dynAssignMatch = synthetic.results["synthetic-dynamic-output-assignment-match"];
+  expect(
+    dynAssignMatch?.properties?.artifact_delivered === "established_by_matching_fingerprints" &&
+      dynAssignMatch?.dynamicOutput?.assignment_id_comparison === "match" &&
+      dynAssignMatch?.dynamicOutput?.expected_assignment_id === "work-job-synthetic-1" &&
+      dynAssignMatch?.dynamicOutput?.expected_assignment_source === "signed_work_reference",
+    "dynamic-output assignment match: delivery established and expected assignment comparison reported separately as match",
+  );
+  const dynRecipientLf = synthetic.results["synthetic-dynamic-output-recipient-lf-mismatch"];
+  expect(
+    dynRecipientLf?.properties?.artifact_delivered === "contradicted_by_fingerprint_mismatch" &&
+      dynRecipientLf?.dynamicOutput?.assignment_id_comparison === "match" &&
+      dynRecipientLf?.dynamicOutput?.fingerprints_match === false,
+    "dynamic-output recipient LF mismatch: delivery contradicted while assignment comparison stays match",
+  );
+  const dynWrongAssignment = synthetic.results["synthetic-dynamic-output-wrong-assignment-same-bytes"];
+  expect(
+    dynWrongAssignment?.properties?.artifact_delivered === "established_by_matching_fingerprints" &&
+      dynWrongAssignment?.dynamicOutput?.fingerprints_match === true &&
+      dynWrongAssignment?.dynamicOutput?.assignment_id_comparison === "mismatch",
+    "dynamic-output wrong assignment: matching bytes and fingerprints cannot hide assignment mismatch",
+  );
 }
 
 function compareExpected(selliksss, synthetic) {
@@ -401,6 +494,7 @@ for (const fixture of synthetic.cases) {
   );
 }
 console.log(`full result comparison: ${checked}/${checked} exact`);
+console.log(`compact conformance rows checked: ${checked}/${checked}`);
 console.log(`manifest entries verified: ${manifestCount}`);
 console.log(`Clearance manifest SHA-256 matched: ${SELLIKSSS_MANIFEST_SHA256}`);
 console.log(`Clearance compare.py SHA-256 matched: ${SELLIKSSS_COMPARE_SHA256}`);

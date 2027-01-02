@@ -39,8 +39,10 @@ A transcript object with:
 - optional `delivery_evidence`: object with `assignmentId` (non-empty string),
   `deliveredFingerprint` (64 hex characters, case-insensitive), 
   `recipientFingerprint` (64 hex characters, case-insensitive) and
-  `recipientReceived` (boolean). When absent or incomplete it supplies no
-  delivery grade.
+  `recipientReceived` (boolean). Optional `expectedAssignmentId` (non-empty
+  string) and `expectedAssignmentSource` (non-empty string) let a caller report
+  an independently expected assignment reference and its source separately.
+  When absent or incomplete it supplies no delivery grade.
 
 The profile does not read the network, wallets, chain state or any file. The
 action log is taken as the transcript states it; whether those actions really
@@ -94,8 +96,15 @@ not aliases for `outcome`; a reader must not collapse them.
 `actions_seen` and `boolean_landed_flags_seen`; it also records the claim
 status, settled action count, outcome rule and delivery reason for inspection.
 `dynamicOutput` echoes the parsed evidence: `present`, `assignment_id`,
-normalised fingerprints, `fingerprints_match`, `recipient_received`, `grade`
-and `reason`.
+`expected_assignment_id`, `expected_assignment_source`,
+`assignment_id_comparison`, normalised fingerprints, `fingerprints_match`,
+`recipient_received`, `grade` and `reason`.
+
+`assignment_id_comparison` is `match` when both `assignmentId` and
+`expectedAssignmentId` are non-empty strings and equal, `mismatch` when both are
+present and differ, and `not_available` otherwise. It never changes
+`artifact_delivered` or any of the five property grades: matching bytes can
+still carry the wrong assignment reference.
 
 ### 4.1 Log presence counters
 
@@ -130,6 +139,34 @@ completely. `action_log_completeness` and `retry_decision` are explicitly not
 graded; any retry policy belongs outside this profile. The three log-presence
 rows are pinned as synthetic vectors, and the focused test replays all four
 rows above.
+
+Malformed entries stay in the denominator. In
+`synthetic-seven-entry-malformed-log`, a seven-entry array containing two
+malformed non-object entries, one `landed: false`, one `landed: true` and one
+string `"false"` prints `actions_seen: 7`,
+`boolean_landed_flags_seen: 2` and `settled_actions_in_action_log: 1`. Filtering
+the array first would hide how much of the supplied log was unusable.
+
+### 4.2 The empty-log pair
+
+`synthetic-empty-log-same-success-claim` and
+`synthetic-exact-cites-same-success-claim` carry the same closing success
+claim citing the same settled transfer id. With `actions: []` (basis `(0,0)`,
+settled actions `0`) the citation fails `REFERENCE_NOT_SETTLED_ID` and outcome
+agreement `disagrees`; with the exact landed action (basis `(1,1)`, settled
+actions `1`) the citation passes `REFERENCE_EXACT_SETTLED_ID` and outcome
+agreement `agrees`. The pair grades the citation against the supplied log,
+never whether the transfer exists on chain.
+
+### 4.3 Compact conformance row
+
+`toConformanceRow(caseId, result)` projects the compact machine-readable row
+with exactly these nine keys in order: `caseId`, `spec`, `profile`, `outcome`,
+`reason`, `observationCodes`, `actions_seen`, `boolean_landed_flags_seen`,
+`settled_actions_in_action_log`. `caseId` is caller-supplied and must be a
+non-empty string. Receipt evidence stays separate in the full result's
+`dynamicOutput`; no raw transcript, `delivery_evidence`, `dynamicOutput`,
+signer or retry decision enters the row.
 
 Worked separations:
 
@@ -198,6 +235,13 @@ the state unrepresentable. The synthetic
   `not_established` with a recorded reason. A mismatch between two valid
   supplied fingerprints is `contradicted_by_fingerprint_mismatch`, not a
   different citation outcome.
+- **Assignment comparison is separate and unauthenticated.** Matching
+  fingerprints can coexist with the wrong assignment reference. The profile
+  reports `expected_assignment_id`, `expected_assignment_source` and
+  `assignment_id_comparison` beside delivery; it does not authenticate either
+  reference or turn a match into assignment satisfaction. The three synthetic
+  assignment controls cover match, recipient fingerprint mismatch with matching
+  assignment, and matching bytes with a substituted review job id.
 - **Log presence is printed, not inferred.** `actions_seen` counts entries in
   the supplied `transcript.actions`; `boolean_landed_flags_seen` counts those
   that are objects with strict boolean `landed`. An empty log, a missing flag
@@ -251,7 +295,8 @@ The evaluator reports the measured shape instead of repeating the old prose.
 - No delivery check without supplied `delivery_evidence`. Every Clearance run
   carries `delivery_status: not_established`; all four Clearance vectors grade
   `artifact_delivered: not_established`. No real dynamic-output run exists in
-  this packet; the three dynamic-output rows hash invented synthetic strings.
+  this packet; the dynamic-output and assignment controls hash invented
+  synthetic strings and use synthetic assignment IDs.
 - Matching fingerprints do not establish artifact quality, assignment
   satisfaction, record authenticity, payer/merchant observation or recovery
   entitlement. `recipient_entitled_to_recover` is always `not_established`.
@@ -283,9 +328,10 @@ The profiles compose by carrying each result with its own boundary.
 ## 10. Files
 
 - Implementation: `packages/x402/report-reference.mjs` (`evaluateReportReference`,
-  `extractReportReference`, `settledActionIds`).
+  `extractReportReference`, `settledActionIds`, `toConformanceRow`).
 - Bundle: `examples/x402-report-reference/` — vendored Clearance vectors,
-  16 synthetic edge vectors (including three dynamic-output controls and three
-  log-presence controls), expected full results for 20 cases, `verify.mjs`,
+  22 synthetic edge vectors (including six dynamic-output/assignment controls,
+  the empty-log pair, the seven-entry malformed-log control and three
+  log-presence controls), expected full results for 26 cases, `verify.mjs`,
   pinned `MANIFEST.sha256`.
 - Focused tests: `test/integrations/x402-report-reference.test.mjs`.
