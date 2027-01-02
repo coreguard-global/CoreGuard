@@ -55,8 +55,13 @@ Payload set digest: `sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab
 
 ```text
 node examples/vaultfire-model-a-r2-fixture/verify-r2-set.mjs
+node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs --check-set
 node --test test/integrations/vaultfire-model-a-r2-fixture.test.mjs
 ```
+
+When Vaultfire's signed attestations arrive, `run-r2-evaluation.mjs` runs
+verify set → evidence → evaluate → verify --rerun → compare and writes a run
+record. See `CHECKLIST.md` for every required pin.
 
 ## Still external
 

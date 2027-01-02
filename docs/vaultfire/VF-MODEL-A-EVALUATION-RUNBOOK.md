@@ -160,7 +160,9 @@ Each entry in `attestations` has exactly these keys:
 
 The raw attestation-file SHA-256 is checked before parsing
 (`ATTESTATIONS_PIN_MISMATCH`), and strict JSON parsing rejects duplicate keys,
-invalid encodings and trailing data.
+invalid encodings and trailing data. For R2, the one-command driver in
+`examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs` passes the R2
+sidecar flags to all steps and records the freeze digest before compare.
 
 ## Unsigned payload worksheet (generate from code, do not hand-write)
 
@@ -283,6 +285,11 @@ Vaultfire data. See `examples/vaultfire-model-a-r2-fixture/README.md` and
 `r2/README.md` for the full fail-closed code list and boundaries.
 
 ## Step-by-step (when signed attestations are provided)
+
+For the R2 path only, `examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs`
+runs verify set → `evidence` → `evaluate` → `verify --rerun` → `compare` in one
+fail-closed command and writes a run record. Required incoming pins and checks
+are in `examples/vaultfire-model-a-r2-fixture/CHECKLIST.md`.
 
 ### 0) Work on a clean snapshot
 

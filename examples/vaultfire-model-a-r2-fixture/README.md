@@ -76,6 +76,28 @@ artifacts and refuse to overwrite an existing file.
 The verifier lives outside `examples/vaultfire-model-a-eval-v1/manifest.json`
 so the upstream manifest pin that Vaultfire froze stays unchanged.
 
+## Ready run script (incoming signatures)
+
+`run-r2-evaluation.mjs` drives the full R2 path on Vaultfire's incoming
+files: frozen-set verify, `evidence`, `evaluate`, `verify --rerun`, then
+`compare`. It checks the incoming raw-byte pins before parsing or writing,
+records the freeze share before the expected-outcome table is used, stops on
+the first failure, and writes a run record with all hashes. Required pins and
+conditions are listed in [`CHECKLIST.md`](CHECKLIST.md).
+
+```text
+node examples/vaultfire-model-a-r2-fixture/run-r2-evaluation.mjs \
+  --attestations <signed-attestations.json> \
+  --attestations-sha256 sha256:<raw-byte pin> \
+  --expected-outcomes <expected-outcomes.json> \
+  --expected-outcomes-sha256 sha256:<raw-byte pin> \
+  --out-dir <new empty directory>
+```
+
+`--check-set` validates the frozen set and prints the required pins without
+incoming files. Full end-to-end execution is not possible until Vaultfire
+supplies its signed attestations and expected-outcome table.
+
 ## Signing sequence
 
 1. Vaultfire confirms this four-file freeze and privately derives, signs, and

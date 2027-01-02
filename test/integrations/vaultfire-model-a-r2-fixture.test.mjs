@@ -15,6 +15,7 @@ const ROOT = path.resolve(HERE, "../..");
 const EVAL_DIR = path.join(ROOT, "examples", "vaultfire-model-a-eval-v1");
 const FIXTURE_DIR = path.join(ROOT, "examples", "vaultfire-model-a-r2-fixture");
 const VERIFY = path.join(FIXTURE_DIR, "verify-r2-set.mjs");
+const RUNNER = path.join(FIXTURE_DIR, "run-r2-evaluation.mjs");
 const ORIGINAL_RECEIVER = path.join(ROOT, "examples", "vaultfire-model-a-receiver-fixture", "receiver-expectations.json");
 const sha = (buf) => "sha256:" + createHash("sha256").update(buf).digest("hex");
 const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
@@ -32,6 +33,9 @@ const UPSTREAM_PIN = "sha256:681e8f483b316ad5b36fd2e8ce89fa5899b97ae6f116f9e22ce
 
 function runVerify(args) {
   return spawnSync(process.execPath, [VERIFY, ...args], { cwd: ROOT, encoding: "utf8", timeout: 60000 });
+}
+function runRunner(args) {
+  return spawnSync(process.execPath, [RUNNER, ...args], { cwd: ROOT, encoding: "utf8", timeout: 120000 });
 }
 
 test("R2 four-file freeze set matches Vaultfire raw-byte pins and wraps the unchanged upstream 23-file manifest", () => {
@@ -156,6 +160,83 @@ test("R2 verifier accepts a byte-identical copy of the fixture dir and fails clo
     const ok = runVerify(["--fixture-dir", copy]);
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     assert.match(ok.stdout, /reproducible=true/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 run script --check-set validates the frozen set and prints the required pins", () => {
+  const r = runRunner(["--check-set"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /R2 FREEZE SET: OK/);
+  assert.match(r.stdout, /reproducible=true/);
+  assert.match(r.stdout, /sha256:d69ef6f1101b4a2b2ec1358e952633881a80840e6c116bfe07ab045b8361fb89/);
+  assert.match(r.stdout, /sha256:0b05e4603381461acb34c3cfc2b537d1110a8a1d2dbb3ea94fefd64f80a3326a/);
+  assert.match(r.stdout, /R2 RUN: CHECK-SET OK/);
+});
+
+test("R2 run script rejects a wrong incoming attestations pin before creating output", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-run-"));
+  try {
+    const att = path.join(root, "signed-attestations.json");
+    const exp = path.join(root, "expected-outcomes.json");
+    fs.writeFileSync(att, "{}");
+    fs.writeFileSync(exp, "{}");
+    const out = path.join(root, "out");
+    const r = runRunner([
+      "--attestations", att, "--attestations-sha256", "sha256:" + "0".repeat(64),
+      "--expected-outcomes", exp, "--expected-outcomes-sha256", sha(fs.readFileSync(exp)),
+      "--out-dir", out,
+    ]);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /R2R_ATTESTATIONS_PIN_MISMATCH/);
+    assert.equal(fs.existsSync(out), false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 run script fails closed at evidence on an invalid signed file and never reaches freeze or compare", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-run-bad-"));
+  try {
+    const att = path.join(root, "signed-attestations.json");
+    const exp = path.join(root, "expected-outcomes.json");
+    fs.writeFileSync(att, "{not json");
+    fs.writeFileSync(exp, "{not json");
+    const out = path.join(root, "out");
+    const r = runRunner([
+      "--attestations", att, "--attestations-sha256", sha(fs.readFileSync(att)),
+      "--expected-outcomes", exp, "--expected-outcomes-sha256", sha(fs.readFileSync(exp)),
+      "--out-dir", out,
+    ]);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /R2R_EVIDENCE_FAILED/);
+    assert.equal(fs.existsSync(path.join(out, "freeze")), false);
+    assert.equal(fs.existsSync(path.join(out, "comparison-report.json")), false);
+    const rec = readJson(path.join(out, "r2-evaluation-run.json"));
+    assert.equal(rec.layers.evidence, "PENDING");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("R2 run script refuses a non-empty output directory", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cg-vf-r2-run-nonempty-"));
+  try {
+    const att = path.join(root, "signed-attestations.json");
+    const exp = path.join(root, "expected-outcomes.json");
+    fs.writeFileSync(att, "{}");
+    fs.writeFileSync(exp, "{}");
+    const out = path.join(root, "out");
+    fs.mkdirSync(out);
+    fs.writeFileSync(path.join(out, "keep.txt"), "x");
+    const r = runRunner([
+      "--attestations", att, "--attestations-sha256", sha(fs.readFileSync(att)),
+      "--expected-outcomes", exp, "--expected-outcomes-sha256", sha(fs.readFileSync(exp)),
+      "--out-dir", out,
+    ]);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /R2R_OUT_DIR_NOT_EMPTY/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
