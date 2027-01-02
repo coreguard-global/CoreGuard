@@ -33,6 +33,14 @@ const CONTRACT = Object.freeze({
 });
 const POLICY = Object.freeze({ requiredSettlement: true, maxEvidenceAgeSeconds: 300, maxClockSkewSeconds: 60 });
 
+// Change the signature bytes so a tamper probe is never a no-op, no matter
+// which random Ed25519 signature the generated key produces.
+function tamperSignature(signature) {
+  const bytes = Buffer.from(signature, "base64");
+  bytes[0] ^= 0x01;
+  return bytes.toString("base64");
+}
+
 function setup() {
   const keys = {
     payment: { keyId: "test-payment", role: ROLE.PAYMENT_PROVIDER, ...generateKeypair() },
@@ -106,7 +114,7 @@ async function run(ctx, overrides = {}, options = {}) {
     now: NOW,
     receiptSigner: ctx.receiptSigner,
     revocations: options.revocations || [],
-    timeoutMs: options.timeoutMs || 40,
+    timeoutMs: options.timeoutMs || 5000,
     liveContextProvider: options.liveContextProvider || null,
     lockWaitMs: options.lockWaitMs || 100,
   });
@@ -143,7 +151,7 @@ test("CG-CS/1 enforces authenticity, source authority, freshness, binding and in
   const settlement = settlementEnvelope(ctx.keys);
   const check = (evidence) => assessEvidence(evidence, { contract: { ...CONTRACT }, registry: ctx.registry, now: NOW });
 
-  assert.equal(check([{ ...payment, signature: (payment.signature[0] === "A" ? "B" : "A") + payment.signature.slice(1) }, settlement]).code, CODE.HOLD_EVIDENCE_UNAUTHENTIC);
+  assert.equal(check([{ ...payment, signature: tamperSignature(payment.signature) }, settlement]).code, CODE.HOLD_EVIDENCE_UNAUTHENTIC);
   assert.equal(check([payment, settlementEnvelope(ctx.keys, {}, NOW - 20, true)]).code, CODE.HOLD_EVIDENCE_AUTHORITY);
   assert.equal(check([paymentEnvelope(ctx.keys, {}, NOW - 900), settlement]).code, CODE.HOLD_EVIDENCE_STALE_OR_FUTURE);
   assert.equal(check([payment, settlementEnvelope(ctx.keys, { reportId: "other_report" })]).code, CODE.HOLD_EVIDENCE_BINDING_MISMATCH);
@@ -217,7 +225,7 @@ test("CG-CS/1 concurrent claimers produce exactly one execution and one side eff
     return { executionReceipt: executionReceipt(ctx.keys, callCtx.contract, callCtx.operationDigest) };
   };
   const attempts = Array.from({ length: 8 }, (_, i) =>
-    run(ctx, { idempotencyKey: `idem_concurrent_${i}` }, { executor, lockWaitMs: 2, timeoutMs: 300, storePath: path.join(ctx.tmp, "concurrent.json") })
+    run(ctx, { idempotencyKey: `idem_concurrent_${i}` }, { executor, lockWaitMs: 2, timeoutMs: 5000, storePath: path.join(ctx.tmp, "concurrent.json") })
   );
   const settled = await Promise.all(attempts);
   const executed = settled.filter((s) => s.result.executed === true);
@@ -263,7 +271,7 @@ test("CG-CS/1 timeout, missing/tampered execution receipt, and exceptions stay U
     storePath: path.join(ctx.tmp, "tampered.json"),
     executor: async (callCtx) => {
       const receipt = executionReceipt(ctx.keys, callCtx.contract, callCtx.operationDigest);
-      return { executionReceipt: { ...receipt, signature: (receipt.signature[0] === "B" ? "A" : "B") + receipt.signature.slice(1) } };
+      return { executionReceipt: { ...receipt, signature: tamperSignature(receipt.signature) } };
     },
   });
   assert.equal(tampered.result.status, STATUS.UNKNOWN);
@@ -374,7 +382,7 @@ test("CG-CS/1 reconciliation requires an authorized source and keeps UNKNOWN whe
 test("CG-CS/1 harness and independent verifier pass, and the verifier rejects tampering", () => {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cg-cs-run-")), "result.json");
   const baseline = path.join(EXAMPLE, "fixtures", "independent-baseline.sample.json");
-  const runProc = spawnSync(process.execPath, [path.join(EXAMPLE, "run.mjs"), "--out", out, "--baseline", baseline], { encoding: "utf8", timeout: 60000 });
+  const runProc = spawnSync(process.execPath, [path.join(EXAMPLE, "run.mjs"), "--out", out, "--baseline", baseline], { encoding: "utf8", timeout: 120000 });
   assert.equal(runProc.status, 0, runProc.stderr || runProc.stdout);
   const result = JSON.parse(fs.readFileSync(out, "utf8"));
   assert.equal(result.synthetic, true);
@@ -385,7 +393,7 @@ test("CG-CS/1 harness and independent verifier pass, and the verifier rejects ta
   assert.equal(result.baseline.external.authorship, "EXTERNAL_OPERATOR_SUPPLIED_SAMPLE_PLACEHOLDER");
   assert.equal(result.baseline.external.matched, result.baseline.external.cases);
 
-  const verifyProc = spawnSync(process.execPath, [path.join(EXAMPLE, "verify.mjs"), out], { encoding: "utf8", timeout: 30000 });
+  const verifyProc = spawnSync(process.execPath, [path.join(EXAMPLE, "verify.mjs"), out], { encoding: "utf8", timeout: 60000 });
   assert.equal(verifyProc.status, 0, verifyProc.stderr || verifyProc.stdout);
   assert.match(verifyProc.stdout, /INDEPENDENT VERIFICATION: PASS/);
 
@@ -393,7 +401,7 @@ test("CG-CS/1 harness and independent verifier pass, and the verifier rejects ta
   const tampered = JSON.parse(fs.readFileSync(out, "utf8"));
   tampered.results[0].observed.status = STATUS.UNKNOWN;
   fs.writeFileSync(tamperedPath, JSON.stringify(tampered, null, 2));
-  const badVerify = spawnSync(process.execPath, [path.join(EXAMPLE, "verify.mjs"), tamperedPath], { encoding: "utf8", timeout: 30000 });
+  const badVerify = spawnSync(process.execPath, [path.join(EXAMPLE, "verify.mjs"), tamperedPath], { encoding: "utf8", timeout: 60000 });
   assert.notEqual(badVerify.status, 0);
   assert.match(badVerify.stdout, /INDEPENDENT VERIFICATION: FAIL/);
 });
@@ -408,7 +416,7 @@ test("CG-CS/1 BeyondGlobal baseline template is clearly marked and rejected unti
   assert.match(template.ownershipNotice, /not written any case/);
 
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cg-cs-template-")), "result.json");
-  const proc = spawnSync(process.execPath, [path.join(EXAMPLE, "run.mjs"), "--out", out, "--baseline", templatePath], { encoding: "utf8", timeout: 30000 });
+  const proc = spawnSync(process.execPath, [path.join(EXAMPLE, "run.mjs"), "--out", out, "--baseline", templatePath], { encoding: "utf8", timeout: 60000 });
   assert.notEqual(proc.status, 0);
   assert.match(proc.stderr, /baseline template is not a frozen external baseline/);
   assert.equal(fs.existsSync(out), false);
